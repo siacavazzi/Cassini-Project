@@ -59,6 +59,9 @@ subfolder named for the thread (`<root>/<thread>/`), so cleanup never waits on a
 - **Anything under those roots is disposable and may be deleted without asking**, by any thread, and the Claude
   settings on both Macs pre-approve it. Before deleting another thread's folder, check that no running job uses it
   (`heavy --status`, `tmux ls`, `lsof +D`); a bench base result someone deletes is just rebuilt.
+- **Evidence still linked** from an open PR, a review or the taste page does not live in the zone: it goes in the
+  PR's `evidence/` folder or the project's shared folder (`/mnt/project-files`), where it stays until the PR is
+  merged or closed or the taste call is answered.
 - **Never outside those roots.** Deliverables stay out of it: the full-build and live caches (`8765`/`8899`, the farm's
   `build-cache`), the mission zips, 12-bit originals, `cisscal`, sparsebundles, and Sam's own files.
 - Folders from before the zone (`~/cassini-build/*`, `/Volumes/LaCie/claude_scratch_spk`, the T7's `cassini-work`
@@ -77,11 +80,15 @@ the disk full there was no room left for swap. Since then:
   `heavy-guard` pauses running jobs when either gets low. A job gets its own `TMPDIR`, which is deleted when the
   job ends. Don't start parallel work outside it.
 - **Each thread deletes what it created as soon as it is done with it**: experiment folders, scratch checkouts and
-  clones, benchmark worktrees, its scratch caches and results, temp files and old evidence, all of which belongs in the scratch zone above (not evidence an open PR,
-  a review or the taste page still links: that stays until the PR is merged or closed or the taste call is
-  answered). That is approved in advance (Sam, 2026-11-16), but for a thread's own files only. Never delete what
-  another thread or Sam created, and a cache or result another thread may reuse stays (benchmark base results, the
-  SPICE cache, `geometry.sqlite`, the replay data, the attitude folders). Never delete the mission zips, the 12-bit
+  clones, benchmark worktrees, its scratch caches and results, temp files and old evidence. New working data goes
+  in the scratch zone above, where any thread may delete it; linked evidence stays outside it (see above).
+  Outside the zone the old rule holds: that is approved in advance (Sam, 2026-11-16), but for a thread's own files
+  only, and evidence an open PR, a review or the taste page still links stays until the PR is merged or closed or
+  the taste call is answered. Never delete what
+  another thread or Sam created outside the zone, and a cache or result there that another thread may reuse stays (the
+  SPICE cache, `geometry.sqlite`, the replay data, the attitude folders). Benchmark base results now live in the
+  zone (`~/claude-scratch/image-bench`, `/Volumes/SAM_IAC_PHOTO/claude-scratch/image-bench`) and are disposable:
+  deleting them only costs a rebuild. Never delete the mission zips, the 12-bit
   originals, `cisscal`, the full-build or live caches, sparsebundles, or Sam's own files. Push or bundle any
   unpushed commits first.
 - **Evidence is kept only as small final files**: on the PR (committed under `evidence/`) or in the project's
