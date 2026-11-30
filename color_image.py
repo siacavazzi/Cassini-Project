@@ -16,6 +16,7 @@ import data_source as ds
 import numpy as np
 import mosaic as mo
 import cv2
+import math
 import datetime
 import multiprocessing
 import os
@@ -237,27 +238,98 @@ it) is drawn grey from the reference too (grey_plan, moved_region): that part (r
 picture), or the whole set when it is most of the picture (report["grey"] = "moved").
 """
 def load_aligned(paths, hdr=False, scale=None, repeat_window=120, around=None):
+    """(the pictures drawn, valid, the reference label, report): _load_aligned, and a single picture of Saturn's
+    atmosphere (on its own scale, scale None) drawn with the Saturn look (obs_mosaic.saturn_look): its disk's white given
+    headroom in tone, then local contrast on its lit pixels, as its movies' and mosaics' frames are"""
+    look = {}
+    token = cal.still_look.set(look)
+    try:
+        imgs, valid, lbl, report = _load_aligned(paths, hdr, scale, repeat_window, around, look)
+    finally:
+        cal.still_look.reset(token)
+    # (how much of the picture is drawn white: the camera's saturation, which a still's report does not always carry)
+    white = max(float(np.mean((img[..., 0] if img.ndim == 3 else img) >= 254)) for img in imgs) if imgs else 0.0
+    if look.get("detail") and cal.step("detail") and len(imgs) in (1, 2, 3) and max(report.get("saturated_share", 0), white) <= om_clipped():
+        imgs = _still_detail(imgs, valid, look, None if look.get("nodisk") else _still_disk(lbl, imgs[0].shape[:2]))
+        report["saturn_look"] = {k: v for k, v in look.items() if k != "disk"}
+    return imgs, valid, lbl, report
+
+
+def _still_disk(lbl, shape):
+    """(x, y, radius) px of the target's disk on a picture of this shape where SPICE puts it for label lbl, or None"""
+    try:
+        import obs_mosaic as om
+        loc = (_spice_locs([lbl]) or [None])[0]
+        target = str(lbl.info.get("TARGET_NAME", "")).strip('" ')
+        if loc is None or len(loc) < 3 or not loc[2] or target not in om.RADIUS:
+            return None
+        k = shape[0] / 1024
+        cam = "W" if lbl.info.get("INSTRUMENT_ID") == "ISSWA" else "N"
+        radius = om.RADIUS[target] / (float(loc[2]) * om.IFOV[cam])
+        return ((ba.CCD_CENTER - float(loc[0])) * k, (ba.CCD_CENTER - float(loc[1])) * k, radius * k)
+    except Exception as e:   # noqa: BLE001  (no disk: the lit pixels only, as a movie frame following the frame)
+        print(f"No disk for the Saturn look: {e}")
+        return None
+
+
+def om_clipped():
+    """obs_mosaic.SATURN_CLIPPED[0]: a picture the camera saturated over more of keeps today's look (no local contrast:
+    it drew a dark ring round a clipped disk)"""
+    import obs_mosaic as om
+    return om.SATURN_CLIPPED[0]
+
+
+def _still_detail(imgs, valid, look, disk=None):
+    """load_aligned's channels (BGR, each a grey picture) with obs_mosaic.detail's local contrast on the lit pixels
+    (detail_how), the same change on every channel"""
+    import obs_mosaic as om
+    chans = [img[..., 0] if img.ndim == 3 else img for img in imgs]
+    three = chans if len(chans) == 3 else chans * 3 if len(chans) == 1 else \
+        [chans[0], ((chans[0].astype(np.uint16) + chans[1]) // 2).astype(np.uint8), chans[1]]
+    rgba = np.dstack(three + [np.where(valid, 255, 0).astype(np.uint8)])
+    sigma = om.DETAIL_SIGMA * om.FRAME * rgba.shape[1] / 1024
+    how = {"strength": look["detail"], "lit": True, "sigma": look.get("sigma", 1.0), "nodisk": bool(look.get("nodisk"))}
+    out = om.detail(rgba, sigma, dict({"detail_how": how}, **({"disk": disk} if disk else {})))
+    picked = [out[..., 0]] if len(chans) == 1 else [out[..., 0], out[..., 2]] if len(chans) == 2 else [out[..., i] for i in range(3)]
+    return [cv2.cvtColor(np.ascontiguousarray(c), cv2.COLOR_GRAY2BGR) if img.ndim == 3 else np.ascontiguousarray(c)
+            for c, img in zip(picked, imgs)]
+
+
+def _load_aligned(paths, hdr=False, scale=None, repeat_window=120, around=None, look=None):
     # Settings > Processing turns steps off per request (calibration.step); stacking checks its own
     calibrating, fill, align = calibrate and cal.step("calibrate"), cal.step("fill"), cal.step("align")
     lbls, imgs, stacked, iofs, masks, clips = [], [], [], [], [], []
+    # each channel's picture at full depth (stacking.load_stacked's deep), filled and cleaned as its display copy is
+    # below: what it is calibrated from (calibration.calibrated_each); None where load_hdr calibrated it already
+    deeps = []
     spiked = 0
     for path in paths:
-        iof = clip = None
+        iof = clip = deep = None
         if hdr and calibrating:
             lbl, iof, n, mask, clip = stacking.load_hdr(path, repeat_window, valid=True, clipped=True)
         if iof is None:
-            lbl, img, n, mask = stacking.load_stacked(path, repeat_window, max_frames = 5 if stack_repeats else 1,
-                                                      count=True, valid=True)
+            lbl, img, n, mask, deep = stacking.load_stacked(path, repeat_window, max_frames = 5 if stack_repeats else 1,
+                                                            count=True, valid=True, deep=True)
         else:
             img = lbl.resize_image()
         lbls.append(lbl)
         imgs.append(img)
         iofs.append(iof)
+        deeps.append(deep)
         # what the camera saturated in every exposure merged (drawn white)
         clips.append(clip)
         stacked.append(n)
         # pixels each frame lost in downlink (truncated lines) that no repeat exposure stacked with it had
         masks.append(mask)
+    if look is not None and scale is None and lbls:
+        try:
+            import obs_mosaic as om
+            # (by the index, as the frame server names the cached picture: frame_server.saturn_name)
+            look.update(om.saturn_frames([os.path.basename(p).replace(".png", "") for p in paths]))
+            if look:
+                look["disk"] = _still_disk(lbls[-1], (1024, 1024))
+        except Exception as e:   # noqa: BLE001  (no Saturn look: drawn as before)
+            print(f"No Saturn look: {e}")
     if around and fill and len(paths) == 1:
         # a movie's frame: its one-frame spikes (cosmic rays, there in neither neighbour) replaced by what is round them
         def neighbour(p):
@@ -265,11 +337,13 @@ def load_aligned(paths, hdr=False, scale=None, repeat_window=120, around=None):
                 return _linear(lh.label(p, as_png=True))
             except Exception as e:
                 print(f"Can't read {p} for spikes: {e}")
-        found = ic.spikes(_linear(lbls[0]), [neighbour(p) for p in around if p])
+        found = ic.spikes(_linear(lbls[0]), [neighbour(p) for p in around if p], cal.summing_of(lbls[0].info))
         if found.any():
-            imgs[0] = ic.unspike(imgs[0], found)
+            imgs[0] = ic.unspike(imgs[0], found, cal.summing_of(lbls[0].info))
+            if deeps[0] is not None:
+                deeps[0] = ic.unspike(deeps[0], found, cal.summing_of(lbls[0].info))
             if iofs[0] is not None:
-                iofs[0] = ic.unspike(iofs[0], found)
+                iofs[0] = ic.unspike(iofs[0], found, cal.summing_of(lbls[0].info))
             spiked = int(found.sum())
     lost = sum(int((~m).sum()) for m in masks)
     if fill and lost:
@@ -280,18 +354,24 @@ def load_aligned(paths, hdr=False, scale=None, repeat_window=120, around=None):
                  for img, mask, lbl in zip(imgs, masks, lbls)]
         lined = [ic.fill_lines(img, mask, fills=f) for img, mask, f in zip(imgs, masks, fills)]
         iofs = [None if iof is None else ic.fill_lines(iof, mask, fills=f)[0] for iof, mask, f in zip(iofs, masks, fills)]
+        deeps = [None if d is None else ic.fill_lines(d, mask, fills=f)[0] for d, mask, f in zip(deeps, masks, fills)]
         imgs, masks = [l[0] for l in lined], [l[1] for l in lined]
     left = sum(int((~m).sum()) for m in masks)
     if fill:
         imgs = [ic.fill_invalid(img, mask) for img, mask in zip(imgs, masks)]
         iofs = [None if iof is None else ic.fill_invalid(iof, mask) for iof, mask in zip(iofs, masks)]
+        deeps = [None if d is None else ic.fill_invalid(d, mask) for d, mask in zip(deeps, masks)]
+    # (the pixels still lost after the fills, before the edges are trimmed: what a picture's own black leaves out,
+    # cal.load_channels' valid; None when nothing is lost, so a whole frame is measured as it always was)
+    unfilled = masks if left else None
     # each frame's outermost lines and columns are not picture (edge_trimmed), so they move with the frame as it is
     # aligned and drop out of every picture made of it
     masks = [edge_trimmed(mask, lbl) for mask, lbl in zip(masks, lbls)]
     dropped = []
     if calibrating and len(lbls) > 1:
         # each frame calibrated once, here, for the display models below to share
-        iofs = cal.calibrated_each(lbls, imgs, iofs)
+        own = list(iofs)   # (as given: the guide below calibrates them again without the slope guard)
+        iofs = cal.calibrated_each(lbls, imgs, iofs, deeps)
         keep = [j for j, iof in enumerate(iofs) if iof is not None]
         # a channel that can't be calibrated (an 8LSB frame: only its low 8 bits were sent) is left out
         # when two others calibrate, so the set is a calibrated two-filter picture instead of every
@@ -304,7 +384,10 @@ def load_aligned(paths, hdr=False, scale=None, repeat_window=120, around=None):
         if len(keep) < len(lbls):
             dropped = [os.path.basename(paths[j]).split(".")[0] for j in range(len(lbls)) if j not in keep]
             print(f"Can't calibrate {dropped}, making a {'two-filter' if len(keep) > 1 else 'grey'} picture of the others")
-            lbls, imgs, iofs, masks, stacked, clips = ([v[j] for j in keep] for v in (lbls, imgs, iofs, masks, stacked, clips))
+            lbls, imgs, iofs, masks, stacked, clips, own, deeps = ([v[j] for j in keep] for v in (lbls, imgs, iofs, masks, stacked, clips, own, deeps))
+            if unfilled is not None:
+                # (each channel kept keeps its own lost pixels: load_channels' valid goes label by label)
+                unfilled = [unfilled[j] for j in keep]
             if scale is not None:
                 scale = dict(scale, blacks=[scale["blacks"][j] for j in keep])
     calibrated = False
@@ -322,7 +405,7 @@ def load_aligned(paths, hdr=False, scale=None, repeat_window=120, around=None):
                 full = None if full[0] is None else full
                 share = float(full[0].mean()) if full else 0.0
             linear = cal.load_linear(lbls, imgs, iofs, floor=cal.saturated_floor(share), glow=cal.saturated_glow(share),
-                                     off_disk=lambda linear: dim_off_disk(lbls, linear))
+                                     off_disk=lambda linear: dim_off_disk(lbls, linear), deep=deeps)
         if linear is not None:
             calibrated = True
             if full is not None:
@@ -332,8 +415,15 @@ def load_aligned(paths, hdr=False, scale=None, repeat_window=120, around=None):
         if linear is not None and len(lbls) > 1:
             # the channels are aligned on their classic display whatever the look, so a look changes only how
             # the picture is drawn, never where its channels land
-            with cal.looking("classic"):
-                guide = cal.load_channels(lbls, imgs, iofs=iofs)
+            # (and on the frames as sky smoothing drew them before its slope guard, calibration.SKY_SLOPE_BODIES: the
+            # guard takes a hard line off a Titan crescent's terminator, and the channels matched on its new slope came
+            # out several pixels apart on some sets, h229/h230 ISS_229TI/230TI, fringes round the limb)
+            if cal.slope_guarded(lbls):
+                with cal.looking("classic"), cal.slope_guard(False):
+                    guide = cal.load_channels(lbls, imgs, iofs=cal.calibrated_each(lbls, imgs, own, deeps))
+            else:
+                with cal.looking("classic"):
+                    guide = cal.load_channels(lbls, imgs, iofs=iofs)
             # what the camera saturated in each channel (merged in I/F: what every exposure saturated), moved with
             # its channel below: filled from the channels that did not saturate there (calibration.tone, fill_saturated)
             # (on the channels' grid: a summed frame's own mask is 512 px, and one with nothing saturated comes back
@@ -352,12 +442,38 @@ def load_aligned(paths, hdr=False, scale=None, repeat_window=120, around=None):
             # (a set drawn on its own: its sky black in every channel, as the balanced look's, fix plan D)
             alone = scale is None and len(lbls) > 1 and cal.look() == "classic"
             imgs = cal.load_channels(lbls, imgs, iofs=iofs, scale=scale, saturated=clips if scale is not None else None,
-                                     off_disk=(lambda linear: dim_off_disk(lbls, linear)) if alone else None)
+                                     valid=unfilled if scale is not None else None,
+                                     off_disk=(lambda linear: dim_off_disk(lbls, linear)) if alone else None, deep=deeps)
             calibrated = imgs is not before
 
     # align to the middle frame in time so the largest offset is as small as possible
     order = sorted(range(len(lbls)), key=lambda j: lbls[j].info["IMAGE_TIME"])
     ref = order[len(order)//2]
+    # a clouded body's channels each redrawn as the body had turned at the reference's time (derotation_fields)
+    fields = derotation_fields(lbls, ref, (linear[0] if linear is not None else imgs)[ref].shape[:2]) \
+        if align and len(lbls) > 1 else None
+    gain = None
+    if fields:
+        # (not a set whose clouds the redrawing would hardly change: it only loses the strips at the frame's edges)
+        gain = derotation_gain(fields, linear[0] if linear is not None else imgs)
+        if gain < DEROTATE_GAIN:
+            fields = None
+        else:
+            # (nor a channel whose clouds already match as taken: derotation_helps)
+            fields = derotation_helps(fields, linear[0] if linear is not None else imgs, ref)
+    if fields:
+        # (a mask redrawn valid where it draws at least half from valid pixels: over 0.99, each lone lost pixel's
+        # Lanczos lobes grew it into a 7 px hole, and the holes near an edge were read as a strip to cut)
+        masks = [m if f is None else _squared(derotated([f], [m.astype(np.float32)])[0] > 0.5, m, _looked_past(f, m))
+                 for f, m in zip(fields, masks)]
+        if linear is not None:
+            linear = (derotated(fields, linear[0]),) + tuple(linear[1:])
+            if guide is not None:
+                guide = derotated(fields, guide)
+            if full is not None and len(lbls) > 1:
+                full = derotated(fields, full)
+        else:
+            imgs = derotated(fields, imgs)
     # where SPICE says each channel's target sits relative to the reference's, for when the frames' own match fails
     guess = spice_offsets(lbls, ref) if align and len(lbls) > 1 else None
     # the body grows or turns between the filters of a close flyby (the range or the camera's twist changes): each
@@ -374,6 +490,9 @@ def load_aligned(paths, hdr=False, scale=None, repeat_window=120, around=None):
         else:
             imgs = [i if w is None else warp_frame(i, w) for i, w in zip(imgs, warps)]
 
+    # which frames SPICE puts wholly on their target's disk, lit: a blank pair of them is the body's own even color, not a
+    # black sky stretched to gray (image_correction._flat)
+    filled = disk_filled(lbls, linear[0]) if align and len(lbls) > 1 and linear is not None else None
     # masks move with the frames, so pixels alignment leaves uncovered become invalid too
     aligned = []
     why = region = bodies = None
@@ -388,7 +507,7 @@ def load_aligned(paths, hdr=False, scale=None, repeat_window=120, around=None):
             shifts = []
             # the channels before alignment, for per_body
             before = (list(guide), list(linear[0]), list(masks), None if full is None else list(full))
-            ic.align_with_masks(guide, [m.copy() for m in masks], ref, aligned, found=shifts, guess=guess)
+            ic.align_with_masks(guide, [m.copy() for m in masks], ref, aligned, found=shifts, guess=guess, on_disk=filled)
             channels, masks = ic.align_with_masks(linear[0], masks, ref, use=shifts)
             if full is not None:
                 full = [m if d is None else ic.shift_image(m, *d) for m, d in zip(full, shifts)]
@@ -406,12 +525,12 @@ def load_aligned(paths, hdr=False, scale=None, repeat_window=120, around=None):
             # a set drawn grey (a channel not aligned) is every channel the reference's, so no channel fill; a part
             # drawn grey keeps no channel's fill there either (the fill would put a colour back)
             imgs = cal.tone(*_greyed(channels, linear, ref, aligned, why, region),
-                            saturated=None if why and region is None else _saturated_masks(full, region))
+                            saturated=None if why and region is None else _saturated_masks(full, region), night=linear[3] if len(linear) > 3 else None)
             if why and region is not None:
                 imgs = neutral(imgs, region)
         else:
             before, shifts = (list(imgs), list(imgs), list(masks)), []
-            imgs, masks = ic.align_with_masks(imgs, masks, ref, aligned, found=shifts, guess=guess)
+            imgs, masks = ic.align_with_masks(imgs, masks, ref, aligned, found=shifts, guess=guess, on_disk=filled)
             why, region = grey_plan(aligned, imgs, ref, np.logical_and.reduce(masks), bands)
             if why == "moved":
                 got = per_body(lbls, ref, *before, bands, None, shifts, warps)
@@ -430,7 +549,7 @@ def load_aligned(paths, hdr=False, scale=None, repeat_window=120, around=None):
             guide = None
     if linear is not None and guide is None:
         imgs = cal.tone(*_greyed(linear[0], linear, ref, aligned),
-                        saturated=_saturated_masks(full) if len(lbls) > 1 and not unaligned(aligned) else None)
+                        saturated=_saturated_masks(full) if len(lbls) > 1 and not unaligned(aligned) else None, night=linear[3] if len(linear) > 3 else None)
     grey = unaligned(aligned) or (why == "moved" and region is None)
     if alone and calibrated and not grey and len(imgs) > 1:
         # the classic look's color set: its darkest part neutral (calibration.neutral_display), drawn after it was aligned
@@ -455,6 +574,12 @@ def load_aligned(paths, hdr=False, scale=None, repeat_window=120, around=None):
     if warps and any(w is not None for w in warps):
         # each channel's scale and turn onto the reference (SPICE's range and twist), None where it needed none
         report["warped"] = [None if w is None else [round(w[2], 4), round(w[3], 3)] for w in warps]
+    if gain is not None:
+        # how much the redrawing changes the set's clouds (derotation_gain): under DEROTATE_GAIN, left as taken
+        report["derotation_gain"] = round(gain, 4)
+    if fields:
+        # each channel's most move (px) as its disk was redrawn as at the reference's time, None where it was not
+        report["derotated"] = [None if f is None else f[3] for f in fields]
     if not fill:
         report["filled"] = False
     if lost:
@@ -908,7 +1033,10 @@ def per_body(lbls, ref, guide, chans, masks, bands=None, full=None, whole=None, 
                 continue
             # SPICE's move of this body from the reference to channel j (the pointing fix the same in both)
             b0, bj = at[ref][name], at[j][name]
-            g = ((bj[1] - b0[1]) * k, (bj[2] - b0[2]) * k)
+            # (plus the WAC filters' own offset between the two channels, WAC_FILTER_OFFSETS, as spice_offsets adds it)
+            fo = filter_offset(lbls[j], lbls[ref])
+            fo = (fo[0] * k, fo[1] * k)
+            g = ic.Guess((bj[1] - b0[1]) * k + fo[0], (bj[2] - b0[2]) * k + fo[1], fo)
             grow = PER_BODY_GROW + PER_BODY_HAZE * b0[3]
 
             def part(im, b, at_):
@@ -928,7 +1056,7 @@ def per_body(lbls, ref, guide, chans, masks, bands=None, full=None, whole=None, 
                 drift[j] = (found[1][0] - g[0], found[1][1] - g[1])
                 shifts.append(found[1])
                 continue
-            g = (g[0] + drift[j][0], g[1] + drift[j][1])
+            g = ic.Guess(g[0] + drift[j][0], g[1] + drift[j][1], fo)
             ic.align_with_masks(pair, [masks[ref].copy(), masks[j].copy()], 0, how, found=found, guess=[None, g],
                                 within=PER_BODY_NEAR * k)
             got = found[1] if found[1] is not None else g
@@ -1155,7 +1283,59 @@ def spice_offsets(lbls, ref):
     locs = _spice_locs(lbls)
     if locs is None or locs[ref] is None:
         return None
-    return [None if loc is None else (locs[ref][0] - loc[0], locs[ref][1] - loc[1]) for loc in locs]
+    out = []
+    for lbl, loc in zip(lbls, locs):
+        if loc is None:
+            out.append(None)
+            continue
+        fx, fy = filter_offset(lbl, lbls[ref])
+        # (the filters' part known apart, for image_correction.spice_shift's SPICE_SURE)
+        out.append(ic.Guess(locs[ref][0] - loc[0] + fx, locs[ref][1] - loc[1] + fy, (fx, fy)))
+    return out
+
+
+"""
+Where each wide-angle filter pair puts the picture, (x, y) in full resolution pixels of the frame as the pipeline
+draws it, against CL1/GRN's. SPICE has one boresight for the camera whatever the filter, but each WAC filter moves the
+picture a fixed two or three pixels (the filters are not quite parallel plates), so SPICE's offset between two channels
+of a WAC colour set was that far from where the pictures match: RED sat (+2.0, +1.2) px from GRN in 6,301 matches,
+BL1 (+2.1, -1.4), VIO (+2.2, -1.8). Measured on the full cache f9ab1b4 (2026-11-16): for every channel of a WAC colour
+set of full resolution frames that phase correlation matched (14,894 matches), the match less SPICE's offset, one
+offset per filter fitted to them all (evidence/wac_filter_offsets/fit.py). Held-out sets: SPICE's offset is a median
+2.36 px from the picture match without the table and 1.25 px with it (0.37 px on the Jupiter flyby's frames, whose
+pointing JPL corrected; the rest is the raw pointing's own frame to frame error). The same from 2000 to 2017 for RED
+and BL1 to 0.3 px; VIO, CB2 and MT2 to about 1 px. Summed frames are left out of the fit, not of the table: their
+matches lock to whole camera pixels (2 or 4 px), but the filters move their pictures as much. The narrow-angle
+camera's filters show no such offset (under 0.2 px between its visible filters) and have no table.The camera team measured the same before launch (ISS calibration report 699-416, section 5.4.3, table 5.4-1, 1997
+nav-target disks through CL, RED, GRN and BL1; COISS_0011 document/report/iss/5.0/5.4.pdf): against GRN, RED
+(+2.2, +0.8), BL1 (+2.0, -1.6), CL1/CL2 (+1.4, -0.1) px (sample, line), within 0.4 px of this table. SPICE's ISS
+instrument kernel (cas_iss_v10.ti) has one WAC boresight and no filter terms.
+"""
+WAC_FILTER_OFFSETS = {
+    ("CL1", "GRN"): (0.00, 0.00), ("CL1", "RED"): (2.03, 1.16), ("CL1", "BL1"): (2.10, -1.35), ("CL1", "VIO"): (2.16, -1.75),
+    ("CL1", "IR1"): (2.13, 1.35), ("CB2", "CL2"): (2.42, -0.85), ("MT2", "CL2"): (2.51, -0.32), ("CB3", "CL2"): (2.79, -0.65),
+    ("MT3", "CL2"): (3.08, -0.11), ("IR2", "IR1"): (0.44, -0.06),
+    # the infrared filters of wheel 1 behind CL2, from fewer matches (60, 44, 23 and 16 full resolution matches; a
+    # model with one offset per wheel position predicts each to 0.15 px): evidence/wac_filter_offsets/fit_full_infrared.py
+    ("IR3", "CL2"): (2.73, -0.73), ("IR2", "CL2"): (-0.42, -1.48), ("IR4", "CL2"): (2.36, -1.18), ("IR5", "CL2"): (2.53, -1.34),
+}
+
+
+def _filter_pair(lbl):
+    names = str(lbl.info.get("FILTER_NAME", "")).strip("()").replace('"', "").split(",")
+    return tuple(n.strip().upper() for n in names)
+
+
+def filter_offset(lbl, ref):
+    """How far frame lbl's filter puts its picture from frame ref's, (dx, dy) in full resolution pixels as
+    image_correction.align_with_masks takes a guess (spice_offsets adds it to SPICE's offset): the difference of the two
+    filters' WAC_FILTER_OFFSETS. (0, 0) for the narrow-angle camera, and when the table lacks either filter."""
+    if lbl.info.get("INSTRUMENT_ID") != "ISSWA" or ref.info.get("INSTRUMENT_ID") != "ISSWA":
+        return 0.0, 0.0
+    a, b = WAC_FILTER_OFFSETS.get(_filter_pair(lbl)), WAC_FILTER_OFFSETS.get(_filter_pair(ref))
+    if a is None or b is None:
+        return 0.0, 0.0
+    return a[0] - b[0], a[1] - b[1]
 
 
 def _spice_locs(lbls):
@@ -1196,6 +1376,13 @@ def spice_warps(lbls, ref):
             out.append(None)
             continue
         scale = float(loc[2]) / float(locs[ref][2])
+        on_disk = _on_disk(lbls[ref], locs[ref]) or _on_disk(lbls[len(out)], loc)
+        if on_disk and _on_disk(lbls[ref], locs[ref]) and _on_disk(lbls[len(out)], loc):
+            # both wholly on the disk: the ground under them grows by the ratio of its ranges, not the centre's (a close
+            # Titan: 2,425 km to the ground at 5,000 from the centre, so 100 km nearer is 4%, not 2%; stacking._range)
+            near, here = _ground(lbls[len(out)], loc), _ground(lbls[ref], locs[ref])
+            if near and here:
+                scale = near / here
         turn = ((float(loc[3]) - float(locs[ref][3]) + 180) % 360) - 180
         moves = HALF_DIAGONAL * (abs(scale - 1) + abs(np.radians(turn)))
         if moves < WARP_LEAST or abs(scale - 1) > WARP_MOST or abs(turn) > WARP_TURN:
@@ -1203,11 +1390,46 @@ def spice_warps(lbls, ref):
             continue
         # about the target's centre; a close-up wholly on its target's disk about the frame's middle: its centre
         # is thousands of px off (Titan at 6,000 km), and a scale about it moves the whole frame by hundreds
-        if _on_disk(lbls[ref], locs[ref]) or _on_disk(lbls[len(out)], loc):
+        if on_disk:
             out.append((ba.CCD_CENTER, ba.CCD_CENTER, scale, turn))
         else:
             out.append((ba.CCD_CENTER - float(loc[0]), ba.CCD_CENTER - float(loc[1]), scale, turn))
     return out
+
+
+def _ground(lbl, loc):
+    """The range (km) to the ground in the frame's middle (stacking.ground_range), or None"""
+    scale = (getattr(lbl, "geometry", None) or {}).get("scale")
+    if loc is None or not scale:
+        return None
+    return stacking.ground_range(tuple(loc[:3]), ba._radius_km(lbl.info.get("TARGET_NAME")), float(scale))
+
+
+"""
+Per frame, whether SPICE puts it wholly on its target's disk (_on_disk) and it is clearly lit: its median I/F at least
+FILLED_LIT times its own pixel-to-pixel noise. A frame on the night side, or one SPICE puts on the disk while the camera
+pointed at the sky (raw pointing is 5 to 12 px off, tens for a small moon), is blank too, but its "color" is the ratio
+of the filters' dark noise stretched (W1448930891_1's white): it stays gray. channels = the set's linear (calibrated)
+channels, not yet aligned. None without the geometry cache.
+"""
+FILLED_LIT = 20.0
+
+
+def disk_filled(lbls, channels):
+    locs = _spice_locs(lbls)
+    if locs is None:
+        return None
+    return [_on_disk(lbl, loc) and _lit_well(c) for lbl, loc, c in zip(lbls, locs, channels)]
+
+
+def _lit_well(channel):
+    c = np.asarray(channel, np.float32)
+    if c.ndim == 3:
+        c = c.mean(axis=2)
+    high = c - cv2.GaussianBlur(c, (0, 0), 3)
+    noise = 1.4826 * float(np.median(np.abs(high - np.median(high))))
+    level = float(np.median(c))
+    return level > 0 and level >= FILLED_LIT * max(noise, 1e-12)
 
 
 def _on_disk(lbl, loc):
@@ -1227,6 +1449,250 @@ def _on_disk(lbl, loc):
 """
 A frame (or its mask as float32) scaled and turned about a point, warp = (x, y, scale, degrees) as spice_warps gives
 """
+"""
+A clouded body's colour set as at one time (derotation): Saturn and Jupiter turn between a set's filters, taken a minute
+or two apart, and their clouds with them while the limb stays put, so channels lined up on the limb draw every cloud
+with a coloured fringe, and channels placed by SPICE's centre the same (Saturn's 2011 storm, N1677429213_1's set: BL1's
+clouds 35 to 43 px from CB2's, measured 40). Before the channels are lined up, each one's lit disk is redrawn as the
+body had turned at the reference frame's time, in its own pixels: every place of its disk is followed to its surface
+point with SPICE (the body's shape and spin; Cassini, the camera and the sun as they were: reproject.spin_field) and
+looked up where the frame saw that point (reproject.warp_sky, as obs_mosaic redraws a mosaic's panels and a movie's
+colour sets). The sky, the limb, the night side and Saturn's rings in front of its disk stay as taken, so the lining
+up after finds the limb, the clouds and SPICE's place in agreement. Only the giant planets (obs_mosaic.DEROTATE_BODIES); a channel whose disk moves under DEROTATE_LEAST, or whose redrawing would stretch it past
+obs_mosaic.SURFACE_STRETCH, stays as taken, as does every channel of a set SPICE cannot follow (no geometry, another
+body, across New Year) or with Settings > Processing's surface step off.
+"""
+DEROTATE_STEP = 4      # px: the grid the motion is worked out on (a ring's edge across the disk is a step of it)
+DEROTATE_LEAST = 0.5   # px: a channel whose disk moves less than this is left as it is
+
+
+def _year_kernels(lbl):
+    """SPICE kernels loaded for the year frame lbl was taken in, as label.target_loc loads them; False when they can't
+    be (under spice_lock)."""
+    year = int(str(lbl.info["IMAGE_TIME"]).split("-")[0])
+    if getattr(lh, "cur_year", None) != year:
+        try:
+            ba.unload_kernels()
+            lh.cur_year = year
+            ba.load_kernels(year, year)
+        except Exception as e:   # noqa: BLE001
+            print(f"no kernels for {year}: {e}")
+            return False
+    return True
+
+
+DEROTATE_EDGE_EASE = os.environ.get("CASSINI_DEROTATE_EDGE_EASE", "1") != "0"
+DEROTATE_EDGE_RAMP = 3.0   # (_eased_at_edges) the move eases in over this many times its own length from the frame's edge (a stretch of 1/3, under SURFACE_STRETCH)
+
+
+def _eased_at_edges(dx, dy, gx, gy, h, w):
+    """A derotation field (dx, dy at grid places gx, gy of an h x w frame) eased toward the frame's edges, so the
+    redrawing never looks past the frame: each way (across, down) each place's move is cut to what lies between it and
+    the edge it looks toward, over DEROTATE_EDGE_RAMP times the move's length. Cut where it looked past the frame instead, the channel
+    had nothing there, and the composite lost a straight strip along that side (the 2000 Jupiter portrait's right
+    edge, 15 px black from the limb down, a 1 px step where the channels' strips met; review of #614). Within the
+    ramp the clouds come part of the way to their time, so a faint fringe can be left at the frame's very edge."""
+    room_x = np.where(dx > 0, (w - 1) - gx, gx)
+    room_y = np.where(dy > 0, (h - 1) - gy, gy)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        kx = np.where(np.abs(dx) > 1e-6, np.clip(room_x / (DEROTATE_EDGE_RAMP * np.abs(dx)), 0, 1), 1.0)
+        ky = np.where(np.abs(dy) > 1e-6, np.clip(room_y / (DEROTATE_EDGE_RAMP * np.abs(dy)), 0, 1), 1.0)
+    # (each way on its own: a move along the bands cut for a tiny move across them, at the frame's top or bottom,
+    # jumped from 12 px to none between two grid places, a stretch of 3.2)
+    return (dx * kx).astype(np.float32), (dy * ky).astype(np.float32)
+
+
+def derotation_fields(lbls, ref, shape):
+    """For each channel of a set (frames of shape h x w, not yet lined up) whose body turns while it is taken: (dx, dy,
+    weight, most px) on DEROTATE_STEP's grid (reproject.spin_field, as at lbls[ref]'s time), or None where it is left as
+    taken (the reference, DEROTATE_LEAST, SURFACE_STRETCH); None for the whole set when it is not derotated."""
+    try:
+        return _derotation_fields(lbls, ref, shape)
+    except Exception as e:   # noqa: BLE001  (SPICE can't follow the set: its channels stay as taken; a year's kernels
+        # missing is data_source.KernelsMissing, a BaseException, which stops the build or render instead)
+        print(f"DEROTATION FAILED, channels as taken: {type(e).__name__}: {e}"[:200])
+        return None
+
+
+def _derotation_fields(lbls, ref, shape):
+    import obs_mosaic as om
+    import reproject as rp
+    if len(lbls) < 2 or not cal.step("surface"):
+        return None
+    if str(lbls[ref].info.get("TARGET_NAME", "")).replace('"', "").strip().upper() not in om.DEROTATE_BODIES:
+        return None
+    if _spice_locs(lbls) is None:   # (sets each label's geometry from the geometry cache)
+        return None
+    geoms = [getattr(lbl, "geometry", None) for lbl in lbls]
+    if any(not g or "et" not in g for g in geoms) or len({str(g["target"]).upper() for g in geoms}) != 1 \
+            or str(geoms[ref]["target"]).upper() not in om.DEROTATE_BODIES \
+            or len({str(lbl.info["IMAGE_TIME"])[:4] for lbl in lbls}) != 1:
+        return None
+    h, w = shape
+    gy, gx = np.mgrid[0:h + DEROTATE_STEP:DEROTATE_STEP, 0:w + DEROTATE_STEP:DEROTATE_STEP].astype(np.float64)
+    out = []
+    with spice_lock:
+        if not _year_kernels(lbls[ref]):
+            raise ds.KernelsMissing(f"no SPICE kernels for {lbls[ref].info['IMAGE_TIME']} (colour-set derotation)")
+        for j, g in enumerate(geoms):
+            if j == ref:
+                out.append(None)
+                continue
+            view, spun = rp.spice_view(g), rp.spice_view(g, spin_et=geoms[ref]["et"])
+            if view is None or spun is None:
+                out.append(None)
+                continue
+            dx, dy, weight = rp.spin_field(g, view, spun, gx, gy)
+            if DEROTATE_EDGE_EASE:
+                dx, dy = _eased_at_edges(dx, dy, gx, gy, h, w)
+            on = weight > 0
+            most = float(max(np.abs(dx[on]).max(), np.abs(dy[on]).max())) if on.any() else 0.0
+            stretch = rp.field_stretch(dx, dy, weight, DEROTATE_STEP)
+            if most < DEROTATE_LEAST or stretch > om.SURFACE_STRETCH:
+                if most >= DEROTATE_LEAST:
+                    print(f"derotation: {ba.frame_id(lbls[j])} kept as taken (stretch {stretch:.2f})")
+                out.append(None)
+                continue
+            out.append((dx, dy, weight, round(most, 2)))
+    return out if any(f is not None for f in out) else None
+
+
+def _looked_past(f, old):
+    """Where a derotated channel's redrawing (field f, derotation_fields') drew from past old's bounds (its valid
+    pixels' box): the places whose lookup, filled in between the grid as warp_sky fills it, lands outside them."""
+    h, w = old.shape
+    ys, xs = np.nonzero(old)
+    if not len(ys):
+        return np.zeros_like(old)
+    fy, fx = np.meshgrid(np.arange(h, dtype=np.float32) / DEROTATE_STEP, np.arange(w, dtype=np.float32) / DEROTATE_STEP,
+                         indexing="ij")
+    fine = lambda a: cv2.remap(a, fx, fy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    sx, sy, wt = fine(f[0]), fine(f[1]), fine(f[2])
+    py, px = np.mgrid[0:h, 0:w].astype(np.float32)
+    x, y = px + sx, py + sy
+    return (wt > 0) & ((x < xs.min()) | (x > xs.max()) | (y < ys.min()) | (y > ys.max()))
+
+
+def _squared(new, old, past):
+    """A derotated channel's valid pixels (new; old: before) cut to a rectangle where the redrawing drew from past the
+    frame's edge (past, _looked_past): the disk's motion changes along the edge, and Saturn's rings in front of it do
+    not move, so the edge it left came out slanted and stepped, with the ring's line poking past it into the black
+    (Fable's blind checks of saturn07-deck and the Jupiter portrait, 11-21). Only those pixels are cut for: a picture's
+    own lost lines, moved a little with it, stay holes as they were, and are no strip (a dropped line near the bottom
+    of adj-rz-saturn10-composite-yr cut 41 rows, 11-22). The rectangle is old's bounds, each side cut just past the
+    past pixels still inside it, the side with most of them first: straight sides, a strip's corners its own. With the
+    field eased toward the edges (_eased_at_edges) nothing looks past them, and nothing is cut."""
+    lost = old & past
+    if not lost.any() or not old.any():
+        return new
+    ys, xs = np.nonzero(old)
+    top, bottom, left, right = int(ys.min()), int(ys.max()) + 1, int(xs.min()), int(xs.max()) + 1
+    by, bx = np.nonzero(lost)
+    depth = np.stack([by - top, bottom - 1 - by, bx - left, right - 1 - bx])
+    side = np.argmin(depth, axis=0)
+    box = [top, bottom, left, right]
+    for k in sorted(range(4), key=lambda k: -int((side == k).sum())):
+        inside = (by >= box[0]) & (by < box[1]) & (bx >= box[2]) & (bx < box[3]) & (side == k)
+        if inside.any():
+            c = int(depth[k][inside].max()) + 1
+            box[k] = (box[k] + c) if k in (0, 2) else ((top, bottom, left, right)[k] - c)
+    top, bottom, left, right = box
+    if bottom <= top or right <= left:
+        return new
+    out = np.zeros_like(new)
+    out[top:bottom, left:right] = new[top:bottom, left:right]
+    return out
+
+
+DEROTATE_NEAR = 6   # px: (derotation_helps) how far round the frames' own places their clouds are compared
+
+
+def _detail(plane):
+    im = (plane if plane.ndim == 2 else plane[..., 0]).astype(np.float32)
+    return cv2.GaussianBlur(im, (0, 0), 1.0) - cv2.GaussianBlur(im, (0, 0), 8)
+
+
+def _best_match(a, b, on):
+    """The best normalised correlation of b's detail against a's over on's box, within DEROTATE_NEAR px."""
+    ys, xs = np.nonzero(on)
+    n = DEROTATE_NEAR
+    if not len(ys) or ys.max() - ys.min() < 8 * n or xs.max() - xs.min() < 8 * n:
+        return 0.0
+    y0, y1, x0, x1 = ys.min() + n, ys.max() - n, xs.min() + n, xs.max() - n
+    tmpl = a[y0:y1, x0:x1]
+    area = b[y0 - n:y1 + n, x0 - n:x1 + n]
+    if tmpl.std() < 1e-9 or area.std() < 1e-9:
+        return 0.0
+    return float(cv2.matchTemplate(area, tmpl, cv2.TM_CCOEFF_NORMED).max())
+
+
+def derotation_helps(fields, planes, ref):
+    """fields with None for each channel whose clouds already match the reference's as taken better than redrawn:
+    the camera followed the clouds between the filters (a close-up on Saturn's disk, rz-saturn12-composite,
+    adj-rz-saturn10-composite-yr), so the frames show the same clouds at the same pixels, and turned to one time they
+    came out 40 px apart, which the lining up then took back with a 40 px shift of the channel: black strips along
+    two sides where it had nothing (11-22). Compared on the clouds' detail (1 to 8 px) over the channel's disk, each at
+    its best place within DEROTATE_NEAR px of where the frames put it."""
+    out = list(fields)
+    for j, f in enumerate(fields):
+        if f is None or planes[j] is None or planes[ref] is None:
+            continue
+        on = cv2.resize(f[2], planes[j].shape[1::-1], interpolation=cv2.INTER_NEAREST) > 0
+        a = _detail(planes[ref])
+        before = _best_match(a, _detail(planes[j]), on)
+        after = _best_match(a, _detail(derotated([f], [planes[j]])[0]), on)
+        if after <= before:
+            print(f"derotation: channel {j} kept as taken (its clouds match as taken {before:.2f}, redrawn {after:.2f})")
+            out[j] = None
+    return out if any(f is not None for f in out) else None
+
+
+DEROTATE_GAIN = 0.007   # (derotation_gain) the least a set's redrawing changes its clouds for it to be redrawn
+
+
+def derotation_gain(fields, planes):
+    """How much a set's redrawing would change its clouds, the most of any channel with a field: over its lit disk,
+    the mean change of its cloud-scale detail (a band-pass, 1 to 8 px), against the disk's median light (how strong
+    the change is), times that change against the detail's own mean (how much the detail moves off itself rather than
+    along itself). A banded, featureless deck turns along its own bands, and redrawn it only lost a 20 px strip at the
+    frame's edge (saturn07-deck, 2007: 0.0036, deck2 0.0024); the 2004 approach set moves 1 to 2 px (0.0002), the
+    hexagon set 0.0040 (Fable: the same either way). The 2011 storm reads 0.0117 and Jupiter 2000 0.0209, both
+    clearly better redrawn (measured on the calibrated channels, 11-22)."""
+    most = 0.0
+    for f, plane in zip(fields, planes):
+        if f is None or plane is None:
+            continue
+        im = (plane if plane.ndim == 2 else plane[..., 0]).astype(np.float32)
+        detail = cv2.GaussianBlur(im, (0, 0), 1.0) - cv2.GaussianBlur(im, (0, 0), 8)
+        on = cv2.resize(f[2], im.shape[::-1], interpolation=cv2.INTER_NEAREST) > 0
+        if not on.any():
+            continue
+        lit = max(float(np.median(im[on])), 1e-9)
+        moved = derotated([f], [detail])[0]
+        change = float(np.abs(moved - detail)[on].mean())
+        most = max(most, (change / lit) * (change / max(float(np.abs(detail)[on].mean()), 1e-9)))
+    return most
+
+
+def derotated(fields, planes):
+    """planes (one per channel: a picture, float32 or uint8, or a mask as float32) redrawn as derotation_fields says,
+    each where it has a field; the others as they are."""
+    import reproject as rp
+    out = []
+    for f, plane in zip(fields, planes):
+        if f is None or plane is None:
+            out.append(plane)
+            continue
+        flat = plane.ndim == 2
+        # (two planes: cv2.remap gives one plane back without its third axis)
+        im = np.dstack([plane, plane]) if flat else plane
+        if im.dtype != np.uint8:
+            im = im.astype(np.float32)
+        got = rp.warp_sky(np.ascontiguousarray(im), f[0], f[1], f[2], DEROTATE_STEP)
+        out.append(got[..., 0] if flat else got)
+    return out
+
+
 def warp_frame(im, warp):
     x, y, scale, turn = warp
     M = cv2.getRotationMatrix2D((x, y), turn, scale)
@@ -1392,6 +1858,24 @@ FIND_MAX_RADIUS = 256  # px: bigger bodies fill the frame; SPICE places them, as
 FIND_REACH = 400       # px: the blob is looked for only this near SPICE's place (Atlas N1870699340_2 was 342 px off), and
                        # of the blobs there, the nearest to it is taken, not the biggest: another moon or a bright
                        # ring arc elsewhere in the frame is not the body
+FIND_OUTLINE = 1.0     # a blob is the body only where the circle of its disk round the blob lies on the picture's
+                       # brightness edges at least this well, against the same circle round SPICE's place (circle_edges):
+                       # a backlit Enceladus' plume is a bright blob the size of its disk under its south pole, and was
+                       # taken for the moon 40 to 85 px off it while SPICE sat on its limb within 3 px (279EN PLUME001)
+
+FIND_RADII = (0.8, 0.9, 1.0, 1.1, 1.2)   # of SPICE's radius: the circles FIND_OUTLINE's check tries
+
+
+def circle_edges(e, x, y, r):
+    """How well the circle of radius r round (x, y) lies on the edges e (a gradient magnitude picture): the mean of
+    the stronger half of e along it (bilinear, 0 off e), so the lit half of a limb is enough."""
+    th = np.linspace(0, 2 * np.pi, max(64, int(2 * np.pi * r)), endpoint=False).astype(np.float32)
+    cx, cy = np.cos(th) * r, np.sin(th) * r
+    mx = (x + cx).astype(np.float32)
+    my = (y + cy).astype(np.float32)
+    v = cv2.remap(e, mx[None], my[None], cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)[0]
+    v = np.sort(v)
+    return float(v[len(v) // 2:].mean())
 
 
 """
@@ -1442,6 +1926,23 @@ def find_small_body(image, cx, cy, radius, reach=FIND_REACH):
     cut = bool((labels[y:y + h, x:x + w] == best)[~inside[y:y + h, x:x + w]].any())
     if (area < FIND_LIT * disk or cut) and away <= radius:
         return None
+    # (and the blob must have the body's outline: a circle of its disk round it lies on the picture's edges at least as
+    # well as round SPICE's place, or it is something else the size of the disk near the body, a plume, a glow)
+    if away > 1.0:
+        half = int(radius * FIND_RADII[-1] + 4)
+        x0 = max(int(min(fx, cx)) - half, 0)
+        y0 = max(int(min(fy, cy)) - half, 0)
+        x1 = min(int(max(fx, cx)) + half + 2, lum.shape[1])
+        y1 = min(int(max(fy, cy)) + half + 2, lum.shape[0])
+        if x1 - x0 > 2 and y1 - y0 > 2:
+            a = np.ascontiguousarray(lum[y0:y1, x0:x1])
+            e = np.hypot(cv2.Sobel(a, cv2.CV_32F, 1, 0), cv2.Sobel(a, cv2.CV_32F, 0, 1))
+            # (each circle at the radius between FIND_RADII of SPICE's that lies best: a small moon is irregular and
+            # SPICE's radius its mean, and its disk drawn a pixel or two bigger or smaller)
+            def outline(x, y):
+                return max(circle_edges(e, x - x0, y - y0, radius * f) for f in FIND_RADII)
+            if outline(fx, fy) < FIND_OUTLINE * outline(cx, cy):
+                return None
     return fx, fy
 
 

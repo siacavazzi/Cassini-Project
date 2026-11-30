@@ -8,6 +8,11 @@ import os
 import subprocess
 import sys
 import tempfile
+import atexit, shutil  # noqa: E402
+# every temporary folder and file this test makes goes in one folder of its own, removed when the test ends, passed
+# or failed (test runs left GBs of folders in TMPDIR, and the Mini's boot drive filled, 2026-11-13)
+tempfile.tempdir = tempfile.mkdtemp(prefix="cassini-test-")
+atexit.register(shutil.rmtree, tempfile.tempdir, True)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
@@ -111,7 +116,9 @@ else:
     sys.path.insert(0, os.path.join(HERE, "frames"))
     import obs_mosaic
     # a WAC mosaic's tiles are searched only near SPICE's place (REGISTER_NEAR), their borders left out; the NAC's whole
-    assert "REGISTER_NEAR.get(u[\"key\"][2])" in inspect.getsource(obs_mosaic._register).replace("'", '"')
+    # (the match is _register_match_to, the tile onto one reference, which _register_match tries for the lead and its
+    # fallback; _register adds the limb check after it)
+    assert "REGISTER_NEAR.get(u[\"key\"][2])" in inspect.getsource(obs_mosaic._register_match_to).replace("'", '"')
     assert "N" not in obs_mosaic.REGISTER_NEAR and obs_mosaic.REGISTER_MAX == 0.04
     print("no guess, two frames: same as main")
 
@@ -201,7 +208,7 @@ class Label:
 
 def drawn(bands, levels, target, cam="ISSWA"):
     iofs = [(np.where(disk, v, 0) + rng.normal(0, 0.0005, (H, H))).astype(np.float32) for v in levels]
-    chans, margin, mix = cal.load_linear([Label(b, target, cam) for b in bands], [np.zeros((H, H, 3), np.uint8)] * len(bands), iofs)
+    chans, margin, mix, _ = cal.load_linear([Label(b, target, cam) for b in bands], [np.zeros((H, H, 3), np.uint8)] * len(bands), iofs)
     return [float(c[disk][:, 0].mean()) for c in cal.tone(chans, margin, mix)]
 
 
@@ -237,7 +244,7 @@ if old_cal is not None:
             labels = [Label(b, target) for b in bands]
             # (under False color: Natural color now draws methane sets as natural color emulation, fix plan C)
             with false_colors(mod):
-                chans, margin, mix = mod.load_linear(labels, [np.zeros((H, H, 3), np.uint8)] * 3, [i.copy() for i in iofs])
+                chans, margin, mix = mod.load_linear(labels, [np.zeros((H, H, 3), np.uint8)] * 3, [i.copy() for i in iofs])[:3]
                 got.append((np.asarray(mix).tobytes(), [c.tobytes() for c in mod.tone(chans, margin, mix)]))
         assert got[0] == got[1], (bands, target)
     cal.TOE_NEUTRAL = True
@@ -285,6 +292,32 @@ assert got == ["IR1", "GRN", "UV3"] and ju["set_colour"], got
 assert om.plays_colour(dict(ju, _sets=om.colour_sets(jan)), got, "CL1/CL2")
 assert om._filters(dict(ju, kind="mosaic"))[3] == ["RED", "GRN", "BL1"]   # mosaics: as before
 print("Janus: a movie plays the colours its sets take,", got)
+# a movie whose sets' colours would not play (one CB3, MT1, BL2 set among 31 CB3 frames) plays in its pair's color
+# when the pair's sets do play: Titan's 127TI_CLOUD001 (2010-03-05) takes CB3 with MT1 in 8 of its 9 sets (Sam 11-14)
+CNM = {"CB3": 937.9, "MT1": 619.0, "BL2": 440.0, "CB1": 619.5}
+cyc = [["CB3", "MT1"]] * 4 + [["CB3", "MT1", "BL2"], ["CB3", "CB1", "MT1"]] + [["CB3", "MT1"]] * 2
+cl = [(f, 2000.0 * k + 150.0 * j) for k, c in enumerate(cyc) for j, f in enumerate(c + ["", "", "CB3", "", "", "", "CB3"]) if f]
+cl = [(f"p{i}", f"N{1646512613 + i}_1", f, t, CNM[f], 0, 0, 1e6) for i, (f, t) in enumerate(cl)]
+cu = {"key": ("TITAN", "X", "N", 0), "frames": cl, "z": 1e6, "kind": "movie"}
+got = om._filters(cu)[3]
+assert cal.approximate_pair("N", ["CB3", "MT1"], "TITAN")
+assert got == ["CB3", "MT1"] and cu["set_colour"] and cu["played_pair"], got
+assert om.plays_colour(dict(cu, _sets=om.colour_sets(cl)), got, "CB3")
+assert om.folder(cu, "/c").endswith("_c2"), om.folder(cu, "/c")
+print("Titan cloud watch: a set colour that does not play gives way to the pair,", got)
+# ... a movie whose set colours do play keeps them (the wind stare above, Janus), and mosaics are as before
+assert om._filters(dict(cu, kind="mosaic"))[3] is None or om._filters(dict(cu, kind="mosaic"))[3] != ["CB3", "MT1", "BL2"]
+assert not ju.get("played_pair")
+# ... but not when the pair's frames can never be shown: CB3 frames that each lost a quarter of their lines in downlink
+# are held (MOVIE_HOLD_LOST), no set plays, and the movie keeps its grey plan (046TI NIGHTWAC001, Sam 11-15)
+om.lost_share("")   # (the index's lost lines, loaded once)
+was = dict(om._lost_lines)
+om._lost_lines.update({fr[1]: 264.0 for fr in cl if fr[2] == "CB3"})
+lu = {"key": ("TITAN", "X", "N", 0), "frames": cl, "z": 1e6, "kind": "movie"}
+got = om._filters(lu)[3]
+assert not lu["played_pair"] and got == ["CB3", "MT1", "BL2"], (got, lu["played_pair"])
+assert not om.folder(lu, "/c").endswith("_c2")
+om._lost_lines.clear(); om._lost_lines.update(was)
 # ... and the lone filters' cosmic rays (no frame of their filter either side to take them out against) are cleaned
 # from the set's planes as a still composite's channels are (_despiked): only the hits change, a star in every filter stays
 sp_rng = np.random.default_rng(1)
@@ -352,7 +385,7 @@ disk = np.hypot(yy2 - 100, xx2 - 100) < 70
 marks = (np.sin(xx2 / 6.0) > 0.3) & disk
 cb3 = np.where(disk, 0.10 * np.where(marks, 0.92, 1.0), 0).astype(np.float32)
 mt1 = np.where(disk, 0.20, 0).astype(np.float32)
-chans, margin, mix = cal.load_linear([Label("CB3", "TITAN", "ISSNA"), Label("MT1", "TITAN", "ISSNA")],
+chans, margin, mix, _ = cal.load_linear([Label("CB3", "TITAN", "ISSNA"), Label("MT1", "TITAN", "ISSNA")],
                                      [np.zeros((H, H, 3), np.uint8)] * 2, [cb3 + 0, mt1 + 0])
 assert np.allclose(mix, cal.pair_mix("N", ["CB3", "MT1"], "TITAN"))
 out = np.stack([c[..., 0] for c in cal.tone(chans, margin, mix)]).astype(float)   # red, green, blue

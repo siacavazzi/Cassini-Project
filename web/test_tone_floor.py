@@ -34,16 +34,16 @@ The picture drawn (one uint8 image per channel); floor=False: without the floor 
 soft=False: with a toe an eighth of the margin wide (both about as before)
 """
 def draw(iofs, floor=True, soft=True):
-    keep = cal.FLOOR_SHARE, cal.GLOW_IOF, cal.TOE
+    keep = cal.FLOOR_SHARE, cal.GLOW_IOF, cal.TOE, cal.FLAT_SHARE
     if not floor:
-        cal.FLOOR_SHARE, cal.GLOW_IOF = 0.0, (1e-30, 2e-30)
+        cal.FLOOR_SHARE, cal.GLOW_IOF, cal.FLAT_SHARE = 0.0, (1e-30, 2e-30), 0.0
     if not soft:
         cal.TOE = 0.0
     try:
-        channels, margin, mix = cal.load_linear([Label() for _ in iofs], [None] * len(iofs), [i.astype(np.float32) for i in iofs])
+        channels, margin, mix, _ = cal.load_linear([Label() for _ in iofs], [None] * len(iofs), [i.astype(np.float32) for i in iofs])
         return [t[..., 0] for t in cal.tone(channels, margin, mix)]
     finally:
-        cal.FLOOR_SHARE, cal.GLOW_IOF, cal.TOE = keep
+        cal.FLOOR_SHARE, cal.GLOW_IOF, cal.TOE, cal.FLAT_SHARE = keep
 
 
 def pct(p, *q):
@@ -56,7 +56,7 @@ smooth = (np.sin(xx / 70) * np.cos(yy / 90) + 1) / 2         # slow structure, 0
 haze = 0.17 + 0.02 * smooth + rng.normal(0, 0.0003, (H, H))
 before, after = draw([haze], floor=False)[0], draw([haze])[0]
 print("haze p1/p10/p50/p99: before", pct(before, 1, 10, 50, 99), "after", pct(after, 1, 10, 50, 99))
-assert np.percentile(before, 10) > 230                        # today: near-white
+assert np.percentile(before, 10) > 230                        # without a floor black (nor _flat_black's): near-white
 # spread out a little, but no further than FLOOR_GAIN (#193's 0.8 floor share took this to a median of 210 and Titan's
 # real haze to 2.4x its contrast: compression blocks and 8-bit steps, "pushing the data way too far", Sam 11-08)
 assert np.percentile(after, 50) < np.percentile(before, 50) - 4 and np.percentile(after, 1) > 150
@@ -77,7 +77,10 @@ stars = 3.5e-5 + rng.normal(0, 2e-7, (H, H))
 stars[rng.integers(0, H, 300), rng.integers(0, H, 300)] += 4e-5
 before, after = draw([stars], floor=False)[0], draw([stars])[0]
 print("star field p50/p99.99: before", pct(before, 50, 99.99), "after", pct(after, 50, 99.99))
-assert np.percentile(before, 50) > 150 and np.percentile(after, 50) < 25 and np.percentile(after, 99.99) > 200
+# (its offset is measured as sky now, calibration._mostly_sky, so it goes black without the glow black too; before
+# that, with no glow black, it drew as a gray veil, median over 150)
+assert np.percentile(before, 50) < 25 and np.percentile(after, 50) < 25 and np.percentile(after, 99.99) > 200
+assert np.percentile(before, 99.99) > 200
 dim = (haze * 0.05).astype(np.float32)                         # I/F 0.0085-0.0095: a sunlit surface, not sky
 keep = cal.GLOW_IOF
 cal.GLOW_IOF = (1e-30, 2e-30)
@@ -170,7 +173,9 @@ edge = night & np.isin(xx, np.flatnonzero((share > 0.2) & (share < 0.8)))
 print("night side twilight p50: before", int(np.median(before[twilight])), "after", int(np.median(after[twilight])),
       "| black pixels where it meets the cut: before %.2f after %.2f" % ((before[edge] == 0).mean(), (after[edge] == 0).mean()),
       "| real sky p99:", int(np.percentile(after[real_sky], 99)))
-assert np.median(after[twilight]) > np.median(before[twilight]) + 5          # the twilight shows
+# the twilight shows (since the black sits over the sky's grain, not its 98th percentile, it shows without the toe too:
+# 21 of 255 before the toe and 22 with it; the toe's work here is the fade at the cut, below)
+assert np.median(after[twilight]) >= np.median(before[twilight]) and np.median(after[twilight]) > 15
 assert edge.any() and (after[edge] == 0).mean() < 0.1         # the salt and pepper cut is a fade
 assert np.percentile(after[real_sky], 99) < 12                # the real sky's noise stays dark
 
@@ -181,7 +186,7 @@ cols = [(haze * k).astype(np.float32) for k in ratios]
 keep = cal.FLOOR_SHARE, cal.FLOOR_GAIN
 cal.FLOOR_SHARE, cal.FLOOR_GAIN = 0.8, 1e6
 try:
-    channels, margin, _ = cal.load_linear([Label() for _ in cols], [None] * 3, cols)
+    channels, margin, _, _ = cal.load_linear([Label() for _ in cols], [None] * 3, cols)
 finally:
     cal.FLOOR_SHARE, cal.FLOOR_GAIN = keep
 toned = [t[..., 0] for t in cal.tone(channels, margin)]       # without the channel mix, which changes color on purpose
@@ -196,7 +201,7 @@ real_imread, real_lut8 = cal.ds.imread, cal.ds.lut8
 cal.ds.imread, cal.ds.lut8 = (lambda path, flags=None: codes.copy()), (lambda: False)
 try:
     full = cal.saturated_masks([Label()])
-    channels, margin, mix = cal.load_linear([Label()], [None], [flat], floor=cal.saturated_floor(full[0].mean()))
+    channels, margin, mix, _ = cal.load_linear([Label()], [None], [flat], floor=cal.saturated_floor(full[0].mean()))
     share = cal.draw_saturated(channels, margin, full)
     toned = cal.tone(channels, margin, mix)[0][..., 0]
 finally:
@@ -214,7 +219,7 @@ try:
     full = cal.saturated_masks([Label()])
     pictures = []
     for floor in (1.0, cal.saturated_floor(full[0].mean())):
-        channels, margin, mix = cal.load_linear([Label()], [None], [edge], floor=floor)
+        channels, margin, mix, _ = cal.load_linear([Label()], [None], [edge], floor=floor)
         cal.draw_saturated(channels, margin, full)
         pictures.append(cal.tone(channels, margin, mix)[0][..., 0])
 finally:

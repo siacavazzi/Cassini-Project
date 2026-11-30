@@ -6,6 +6,7 @@ https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/cspice/inrypl_c.html
 """
 import spiceypy as sp
 import numpy as np
+import json
 import math
 import os
 import threading
@@ -82,16 +83,97 @@ def usgs_titan_on():
         os.path.exists(os.path.join(USGS_TITAN_DIR, "Titan_CISS_2024_ck.bc"))
 
 
+"""
+JPL's per-image corrected pointing (the C-smithed *_ISS.bc CKs of the mission kernels) carried over to every other frame
+of the same observations (spice_extra/iss_smithed/make_smith_neighbours_ck.py), so no observation mixes corrected and
+raw pointing (Sam 2026-11-16: 5,533 observations did; spice_extra/iss_smithed/check_mixed.py lists any). One type 3
+segment per frame round its mid-exposure time, loaded before USGS's (theirs win where they overlap).
+CASSINI_ISS_NEIGHBOURS=0 leaves it out.
+"""
+ISS_NEIGHBOURS_DIR = os.environ.get("CASSINI_ISS_NEIGHBOURS_DIR") or \
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "spice_extra", "iss_smithed")
+ISS_NEIGHBOURS_CK = "ISS_smithed_neighbours_ck.bc"
+ISS_NEIGHBOURS_TAG = "iss-neighbours"   # + the CK's own content hash (pointing_tags): a regenerated CK never reuses old rows
+_iss_frames = None
+
+
+def iss_neighbours_on():
+    return os.environ.get("CASSINI_ISS_NEIGHBOURS", "1").lower() not in ("0", "false", "no") and \
+        os.path.exists(os.path.join(ISS_NEIGHBOURS_DIR, ISS_NEIGHBOURS_CK))
+
+
+def iss_neighbours_frames():
+    """Frame ids ISS_NEIGHBOURS_CK gives the carried-over corrected pointing (its .lis)."""
+    global _iss_frames
+    if _iss_frames is None:
+        _iss_frames = set()
+        path = os.path.join(ISS_NEIGHBOURS_DIR, ISS_NEIGHBOURS_CK[:-3] + ".lis")
+        if iss_neighbours_on() and os.path.exists(path):
+            with open(path) as f:
+                _iss_frames = {line.strip() for line in f if line.strip()}
+    return _iss_frames
+
+
+def usgs_neighbours_frames():
+    """The frames USGS's correction is carried over to (neighbours.lis), not USGS's own."""
+    path = os.path.join(USGS_TITAN_DIR, "neighbours.lis")
+    if not usgs_titan_on() or not os.path.exists(path):
+        return set()
+    with open(path) as f:
+        return {line.strip() for line in f if line.strip()}
+
+
 def extra_kernels():
+    iss = [os.path.join(ISS_NEIGHBOURS_DIR, ISS_NEIGHBOURS_CK)] if iss_neighbours_on() else []
     if not usgs_titan_on():
-        return []
-    return [os.path.join(USGS_TITAN_DIR, k) for k in USGS_TITAN_KERNELS if os.path.exists(os.path.join(USGS_TITAN_DIR, k))]
+        return iss
+    return iss + [os.path.join(USGS_TITAN_DIR, k) for k in USGS_TITAN_KERNELS if os.path.exists(os.path.join(USGS_TITAN_DIR, k))]
+
+
+_tags = None
+
+
+def _content_tag(name, paths):
+    """name + a short hash of the files' bytes (each file's size and its first and last MB: a few ms for the 33 MB CK),
+    so the tag changes whenever a kernel is made again."""
+    import hashlib
+    h = hashlib.md5()
+    for p in paths:
+        if os.path.exists(p):
+            size = os.path.getsize(p)
+            h.update(str(size).encode())
+            with open(p, "rb") as f:
+                h.update(f.read(1 << 20))
+                f.seek(max(0, size - (1 << 20)))
+                h.update(f.read())
+    return f"{name}-{h.hexdigest()[:10]}"
+
+
+def pointing_tags():
+    """(USGS tag, ISS neighbours tag): the tags geometry cache answers worked out with the extra pointing kernels are
+    kept with, each its kernels' content hash, so a kernel made again (a regenerated carry-over) is worked out again
+    instead of served the rows of the one before (180 2X2MOVIEA001 frames kept an earlier carry, 2026-11-16)."""
+    global _tags
+    if _tags is None:
+        _tags = (_content_tag(USGS_TITAN_TAG, [os.path.join(USGS_TITAN_DIR, k) for k in USGS_TITAN_KERNELS]),
+                 _content_tag(ISS_NEIGHBOURS_TAG, [os.path.join(ISS_NEIGHBOURS_DIR, ISS_NEIGHBOURS_CK)]))
+    return _tags
+
+
+def pointing_tag(frame):
+    """The tag a geometry cache answer for frame is kept with when extra pointing kernels give its pointing
+    (pointing_tags), or None for the mission kernels' own."""
+    if frame in usgs_titan_frames():
+        return pointing_tags()[0]
+    if frame in iss_neighbours_frames():
+        return pointing_tags()[1]
+    return None
 
 
 """
 Frame ids (N1467471504_2) the USGS kernels change: the release's image list, and the WAC frames shuttered at the
 same moment as one of its NAC frames (concurrent.lis), which take the corrected spacecraft attitude too, and the
-other Titan frames of the same passes the correction is carried over to (neighbours.lis)
+other frames of the same passes the correction is carried over to (neighbours.lis)
 """
 def usgs_titan_frames():
     global _usgs_frames
@@ -104,6 +186,30 @@ def usgs_titan_frames():
                 with open(os.path.join(USGS_TITAN_DIR, name)) as f:
                     _usgs_frames |= {line.strip() for line in f if line.strip()}
     return _usgs_frames
+
+
+ISS_SMITHED_FRAMES = os.path.join(ISS_NEIGHBOURS_DIR, "ISS_smithed_frames.lis")
+_own_frames = None
+
+
+def own_pointing_frames():
+    """Frame ids whose pointing was measured on the picture itself: JPL's per-image C-smithed CK segments
+    (ISS_SMITHED_FRAMES, 98,692 frames, made by make_smith_neighbours_ck.py) and USGS's Titan images with the WAC frames
+    shuttered with them. Every other frame has the spacecraft's reconstructed attitude, carried-over correction or
+    not, which shakes about 5 NAC px from frame to frame (pipeline audit finding 4: median 4.9, p90 9.5 against the
+    moons in the pictures, where JPL's own pointing shakes 0.26), so a movie holding any such frame is stabilized on
+    its pictures by default (obs_mosaic.auto_steady)."""
+    global _own_frames
+    if _own_frames is None:
+        _own_frames = set()
+        paths = [ISS_SMITHED_FRAMES]
+        if usgs_titan_on():
+            paths += [os.path.join(USGS_TITAN_DIR, "images.lis"), os.path.join(USGS_TITAN_DIR, "concurrent.lis")]
+        for path in paths:
+            if os.path.exists(path):
+                with open(path) as f:
+                    _own_frames |= {line.strip() for line in f if line.strip()}
+    return _own_frames
 
 """
 Extracts the SPICE kernels for one year from the zip without loading them
@@ -242,7 +348,9 @@ output = target output directory
 def find_target(label,plot,output):
     et = image_et(label)
     frame = camera_frame(label)
-    target = label.info["TARGET_NAME"]
+    # SPICE's own answer for the archive's target (the geometry cache keeps it; the body a frame shows instead is worked
+    # out from it, shown_targets)
+    target = label.info.get("ARCHIVE_TARGET_NAME", label.info["TARGET_NAME"])
     try:
         sp.bodn2c(target) # make sure spice knows the target
     except:
@@ -383,16 +491,38 @@ def cached_target(label):
     if row[8] is not None:
         if UNKNOWN_NAME in row[8] and _known(label.info["TARGET_NAME"]):
             return None
+        if transient(row[8]):
+            return None   # (a failure of the run that stored it, not the frame's answer: worked out again)
         raise ValueError(row[8])
     label.geometry = {"et": row[4], "camera": row[5], "target": row[6], "center": CCD_CENTER, "scale": row[7]}
     return list(row[:4])
 
 
 def _needs_usgs(frame):
-    if frame not in usgs_titan_frames():
+    """True when frame's pointing comes from extra kernels (pointing_tag) and its cached answer was worked out
+    without them: it is worked out again."""
+    tag = pointing_tag(frame)
+    if tag is None:
         return False
     return _geometry_db().execute("SELECT 1 FROM pointing WHERE frame = ? AND kernels = ?",
-                                  (frame, USGS_TITAN_TAG)).fetchone() is None
+                                  (frame, tag)).fetchone() is None
+
+
+# SPICE errors that say something of the run, not of the frame: a kernel file that could not be opened or was swapped
+# under it (another build replacing the shared SPICE cache's copy), no logical unit or file slot left, a kernel not
+# loaded. Stored as a frame's geometry, such an error was served to every later build as truth (11-17: 31 frames of the
+# benchmark geometry held "SpiceFILEOPENFAIL ... reconnect logical unit" and drew unplaced). A frame's own answers stay
+# errors: no coverage at its time (SPKINSUFFDATA, NOFRAMECONNECT), a target SPICE cannot name, a body behind the camera.
+TRANSIENT_SPICE = ("FILEOPENFAIL", "NOMOREUNITS", "TOOMANYFILES", "NOSUCHFILE", "NOLOADEDFILES", "FILEREADFAILED",
+                   "DAFNOSUCHHANDLE", "FILARCHMISMATCH", "reconnect logical unit", "MemoryError", "OSError",
+                   "PermissionError", "FileNotFoundError")
+
+
+def transient(error):
+    """Whether an error (an exception or its stored text) is the run's, not the frame's (TRANSIENT_SPICE): worked out
+    again, never stored."""
+    text = error if isinstance(error, str) else f"{type(error).__name__}: {error}"
+    return any(t in text for t in TRANSIENT_SPICE)
 
 
 def _known(target):
@@ -407,10 +537,20 @@ def _store_rows(rows):
     db = _geometry_db()
     db.execute("BEGIN")
     db.executemany("INSERT OR REPLACE INTO target VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
-    usgs = usgs_titan_frames()
     db.executemany("INSERT OR REPLACE INTO pointing VALUES (?, ?)",
-                   [(row[0], USGS_TITAN_TAG) for row in rows if row[0] in usgs])
+                   [(row[0], pointing_tag(row[0])) for row in rows if pointing_tag(row[0]) is not None])
+    # (a frame stored with the mission kernels' own pointing loses any tag kept from extra kernels it was worked out
+    # with before: left, the row said those kernels and the frame stayed stale for ever, stale_frames)
+    db.executemany("DELETE FROM pointing WHERE frame = ?", [(row[0],) for row in rows if pointing_tag(row[0]) is None])
     db.execute("COMMIT")
+
+
+def _store_seen(rows):
+    if rows:
+        db = _seen_db()
+        db.execute("BEGIN")
+        db.executemany("INSERT OR REPLACE INTO seen VALUES (?, ?, ?, ?)", rows)
+        db.execute("COMMIT")
 
 
 def _row(frame, target_loc=None, geometry=None, error=None):
@@ -462,19 +602,58 @@ as the pipeline draws it (linearized)
 """
 def find_target_cached(label, load_year=None):
     target_loc = cached_target(label)
-    if target_loc is not None:
-        return linearized(label, target_loc)
-    if load_year:
-        load_year()
-    try:
-        target_loc = find_target(label, False, "graphs")
-    except Exception as e:
+    if target_loc is None:
+        if load_year:
+            load_year()
+        try:
+            try:
+                target_loc = find_target(label, False, "graphs")
+            except Exception as e:
+                if not transient(e):
+                    raise
+                # (the run's failure: once more with the year's kernels unloaded and loaded afresh, not on the same
+                # handles: label_handler's load_year does nothing for the year already loaded unless forced)
+                if load_year:
+                    try:
+                        load_year(force=True)
+                    except TypeError:   # (a loader without force)
+                        unload_kernels()
+                        load_year()
+                target_loc = find_target(label, False, "graphs")
+        except Exception as e:
+            if GEOMETRY_CACHE and not transient(e):
+                _store_rows([_row(frame_id(label), error=f"{type(e).__name__}: {e}")])
+            raise
         if GEOMETRY_CACHE:
-            _store_rows([_row(frame_id(label), error=f"{type(e).__name__}: {e}")])
-        raise
+            _store_rows([_row(frame_id(label), target_loc, label.geometry)])
+    return linearized(label, shown_place(label, target_loc))
+
+
+"""
+find_target's answer target_loc for label (the archive's target) made the place of the body the frame shows instead
+(shown_targets; with no cache, worked out here with the frame's kernels loaded, shown_body over bodies_in_frame), with
+label.geometry's target and the label's TARGET_NAME that body. target_loc as it is for a frame that shows its target.
+"""
+def shown_place(label, target_loc):
+    target = label.geometry["target"]
     if GEOMETRY_CACHE:
-        _store_rows([_row(frame_id(label), target_loc, label.geometry)])
-    return linearized(label, target_loc)
+        hit = shown_targets().get(frame_id(label))
+        found = (hit[0], -hit[1], -hit[2], None, hit[3]) if hit else None
+    else:
+        km = _radius_km(target)
+        radius = km / target_loc[2] * label.geometry["scale"] if km and target_loc[2] else None
+        found = None
+        if radius is not None and radius <= SEEN_RADIUS:
+            try:
+                found = shown_body(radius, bodies_in_frame(label.geometry["et"], label.geometry["camera"], target))
+            except Exception:   # noqa: BLE001  (no other body worked out: the frame keeps its target)
+                found = None
+    if not found:
+        return target_loc
+    label.info.setdefault("ARCHIVE_TARGET_NAME", label.info.get("TARGET_NAME"))
+    label.info["TARGET_NAME"] = found[0]
+    label.geometry["target"] = found[0]
+    return [-found[1], -found[2], found[4], target_loc[3]]
 
 
 """
@@ -484,7 +663,7 @@ IMAGE_MID_TIME, camera and target (the same fields find_target reads from a labe
 Frames already cached are skipped, so it can be stopped and run again; frames the USGS Titan
 kernels cover are worked out again once after those kernels are added (--usgs-titan does only them).
 """
-def build_geometry_cache(years=None, target=None, usgs_only=False):
+def build_geometry_cache(years=None, target=None, usgs_only=False, frames=None):
     import contextlib
     import io
     import time
@@ -501,16 +680,28 @@ def build_geometry_cache(years=None, target=None, usgs_only=False):
     # can be the next year for a frame taken in the last seconds of a year; those are left to it
     index = index[~((index["day"] >= 365) & (index["IMAGE_MID_TIME"].str[9:11] == "23"))]
     cached = list(_geometry_db().execute("SELECT frame, error FROM target WHERE version = ?", (GEOMETRY_VERSION,)))
+    # frames whose archive target SPICE cannot name, not yet worked out by the seen rule (seen_body)
+    seen = {f for f, in _seen_db().execute("SELECT frame FROM seen WHERE version = ?", (SEEN_VERSION,))}
+    unnamed = {frame for frame, error in cached if error and UNKNOWN_NAME in error} - seen
     # frames that failed because SPICE didn't know their target's name, which is registered now (CATALOG_NAMES)
     retry = set(index.loc[index["TARGET_NAME"].isin(CATALOG_NAMES), "frame"]) & {
         frame for frame, error in cached if error and UNKNOWN_NAME in error}
     # frames the USGS Titan kernels cover that were worked out before they were added
+    # and the frames the ISS neighbours CK covers: each worked out again until kept with its kernels' tag
     usgs = usgs_titan_frames()
     retry |= usgs - {frame for frame, in _geometry_db().execute("SELECT frame FROM pointing WHERE kernels = ?",
-                                                               (USGS_TITAN_TAG,))}
+                                                               (pointing_tags()[0],))}
+    retry |= iss_neighbours_frames() - {frame for frame, in _geometry_db().execute(
+        "SELECT frame FROM pointing WHERE kernels = ?", (pointing_tags()[1],))}
     if usgs_only:
         index = index[index["frame"].isin(usgs)]
-    done = {frame for frame, _ in cached} - retry
+    if frames is not None:
+        # (a refresh of some frames, refresh_stale: those, each worked out again)
+        index = index[index["frame"].isin(set(frames))]
+        retry |= set(frames)
+    # rows holding a failure of the run that stored them (transient), not the frame's answer: worked out again
+    retry |= {frame for frame, error in cached if error and transient(error)}
+    done = {frame for frame, _ in cached} - retry - unnamed
     for year, rows in index.groupby("year"):
         if years and year not in years:
             continue
@@ -522,7 +713,7 @@ def build_geometry_cache(years=None, target=None, usgs_only=False):
             unload_kernels()
             load_kernels(year, year)
         loaded = time.time() - start
-        out = []
+        out, seen_rows = [], []
         for frame, mid, camera, name in zip(rows["frame"], rows["IMAGE_MID_TIME"], rows["INSTRUMENT_ID"], rows["TARGET_NAME"]):
             label = types.SimpleNamespace(info={"path": frame + ".png", "IMAGE_MID_TIME": mid, "TARGET_NAME": name,
                                                 "INSTRUMENT_NAME": "WIDE ANGLE CAMERA" if camera == "ISSWA" else "NARROW ANGLE CAMERA"})
@@ -530,13 +721,128 @@ def build_geometry_cache(years=None, target=None, usgs_only=False):
                 with contextlib.redirect_stdout(io.StringIO()):
                     out.append(_row(frame, find_target(label, False, "graphs"), label.geometry))
             except Exception as e:
-                out.append(_row(frame, error=f"{type(e).__name__}: {e}"))
+                error = f"{type(e).__name__}: {e}"
+                if transient(error):
+                    # (the run's failure, not the frame's: once more with the year's kernels loaded afresh; still
+                    # failing, it is left out and worked out by the next fill)
+                    try:
+                        with contextlib.redirect_stdout(io.StringIO()):
+                            unload_kernels()
+                            load_kernels(year, year)
+                            out.append(_row(frame, find_target(label, False, "graphs"), label.geometry))
+                        continue
+                    except Exception as e2:   # noqa: BLE001
+                        error = f"{type(e2).__name__}: {e2}"
+                        if transient(error):
+                            print(f"{frame}: {error[:120]} (not stored)", flush=True)
+                            continue
+                body = None
+                if UNKNOWN_NAME in error:
+                    # an archive target SPICE cannot name: the body the frame shows and its place on it (seen_body),
+                    # kept aside; the frame stays unplaced unless its whole group is relabelled (_place_seen)
+                    place = None
+                    try:
+                        with contextlib.redirect_stdout(io.StringIO()):
+                            body = seen_body(label)
+                            if body:
+                                label.info["TARGET_NAME"] = body
+                                place = json.dumps(_row(frame, find_target(label, False, "graphs"), label.geometry))
+                    except Exception as e2:   # noqa: BLE001
+                        body, error = None, f"{error}; seen: {type(e2).__name__}: {e2}"
+                    seen_rows.append((frame, SEEN_VERSION, body or "", place))
+                out.append(_row(frame, error=error))
             if len(out) >= 5000:
                 _store_rows(out)
                 out = []
         _store_rows(out)
+        _store_seen(seen_rows)
+        seen_rows = []
         print(f"{year}: {len(rows)} frames in {time.time() - start:.0f} s (kernels {loaded:.0f} s)", flush=True)
     unload_kernels()
+    _place_seen()
+
+
+def _seen_groups(seen):
+    """The frames of seen ({frame: body}) that are relabelled: those of each (archive target, observation, camera)
+    group of the index every frame of which is in seen with one body, its observation no star-tracking one."""
+    group, members, out = _index_groups(), {}, {}
+    for f, g in group.items():
+        members.setdefault(g, []).append(f)
+    for g in {group.get(f) for f in seen}:
+        frames = members.get(g, ())
+        if not g or _tracks_star(g[1]):
+            continue
+        if frames and all(f in seen for f in frames) and len({seen[f] for f in frames}) == 1:
+            out.update((f, seen[f]) for f in frames)
+    return out
+
+
+def _place_seen():
+    """Writes the target row of every frame _seen_groups relabels (the place on its body that the seen table keeps),
+    and an unplaced row for every other frame the seen rule looked at: a frame whose group is not relabelled (its
+    frames see different bodies or none, a star-tracking observation) is never centred on a body nor grouped with it,
+    as before the rule."""
+    db = _seen_db()
+    rows = list(db.execute("SELECT frame, body, place FROM seen WHERE version = ?", (SEEN_VERSION,)))
+    relabel = _seen_groups({f: b for f, b, place in rows if b and place})
+    placed = [tuple(json.loads(place)) for f, b, place in rows if f in relabel]
+    unplaced = [_row(f, error=f"{UNKNOWN_NAME}; seen: {b or 'nothing'}, its group not relabelled")
+                for f, b, place in rows if f not in relabel]
+    _store_rows(placed + unplaced)
+    print(f"seen rule: {len(placed)} frames placed on the body they show, {len(unplaced)} left unplaced", flush=True)
+
+
+def stale_frames():
+    """Frames whose stored place was worked out with other pointing than the current code's (pointing_tag): a USGS
+    or ISS neighbours frame stored untagged or under an earlier kernel's tag, or a frame stored with extra kernels that
+    no longer give its pointing. Read as they are, they gave a pass a different plan in the first build after a
+    pointing change than in every later one, whose tiles had worked the frames out again meanwhile (cached_target):
+    Titan 108TI REGMAP001's angle -1.5669 against -1.5711, 11-17. Read only; [] without a cache."""
+    if not GEOMETRY_CACHE or not os.path.exists(GEOMETRY_CACHE):
+        return []
+    db = _geometry_db()
+    stored = dict(db.execute("SELECT frame, kernels FROM pointing"))
+    placed = {f for f, in db.execute("SELECT frame FROM target WHERE version = ?", (GEOMETRY_VERSION,))}   # (rows held)
+    tagged = usgs_titan_frames() | iss_neighbours_frames()
+    out = [f for f in tagged if f in placed and stored.get(f) != pointing_tag(f)]
+    out += [f for f, k in stored.items() if f not in tagged and k is not None and f in placed]
+    return sorted(set(out))
+
+
+def refresh_stale(quiet=False):
+    """Works out again, with the current pointing, every frame stale_frames lists, and stores them: run once by the
+    process that starts a build, before anything reads the cache to group or plan passes (prebuild.main, the frame
+    server, image_bench's private copy), so a pass plans the same in its first build and every later one. One writer
+    at a time: the refresh holds a lock beside the cache file (a second process waits, then finds nothing stale). The
+    count worked out again; 0 when nothing was stale."""
+    if not stale_frames():
+        return 0
+    import fcntl
+    with open(GEOMETRY_CACHE + ".refresh.lock", "a+") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            stale = stale_frames()   # (again: another process may have refreshed them while this one waited)
+            if stale:
+                if not quiet:
+                    print(f"geometry: {len(stale)} frames stored with other pointing than this code's, worked out again",
+                          flush=True)
+                build_geometry_cache(frames=stale)
+                # a stale frame the fill cannot work out (not in the index, or in a year's last seconds, which it leaves
+                # to find_target_cached): its rows dropped, so it is worked out on demand with this code's pointing
+                # instead of listed again at every start
+                left = set(stale) & set(stale_frames())
+                if left:
+                    db = _geometry_db()
+                    db.execute("BEGIN")
+                    db.executemany("DELETE FROM target WHERE frame = ?", [(f,) for f in left])
+                    db.executemany("DELETE FROM pointing WHERE frame = ?", [(f,) for f in left])
+                    db.execute("COMMIT")
+                    if not quiet:
+                        print(f"geometry: {len(left)} of them not worked out by the fill, left to be worked out on demand",
+                              flush=True)
+            return len(stale)
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)
 
 
 """
@@ -572,7 +878,8 @@ def recheck_behind():
                 placed += 1
                 print(f"placed {frame_id(label)}", flush=True)
             except Exception as e:
-                out.append(_row(frame_id(label), error=f"{type(e).__name__}: {e}"))
+                if not transient(e):
+                    out.append(_row(frame_id(label), error=f"{type(e).__name__}: {e}"))
     _store_rows(out)
     unload_kernels()
     print(f"{len(out)} behind-the-camera frames worked out again, {placed} placed", flush=True)
@@ -645,9 +952,84 @@ def bodies_in_frame(et, frame, target):
     return out
 
 
+"""
+The body a frame whose archive target SPICE cannot name looks at (Sam 2026-11-16): 33,773 frames of the mission are
+filed under SKY (28,196), UNK (4,336), NONE, DARKSKY or a star, so find_target cannot place them, and they were never
+grouped into passes, centred, or played as movies and mosaics, though many look at Saturn's rings, Saturn or a moon
+(a VIMS ring stare, ISS_237RI_0PHASEC001_VIMS, all UNK). seen_body works out what such a frame shows, from where
+SPICE points the camera: the body shown_body would take (the biggest disk at least SHOWN_RADIUS px that the frame has
+whole), else Saturn when the frame looks at its rings (a ray through the frame meets Saturn's equatorial plane between
+its cloud tops and RING_KM: the main rings, the F ring), else nothing (a star field, a calibration). The fill
+(build_geometry_cache) keeps the answer in the seen table and places the frame on that body in the target table, as it
+places any frame on its target; shown_targets then makes it a picture of that body, when every frame of its
+observation's archive target and camera sees the same one (a pass is never split).
+"""
+SEEN_VERSION = 2       # 2: each frame's place on its body kept (place), written only for relabelled groups
+RING_KM = 140500.0     # km from Saturn's centre: the F ring's outer edge, the furthest the seen rule counts as rings
+SATURN_EQ_KM = 60268.0
+SEEN_GRID = 9          # rays a side through the frame, looked at for the rings
+
+
+def _seen_db():
+    db = _geometry_db()
+    # place: the target row (JSON) find_target gives the frame on that body, written to the target table only for the
+    # groups that are relabelled (_place_seen)
+    db.execute("CREATE TABLE IF NOT EXISTS seen (frame TEXT PRIMARY KEY, version INTEGER, body TEXT, place TEXT)")
+    if "place" not in {row[1] for row in db.execute("PRAGMA table_info(seen)")}:
+        # (a seen table from before places were kept: its rows have none, and are worked out again, SEEN_VERSION)
+        db.execute("ALTER TABLE seen ADD COLUMN place TEXT")
+    return db
+
+
+def _tracks_star(observation):
+    """Whether an observation follows a star (its name's target code ST: a stellar occultation, the camera riding on
+    UVIS or VIMS as the star crosses the rings): its frames keep their archive target, the star, though they look at
+    the rings (098ST URBETCRU001 drawn as Saturn's made a mosaic of a thin streak, one sliver of ring a frame)."""
+    import re
+    return bool(re.match(r"^[A-Z]+_(?:C\d+|\d{3}|\d{2}[A-Z]|000)ST_", str(observation or "")))
+
+
+def _rings_in_frame(et, frame):
+    """Whether a ray through the frame (SEEN_GRID x SEEN_GRID of them, corners and middle included) meets Saturn's
+    equatorial plane in front of the camera between SATURN_EQ_KM and RING_KM from its centre. Kernels for et loaded."""
+    position, _ = sp.spkpos("CASSINI", et, "IAU_SATURN", "NONE", "SATURN")
+    rotate = sp.pxform(frame, "IAU_SATURN", et)
+    scale = pixel_scale(frame)
+    steps = np.linspace(0, FULL_FRAME - 1, SEEN_GRID)
+    for sample in steps:
+        for line in steps:
+            ray = sp.mxv(rotate, [(CCD_CENTER - sample) / scale, (CCD_CENTER - line) / scale, 1.0])
+            if abs(ray[2]) < 1e-12:
+                continue
+            t = -position[2] / ray[2]
+            if t <= 0:
+                continue
+            if SATURN_EQ_KM < math.hypot(position[0] + t * ray[0], position[1] + t * ray[1]) <= RING_KM:
+                return True
+    return False
+
+
+def seen_body(label):
+    """The body a frame whose archive target SPICE cannot name shows (the rule above), or None. Kernels for its
+    year loaded."""
+    et, frame = image_et(label), camera_frame(label)
+    try:
+        sp.pxform("J2000", frame, et)
+    except Exception:   # noqa: BLE001  (no pointing at the middle: the exposure's, as find_target looks for it)
+        found = exposure_pointing(et, frame, exposure_s(label))
+        if found is None:
+            return None
+        et = found[0]
+    hit = shown_body(0.0, bodies_in_frame(et, frame, None))
+    if hit:
+        return hit[0]
+    return "SATURN" if _rings_in_frame(et, frame) else None
+
+
 def bodies_of(ids):
     """{frame id: [(body, x, y, r, km)]} from the bodies table, for the frames ids that were worked out ([] for one
-    with no other body in it); a frame not worked out is left out. On the frame as it is drawn, as stacking.places
+    with no other body in it): every body but the one the frame shows (its target, or shown_targets'); a frame not
+    worked out is left out. On the frame as it is drawn, as stacking.places
     reads the target's shift: a WAC frame's x, y and r grown by its geometric correction (linear_ratio)."""
     if not GEOMETRY_CACHE or not os.path.exists(GEOMETRY_CACHE):
         return {}
@@ -662,7 +1044,159 @@ def bodies_of(ids):
             if body:
                 k_ = linear_ratio(camera, scale)
                 got.append((body, x * k_, y * k_, r * k_, km))
+    shown = shown_targets()
+    moved = [f for f in out if f in shown]
+    if moved:
+        # a frame that shows another body than its target (shown_targets) is drawn round that body: the archive's
+        # target is one of the others
+        for frame, target, x, y, z, camera, scale in db.execute(
+                f"SELECT frame, target, x, y, z, camera, scale FROM target WHERE version = ? "
+                f"AND frame IN ({','.join('?' * len(moved))})", (GEOMETRY_VERSION, *moved)):
+            k_, km = linear_ratio(camera, scale), _radius_km(target)
+            out[frame] = [b for b in out[frame] if b[0] != shown[frame][0]] + \
+                         [(target, -x * k_, -y * k_, (km / z * scale if km else 0.0) * k_, z)]
     return out
+
+
+"""
+The body a frame shows, when it is not the archive's target (Sam 2026-11-12: a few clear filter frames of the Saturn
+approach looked unprocessed, as if nothing centred them). A frame whose target's disk is SEEN_RADIUS px or less in
+radius (a moon a pixel or two across: the satellite searches ISS_C42OT_SATELLORB001/002, the storm watches' RIDER frames
+on a small moon, a mutual event's far moon) is a picture of the biggest body SPICE puts on it, when that body's disk is
+SHOWN_RADIUS px or more and the frame has it whole (Saturn, a third of the frame wide). It is centred, turned, grouped
+into passes and calibrated as one (label.TARGET_NAME, reel's index, stacking.places, cached_target, bodies_of), where
+centring on the dot moved the picture a few pixels and left Saturn cut at its edge, and a storm watch's frame of Saturn
+was not centred at all (its moon too small to centre on). A frame that cuts its biggest disk (Saturn's limb filling a
+WAC frame, its centre at the edge; Saturn filling the frame behind a moon) keeps its target: centred on that body, most
+of the view would be empty, and a smaller body is not what the frame shows. The archive's target is kept as the label's
+ARCHIVE_TARGET_NAME. Read from the geometry cache's target and bodies tables (find_target's and bodies_in_frame's
+answers, which stay SPICE's own for the archive's target), so it needs the bodies table filled. Over the mission
+(2026-11-12) 665 of 407,795 placed frames: most on Saturn, the rest on Rhea, Dione, Enceladus, Mimas, Tethys and Titan.
+"""
+SEEN_RADIUS = 2.0     # px: a disk this small is a dot (a cosmic ray hit or a star is as big); nothing to centre on
+SHOWN_RADIUS = 12.0   # px: a disk at least this big (24 px across) is a body the picture shows (an 8 px moon in a
+                      # corner of a frame full of rings, N1480613061_1, is not what it shows)
+
+
+def shown_body(radius, others):
+    """The body (one of others, bodies_in_frame's (body, x, y, r, km)) a frame shows instead of its target, whose disk
+    is radius px in radius (None: of no known size), or None when the frame shows its target."""
+    if radius is None or radius > SEEN_RADIUS:
+        return None
+    seen = [b for b in others if b[0] and b[3] is not None and b[3] >= SHOWN_RADIUS]
+    if not seen:
+        return None
+    biggest = max(seen, key=lambda b: b[3])
+    # the biggest disk on the frame, when the frame has it whole (one it cuts, Saturn filling the frame behind a moon,
+    # is what the frame shows, and no centring helps)
+    return biggest if max(abs(biggest[1]), abs(biggest[2])) + biggest[3] <= FULL_FRAME / 2 else None
+
+
+def _radius_km(target):
+    """The target's mean radius (km): the frame server's table (obs_mosaic.RADIUS) where it has the target, else
+    SPICE's (kernels loaded), else None, the same in the frame server and the batch pipeline."""
+    try:
+        import obs_mosaic
+        km = obs_mosaic.RADIUS.get(target)
+    except ImportError:
+        km = None
+    if km:
+        return km
+    try:
+        return _mean_radius(sp.bodn2c(target))
+    except Exception:   # noqa: BLE001  (no kernels loaded, or a target SPICE does not know: no size)
+        return None
+
+
+_shown = None          # (bodies table's size, answer)
+_shown_checked = 0.0
+_shown_lock = threading.Lock()
+SHOWN_RECHECK = 60     # s between looks at whether the bodies table grew (a cache filled while a server runs)
+
+
+def _index_groups():
+    """{frame: (archive target, observation, camera)} from Image_index.csv."""
+    import pandas as pd
+    index = pd.read_csv(os.path.join(os.path.dirname(os.path.abspath(__file__)), "Image_index.csv"),
+                        usecols=["path", "TARGET_NAME", "OBSERVATION_ID", "INSTRUMENT_ID"], low_memory=False)
+    index = index[index["path"].notna()]
+    ids = [p.rsplit("/", 1)[-1].split(".")[0] for p in index["path"].tolist()]
+    return dict(zip(ids, zip(index["TARGET_NAME"].tolist(), index["OBSERVATION_ID"].tolist(),
+                             index["INSTRUMENT_ID"].tolist())))
+
+
+def shown_targets():
+    """{frame: (body, x, y, z)} for every frame of the geometry cache that shows another body than its target
+    (shown_body): the body, the shift that centres it (find_target's x, y, SPICE's own pixels) and its distance (km).
+    Decided for each observation's frames of one archive target and camera together (a pass): all of them that SPICE
+    places show the same body, or none is relabelled, so a sweep that cuts Saturn on some frames is never split into
+    two passes nor its colour sets broken (15 such groups, 52 frames, over the mission). Read again when the bodies
+    table has grown (looked at every SHOWN_RECHECK s), so a server started before it was filled agrees with a later
+    pre-build."""
+    global _shown, _shown_checked
+    import time
+    if _shown is not None and time.monotonic() - _shown_checked < SHOWN_RECHECK:
+        return _shown[1]
+    with _shown_lock:
+        if _shown is not None and time.monotonic() - _shown_checked < SHOWN_RECHECK:
+            return _shown[1]
+        if not GEOMETRY_CACHE or not os.path.exists(GEOMETRY_CACHE):
+            return {}
+        db = _bodies_db()
+        _seen_db()
+        size = (db.execute("SELECT max(rowid) FROM bodies").fetchone()[0] or 0,
+                db.execute("SELECT max(rowid) FROM seen").fetchone()[0] or 0)
+        _shown_checked = time.monotonic()
+        if _shown is not None and _shown[0] == size:
+            return _shown[1]
+        rows = {}
+        for frame, target, z, scale, body, x, y, r, km in db.execute(
+                "SELECT t.frame, t.target, t.z, t.scale, b.body, b.x, b.y, b.r, b.km FROM bodies b JOIN target t "
+                "ON t.frame = b.frame AND t.version = ? WHERE b.version = ? AND t.error IS NULL AND b.r >= ?",
+                (GEOMETRY_VERSION, BODIES_VERSION, SHOWN_RADIUS)):
+            rows.setdefault(frame, [target, z, scale, []])[3].append((body, x, y, r, km))
+        found, sizes = {}, {}
+        for frame, (target, z, scale, others) in rows.items():
+            if target not in sizes:
+                sizes[target] = _radius_km(target)
+            km = sizes[target]
+            hit = shown_body(km / z * scale if km and z and scale else None, others)
+            if hit:
+                found[frame] = (hit[0], -hit[1], -hit[2], hit[4])
+        # frames whose archive target SPICE cannot name, placed on the body they show (seen_body): relabelled when
+        # every frame of their observation's archive target and camera shows the same body
+        seen = {}
+        for frame, body, x, y, z in db.execute(
+                "SELECT s.frame, s.body, t.x, t.y, t.z FROM seen s JOIN target t ON t.frame = s.frame AND t.version = ? "
+                "WHERE s.version = ? AND s.body != '' AND t.error IS NULL AND t.target = s.body",
+                (GEOMETRY_VERSION, SEEN_VERSION)):
+            seen[frame] = (body, -x, -y, z)
+        # (only _place_seen's relabelled groups are placed; checked again, as the fill may have run on another rule)
+        out = {f: seen[f] for f in _seen_groups({f: v[0] for f, v in seen.items()})} if seen else {}
+        if found:
+            group = _index_groups()
+            placed = {f for f, in db.execute("SELECT frame FROM target WHERE version = ? AND error IS NULL",
+                                             (GEOMETRY_VERSION,))}
+            members = {}
+            for f, g in group.items():
+                members.setdefault(g, []).append(f)
+            for g in {group.get(f) for f in found}:
+                frames = [f for f in members.get(g, ()) if f in placed]
+                if frames and all(f in found for f in frames) and len({found[f][0] for f in frames}) == 1:
+                    out.update((f, found[f]) for f in frames)
+        _shown = (size, out)
+        return out
+
+
+def relabel(label):
+    """Makes label a picture of the body its frame shows (shown_targets): TARGET_NAME that body, the archive's
+    target kept as ARCHIVE_TARGET_NAME. Nothing for a frame that shows its target."""
+    if not GEOMETRY_CACHE or "TARGET_NAME" not in label.info:
+        return
+    hit = shown_targets().get(frame_id(label))
+    if hit and label.info["TARGET_NAME"] != hit[0]:
+        label.info.setdefault("ARCHIVE_TARGET_NAME", label.info["TARGET_NAME"])
+        label.info["TARGET_NAME"] = hit[0]
 
 
 def build_bodies_cache(years=None, observations=None):
@@ -722,6 +1256,8 @@ if __name__ == "__main__":
     ap.add_argument("--target", help="only frames of this target, e.g. ENCELADUS")
     ap.add_argument("--observations", nargs="*", help="bodies: only the frames of these OBSERVATION_IDs")
     ap.add_argument("--usgs-titan", action="store_true", help="only the frames the USGS Titan kernels cover")
+    ap.add_argument("--stale", action="store_true", help="geometry: work out again only the frames stored with other "
+                    "pointing than this code's (refresh_stale)")
     ap.add_argument("--behind", action="store_true", help="geometry: work out again the frames cached as behind the "
                     "camera, with their labels' exposures (recheck_behind)")
     args = ap.parse_args()
@@ -736,7 +1272,9 @@ if __name__ == "__main__":
     else:
         if args.usgs_titan and not usgs_titan_frames():
             ap.error(f"no USGS Titan kernels in {USGS_TITAN_DIR} (or CASSINI_USGS_TITAN=0)")
-        if args.behind:
+        if args.stale:
+            print(f"{refresh_stale()} frames worked out again")
+        elif args.behind:
             recheck_behind()
         else:
             build_geometry_cache(years, args.target, args.usgs_titan)

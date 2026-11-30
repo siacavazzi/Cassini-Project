@@ -43,7 +43,9 @@ overclocks).
 
 Frames that can't be unstretched return None and the caller keeps the old behavior.
 """
+import collections
 import contextlib
+import functools
 import contextvars
 import datetime
 import gzip
@@ -234,13 +236,13 @@ to convert instead of png itself
 """
 def unstretch(png, info, image=None):
     conversion = _value(info, "DATA_CONVERSION_TYPE", "")
-    if conversion not in ("TABLE", "12BIT"):
-        return None  # 8LSB frames only kept the low 8 bits
+    if conversion not in ("TABLE", "12BIT") and original_values(png, info) is None:
+        return None  # 8LSB frames only kept the low 8 bits (and the archive only their stretched PNG)
     if ds.lut8():
-        # the lean archive keeps the camera's codes, so nothing has to be guessed
+        # the lean archive keeps the camera's codes (or the frame's original is at hand), so nothing has to be guessed
         if image is None:
-            return stored_values(png, info)
-        low, high = stored_range(png, info)
+            return full_values(png, info)
+        low, high = value_range(png, info)
         return np.asarray(image, dtype=np.float64) * (high - low) / 254.0 + low
     png = np.asarray(png, dtype=np.float64)
     span = recover_span(png)
@@ -340,6 +342,120 @@ def display_stretch(codes, info):
     return _lookup(codes, np.floor((stored - low) * 254.0 / span + 0.5).astype(np.uint8))
 
 
+ORIGINAL_CONVERSIONS = ("12BIT", "8LSB")   # the frames the lean archive could not keep at full depth (original_values)
+
+
+"""
+Lean archive only: a 12BIT frame's true 12-bit DN where an original of it is at hand (data_source.original_dn: the
+frames re-downloaded from the PDS, CASSINI_ORIGINALS), as float64 on the frame's own grid, else None: the lean archive
+squeezed every 12BIT frame to 256 square-root codes (stored_values), a few DN apart in the dark and 16 at the top.
+Also an 8LSB frame's (the camera sent the low 8 bits of each DN, for a faint scene): the archive has only the old
+stretched PNG of it, which can't be calibrated (unstretch), its original can.
+"""
+def original_values(codes, info):
+    if not ds.lut8() or _value(info, "DATA_CONVERSION_TYPE", "") not in ORIGINAL_CONVERSIONS:
+        return None
+    original = ds.original_dn(info.get("path"), np.shape(codes))
+    if original is None:
+        return None
+    top = 4095 if _value(info, "DATA_CONVERSION_TYPE", "") == "12BIT" else 255
+    if original.min() < 0 or original.max() > top:
+        return None   # (garbled at the source, N1517057759_9: -30277..25243; the stored codes are what there is)
+    if top == 255 and _wrapped(original):
+        return None   # an 8LSB frame whose DN went past 255 kept only their low 8 bits: not the light, left out as before
+    if top == 4095 and not _same_codes(original, codes, info):
+        return None   # not the frame the archive squeezed (a wrong or garbled file): the stored codes are what there is
+    return original.astype(np.float64)
+
+
+ORIGINAL_MIDS = (LUT[:-1] + LUT[1:]) / 2   # the lean archive's squeeze (helper programs/convert_archive.py encode)
+_same = collections.OrderedDict()
+_same_lock = threading.Lock()
+
+
+def _same_codes(original, codes, info):
+    """Whether a 12BIT frame's original squeezes to exactly its stored codes, as the lean archive made them (37 of 37
+    comparison frames do): kept per frame for the last few asked (calibrate asks several times)."""
+    key = (str(info.get("path")), id(original))
+    with _same_lock:
+        if key in _same:
+            return _same[key]
+    codes = np.asarray(codes)
+    same = codes.dtype == np.uint8 and np.array_equal(np.searchsorted(ORIGINAL_MIDS, original).astype(np.uint8), codes)
+    if not same:
+        print(f"The original of {info.get('path')} doesn't squeeze to its stored codes: not used", flush=True)
+    with _same_lock:
+        _same[key] = same
+        while len(_same) > 16:
+            _same.popitem(last=False)
+    return same
+
+
+WRAP_JUMP = (200, 5e-4)   # an 8LSB frame wrapped past 255 DN: neighbouring pixels WRAP_JUMP[0] or more apart on over
+                          # WRAP_JUMP[1] of the frame (a bright patch's edge drops from 255 to 0; the picture pipeline
+                          # audit, 11-16: 301 of the 1,652 8LSB frames)
+
+
+def _wrapped(dn):
+    dn = np.asarray(dn, np.int32)
+    jumps = (np.abs(np.diff(dn, axis=1)) >= WRAP_JUMP[0]).sum() + (np.abs(np.diff(dn, axis=0)) >= WRAP_JUMP[0]).sum()
+    return jumps > WRAP_JUMP[1] * dn.size
+
+
+"""
+Lean archive only: what the camera sent for each pixel at full depth, the one input every picture is calibrated from
+(depth_image): a 12BIT frame's original DN where there is one (original_values), else its stored codes mapped back to
+DN (stored_values); a TABLE frame's codes, all the camera sent. codes = the frame's PNG as stored, info = its label.
+"""
+def full_values(codes, info):
+    original = original_values(codes, info)
+    return stored_values(codes, info) if original is None else original
+
+
+"""
+The smallest and largest of full_values(codes, info): the range depth_image puts on 0..254 and unstretch takes back
+"""
+def value_range(codes, info):
+    original = original_values(codes, info)
+    return stored_range(codes, info) if original is None else (float(original.min()), float(original.max()))
+
+
+"""
+The picture a frame is calibrated from (calibrate's image), at full depth: its stored values (full_values) on the
+scale of its display stretch (display_stretch: the frame's darkest stored code 0, its brightest 254; or those of
+scale = (low, high) in stored values: a repeat put on the scale of the frame it is stacked with), float32 and not
+rounded, resized to 1024 px as label.resize_image resizes a summed frame. calibrate turns it back into the very values
+(unstretch). The display copy (resize_image: 255 levels over the frame's range) is kept for aligning and matching
+frames only: calibrated, its levels were up to 16 DN apart on a 12-bit frame with anything bright in it (a median of
+14), and the darkest 60% of a plume frame went from 5 codes to 2 levels (picture pipeline audit, 11-16). Frames the
+lean archive keeps no camera values for (8LSB, or the old dataset PNGs) are their display copy, as before.
+codes = the frame's PNG as stored (gray)
+"""
+def depth_image(codes, info, scale=None):
+    codes = np.asarray(codes)
+    if codes.ndim == 3:
+        codes = codes[..., 0]
+    # (as label.resize_image sizes the display copy: by the label, and by the picture stored, smaller than its label
+    # says on N1855753770_1, NASA's own IMG 256 x 256 under a 1024 line label: kept at 256, its I/F met the 1024 line
+    # valid mask in load_aligned's line fill)
+    small = int(_value(info, "LINES", "1024") or 1024) < 1024 or codes.shape[0] in (256, 512)   # (the camera's summed sizes)
+    original = original_values(codes, info)
+    if not ds.lut8() or (_value(info, "DATA_CONVERSION_TYPE", "") not in ("TABLE", "12BIT") and original is None):
+        image = display_stretch(codes, info) if ds.lut8() else codes
+        return cv2.resize(image, (1024, 1024), interpolation=cv2.INTER_AREA) if small else image
+    low, high = value_range(codes, info) if scale is None else scale
+    span = float(high - low)
+    if span <= 0:
+        image = np.zeros(codes.shape, np.float32)
+    elif original is None:
+        # per code, looked up (_lookup), as display_stretch does: the same numbers, not rounded
+        table = ((stored_values(CODES, info) - low) * (254.0 / span)).astype(np.float32)
+        image = table[codes] if codes.dtype == np.uint8 else ((stored_values(codes, info) - low) * (254.0 / span)).astype(np.float32)
+    else:
+        image = ((original - low) * (254.0 / span)).astype(np.float32)
+    return cv2.resize(image, (1024, 1024), interpolation=cv2.INTER_AREA) if small else image
+
+
 """
 The frame's bias level, in the units of its stored values (DN for 12BIT frames, codes for TABLE ones): its bias
 strip's mean. A frame that lost lines in transmission can lose its bias strip with them (a strip mean of 0 or
@@ -352,7 +468,7 @@ def bias_of(png, info):
     if lossy and _fsw(info) <= 1.3:
         bias = 0  # the SIS: a lossy frame's strip mean is not valid with flight software 1.2 and 1.3
     if bias <= 0 and ds.lut8():
-        stored = stored_values(png, info)
+        stored = full_values(png, info)
         kept = stored[np.asarray(png) > 0]
         bias = float(np.percentile(kept, 0.1)) if kept.size else 0.0
     return bias
@@ -438,11 +554,49 @@ def overclock_bias(info):
 
 
 """
+The share of its plain frame's I/F a polarized colour frame calibrates to (sets_passes.polarized_share:
+POLARIZED_SHARE, IR_POLARIZED_SHARE), or None for any other frame: a narrow-angle frame through P0, P60 or P120 and a
+colour filter, or a wide-angle frame through a near-infrared band and IRP0 or IRP90, in an observation the index loaders
+read as that band (sets_passes.polarized_index: stacking.load_index's "polarized" column).
+"""
+def polarized_share(info, camera):
+    names = _filters_of(info)
+    import stacking
+    sp = stacking._sets_passes()
+    if len(names) < 2 or sp.polarized_filter(camera, names[0], names[1]) is None:
+        return None
+    global _polarized
+    if _polarized is None:
+        idx = stacking.load_index()
+        _polarized = ({stacking.frame_id(p) for p, u in zip(idx["path"].tolist(), idx["polarized"].tolist())
+                       if u and isinstance(p, str)} if "polarized" in idx else set())
+    frame = os.path.basename(str(info.get("path") or "")).split(".")[0]
+    return sp.polarized_share(camera, names[0], names[1]) if frame in _polarized else None
+
+
+"""
+The band a polarized colour frame stands for (polarized_share's frames), or None: band_of's name for it.
+"""
+def polarized_band(info):
+    camera = _value(info, "INSTRUMENT_ID", "")
+    if not polarized_share(info, camera):
+        return None
+    import stacking
+    names = _filters_of(info)
+    return stacking._sets_passes().polarized_filter(camera, names[0], names[1])
+
+
+_polarized = None   # the frame ids stacking.load_index reads as polarized colour frames (polarized_share)
+
+
+"""
 Calibrates one frame to I/F. Returns None if the frame can't be calibrated.
 png = the frame's PNG as stored in the dataset
 image = optional image on the same scale as png to calibrate instead (see unstretch)
 """
-def calibrate(png, info, image=None, smooth=True):
+def calibrate(png, info, image=None, smooth=True, lost=None):
+    # lost: for a summed frame whose picture still has the pixels it lost in downlink as stored (not filled yet), those
+    # pixels at the camera's own size (label.valid_mask(camera=True), inverted): bridged before the frame is enlarged
     camera = _value(info, "INSTRUMENT_ID", "")
     names = _filters_of(info)
     if any(name.startswith(("P", "IRP")) for name in names):
@@ -463,11 +617,15 @@ def calibrate(png, info, image=None, smooth=True):
     # lean archive: every pixel of the 8-bit image (or PNG) is one of 256 codes, so the steps up to the shutter's
     # per column exposure are worked out for the 256 codes and looked up (_lookup): the same numbers, a third of the time
     pixels = np.asarray(png if image is None else image)
-    codes = ds.lut8() and pixels.dtype == np.uint8 and pixels.ndim == 2 and np.asarray(png).size > 0
+    # (a frame whose original is at hand is worked out per pixel: its values are not 256 codes)
+    codes = (ds.lut8() and pixels.dtype == np.uint8 and pixels.ndim == 2 and np.asarray(png).size > 0
+             and original_values(png, info) is None)
     dn = _unstretch_codes(png, info, image) if codes else unstretch(png, info, image)
     if dn is None:
         return None
 
+    # CISSCAL's step 1, the bit weights: the camera's 12-bit converter's uneven steps (bitweighted), before the bias
+    dn = bitweighted(dn, info)
     bias = bias_of(png, info)
     if _value(info, "DATA_CONVERSION_TYPE") == "TABLE":
         dn = np.interp(dn, np.arange(256), LUT)
@@ -548,10 +706,12 @@ def calibrate(png, info, image=None, smooth=True):
         dc.repair_hot(per_second, info, spots, raw == 0 if raw.ndim == 2 else None)
     if smooth:
         per_second = deblock(per_second, pixels, info)
-        if sky is not None and step("skysmooth"):
+        if sky is not None and step("skysmooth") and (SKY_SMOOTH_ORIGINALS or not _smooth_off(info)):
             # on the stored codes (the image a picture is calibrated from is their display stretch, a code several
             # levels apart there)
-            per_second = smooth_sky(per_second, png, sky)
+            # (a frame with its original, when SKY_SMOOTH_ORIGINALS turns smoothing on for it: its true DN on the codes'
+            # scale, fractional, so the smoothing's code-step tests see no steps the squeeze made)
+            per_second = smooth_sky(per_second, _smooth_steps(png, info), sky, _value(info, "TARGET_NAME", "") in SKY_SLOPE_BODIES and _slopes.get())
 
     gain_ratio = GAIN_RATIOS[camera][GAIN_STATES[gain]]
     slope, start = SENSITIVITY[camera]
@@ -568,6 +728,14 @@ def calibrate(png, info, image=None, smooth=True):
     per_second *= SUM_FACTORS[mode]
     per_second *= sensitivity
     per_second *= distance ** 2
+    # a polarized colour frame (sets_passes.polarized_index: a visible polarizer frame standing for its colour filter)
+    # brought to its plain frame's I/F, so a set of them has a plain set's colour balance
+    share = polarized_share(info, camera)
+    if share:
+        per_second /= share
+    # a summed frame drawn at the picture's size comes this far as blocks, each of the camera's pixels repeated (every
+    # step above works camera pixel by camera pixel on them): now enlarged smoothly from the camera's own pixels
+    per_second = enlarged(per_second, info, lost, clipped_codes(png, info))
     # CISSCAL's step 11, the WAC's geometric distortion and per-filter focal length (geometric_correction.py; the
     # "geom" step), last as in CISSCAL: the frame resampled onto one straight grid for every filter
     if step("geom"):
@@ -575,9 +743,157 @@ def calibrate(png, info, image=None, smooth=True):
     return per_second
 
 
-LOSSY_RATIO = (6.0, 20.0)  # a lossy frame compressed more than LOSSY_RATIO[0] times has its compression blocks smoothed, all of
+SUMMED_ENLARGE = cv2.INTER_CUBIC   # how a summed frame's calibrated picture is enlarged from the camera's own pixels
+                                   # (enlarged): bicubic. Sam's taste call 23 (2026-11-17), of three shown on nine frames:
+                                   # each camera pixel a 2x2 or 4x4 block (as it was: stair steps along every limb and
+                                   # ring edge, plain at 4x4), bilinear (soft), bicubic (C: keeps a little more edge
+                                   # contrast, and goes slightly past its neighbors' brightness on 0.5 to 2% of pixels)
+
+
+"""
+A summed frame's calibrated picture enlarged smoothly. The camera summed its pixels 2x2 or 4x4 (512 or 256 lines:
+181,430 frames, 41% of the archive), and the picture is drawn at 1024 px with each camera pixel repeated as a block
+(depth_image, label.resize_image), which is what the calibration above works on: the bias and dark per camera line, hot
+pixels and lost lines per camera pixel (enlarged smoothly before them, the repairs left short streaks). Here, after all
+of them and before the geometric correction, the blocks are taken back to the camera's own pixels (each block's mean:
+the flat field and the smoothing above vary inside one) and enlarged with SUMMED_ENLARGE. A frame at its own size (the
+science TIFF's, a full size frame) is left as it is. Masks kept beside a frame (lost, saturated pixels) stay block shaped,
+and the lost and the saturated pixels themselves keep the values they had: only what the camera measured is enlarged.
+iof = the calibrated frame (2-D), info = its label; lost, clipped = its lost and its saturated pixels at the camera's
+own size (label.valid_mask(camera=True) inverted, clipped_codes), or None
+"""
+def enlarged(iof, info, lost=None, clipped=None):
+    s = summing_of(info)
+    h, w = iof.shape[:2]
+    if s <= 1 or iof.ndim != 2 or h % s or w % s or h != s * int(_value(info, "LINES", "0") or 0):
+        return iof
+    small = np.ascontiguousarray(iof).reshape(h // s, s, w // s, s).mean(axis=(1, 3))
+    gone = None
+    if lost is not None and np.shape(lost) == small.shape and np.any(lost):
+        # the pixels lost in downlink (zeros, or garbage after a lost packet) bridged first: enlarged with them, a lost
+        # line bled two camera pixels into the rows on each side of it, which the line fill that comes later (on
+        # the picture, with its block shaped mask) does not reach (the Iapetus 049IA mosaic: a band of streaks)
+        gone = np.asarray(lost, bool)
+        small = bridged(small, gone)
+    out = cv2.resize(small, (w, h), interpolation=SUMMED_ENLARGE)
+    if clipped is not None and np.shape(clipped) == small.shape and np.any(clipped):
+        # what the camera saturated is not a measurement, and enlarged with its neighbors it would put part of its
+        # clipped value into them (the masks kept beside the frame are block shaped: a pixel beside a blown-out one
+        # then reads half blown and counts as measured; the Grand Finale ring mosaics' clipped patches changed).
+        # So the saturated camera pixels and the SUMMED_CLIPPED_NEAR round them (as far as the enlargement reaches)
+        # stay as they were, blocks, fading into the enlarged picture over one camera pixel more
+        side = 2 * (SUMMED_CLIPPED_NEAR + 1) + 1
+        near = cv2.dilate(np.asarray(clipped, np.uint8), np.ones((side, side), np.uint8)).astype(np.float32)
+        keep = np.clip(cv2.resize(near, (w, h), interpolation=cv2.INTER_LINEAR), 0, 1)
+        out = keep * iof + (1 - keep) * out
+    if gone is not None:
+        # and the lost pixels themselves keep what they held (their blocks, as in a frame not enlarged): the bridge is
+        # only there so that they do not bleed. Left bridged they changed what is measured on the frame before its
+        # fills: a pass's black sits over its sky's fine structure (obs_mosaic.pass_scale's sky_tops), which counts
+        # the lost pixels too, and without them it fell by a quarter to a half on the 4x4 filters of the Grand Finale
+        # ring mosaics (269RI HIPHASEFB001: VIO 3.4e-4 to 1.5e-4, IR3 2.8e-4 to 2.1e-4), so the mosaic drew 14% brighter
+        # with its faint rings and their seams lifted. With their own values back it is within 1% of what it was
+        out = np.where(np.repeat(np.repeat(gone, s, 0), s, 1), iof, out)
+    return out.astype(iof.dtype, copy=False)
+
+
+SUMMED_CLIPPED_NEAR = 2   # camera pixels round a saturated one left as blocks (enlarged): the bicubic's reach
+
+
+"""
+The pixels of a frame's stored codes the camera saturated, at the codes' own size and as the frame was taken (saturated's
+test on the codes, not moved by the geometric correction, which comes after enlarged), or None when codes is not the
+frame's stored picture (a 2-D array)
+"""
+def clipped_codes(codes, info):
+    codes = np.asarray(codes)
+    if codes.ndim != 2 or not codes.size:
+        return None
+    if ds.lut8() and _value(info, "DATA_CONVERSION_TYPE", "") in ("TABLE", "12BIT"):
+        top = 4095 if _value(info, "DATA_CONVERSION_TYPE", "") == "12BIT" else 255
+        low, high = stored_range(codes, info)
+        if high < top:
+            return np.zeros(codes.shape, bool)
+        if low >= top:
+            return np.ones(codes.shape, bool)
+        return codes >= 250
+    return codes >= 254
+
+
+"""
+values (2-D) with its lost pixels (lost: True where lost) bridged down their columns: each from the nearest kept
+pixels above and below it, in proportion to how near each is (the one there is, at a frame's top or bottom). A column
+with nothing kept (a summed frame's first and last: label.valid_mask always counts them lost) is bridged along its
+rows the same way, from the nearest pixels left and right that are kept or were bridged down their columns. (It took
+the kept pixels' median: where a ring or a limb crosses the frame's edge that is the sky's value, and enlarged it put
+a band 1 to 2 camera pixels wide, a fifth to a third too dark and then a tenth too bright, down the valid pixels beside
+each edge: PR 566's review.) Only so they do not bleed when the frame is enlarged (enlarged): the picture's own fills
+(image_correction.fill_lines, fill_invalid) still take them as lost and fill them their way.
+"""
+def bridged(values, lost):
+    kept = ~np.asarray(lost, bool)
+    if not kept.any():
+        return values
+    fill, found = _bridged_down(values, kept)
+    if not found.all():
+        # (every row has a pixel found: a kept pixel's whole column is)
+        across, _ = _bridged_down(fill.T, found.T)
+        fill = np.where(found, fill, across.T)
+    return np.where(kept, values, fill)
+
+
+def _bridged_down(values, kept):
+    # (values with each pixel not kept taken down its column from the nearest kept ones, whether its column has one)
+    h, w = values.shape
+    rows = np.arange(h)[:, None]
+    cols = np.broadcast_to(np.arange(w), (h, w))
+    up = np.maximum.accumulate(np.where(kept, rows, -1), axis=0)                    # the nearest kept row above
+    down = np.minimum.accumulate(np.where(kept, rows, h)[::-1], axis=0)[::-1]       # ... and below
+    above, below = up >= 0, down < h
+    a, b = values[np.clip(up, 0, h - 1), cols], values[np.clip(down, 0, h - 1), cols]
+    t = (rows - up) / np.maximum(down - up, 1)
+    fill = np.where(above & below, a + (b - a) * t, np.where(above, a, b))
+    return np.where(kept, values, fill), above | below
+
+
+"""
+CISSCAL's bit weight correction (cisscal main.cpp BitweightCorrect, step 1 of Calibrate; ground calibration,
+bitweight/<nac|wac>g<gain state><m10|p5|p25>_bwt.tab): each DN the camera's analog-to-digital converter gave, as the
+level it truly stands for (its steps are not all one DN wide: up to about a tenth of a DN apart from it). As cisscal:
+on frames neither lossy nor TABLE converted (12BIT and 8LSB), gain states 1 to 3 (none for 215 e/DN), the table chosen
+by camera, gain state and front optics temperature (below -5 C m10, below 25 C p5, else p25), before the bias comes
+off. dn = the frame's values (any shape, or the 256-code table calibrate works per code). Unchanged when the tables
+are not there.
+"""
+def bitweighted(dn, info):
+    if (_value(info, "INST_CMPRS_TYPE", "").upper() == "LOSSY"
+            or _value(info, "DATA_CONVERSION_TYPE", "") not in ("12BIT", "8LSB")):
+        return dn
+    gain = GAIN_STATES.get(_value(info, "GAIN_MODE_ID", "").split("ELECTRONS")[0].strip())
+    if not gain:
+        return dn
+    table = _bitweights(_value(info, "INSTRUMENT_ID", ""), gain, ff.temperature_name(info))
+    return dn if table is None else np.interp(dn, np.arange(len(table), dtype=np.float64), table)
+
+
+@functools.lru_cache(maxsize=None)
+def _bitweights(camera, gain, temp):
+    name = f"{'nac' if camera == 'ISSNA' else 'wac'}g{gain}{temp}_bwt.tab"
+    path = os.path.join(ff.ROOT, "bitweight", name)
+    if not os.path.exists(path):
+        return None
+    with open(path) as f:
+        text = f.read().split("\\begindata", 1)[-1]
+    values = np.array([float(v) for v in re.split(r"[,\s]+", text) if v], np.float64)
+    return values if len(values) == 4096 else None
+
+
+LOSSY_RATIO = (6.0, 10.0)  # a lossy frame compressed more than LOSSY_RATIO[0] times has its compression blocks smoothed, all of
                      # LOSSY_SMOOTH from LOSSY_RATIO[1]: at 52 to 1 (the 2005-11-27 Enceladus plumes, 0.22 s) a faint glow is
-                     # a staircase of flat 8 px blocks one code apart, which a picture stretched to show it draws as terraces
+                     # a staircase of flat 8 px blocks one code apart, which a picture stretched to show it draws as terraces.
+                     # Full from 10 to 1 (20 until 11-16): at 10.7 to 1 a third of it left the dim rings of 103RI
+                     # TDIFN45HP001 (W1613182176_1) in blocks a few codes apart, the darkest under the black, so they were
+                     # drawn as ragged dark patches
 LOSSY_SMOOTH = 4.0   # ... towards the frame blurred over this many pixels (sigma, at full resolution),
 LOSSY_STEP = 2.5     # ... only where the stored codes are within this many of that blur, so the blocks' one-code steps go
                      # and edges, stars and real detail (more codes apart) stay as they were
@@ -606,6 +922,31 @@ def deblock(iof, pixels, info):
     return iof + weight * (cv2.GaussianBlur(iof, (0, 0), sigma) - iof)
 
 
+SKY_SMOOTH_ORIGINALS = False  # smooth_sky on a frame calibrated from its true 12-bit original (original_values): off. It keys
+                           # on the archive's squeezed codes, and on the true DN (no code steps, the 2 Hz bands taken off
+                           # by the twohz step) it only painted those codes' contours back in as terraces (2017 plume
+                           # N1876463740_1, 11-16); TABLE frames (8-bit codes, all the camera sent) keep it
+                           # ... decided per build, not per frame: with originals in use (CASSINI_ORIGINALS set) every
+                           # 12BIT frame is left unsmoothed, also the few whose original is missing or rejected (a frame
+                           # its download marked "check"), so no frame of a movie looks smoothed among unsmoothed ones
+
+
+def _smooth_steps(png, info):
+    """What smooth_sky measures a frame's code steps on: its stored codes, or with its original its true values on the
+    codes' scale (fractional): a 12BIT frame's DN through the squeeze's table, an 8LSB frame's DN as they are (the camera's
+    own 0-255 scale; through the 12-bit table they would sit within 0-53 and real detail read as steps)"""
+    original = original_values(png, info)
+    if original is None:
+        return png
+    if _value(info, "DATA_CONVERSION_TYPE", "") == "12BIT":
+        return np.interp(original, LUT, np.arange(256.0)).astype(np.float32)
+    return original.astype(np.float32)
+
+
+def _smooth_off(info):
+    return bool(ds.ORIGINALS) and not ds.ORIGINALS_OFF and _value(info, "DATA_CONVERSION_TYPE", "") in ORIGINAL_CONVERSIONS
+
+
 SKY_SMOOTH = LOSSY_SMOOTH  # smooth_sky: the dark sky drawn towards its blur over this many pixels (sigma, at full resolution),
 SKY_STEP = LOSSY_STEP      # ... where the stored codes are within this many of that blur, as deblock does
 SKY_HOLE = 41              # ... with the holes in the dark sky up to about this many pixels across filled (stars)
@@ -613,6 +954,22 @@ SKY_RAMP = 60              # ... and over SKY_GLOW where its level rises half a 
 SKY_GLOW = 16              # ... (sigma, at full resolution): a glow's own slope
 SKY_LEVEL = 20             # ... that level the stored codes blurred over this many pixels (sigma, at full resolution)
 SKY_GLOW_TOP = 24          # ... and beyond the dark sky, where that glow is up to this many codes over the sky (fading out by twice it)
+SKY_GLOW_MOVE = (1.0, 2.0) # ... but a glow pixel its smoothing would move further than this many codes from its own (from the
+                           # first, none from the second) keeps its own: the glow's one-code steps move a code at most, a
+                           # crescent's terminator, too steep for the blur, was pulled down to the edge of the smoothing and
+                           # drawn as a hard line along it (Titan's color crescents, 2015-2017; Sam 11-14). Only on the
+SKY_SLOPE_BODIES = ("TITAN",)   # frames of these targets: every other frame keeps the smoothing as it was (on all of them,
+                           # the change moved Jupiter's approach movie's evening and ring movies' registration)
+                           # The lift guard: on every frame SKY_GLOW_MOVE stops the smoothing lifting a pixel over its own codes
+                           # (since 11-17): spread from a limb's soft edge 16 px into the faint sky beside it, it lifted the
+                           # sky 0.04 -> 0.11 of white 10 px past Saturn's limb (N1469611288_1) while the edge pixels, kept
+                           # out of it, stayed dark: a thin black gap, then a grainy halo fading out (Sam, 11-17). Guarding
+                           # both ways on every frame moved movie registration (the 2005 Saturn movie, 57 px)
+SKY_LINE = (32, 0.75)      # the glow's rise and reach are measured from each line's dark sky (its median over that line's
+                           # pixels of the measured dark sky, with at least SKY_LINE[0] of them; a line with fewer takes the
+                           # nearest lines') on a line less than SKY_LINE[1] dark sky, not the whole line's median: on a line mostly across Saturn that median is the
+                           # body, so the limb, cloud belts and ring edges counted as faint glow and were smoothed over
+                           # SKY_GLOW px (a second, darker limb about 10 px inside Saturn's; pipeline audit finding 12)
 
 
 """
@@ -626,7 +983,7 @@ detail, more codes apart, stay as they were), here only on the dark sky the 2 Hz
 (cisscal_noise.dark_sky, its edge feathered over the same blur), and blurred over the steps alone. iof = the frame
 calibrated, png = its stored codes, sky = that dark sky, all the same size.
 """
-def smooth_sky(iof, png, sky):
+def smooth_sky(iof, png, sky, slopes=False):
     pixels = np.asarray(png)
     if pixels.shape != iof.shape or np.shape(sky) != iof.shape:
         return iof
@@ -651,8 +1008,9 @@ def smooth_sky(iof, png, sky):
     # them it was drawn as flat terraces whose edges the 2 Hz bands scalloped (spot check 7: ISS_279EN_PLUME001_PIE
     # N1876460140_1, Enceladus's plume a stack of blocks); over SKY_GLOW they blend into its slope. A stray light
     # gradient across the frame, a few codes over its width, is smoothed as the rest of the sky
-    # (each line's median taken off first, so the 2 Hz bands themselves are no rise)
-    level = cv2.GaussianBlur(codes - np.median(codes, axis=1, keepdims=True), (0, 0), SKY_LEVEL * iof.shape[1] / 1024)
+    # (each line's dark sky level taken off first, so the 2 Hz bands themselves are no rise)
+    floor = _sky_lines(codes, sky)
+    level = cv2.GaussianBlur(codes - floor, (0, 0), SKY_LEVEL * iof.shape[1] / 1024)
     rise = np.hypot(*np.gradient(level)) * SKY_RAMP * 1024 / iof.shape[1]
     glow = np.clip(2.0 * rise - 1.0, 0, 1).astype(np.float32)
     if glow.any():
@@ -663,17 +1021,45 @@ def smooth_sky(iof, png, sky):
         for _ in range(2):
             spread = cv2.GaussianBlur(codes * near, (0, 0), wide) / np.maximum(cv2.GaussianBlur(near, (0, 0), wide), 1e-6)
             near = step * np.clip(1 - (np.abs(codes - spread) - 1) / (SKY_STEP - 1), 0, 1).astype(np.float32)
-        spread = cv2.GaussianBlur(iof * near, (0, 0), wide) / np.maximum(cv2.GaussianBlur(near, (0, 0), wide), 1e-6)
+        # (near's own blur, the weight under both, worked out once)
+        under = np.maximum(cv2.GaussianBlur(near, (0, 0), wide), 1e-6)
+        spread = cv2.GaussianBlur(iof * near, (0, 0), wide) / under
+        # the codes that smoothing would give, against the pixel's own: past SKY_GLOW_MOVE it is a slope, not a step
+        smoothed = cv2.GaussianBlur(codes * near, (0, 0), wide) / under
+        # (on every frame, a pixel the smoothing would lift more than SKY_GLOW_MOVE over its own codes keeps them, and
+        # on SKY_SLOPE_BODIES' frames one it would move either way)
+        moved = np.abs(smoothed - codes) if slopes else smoothed - codes
+        near = near * np.clip((SKY_GLOW_MOVE[1] - moved) / (SKY_GLOW_MOVE[1] - SKY_GLOW_MOVE[0]), 0, 1).astype(np.float32)
         blur = blur + glow * near * (spread - blur)
         # and on past the dark sky into the glow's bright part, up to SKY_GLOW_TOP codes over the sky: a plume's root
         # is too bright for the dark sky, so it kept its stored codes, a few flat levels whose edge with the smoothed
         # fan was a hard grainy ring (Sam, 11-04: "hard looking artifacts"); a moon's lit side, far brighter, and its
         # texture (more than a code off the wider blur, near) stay as they are
-        over = cv2.GaussianBlur(codes * near, (0, 0), wide) / np.maximum(cv2.GaussianBlur(near, (0, 0), wide), 1e-6) \
-            - np.median(codes, axis=1, keepdims=True)
+        over = smoothed - floor
         faint = np.clip(2.0 - over / SKY_GLOW_TOP, 0, 1).astype(np.float32)
         weight = np.maximum(weight, glow * near * faint)
     return iof + weight * (blur - iof)
+
+
+"""
+Each line's dark sky level for smooth_sky: on a line less than SKY_LINE[1] dark sky, the median of its stored codes
+over the measured dark sky (sky), from lines with at least SKY_LINE[0] of those pixels (scaled to the frame's width;
+a line with fewer takes the level of the nearest lines that have them); a line mostly of dark sky, its own median. (lines, 1) float32; a frame with no such line falls back on each line's own median.
+"""
+def _sky_lines(codes, sky):
+    sky = np.asarray(sky, dtype=bool)
+    median = np.median(codes, axis=1, keepdims=True)
+    count = sky.sum(axis=1)
+    enough = count >= max(4, SKY_LINE[0] * codes.shape[1] // 1024)
+    if not enough.any():
+        return median
+    # (every line taken has sky pixels, so no all-NaN line)
+    level = np.nanmedian(np.where(sky[enough], codes[enough], np.nan), axis=1)
+    lines = np.arange(codes.shape[0])
+    level = np.interp(lines, lines[enough], level).astype(np.float32)[:, None]
+    # a line mostly of dark sky keeps its own median (its sky's level already): a frame of dark sky with a glow, a
+    # plume or a small moon in it is smoothed exactly as before
+    return np.where((count >= SKY_LINE[1] * codes.shape[1])[:, None], median, level)
 
 
 """
@@ -720,6 +1106,50 @@ SPIKE = 6.0          # balanced composites: a one-channel spike this many times 
 STREAK = 7           # balanced composites: in the sky, one-channel streaks (a cosmic ray's track) narrower than this many
                      # pixels are cleaned too (_clean_streaks)
 STREAK_BODY = 2000    # _clean_streaks: a patch of this many pixels not sky is a body, and the sky within 2 STREAK px of it is left
+NIGHT_TARGETS = ("SATURN",)   # night_black: the bodies whose night side ringshine lights
+NIGHT_LIT = 0.25      # ... of white (over 15 px): the lit crescent; a frame whose crescent covers at most NIGHT_LIT_MOST
+NIGHT_LIT_MOST = 0.3  # ... of it,
+NIGHT_DIM = 0.1       # ... and whose dim part (under this of white) covers at least NIGHT_DIM_LEAST of it, is a night side
+NIGHT_DIM_LEAST = 0.5
+NIGHT_CODES = {"SA": "SATURN"}   # night_target: an observation's target code (ISS_196SA_STORMW014_RIDER) for its body
+NIGHT_LIFTED = 0.02   # ... and whose night side the picture draws lifted (its median at least this of white over the black
+                      # it has): one drawn near black already (W1738173795, 5 of 255) keeps its faint glow and stars, which
+                      # a black at its night side's median took to pure black
+NIGHT_KEEP = 0.3      # ... drawn with its black at (1 - NIGHT_KEEP) of the dim part's median: the ringshine stays, a little
+
+
+"""
+The black (a share of white, as load_linear's margin) of a balanced picture with no sky of Saturn's night side: a
+frame the lit crescent covers little of (NIGHT_LIT_MOST) and its dim night side most of (NIGHT_DIM_LEAST), taken off up
+to (1 - NIGHT_KEEP) of the night side's median, so the ringshine on it stays visible without the gamma lifting it to a
+third of white (taste call 31: 196SA STORMW014's MT3 / CB2 / MT2 set, W1756377010, its night side 3 to 7% of the
+crescent drawn at 64 to 83 of 255 with no sky to set a black on). 0 for anything else: a body's dark terrain in sunlight
+(Iapetus) is not a night side, and only Saturn's is lit by its rings (NIGHT_TARGETS). lum: the picture's brightness
+(white 1, level 0), infos: its frames' labels, margin: the black it has already.
+"""
+def night_target(info):
+    """The body a frame looks at for night_black: its TARGET_NAME, or where that is unknown (a rider's frames: "UNK"),
+    the body its observation's target code names (NIGHT_CODES: 196SA STORMW014's WAC frames)"""
+    name = str(_value(info, "TARGET_NAME", "") or "").strip('"').upper()
+    if name and name != "UNK":
+        return name
+    m = re.match(r"^[A-Z]+_(?:C\d+|\d{3}|\d{2}[A-Z]|000)([A-Z]{2})_", str(_value(info, "OBSERVATION_ID", "") or "").strip('"'))
+    return NIGHT_CODES.get(m.group(1), "") if m else ""
+
+
+def night_black(lum, infos, margin=0.0):
+    if not infos or night_target(infos[0]) not in NIGHT_TARGETS:
+        return 0.0
+    local = cv2.blur(np.asarray(lum, np.float32), (15, 15))
+    dim = local < NIGHT_DIM
+    if (local >= NIGHT_LIT).mean() > NIGHT_LIT_MOST or dim.mean() < NIGHT_DIM_LEAST:
+        return 0.0
+    night = float(np.median(local[dim]))
+    if night - margin < NIGHT_LIFTED:
+        return 0.0
+    return night * (1 - NIGHT_KEEP)
+
+
 SKY_DARK = 99        # balanced composites: this percentile of the dark sky's brightness is below the toe (tone)
 SHOULDER = 0.8       # balanced composites: above this share of white, brightness rolls off softly instead
                      # of clipping (limbs and ring highlights past the white keep their shape)
@@ -746,14 +1176,27 @@ FLOOR_BODY = 2e-4    # ... and a lit thing of at least this share of the picture
                      # drawn black (Mimas under the A ring, spot check round 3)
 FLOOR_BORDER = 4     # ... and none of it within this many px (of 1024) of the frame's edge: the CCD's last columns read dark
                      # on many frames (N1492367324_1, Titan's even haze: columns 1022-1023), and the 3x3 median keeps them
+FLAT_EVEN = (0.4, 0.6)   # _flat_black: a picture with no sky whose floor is over FLAT_EVEN[0] of its top is low-contrast,
+FLAT_SHARE = 0.0         # wholly from FLAT_EVEN[1]: its black up to FLAT_SHARE of its floor, while its pixel noise is
+                         # (0: off, no-sky pictures as main draws them, the conservative look; 0.8 spread the 2007 cloud
+                         # decks but greyed the hexagon and Titan close-ups and blacked the decks' ring line: taste call 32)
+FLAT_NOISE = 150         # no more than 1 / FLAT_NOISE of the range from black to top (1.7 of 255 levels: at 100 the
+                         # grain showed on near-featureless frames, Fable 11-21)
+FLAT_DARK_SHARE = 0.02   # ... and only when what is that dark is a thin line, at most this share of the picture
+FLAT_DARK = 0.25         # ... and the darkest features' light kept unless they are under this share of its top
+FLAT_PCT = 2             # ... the floor here: the FLAT_PCT percentile, so a narrow dark line does not count as its floor
 GLOW_IOF = (1e-3, 5e-3)  # balanced, no sky: a picture whose median brightness (I/F) is under GLOW_IOF[0] is lit sky (a plume's
 GLOW_PCT = 50        # or the E ring's glow, stray light, a star field's offset), not a sunlit surface, which is brighter than
                      # GLOW_IOF[1]: its black is its GLOW_PCT percentile, so the sky goes near black and only the glow
                      # brighter than the sky shows; in between, a blend (on a log scale) from the floor black
-GLOW_FINE = (0.04, 0.12)  # ... but only for smooth light: none of it as the picture's fine structure (the 90th percentile of
+GLOW_FINE = (0.066, 0.1)  # ... but only for smooth light: none of it as the picture's fine structure (the 90th percentile of
                      # its 1.5 px detail, against 8 px, over its median) goes from GLOW_FINE[0] to GLOW_FINE[1], so faint
                      # rings seen at high phase or from their unlit side keep the floor black (glows and star fields measure
-                     # under 0.04, rings over 0.15)
+                     # under 0.04, rings over 0.15; measured net of the camera's banding and noise, the faint sky round a distant
+                     # moon still measures 0.04-0.065 on its leftover pattern, the equinox shadow's faint ringlets 0.084 (about half its glow black, as main gave it): the
+                     # blend runs between them, spot check and Fable 11-21)
+NET_OVER = 1.15      # _floor's glow test: a net fine structure this many times the plain one is taken as made by the net
+FINE_NOISE = 0.4     # fine_structure(net): white noise of this spread puts about 0.31 of it (0.4 with 8-bit steps) in the 90th percentile of its 1.5 px detail
 TOE = 0.05           # balanced composites: a margin up to this share of white (the sky's noise) has a toe (tone) as wide as
                      # it and centred on it, so a night side or twilight it reaches into (the sky test counts it as sky)
                      # fades out smoothly instead of being cut off with a ragged edge; from twice this (a floor black,
@@ -855,7 +1298,11 @@ cisscal_noise.bright_dark), "flat" (calibrate's flat field: dust rings, mottle a
 detector's flat taken out, flat_field.py), "hotpix" (calibrate's repair of the hot and dead pixels, which stay put
 while the sky moves, dark_current.repair_hot), "geom" (calibrate's last step, CISSCAL's geometric correction of the
 WAC: its barrel distortion and each filter pair's focal length taken out, every WAC frame resampled onto one straight
-grid, geometric_correction.py; the masks of lost and saturated pixels moved with it), "align" (a color set's channels moved onto one another), "blend" (a
+grid, geometric_correction.py; the masks of lost and saturated pixels moved with it), "align" (a color set's channels moved onto one another),
+"stretch" (the lean archive's stored camera codes stretched as the old PNGs were, label_handler.resize_image; off keeps the
+codes as Cassini sent them, the frame route's picture), "detail" (the local contrast a still takes on its body's disk:
+the Saturn look, color_image._still_detail, and the close-up detail filter, obs_mosaic.detail_on_disk), "sharpen" (a
+still's last step, noise-aware fine sharpening, sharpen.adaptive_sharpen), "blend" (a
 mosaic's tiles blended where they meet, mosaic.composite), "level" (each tile leveled to the tiles round it along
 their seams, mosaic._level), "surface" (a mosaic's tiles' surface redrawn as at one moment,
 obs_mosaic.surface_pictures) and "panels" (a mosaic's pointings moved onto one another where they overlap,
@@ -865,8 +1312,40 @@ only how tiles are drawn together, or redraw or move tiles from the tiles made, 
 left out of variant (a mosaic with them off draws the same tiles) and the mosaics name them themselves
 (mosaic.drawing; obs_mosaic.SURFACE_TAG, PANEL_TAG, EDGE_TAG).
 """
-STEPS = ("stack", "hdr", "fill", "calibrate", "twohz", "twohzsky", "skysmooth", "dark", "darksky", "pairs", "flat", "hotpix", "geom", "align", "blend", "level", "surface", "panels")
+STEPS = ("stack", "hdr", "fill", "calibrate", "twohz", "twohzsky", "skysmooth", "dark", "darksky", "pairs", "flat", "hotpix", "geom", "align",
+         "stretch", "detail", "sharpen", "blend", "level", "surface", "panels")
+# every step off (off=all): the frame as Cassini sent it, only placed by SPICE (the camera windows' Raw with Auto center)
+ALL = "all"
 _off = contextvars.ContextVar("off", default=frozenset())
+_slopes = contextvars.ContextVar("slopes", default=True)
+
+
+"""Sky smoothing's slope guard (SKY_SLOPE_BODIES) on or off for this request (on by default)."""
+@contextlib.contextmanager
+def slope_guard(on):
+    token = _slopes.set(bool(on))
+    try:
+        yield
+    finally:
+        _slopes.reset(token)
+
+
+"""Whether sky smoothing's slope guard changes how any of the frames of labels is calibrated (SKY_SLOPE_BODIES)."""
+def slope_guarded(labels):
+    return _slopes.get() and step("skysmooth") and any(
+        _value(lbl.get_info(), "TARGET_NAME", "") in SKY_SLOPE_BODIES for lbl in labels)
+
+
+def let_go():
+    """What a frame's calibration keeps for the next frame, let go: the WAC distortion correction's plans and maps
+    (geometric_correction: up to 400 MB), the dark model's tables and darks (dark_current: 70 MB a camera mode, 4 MB
+    a readout) and the flat fields (flat_field: 4 MB a map). Each is made again, the same numbers, when a frame next
+    asks for it (a plan 70 ms, a camera mode's dark tables half a second). For the pre-build, which asks once a
+    pass's tiles are made: the pass's solve and the pictures drawn of its tiles calibrate nothing, and held these
+    beside the mosaic being composed, 0.5 GB of the 1.5 GB a WAC colour mosaic pass had allocated at its top
+    (2026-11-16)."""
+    for kept in (gc._plan, gc._map, dc._parameters, dc._dark, ff._map, ff._correction):
+        kept.cache_clear()
 
 
 def step(name):
@@ -882,9 +1361,12 @@ def variant():
 
 @contextlib.contextmanager
 def stepping(names):
-    """The pipeline steps names (a comma list or an iterable of STEPS names; others are ignored) turned off."""
+    """The pipeline steps names (a comma list or an iterable of STEPS names; others are ignored; ALL: every step)
+    turned off."""
     if isinstance(names, str):
         names = names.split(",")
+    if ALL in names:
+        names = STEPS
     token = _off.set(frozenset(n for n in names if n in STEPS))
     try:
         yield
@@ -1062,9 +1544,18 @@ True color sets (RED, GRN and BL1, BL2 or VIO): the fitted filter-to-sRGB matrix
 (color_matrices.json), which turns what the three filters saw into the color an eye would see; a gray body
 stays gray. None for other sets, and for a NAC set with VIO (no fit).
 """
+RED_STANDINS = ("HAL",)   # natural_mix: on the wide-angle camera, a narrow band inside RED's passband (H-alpha, 656 nm)
+#                          stands in for RED in a set that has no RED, so a HAL / GRN / BL1 set of a sunlit body is true
+#                          color: the 1999 Moon flyby's (W1313634468_1) was balanced as false color, which drew the gray
+#                          Moon exactly gray. Not on the narrow-angle camera, whose HAL / GRN / BL1 sets are night-side
+#                          lightning and emission searches (146SA NALGTNG001, C24JU 1X2NITE022): emission, not a colour
+
+
 def natural_mix(camera, bands):
     global _matrices
-    if list(bands[:2]) != ["RED", "GRN"] or bands[2] not in ("BL1", "BL2", "VIO"):
+    wac = not (camera.startswith("N") or camera == "ISSNA")
+    if len(bands) != 3 or (bands[0] != "RED" and not (wac and bands[0] in RED_STANDINS)) or bands[1] != "GRN" \
+            or bands[2] not in ("BL1", "BL2", "VIO"):
         return None
     if _matrices is None:
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "color_matrices.json")) as f:
@@ -1416,6 +1907,10 @@ def mix_display(rgb, mix, gamma=2.2, shoulder=SHOULDER):
 A frame's color filter ("RED", "CB2", "BL1/GRN"...), the filters other than the clear ones, as reel.colour_filter
 """
 def band_of(info):
+    band = polarized_band(info)
+    if band:
+        # a polarized colour frame is its band's (sets_passes.polarized_index)
+        return band
     return "/".join(f for f in _filters_of(info) if not f.startswith("CL")) or "CL1/CL2"
 
 
@@ -1425,6 +1920,7 @@ Loads the frames of one color image and puts them on the same brightness scale.
 labels = label objects, one per channel
 images = the channels' images as label.resize_image (or stacking.load_stacked) returns
 them; loaded with resize_image if not given
+deep = optional list, one per label: the picture to calibrate that channel from at full depth (calibrated_each), or None
 iofs = optional list, one per label: an I/F image already calibrated (stacking.load_hdr) to use
 instead of calibrating that channel's image, or None
 scale = optional fixed display scale shared by every picture of a mosaic, a dict with "white"
@@ -1434,46 +1930,174 @@ saturated = with scale, optional list, one per label: the pixels the camera satu
 saturated_of), drawn white, or None
 off_disk = without scale, for a color set drawn in the classic look (color_image.load_aligned): as load_linear's, the
 sky its blacks are measured on when _sky finds too little, so that sky is black in every channel (fix plan D)
+valid = with scale, optional list, one per label: False where the frame lost a pixel in downlink that nothing filled;
+a picture's own black (the scale's black_of) is measured without them
 Returns one BGR uint8 image per label. If every frame calibrates, all channels share one
 stretch so their relative brightness is what the camera measured. Otherwise the images
 are returned unchanged, each with its own stretch as before.
 """
 def load_channels(labels, images=None, sky_fraction=0.1, sky_percentile=98, gamma=2.2, iofs=None, scale=None,
-                  saturated=None, off_disk=None):
+                  saturated=None, off_disk=None, deep=None, valid=None):
     if images is None:
         images = [lbl.resize_image() for lbl in labels]
-    iofs = _calibrated(labels, images, iofs)
+    iofs = _calibrated(labels, images, iofs, deep)
     if iofs is None:
         return images
     if scale is not None:
         # every picture of a mosaic on the same scale, so tiles and filters keep what the camera saw
         gamma = scale.get("gamma", gamma)
-        out = []
-        for iof, black in zip(iofs, scale["blacks"]):
-            # a picture's own black where the scale measures one on it (obs_mosaic.tile_scale)
-            own = scale["black_of"](iof) if scale.get("black_of") else None
+        out, drawn_at = [], []
+        for i, (iof, black) in enumerate(zip(iofs, scale["blacks"])):
+            # a picture's own black where the scale measures one on it (obs_mosaic.tile_scale), on its valid pixels
+            # (valid: one mask per label, False where the frame lost a pixel in downlink that nothing filled)
+            mask = valid[i] if valid is not None and i < len(valid) else None
+            own = (scale["black_of"](iof, mask) if mask is not None else scale["black_of"](iof)) if scale.get("black_of") else None
             black, toe = (own["black"], own["toe"]) if own else (black, scale.get("toe"))
             out.append(display(iof, black, scale["white"], gamma, scale.get("shoulder"), toe, hdr=len(iofs) == 1))
-        for picture, full in zip(out, saturated or []):
+            drawn_at.append((black, toe))
+        for picture, full, iof, (black, toe) in zip(out, saturated or [], iofs, drawn_at):
             # what the camera saturated is brighter than it could measure: white, as in a one frame picture
             # (draw_saturated), wherever the shared white puts its clipped value (a mosaic's white is its brightest
-            # tile's, often a shorter exposure's, and a clipped crescent came out one flat gray)
-            if full is not None:
-                picture[full] = 255
+            # tile's, often a shorter exposure's, and a clipped crescent came out one flat gray). But only as far as
+            # the light it saturated on reaches white: a long exposure of a faint glow saturates on light far under a
+            # mosaic's white, and drawn white it was a blotch many times brighter than the glow round it, and in a
+            # colour mosaic one band of three at white (the Grand Finale high-phase ring mosaics: 269RI HIPHASEFB001's
+            # 38 s BL1 and 6.8 s GRN saturated at I/F 0.0009-0.001 in the glow under Saturn, where RED read 0.0013,
+            # drew a cyan and blue blob). saturated_code: the clip as bright as the light round it, eased to white from
+            # SAT_WHITE, for a patch a smooth glow climbs into; one with an edge or among ringlets stays white (260RI
+            # HIPHASEFA001's lone 3.8 s RED, W1865188311_1, saturated over 80% of the frame with a hard edge: still a
+            # white block, since nothing round it says how bright it was)
+            if full is not None and full.any():
+                picture[full] = saturated_code(iof, full, lambda v: display(v, black, scale.get("sat_white") or scale["white"], gamma,
+                                                                            scale.get("shoulder"), toe)[..., 0])
+                if scale.get("sat_white_all"):
+                    # (a movie's frame, shown alone: a body's clipped disc, a solid patch sat_white_all of the frame or
+                    # more with a lit edge, is white, as draw_saturated draws a one frame picture's; obs_mosaic.tile.
+                    # Only that patch: a hot pixel or star the frame also saturated keeps saturated_code, as do star
+                    # trails and junk round a dark frame. White as a whole it was a bright speck on the sky, 188EN
+                    # PLMMPMR001's frame 13, ENCSET 293's frame 30)
+                    disc = _white_patch(full, picture, scale["sat_white_all"])
+                    if disc is not None:
+                        picture[disc] = 255
         sink = _hdr_sink.get()
         if sink and len(iofs) == 1 and saturated and saturated[0] is not None and sink[-1].shape == saturated[0].shape:
-            # ... and HDR_SATURATED times white in its recovery map
-            sink[-1][saturated[0]] = hdr_code(np.log2(HDR_SATURATED))
+            # ... and HDR_SATURATED times white in its recovery map (where it is drawn white)
+            sink[-1][saturated[0] & (out[0][..., 0] == 255)] = hdr_code(np.log2(HDR_SATURATED))
         return out
     sky = None
     if off_disk is not None and len(iofs) > 1 and not _sky(iofs).mean() > sky_fraction:
         # a color set's sky lit all over (a faint offset round a small moon): everything off the body's disk
         sky = off_disk(iofs)
-    blacks, white, _ = picture_scale(iofs, sky_fraction, sky_percentile, sky=sky)
+    blacks, white, _ = picture_scale(iofs, sky_fraction, sky_percentile, sky=sky,
+                                     summing=[summing_of(lbl.get_info()) for lbl in labels])
     if white <= 0:
         return images
     shoulder = SHOULDER if look() == "balanced" else None
     return [display(iof, black, white, gamma, shoulder) for iof, black in zip(iofs, blacks)]
+
+
+SAT_WHITE = (64, 96)    # (saturated_code) display codes: a saturated patch whose clip, or the light round it, is drawn
+                        # under SAT_WHITE[0] keeps that code; from SAT_WHITE[1] it is white, as before; eased between.
+                        # Only a faint glow far under white is drawn as itself (269RI's glow under Saturn, 44-47): from
+                        # 192, ringlets a long exposure clipped among bright ringlets (195RI HIPHASEC001, 143-245) were
+                        # drawn as flat gray bands among white ones
+SAT_RING = 3            # px round a saturated patch read for the light it saturated on
+SAT_RING_MOST = 4.0     # ... and at most this many times the patch's own clip: what reads far brighter beside a patch the
+                        # camera clipped in the same exposure is a bled or spiked pixel, not light (260RI HIPHASEFA001's
+                        # W1865188311_1: clipped at 0.0016 I/F, a tenth of its patch's edge read 0.8)
+SAT_NEAR = 0.8          # ... a patch whose ring reads this share of its clipped value or more there is a glow that rose
+SAT_SMOOTH = (0.3, 0.6) # ... through the camera's limit when this share of its ring does (eased between): drawn as that
+                        # glow; under it the patch has an edge and is white (250EN ENCELSPOL001's crescent: its ring the
+                        # night side and the sky; 269RI HIPHASEFB001's glow: its whole ring within 2% of the clip)
+SAT_RING_PCT = 90       # ... their percentile (not their top: a bled column or a spike beside a patch reads anything)
+
+
+SAT_SOLID = 0.7   # (_largest_share) a saturated patch whose area is this much of its convex hull or more is a body's disc
+
+
+SAT_EDGE_LIT = 24   # (_lit_round) display code: a saturated patch whose edge is this bright is part of a lit body (Enceladus 2006's clipped cap: 37-38; junk round a dark frame: 0)
+
+
+def _lit_round(picture, full):
+    """The display code that a quarter of the unsaturated pixels just round mask full (SAT_RING px) reach: a saturated
+    disc's edge is in part the lit body it clipped on (Enceladus 2006's terrain round its clipped cap, the sky over its
+    limb the rest); junk saturated round a dark frame has only sky round it (Io 2000's eclipse frames 1 and 12, a
+    blocky ring round Io in a frame lost in part)."""
+    side = 2 * SAT_RING + 1
+    edge = cv2.dilate(np.asarray(full, np.uint8), np.ones((side, side), np.uint8)).astype(bool) & ~np.asarray(full, bool)
+    v = np.asarray(picture)[edge]
+    return float(np.percentile(v, 75)) if v.size else 0.0
+
+
+def _white_patch(full, picture, share):
+    """(display with sat_white_all) The mask of mask full's largest 8-connected patch when it is a body's clipped disc:
+    share of the picture or more, solid (SAT_SOLID of its convex hull) and with a lit edge (_lit_round SAT_EDGE_LIT or
+    more); else None."""
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(np.asarray(full, np.uint8), connectivity=8)
+    if count < 2:
+        return None
+    k = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+    patch = labels == k
+    if _largest_share(patch) < share or _lit_round(picture, patch) < SAT_EDGE_LIT:
+        return None
+    return patch
+
+
+def _largest_share(full):
+    """The share of the whole picture that mask full's largest 8-connected patch takes up, when that patch is solid
+    (its area SAT_SOLID of its convex hull or more: a body's disc); else 0. A ring of saturated junk round a small
+    body with a hole in it (Io 2000's eclipse frames 1 and 12, lines lost, a blocky gray-green ring) is no disc."""
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(np.asarray(full, np.uint8), connectivity=8)
+    if count < 2:
+        return 0.0
+    k = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+    area = float(stats[k, cv2.CC_STAT_AREA])
+    contours, _ = cv2.findContours((labels == k).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    hull = cv2.contourArea(cv2.convexHull(np.vstack(contours)))
+    return area / full.size if hull > 0 and area >= SAT_SOLID * hull else 0.0
+
+
+def saturated_code(iof, full, draw):
+    """The display codes (uint8, one per pixel of full) of the pixels the camera saturated (full) in a picture of I/F
+    iof drawn by draw (I/F array -> codes). A patch the light round it climbs up to (SAT_SMOOTH of the unsaturated pixels
+    SAT_RING round it within SAT_NEAR of its own clipped value: a smooth glow that rose through the camera's limit) is
+    drawn as bright as that light: its own clipped value (its median: a hot pixel or a cosmic ray in the patch
+    calibrates to anything) or the SAT_RING_PCT percentile round it (up to SAT_RING_MOST times the clip: where every
+    exposure merged saturated, the clipped value sits under what a shorter one measured round it), whichever is
+    higher, white once that is drawn at SAT_WHITE[1], eased from SAT_WHITE[0]. A patch with an edge (a sunlit
+    crescent against its night side and the sky, a ring arc) is brighter than anything round it says: white, as before.
+    So the glow under Saturn that a 38 s exposure saturated on at a hundredth of the mosaic's white is drawn about as
+    bright as the glow round it, not as a white blotch, and Enceladus' crescent stays white."""
+    full = np.asarray(full, bool)
+    iof = np.asarray(iof, np.float32)
+    if iof.shape != full.shape:
+        iof = cv2.resize(iof, full.shape[::-1], interpolation=cv2.INTER_AREA)
+    count, labels = cv2.connectedComponents(full.astype(np.uint8), connectivity=8)
+    side = 2 * SAT_RING + 1
+    ring = cv2.dilate(full.astype(np.uint8), np.ones((side, side), np.uint8)).astype(bool) & ~full
+    near = cv2.dilate(labels.astype(np.float32), np.ones((side, side), np.uint8))   # (the patch each ring pixel is next to)
+    from scipy import ndimage
+    index = np.arange(1, count)
+    level = np.zeros(count, np.float32)
+    smooth = np.zeros(count, np.float32)
+    if count > 1:
+        # (each patch's median from the saturated pixels alone: ndimage.median sorts every pixel it is given by label
+        # and value, and given the whole frame it sorted a million of them for a handful of saturated ones, 0.3 to
+        # 0.5 s a frame; a patch's pixels are the same either way, so is its median)
+        level[1:] = ndimage.median(iof[full], labels[full], index)
+        near = near.astype(np.int32)
+        on = ring & (near > 0)
+        if on.any():
+            v, k = iof[on], near[on]
+            round_it = ndimage.labeled_comprehension(v, k, index, lambda q: np.percentile(q, SAT_RING_PCT), np.float32, 0.0)
+            close = ndimage.mean((v >= SAT_NEAR * level[k]).astype(np.float32), k, index)
+            smooth[1:] = np.clip((np.nan_to_num(close) - SAT_SMOOTH[0]) / (SAT_SMOOTH[1] - SAT_SMOOTH[0]), 0, 1)
+            level[1:] = np.maximum(level[1:], np.minimum(round_it, SAT_RING_MOST * level[1:]))
+    codes = draw(level[None, :]).astype(np.float32)[0]
+    w = np.clip((codes - SAT_WHITE[0]) / float(SAT_WHITE[1] - SAT_WHITE[0]), 0, 1)
+    codes = codes + (255 - codes) * (w * w * (3 - 2 * w))
+    codes = 255 - (255 - codes) * smooth   # (a patch with an edge: white)
+    return (codes[labels[full]] + 0.5).astype(np.uint8)[:, None]
 
 
 """
@@ -1500,16 +2124,25 @@ def neutral_display(imgs, gamma=2.2):
 
 
 """
-Each channel's I/F image, calibrating those not given; None for a frame that can't be calibrated
+Each channel's I/F image, calibrating those not given; None for a frame that can't be calibrated.
+Each is calibrated at full depth: from deep's picture for it (color_image.load_aligned: its stack at full depth,
+stacking.load_stacked's deep, filled as its display copy was), or where there is none from the frame's own stored
+values (depth_image), never from its display copy in images (255 levels over its range: the dark codes merged)
 """
-def calibrated_each(labels, images, iofs=None):
+def calibrated_each(labels, images, iofs=None, deep=None):
     given = iofs or [None] * len(labels)
+    deep = deep or [None] * len(labels)
     iofs = []
-    for lbl, image, iof in zip(labels, images, given):
+    for lbl, image, iof, picture in zip(labels, images, given, deep):
         if iof is None:
             png = ds.imread(lbl.export(), cv2.IMREAD_GRAYSCALE)
-            gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if image.ndim == 3 else image
-            iof = calibrate(png, lbl.get_info(), gray)
+            info = lbl.get_info()
+            if picture is None and summing_of(info) > 1:
+                # (a summed frame's own stored values still have what it lost in downlink, bridged before it is
+                # enlarged; a picture given is filled already)
+                iof = calibrate(png, info, depth_image(png, info), lost=~lbl.valid_mask(camera=True))
+            else:
+                iof = calibrate(png, info, depth_image(png, info) if picture is None else picture)
         iofs.append(iof)
     return iofs
 
@@ -1517,8 +2150,8 @@ def calibrated_each(labels, images, iofs=None):
 """
 The channels' I/F images (float32), calibrating those not given; None if any frame can't be calibrated
 """
-def _calibrated(labels, images, iofs=None):
-    iofs = calibrated_each(labels, images, iofs)
+def _calibrated(labels, images, iofs=None, deep=None):
+    iofs = calibrated_each(labels, images, iofs, deep)
     if any(iof is None for iof in iofs):
         failed = [lbl.get_info().get("path") for lbl, iof in zip(labels, iofs) if iof is None]
         print(f"Can't calibrate {failed}, using the stretched frames")
@@ -1538,10 +2171,10 @@ off_disk = for a color set, a function of its channels' I/F giving where its sky
 asked only when _sky finds under a tenth of the frame is sky (color_image.dim_off_disk)
 returns (channels, margin, the channel mix (color_mix) or None), or None when a frame can't be calibrated or there is nothing to draw
 """
-def load_linear(labels, images=None, iofs=None, floor=1.0, glow=1.0, off_disk=None):
+def load_linear(labels, images=None, iofs=None, floor=1.0, glow=1.0, off_disk=None, deep=None):
     if images is None:
         images = [lbl.resize_image() for lbl in labels]
-    iofs = _calibrated(labels, images, iofs)
+    iofs = _calibrated(labels, images, iofs, deep)
     if iofs is None:
         return None
     # the sky is measured once, for the scale and the toe below
@@ -1553,7 +2186,12 @@ def load_linear(labels, images=None, iofs=None, floor=1.0, glow=1.0, off_disk=No
         disk_sky = off_disk(iofs)
         if disk_sky is not None and disk_sky.mean() > share:
             sky = disk_sky
-    levels, margin, white, measured = _balanced_scale(iofs, share, sky=sky, floor=floor, glow=glow)
+    levels, margin, white, measured = _balanced_scale(iofs, share, sky=sky, floor=floor, glow=glow,
+                                                      summing=[summing_of(lbl.get_info()) for lbl in labels])
+    if white > 0 and all(overexposed(lbl.get_info()) for lbl in labels):
+        # frames the planners exposed past full well on purpose: white from what the camera did not saturate
+        white = unsaturated_white(iofs, levels, margin, white,
+                                  [saturated_of(lbl, iof.shape[:2]) for lbl, iof in zip(labels, iofs)])
     if white <= 0:
         return None
     channels = [(iof - np.float32(level)) / np.float32(white) for iof, level in zip(iofs, levels)]
@@ -1598,14 +2236,20 @@ def load_linear(labels, images=None, iofs=None, floor=1.0, glow=1.0, off_disk=No
         lum = np.mean(channels, axis=0) if lum is None else lum
         local = cv2.blur(lum, (15, 15))
         dark = sky & (local <= np.median(local[sky]))
+        if len(iofs) == 1 and _mostly_sky(iofs[0]) is not None:
+            # a frame of sky all over round a speck (_mostly_sky, flat but for its banding): all of its sky, so the
+            # brighter half of its banding and blotchy noise isn't left above black as islands that white lifts into
+            # bright worms (m-calypso05, m-pallene15 stills, Fable 11-24)
+            dark = sky
         if dark.sum() > 100:
             margin = max(margin, float(np.percentile(lum[dark], SKY_DARK)))
     if len(channels) > 1 and (measured or false):
         # without sky (a body filling the frame) the grain is measured on the whole picture
-        channels = _clean_spikes(channels, sky, false)
+        channels = _clean_spikes(channels, sky, false, summing=[summing_of(i) for i in infos])
         if measured:
             channels = _clean_streaks(channels, sky, false)
-    return channels, margin, mix
+    # (and, with no sky, the frames' labels, for tone's night side black: night_black)
+    return channels, margin, mix, (None if measured else infos)
 
 
 """
@@ -1616,7 +2260,20 @@ against a 5x5 median, so 2x2 clusters go too, and where not every other channel 
 star or a small bright feature is in every channel, so it stays.
 channels = linear channels, not yet aligned; sky = the sky mask
 """
-def _clean_spikes(channels, sky, natural=False):
+def _clean_spikes(channels, sky, natural=False, summing=None):
+    # on summed frames at the camera's own pixel size (summing_of): one of its pixels is a 2x2 or 4x4 block of the
+    # picture's, which a 3x3 median here keeps whole, so a cosmic ray stayed as a colored dot
+    s = min(summing) if summing else 1
+    if s > 1 and all(c.shape[0] % s == 0 and c.shape[1] % s == 0 for c in channels):
+        h, w = channels[0].shape[:2]
+        small = [cv2.resize(np.asarray(c, np.float32), (w // s, h // s), interpolation=cv2.INTER_AREA) for c in channels]
+        sky_small = cv2.resize(np.asarray(sky, np.uint8), (w // s, h // s), interpolation=cv2.INTER_NEAREST) > 0
+        cleaned = _clean_spikes(small, sky_small, natural)
+        out = []
+        for c, a, b in zip(channels, small, cleaned):
+            hit = cv2.resize((b != a).astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST) > 0
+            out.append(np.where(hit, cv2.resize(b, (w, h), interpolation=cv2.INTER_NEAREST), c))
+        return out
     meds = [cv2.medianBlur(c, 5 if natural else 3) for c in channels]
     res = [c - m for c, m in zip(channels, meds)]
     noises = [float(np.percentile(np.abs(r[sky]), 99)) / 2.6 for r in res]
@@ -1686,7 +2343,10 @@ not is filled from those (fill_saturated), so channels that clipped at different
 cyan (a saturated limb, Hyperion's bright side) and the surface the others saw stays; where every channel saturated,
 neutral white.
 """
-def tone(channels, margin, mix=None, shoulder=SHOULDER, gamma=2.2, saturated=None):
+still_look = contextvars.ContextVar("still_look", default=None)   # color_image.load_aligned: a Saturn picture's look
+
+
+def tone(channels, margin, mix=None, shoulder=SHOULDER, gamma=2.2, saturated=None, night=None):
     every = None
     if saturated is not None and any(m is not None and m.any() for m in saturated):
         channels, every = fill_saturated(channels, saturated)
@@ -1697,6 +2357,11 @@ def tone(channels, margin, mix=None, shoulder=SHOULDER, gamma=2.2, saturated=Non
     if mix is not None:
         x = apply_mix(mix, x)
     lum = x.mean(axis=0)
+    if night:
+        # a balanced picture with no sky: Saturn's night side's black (night_black: night, its frames' labels), on the
+        # brightness drawn here, after the mix and whatever the set was drawn from (a set drawn grey from one filter
+        # has no mix: W1738173795, its night side at 0.005 where its mixed bands read 0.04, went to pure black)
+        margin = max(margin, night_black(lum, night, margin))
     w = max(margin / 8, min(margin, TOE))
     # how far past the margin the toe starts: 0 for a sky's margin (centred on it), half its width for a floor black
     late = w / 2 * min(max(margin / TOE - 1, 0.0), 1.0) if TOE > 0 else w / 2
@@ -1712,6 +2377,25 @@ def tone(channels, margin, mix=None, shoulder=SHOULDER, gamma=2.2, saturated=Non
         if TOE_NEUTRAL and (k < 1).any():
             gray = x.mean(axis=0)
             x += (gray - x) * (1 - k * k * (3 - 2 * k))
+    look = still_look.get()
+    if look and look.get("headroom"):
+        # Saturn's atmosphere (obs_mosaic.saturn_look): white given headroom over the disk's, so its bright half is not
+        # rolled off by the shoulder into a few levels (what the camera saturated is still drawn white, below)
+        # ... on the body's disk only where SPICE puts it (look["disk"]: x, y, radius px at 1024; obs_mosaic.ring_white
+        # for a movie): the rings and the sky round it keep today's white, eased over RING_SOFT of the radius at the limb
+        h = np.float32(1 / look["headroom"])
+        if look.get("disk"):
+            k = x.shape[2] / 1024
+            cx, cy, r = (v * k for v in look["disk"])
+            r *= 1.0   # (obs_mosaic.RING_DISK)
+            soft = 0.06   # (obs_mosaic.RING_SOFT; obs_mosaic imports this module, so the value is kept here too)
+            ys = np.arange(x.shape[1], dtype=np.float32)[:, None] - np.float32(cy)
+            xs = np.arange(x.shape[2], dtype=np.float32)[None, :] - np.float32(cx)
+            t = np.clip((np.sqrt(ys * ys + xs * xs) - np.float32(r * (1 - soft))) / np.float32(2 * soft * r), 0, 1)
+            on = 1 - t * t * (3 - 2 * t)
+            x *= (1 - (1 - h) * on).astype(np.float32)
+        else:
+            x *= h
     eased = eased_gamma(gamma, lit_median(x.max(axis=0)))
     # HDR (hdr_capture): the picture's brightness before the shoulder and the clip below, white = 1 (a new array:
     # x itself is not touched, so the picture drawn is the same with HDR on or off)
@@ -1940,7 +2624,7 @@ One picture's own display scale, as load_channels uses it: (black per channel, w
 blacks were measured on the sky or left at zero for want of sky), in I/F.
 iofs = the picture's channels, float32 I/F
 """
-def picture_scale(iofs, sky_fraction=0.1, sky_percentile=98, floor=True, sky=None):
+def picture_scale(iofs, sky_fraction=0.1, sky_percentile=98, floor=True, sky=None, summing=None):
     # Sky is where every channel is dark; without enough sky the black point stays at zero. sky: a sky of the
     # caller's instead (load_channels' off_disk)
     sky = _sky(iofs) if sky is None else sky
@@ -1954,20 +2638,146 @@ def picture_scale(iofs, sky_fraction=0.1, sky_percentile=98, floor=True, sky=Non
             blacks = [np.percentile(iof[sky], sky_percentile) for iof in iofs]
         # One white point for all channels: the brightest channel's brightest pixel, after a
         # 3x3 median so a single cosmic ray hit or hot pixel can't set it
-        white = max(cv2.medianBlur(iof - black, 3).max() for iof, black in zip(iofs, blacks))
+        white = max(cv2.medianBlur(iof - np.float32(black), 3).max() for iof, black in zip(iofs, blacks))
+        if summing and max(summing) > 1:
+            # (at the camera's own pixel size on a summed frame, but only on a sunlit picture, as _balanced_scale's guard)
+            native = max(_despeckled(iof - np.float32(black), s).max() for iof, black, s in zip(iofs, blacks, summing))
+            if native < white:
+                sunlit = _sunlit(iofs)
+                white = native * sunlit + white * (1 - sunlit)
         return blacks, white, measured
     # the sky just measured, not measured again (a percentile of every pixel of each channel)
-    levels, margin, white, measured = _balanced_scale(iofs, sky_fraction, sky_percentile, sky=sky, floor=floor)
+    levels, margin, white, measured = _balanced_scale(iofs, sky_fraction, sky_percentile, sky=sky, floor=floor,
+                                                      summing=summing)
     return [level + margin for level in levels], white, measured
 
 
 """
-Sky is where every channel is dark
+How much a picture is sunlit surface rather than lit sky, 0 to 1: its median I/F (its brightest channel's) on GLOW_IOF's
+log scale, as the glow black reads it (under GLOW_IOF[0] lit sky: an aurora stare, a night sky)
 """
-def _sky(iofs):
+def _sunlit(iofs):
+    median = max(max(float(np.median(i)) for i in iofs), 1e-12)
+    return float(np.clip(np.log(median / GLOW_IOF[0]) / np.log(GLOW_IOF[1] / GLOW_IOF[0]), 0, 1))
+
+
+"""
+How many of the picture's (1024 px) pixels across one of the camera's pixels is: 2 on a SUM2 frame (512 lines), 4 on a
+SUM4 frame (256 lines), else 1
+"""
+def summing_of(info):
+    try:
+        lines = int(str(info.get("LINES", "1024")).strip() or 1024)
+    except ValueError:
+        return 1
+    return max(1, 1024 // lines) if 0 < lines < 1024 else 1
+
+
+"""
+A 3x3 median of img (2-D, float32) at the camera's own pixel size: s = summing_of, the picture's pixels across one of the
+camera's (a summed frame's resized picture). At s 1, cv2.medianBlur's own
+"""
+def _despeckled(img, s=1):
+    img = np.asarray(img, np.float32)
+    if s <= 1 or img.shape[0] % s or img.shape[1] % s:
+        return cv2.medianBlur(img, 3)
+    h, w = img.shape[:2]
+    small = cv2.medianBlur(cv2.resize(img, (w // s, h // s), interpolation=cv2.INTER_AREA), 3)
+    return cv2.resize(small, (w, h), interpolation=cv2.INTER_NEAREST)
+
+
+"""
+Sky is where every channel is dark: under SKY_CUT of its 99.9th percentile, or, where that cut runs through the sky's
+own noise (a frame of empty sky, nothing lit but stars: its cut sits at about the noise's middle once the noise is
+measured at full depth, #491, so half the sky was taken for lit and drawn as a gray floor with its line stripes,
+N1637448980_1, N1444023957_1), within SKY_NOISE times that noise of the sky's level. The noise is the dark pixels'
+spread below their median (their 16th percentile to it), which a glow or a body above the sky does not reach; the cut
+runs through it when the darkest pixels' top (the cut) is within SKY_SPLIT times it of their median, and only on a
+frame that is noise and stars alone (_noise_only): a faint ring band under one bright ring keeps its cut.
+"""
+SKY_CUT = 0.05     # of the 99.9th percentile
+SKY_NOISE = 4.0    # the sky's noise times this above its level is sky too, where the cut runs through the noise ...
+SKY_SPLIT = 2.0    # ... (the cut within this many times the noise of the dark pixels' median)
+SKY_FLAT = 0.4     # ... and only on a frame of noise alone: blurred, it varies by at most this times the noise ...
+SKY_FLAT_PX = 32   # ... over this many pixels (sigma) (_noise_only)
+
+
+def _noise_only(iof, middle, noise):
+    """Whether a frame is its sky's noise and stars alone (middle, noise: its dark pixels' level and spread): blurred over
+    SKY_FLAT_PX with its stars and anything past SKY_NOISE times the noise clipped, it varies by at most SKY_FLAT times
+    the noise. A faint glow or ring band over part of the frame is large-scale structure the blur keeps (earth-fb-still,
+    the Grand Finale's faint rings under one bright ring that set the 99.9th percentile: 0.81, where the empty skies of
+    N1444023957_1, N1637448980_1 and six others measure 0.02 to 0.25 with their originals)."""
+    clipped = np.clip(np.nan_to_num(iof.astype(np.float32)), middle - SKY_NOISE * noise, middle + SKY_NOISE * noise)
+    big = cv2.GaussianBlur(clipped, (0, 0), SKY_FLAT_PX)
+    m = 2 * SKY_FLAT_PX
+    inner = big[m:-m, m:-m] if min(big.shape[:2]) > 4 * m else big
+    return float(np.std(inner)) <= SKY_FLAT * noise
+
+
+SKY_WHOLE_IOF = 4e-4    # _mostly_sky: only a frame whose median I/F is under this (the empty skies fixed here: 2e-5 to 2.8e-4)
+SKY_MOSTLY = 0.95       # _sky: a frame this share of whose pixels lie within SKY_NOISE noise of its own median ...
+SKY_FLAT_BANDED = 0.6   # ... and whose clipped blur, its row and column banding taken out, varies by at most this times that noise is sky all over (_mostly_sky)
+
+
+def _mostly_sky(iof):
+    """The cut under which a frame that is its sky nearly all over is sky, or None. SKY_CUT of the 99.9th percentile
+    finds no sky on a frame of noise round a speck (a distant moon, a star field: its sky is a few hundred noise widths
+    above nothing but only a few tens under its brightest pixels, so under 1000 pixels lie below the cut, and the
+    _noise_only rescue never runs); the sky then went unmeasured, the black sat on the floor and the whole frame came out
+    a gray banded panel (Calypso 2005 N1511290086_1, Polydeuces 2012 N1726540043_1, Telesto W1524686058_1, Phoebe
+    N1515090832_1, Io N1357386993_1: sky medians 20 to 70 of 255). Here the frame's own median and its 16th
+    percentile give the sky level and noise; when SKY_MOSTLY of it lies within SKY_NOISE noise of that level and its
+    clipped blur, its row and column banding taken out, is flat to SKY_FLAT_BANDED (these frames measure 0.45 to 0.59 of
+    their noise; the E-ring glow sloping down rz-enceladus15-still's frame, N1807689257_1, 1.36), the frame is sky all
+    over, its speck and stars above the cut."""
+    low, middle = (float(v) for v in np.percentile(iof, (16, 50)))
+    noise = middle - low
+    # only a dark frame (its median under SKY_WHOLE_IOF): a bland, even cloud deck filling the frame (Saturn's NAC
+    # close-ups, I/F 0.1 to 0.5) is as flat round its median and is no sky (the 573-item bench drew four of them gray),
+    # nor is the faint ring light within the noise of a Daphnis ring movie's frames (I/F 7e-4 to 1e-3, as flat as the
+    # stills fixed here: their Processed level lost the faint ring and the bench's full_black failed)
+    if noise <= 0 or middle >= SKY_WHOLE_IOF:
+        return None
+    cut = middle + SKY_NOISE * noise
+    if float((iof < cut).mean()) < SKY_MOSTLY:
+        return None
+    clipped = np.clip(np.nan_to_num(iof.astype(np.float32)), middle - SKY_NOISE * noise, cut)
+    # the camera's column and row banding taken out first: each column's, then each row's median less its own blur over
+    # SKY_FLAT_PX (the banding is a few rows or columns across; a glow's slow slope down the frame, the E ring's or a
+    # plume's, stays and fails the flatness, rz-enceladus15-still's lower glow was cut to black when the whole row
+    # median came off)
+    def banding(profile):
+        return (profile - cv2.GaussianBlur(profile.reshape(1, -1), (0, 0), SKY_FLAT_PX).ravel()).astype(np.float32)
+    clipped = clipped - banding(np.median(clipped, axis=0))[None, :]
+    clipped = clipped - banding(np.median(clipped, axis=1))[:, None]
+    big = cv2.GaussianBlur(clipped, (0, 0), SKY_FLAT_PX)
+    m = 2 * SKY_FLAT_PX
+    inner = big[m:-m, m:-m] if min(big.shape[:2]) > 4 * m else big
+    return cut if float(np.std(inner)) <= SKY_FLAT_BANDED * noise else None
+
+
+def _sky(iofs, whole=True):
+    """whole: also a frame that is sky all over round a speck (_mostly_sky); off for a movie frame's own sky black
+    (obs_mosaic's black track), whose frame has its lit parts already set to its sky's median and is flat for that;
+    and only for a one-frame picture: a color set's channels keep the sky they always had, so its alignment guide and
+    channel mix are as before (m-paaliaq15 and rz-hyperion04 composites lost their target core and colour with it)"""
+    whole = whole and len(iofs) == 1
     sky = np.ones(iofs[0].shape, dtype=bool)
     for iof in iofs:
-        sky &= iof < 0.05 * np.percentile(iof, 99.9)
+        cut = SKY_CUT * float(np.percentile(iof, 99.9))
+        dark = iof[iof < cut]
+        if dark.size >= 1000:
+            low, middle = (float(v) for v in np.percentile(dark, (16, 50)))
+            noise = middle - low
+            if noise > 0 and cut - middle < SKY_SPLIT * noise and _noise_only(iof, middle, noise):
+                cut = max(cut, middle + SKY_NOISE * noise)
+        if whole and float((iof < cut).mean()) < SKY_MOSTLY:
+            # a frame of sky round a speck that the cut above misses (_mostly_sky)
+            whole = _mostly_sky(iof)
+            if whole is not None:
+                cut = max(cut, whole)
+        sky &= iof < cut
     return sky
 
 
@@ -1988,7 +2798,7 @@ def noise_floor(skies, sky_percentile=98):
     return max(float(np.percentile(v, sky_percentile) - np.median(v)) for v in skies if v.size) if skies else 0.0
 
 
-def _balanced_scale(iofs, sky_fraction=0.1, sky_percentile=98, sky=None, floor=True, glow=1.0):
+def _balanced_scale(iofs, sky_fraction=0.1, sky_percentile=98, sky=None, floor=True, glow=1.0, summing=None):
     sky = _sky(iofs) if sky is None else sky
     measured = bool(sky.mean() > sky_fraction)
     levels, margin = [0.0] * len(iofs), 0.0
@@ -2008,8 +2818,82 @@ def _balanced_scale(iofs, sky_fraction=0.1, sky_percentile=98, sky=None, floor=T
         lit = np.ones(sky.shape, dtype=bool)
     blurred = [cv2.medianBlur(iof - np.float32(black), 3) for iof, black in zip(iofs, blacks)]
     white = max(float(np.percentile(b[lit], WHITE_PCT)) for b in blurred)
-    white = max(white, max(float(b.max()) for b in blurred) / MAX_STRETCH)
+    # (the brightest pixel after a 3x3 median at the camera's own pixel size, _despeckled: on a summed frame one of its
+    # pixels is a 2x2 or 4x4 block of these, which a 3x3 median here keeps whole, so one hot pixel or star set the white,
+    # and a 4x4 spoke-movie ring frame, N1581470364_1, was drawn 6 times too dark. Only on a sunlit picture: a picture of
+    # lit sky (its median under GLOW_IOF[0], an aurora stare's night sky) keeps the guard as it was, as its brightest
+    # few pixels are all there is to show and taken off they lift its noise into a gray veil; between, a blend on a log
+    # scale, as the glow black's)
+    summing = summing or [1] * len(iofs)
+    brightest = max(float(b.max()) for b in blurred)
+    if max(summing) > 1:
+        native = max(float(_despeckled(iof - np.float32(black), s).max()) for iof, black, s in zip(iofs, blacks, summing))
+        sunlit = _sunlit(iofs)
+        brightest = native * sunlit + brightest * (1 - sunlit) if native < brightest else brightest
+    white = max(white, brightest / MAX_STRETCH)
+    if white <= 0 and measured:
+        # a sky whose only lit pixels are single-pixel points (a star field measured as sky all over, _mostly_sky): the
+        # 3x3 median takes every one of them out, so the white is taken from them as they are rather than none at all
+        white = max(float(np.percentile((iof - np.float32(black))[lit], WHITE_PCT)) for iof, black in zip(iofs, blacks))
     return levels, margin, white, measured
+
+
+OVEREXPOSED = 100.0   # a frame whose label forecasts its brightest signal past this share (%) of full well was exposed
+                      # past full well on purpose (EXPECTED_MAXIMUM's first value: the planners knew the bright body would
+                      # blow out and exposed that long for something faint beside it: Enceladus's plumes, Enceladus in
+                      # Saturn's shadow, the F and D ring movies; 24,789 frames)
+OVEREXPOSED_SATURATED = 0.05   # ... and under this share of the picture really saturated (with a third of it blown out
+                      # there is little left to show, and a lower white only sends more of it to white)
+OVEREXPOSED_GAIN = 4.0   # ... is drawn on the white of what the camera did not saturate, at most this many times brighter
+                      # (unsaturated_white). Sam's taste call 24 (2026-11-17), B of three shown on ten frames: as it was
+                      # (the plume a faint smudge under a white set by the blown-out crescent), at most 4 times (the plume
+                      # plain, the sky still dark), at most 16 times (banding and grain in the sky)
+OVEREXPOSED_NEAR = 4  # px round a saturated pixel left out with it (the charge it bled)
+
+
+"""
+The label's forecast of the frame's brightest signal, as a percent of full well (EXPECTED_MAXIMUM's first value), or
+None where the label has none ("UNK")
+"""
+def expected_maximum(info):
+    m = re.match(r"\(?\s*([-+]?\d+(?:\.\d+)?(?:[eE][-+]?\d+)?)", _value(info, "EXPECTED_MAXIMUM", "") or "")
+    return float(m.group(1)) if m else None
+
+
+def overexposed(info):
+    """True for a frame its label says was exposed past full well on purpose (OVEREXPOSED)"""
+    forecast = expected_maximum(info)
+    return forecast is not None and forecast > OVEREXPOSED
+
+
+"""
+The white of a picture whose frames were all exposed past full well on purpose (overexposed), when little of it really
+saturated (OVEREXPOSED_SATURATED): the WHITE_PCT percentile of what the camera did not saturate (after the same 3x3
+median, above the picture's black, the saturated pixels and the OVEREXPOSED_NEAR px round them left out), no more than
+OVEREXPOSED_GAIN times under the white given, and never over it. The white given is set by the blown-out sliver of the
+body, which leaves the faint thing the frame was taken for near black; the saturated pixels are drawn white either way
+(draw_saturated). Passes (obs_mosaic.pass_scale) keep their own white.
+iofs, levels, margin, white = as _balanced_scale has them; masks = each frame's saturated pixels (saturated_of) or None
+"""
+def unsaturated_white(iofs, levels, margin, white, masks):
+    masks = [np.asarray(m, bool) for m in masks if m is not None and np.shape(m) == iofs[0].shape[:2]]
+    if not masks:
+        return white
+    blown = np.logical_or.reduce(masks)
+    if not 0 < blown.mean() < OVEREXPOSED_SATURATED:
+        return white
+    side = 2 * OVEREXPOSED_NEAR + 1
+    near = cv2.dilate(blown.astype(np.uint8), np.ones((side, side), np.uint8)) > 0
+    faint = None
+    for iof, level in zip(iofs, levels):
+        left = cv2.medianBlur(np.asarray(iof, np.float32) - np.float32(level + margin), 3)
+        seen = ~near & (left > 0)
+        if seen.sum() > 500:
+            top = float(np.percentile(left[seen], WHITE_PCT))
+            faint = top if faint is None else max(faint, top)
+    if faint is None:
+        return white
+    return min(white, max(faint, white / OVEREXPOSED_GAIN))
 
 
 """
@@ -2060,9 +2944,25 @@ def saturated_of(lbl, shape):
 A picture's fine structure (GLOW_FINE): the 90th percentile of its detail at 1.5 px (against 8 px) over its median
 brightness; a smooth glow, a star field or noise measure little, ringlets and gaps a lot
 """
-def fine_structure(lum):
+def fine_structure(lum, net=False):
+    if net:
+        # (net: the camera's own pattern left out: each line's and column's median taken off, so row banding and column
+        # stripes are not structure, and the pixel noise's share of the detail taken off in quadrature. A faint sky
+        # round a distant moon, a few times its noise over zero, measured 0.06-0.09 on its noise and banding alone, was
+        # taken for faint rings and kept its gray: 24 distant-moon stills on a mid-gray banded sky, spot check 11-21)
+        lum = np.ascontiguousarray(lum, dtype=np.float32)
+        middle = float(np.median(lum))
+        lum = lum - np.median(lum, axis=1, keepdims=True) - np.median(lum, axis=0, keepdims=True) + np.float32(2 * middle)
+        # the noise from neighbouring pixels' differences, as their spread up to the 95th percentile (a sky stored in
+        # 8 bits steps by whole codes: most differences are 0 and their median says nothing; edges and stars past it)
+        steps = np.abs(np.diff(lum, axis=1)).ravel()
+        steps = steps[steps <= np.percentile(steps, 95)]
+        noise = float(np.sqrt(np.mean(steps * steps))) / math.sqrt(2) if steps.size else 0.0
     detail = np.abs(cv2.GaussianBlur(lum, (0, 0), 1.5) - cv2.GaussianBlur(lum, (0, 0), 8))
-    return float(np.percentile(detail, 90) / max(float(np.percentile(lum, 50)), 1e-12))
+    top = float(np.percentile(detail, 90))
+    if net:
+        top = math.sqrt(max(top * top - (FINE_NOISE * noise) ** 2, 0.0))
+    return float(top / max(float(np.percentile(lum, 50)), 1e-12))
 
 
 """
@@ -2087,7 +2987,7 @@ def _floor(iofs, levels, sky=None, glow=1.0):
         lit = (lum >= 0.05 * np.percentile(lum, 99.9)) & _inner(lum.shape)
         lit = lit if lit.sum() > 100 else np.ones(lum.shape, dtype=bool)
         floor, top = (float(v) for v in np.percentile(dark[lit], (FLOOR_PCT, WHITE_PCT)))
-        black = min(FLOOR_SHARE * max(floor, 0.0), _floor_cap(top))
+        black = _flat_black(lum, lit, dark, top, min(FLOOR_SHARE * max(floor, 0.0), _floor_cap(top)))
         dim = min(max(float(np.log(GLOW_IOF[1] / max(middle, 1e-12)) / np.log(GLOW_IOF[1] / GLOW_IOF[0])), 0.0), 1.0)
         bright = max(bright - black, 0.0)
         if dim == 0 and -1e30 < lum.min() and lum.max() < 1e30:
@@ -2095,7 +2995,14 @@ def _floor(iofs, levels, sky=None, glow=1.0):
             # pixels of this size (their blurs cannot overflow into a NaN), so the same number (zero, of the same
             # sign) without measuring it (two blurs, ~35 ms)
             return black + glow * dim * bright
-        smooth = (GLOW_FINE[1] - fine_structure(lum)) / (GLOW_FINE[1] - GLOW_FINE[0])
+        # (net of the camera's pattern; taking the line medians off a frame a faint ring crosses diagonally left its
+        # edges as more structure, Pallene N1523883045_1 0.069 -> 0.088, and its sky went from 37 to 49 of 255; spot
+        # check 11-22)
+        plain, net = fine_structure(lum), fine_structure(lum, net=True)
+        # (the plain measure where the net one is well over it, NET_OVER: the line medians' removal itself made the
+        # structure; within it the net one, as #609 had it: the equinox shadow's faint ringlet, plain 0.079 net 0.084)
+        fine = plain if net > NET_OVER * plain else net
+        smooth = (GLOW_FINE[1] - fine) / (GLOW_FINE[1] - GLOW_FINE[0])
         return black + glow * dim * min(max(smooth, 0.0), 1.0) * bright
     side = 2 * FLOOR_EDGE + 1
     lit = (~sky).astype(np.uint8)
@@ -2116,6 +3023,41 @@ def _floor(iofs, levels, sky=None, glow=1.0):
     if floor <= 0 or top <= 0:
         return 0.0
     return min(FLOOR_SHARE * _even(floor, top) * floor, _floor_cap(top))
+
+
+"""
+The floor black of a low-contrast picture with no sky (FLAT_EVEN): a close-up a cloud deck, Titan's haze or the rings
+fill, whose floor (its FLAT_PCT percentile: a narrow dark line across it, a ring's shadow or a dark column, is not its
+floor) is most of the way to its top (its WHITE_PCT percentile). FLOOR_SHARE of the floor, capped at FLOOR_GAIN, left such a picture in the top third of the range and the
+gamma drew it as one plain square (2007 Saturn cloud decks N1565100696_1 and N1565242114_1 peach, 2008 Titan MT1
+N1578275934_1 white, their raw codes full of structure; regression 11-20). From FLAT_EVEN[0] to FLAT_EVEN[1] of
+evenness the black goes up to FLAT_SHARE of the floor, but never so high that the picture's own noise (from neighbouring
+pixels' differences over the lit part, as sky_levels measures the sky's: its texture and edges, a dark line, do not
+count) is over 1 / FLAT_NOISE of the range from black to top: a clean picture spreads, a noisy one only as far as its
+noise allows (the "pushed too far" of 11-08). (A sky_grain measure over 33 px counted the clouds' own texture and the
+dark line's edges as grain, 0.115 I/F on N1565242114_1, and left the decks as they were.) lum, lit, dark = _floor's brightness, lit pixels and brightness after its 3x3 median; black = the floor black as it was
+"""
+def _flat_black(lum, lit, dark, top, black):
+    floor = float(np.percentile(dark[lit], FLAT_PCT))
+    if floor <= 0 or top <= 0:
+        return black
+    flat = min(max((floor / top - FLAT_EVEN[0]) / (FLAT_EVEN[1] - FLAT_EVEN[0]), 0.0), 1.0)
+    if flat <= 0 or float(np.mean(dark[lit] < FLAT_DARK * top)) > FLAT_DARK_SHARE:
+        # (and not a picture with dark parts of its own over FLAT_DARK_SHARE of it: rings with dark bands between them,
+        # equinox-shadow-still, whose faint ringlets went black; only a thin dark line is let go black)
+        return black
+    steps = np.abs(np.diff(lum, axis=1))[lit[:, 1:] & lit[:, :-1]]
+    if steps.size < GRAIN_LEAST:
+        return black
+    noise = 1.4826 * float(np.median(steps)) / math.sqrt(2)
+    want = min(FLAT_SHARE * floor, top - FLAT_NOISE * noise)
+    darkest = float(np.percentile(dark[lit], FLOOR_PCT))
+    if darkest > FLAT_DARK * top:
+        # the few darkest real features (an icy moon's cracks, under the FLAT_PCT percentile) keep some light: black no
+        # higher than FLAT_SHARE of them. Not when they are far darker than the rest (a dark line across a cloud deck,
+        # a lost column: under FLAT_DARK of the top), which would hold the whole picture back
+        want = min(want, FLAT_SHARE * darkest)
+    return black + flat * max(want - black, 0.0)
 
 
 """The highest floor black (FLOOR_GAIN) for a lit part whose WHITE_PCT percentile above the sky levels is top"""
@@ -2166,11 +3108,48 @@ def sky_levels(images, masks, floor_pct=None):
         levels.append(min(float(median), float(pcts[0]) + 0.84 * noise))
         noises.append(noise)
         if floor_pct is not None:
-            floors.append(float(pcts[1] - median))
+            # the floor on the sky's grain only (sky_grain): its spread less its slow light
+            grain = sky_grain(ims, ms)
+            spread = float(pcts[1] - median)
+            if grain.size >= GRAIN_LEAST:
+                fine = float(np.percentile(grain, floor_pct) - np.median(grain))
+                spread = fine + GRAIN_GLOW * max(spread - fine, 0.0)
+            floors.append(spread)
     margin = NOISE_MARGIN * math.sqrt(sum(n * n for n in noises) / len(noises))
     if floor_pct is not None:
         margin = max(margin, max(floors))
     return levels, margin
+
+
+GRAIN_SMOOTH = 65    # sky_grain: the sky less its own mean over this many pixels (of 1024) is its grain
+GRAIN_LEAST = 1000   # ... measured on at least this many sky pixels (else the sky's spread as it is)
+GRAIN_GLOW = 0.5     # ... plus this share of the slow light's spread over it: on the grain alone Saturn's scattered light
+                     # came up as a wide glow band past the limb that read as a halo (Fable, 11-21: saturn-limb-still), and Titan's
+                     # scattered light as a lifted rectangle the size of the frame in a colour set (titan04-composite); with half of it the glow is fainter and narrower and still fades out, no hard rim
+
+
+"""
+A sky's grain: each picture's sky pixels (ims, masks: as sky_levels has one channel's) less the mean of the sky round
+them over GRAIN_SMOOTH pixels (scaled from 1024, the sky alone: the body is left out of the mean), as one array. Noise,
+scan lines, compression blocks, 8-bit steps and hot pixels are in it; slow light is not: the glow of scattered light
+round a bright body, Titan's haze reaching out past its limb, the E ring's or a night side's faint light. A balanced
+black sat on the sky's 98th percentile over its median as the sky was, so all of that slow light went under black with
+the grain, and Titan's haze ended at a hard rim on black (W1878376655_1: margin 0.0021 I/F, the grain's 0.0004; Sam,
+11-19: "blacks too crushed"). On the grain the black still hides the sky's speckle and lines, and the slow light fades
+out smoothly through the toe instead.
+"""
+def sky_grain(ims, masks):
+    out = []
+    for im, m in zip(ims, masks):
+        if not m.any():
+            continue
+        k = max(3, int(round(GRAIN_SMOOTH * im.shape[1] / 1024)) | 1)
+        w = m.astype(np.float32)
+        x = np.where(m, im, 0).astype(np.float32)
+        den = cv2.blur(w, (k, k))
+        local = cv2.blur(x, (k, k)) / np.maximum(den, np.float32(1e-6))
+        out.append((im.astype(np.float32) - local)[m])
+    return np.concatenate(out) if out else np.zeros(0, np.float32)
 
 
 """
@@ -2199,14 +3178,17 @@ tile's white, above its own black, that much higher on the shared one. Each tile
 alone, but all are on one scale, so they meet without brightness or colour steps.
 pictures = one list of channel I/F images per tile (stacking.load_hdr)
 """
-def tiles_scale(pictures, gamma=2.2):
-    scales = [picture_scale([iof.astype(np.float32) for iof in iofs], floor=False) for iofs in pictures]
+def tiles_scale(pictures, gamma=2.2, summing=None):
+    # summing: one list per picture, summing_of each of its frames (a summed tile's white guard at the camera's size)
+    summing = summing or [None] * len(pictures)
+    scales = [picture_scale([iof.astype(np.float32) for iof in iofs], floor=False, summing=sm)
+              for iofs, sm in zip(pictures, summing)]
     measured = [s for s in scales if s[2]]
     if measured:
         blacks = [float(np.median([s[0][c] for s in measured])) for c in range(len(pictures[0]))]
         white = max(float(s[1]) for s in scales)
     else:
-        scales = [picture_scale([iof.astype(np.float32) for iof in iofs]) for iofs in pictures]
+        scales = [picture_scale([iof.astype(np.float32) for iof in iofs], summing=sm) for iofs, sm in zip(pictures, summing)]
         blacks = [min(float(s[0][c]) for s in scales) for c in range(len(pictures[0]))]
         white = max(float(s[1]) + float(np.mean(s[0])) - float(np.mean(blacks)) for s in scales)
     scale = {"blacks": blacks, "white": white, "gamma": gamma}

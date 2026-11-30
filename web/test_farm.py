@@ -101,6 +101,14 @@ def test_slots(tmp):
     assert "--procs 8" in open(os.path.join(logdir, "processed-2017-08.log")).read()
     log = shared.read("logs", "mbp", "phases.log").splitlines()
     assert len(log) == 4 and log[0].startswith("2017-08 composites start"), log
+    # the slots still building share the machine's processes: 16 over 3 slots, then over the 2 and the 1 left
+    assert [farm.slot_procs(16, n) for n in (3, 2, 1, 0)] == [6, 8, 16, 16]
+    assert [farm.slot_procs(9, n) for n in (2, 1)] == [5, 9] and farm.slot_procs(1, 3) == 1
+    # ... asked as each phase starts: a slot that ran out of units between this unit's phases leaves it more
+    left = iter([6, 8])
+    farm.build_unit(shared, {}, plan, "mbp", dict(mach, procs=16), b, fake, dict(os.environ), logdir, procs=lambda: next(left))
+    assert "--procs 6 " in open(os.path.join(logdir, "composites-2017-04.log")).read()
+    assert "--procs 8 " in open(os.path.join(logdir, "processed-2017-04.log")).read()
     return 1
 
 
@@ -110,18 +118,25 @@ def test_preflight(tmp):
     write(os.path.join(d, "data.zip"), "x" * 10)
     write(os.path.join(d, "kernels.zip"), "k" * 20)
     write(os.path.join(d, "cisscal", "a.dat"), "c" * 5)
+    write(os.path.join(d, "cisscal-fix", "flat", "flat129.full.npy"), "f" * 3)
     write(os.path.join(d, "geometry.sqlite"), "g")
     os.makedirs(os.path.join(d, "spice"))
     env = {"CASSINI_DATA": os.path.join(d, "data.zip"), "CASSINI_KERNELS": os.path.join(d, "kernels.zip"),
            "CASSINI_CISSCAL": os.path.join(d, "cisscal"), "CASSINI_GEOMETRY_CACHE": os.path.join(d, "geometry.sqlite"),
-           "CASSINI_SPICE_CACHE": os.path.join(d, "spice")}
+           "CASSINI_SPICE_CACHE": os.path.join(d, "spice"), "CASSINI_ORIGINALS": os.path.join(d, "spice"),
+           "CASSINI_CISSCAL_FIX": os.path.join(d, "cisscal-fix")}
     want = farm.fingerprint(env)
-    assert want == {"CASSINI_DATA": 10, "CASSINI_KERNELS": 20, "CASSINI_CISSCAL": [1, 5]}, want
+    assert want == {"CASSINI_DATA": 10, "CASSINI_KERNELS": 20, "CASSINI_CISSCAL": [1, 5], "CASSINI_CISSCAL_FIX": [1, 3]}, want
     assert farm.preflight_problems(env, want, {2017: 109}) == []
     no_k = dict(env)
     del no_k["CASSINI_KERNELS"]
     probs = farm.preflight_problems(no_k, want, {2017: 3})
     assert any("CASSINI_KERNELS missing" in p for p in probs) and any("only 3 SPICE kernels" in p for p in probs), probs
+    # the 12-bit originals are an input too ("off" only for a test build)
+    no_o = dict(env)
+    del no_o["CASSINI_ORIGINALS"]
+    assert any("CASSINI_ORIGINALS missing" in p for p in farm.preflight_problems(no_o, want, {2017: 109}))
+    assert farm.preflight_problems(dict(env, CASSINI_ORIGINALS="off"), want, {2017: 109}) == []
     write(os.path.join(d, "cisscal", "b.dat"), "c")
     assert any("CASSINI_CISSCAL differs" in p for p in farm.preflight_problems(env, want, {2017: 109}))
     assert farm.plan_years({"units": [{"unit": "2017-08", "from": "2017-08-01", "until": "2017-09-01"},

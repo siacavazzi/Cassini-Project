@@ -23,6 +23,11 @@ import os
 import subprocess
 import sys
 import tempfile
+import atexit, shutil  # noqa: E402
+# every temporary folder and file this test makes goes in one folder of its own, removed when the test ends, passed
+# or failed (test runs left GBs of folders in TMPDIR, and the Mini's boot drive filled, 2026-11-13)
+tempfile.tempdir = tempfile.mkdtemp(prefix="cassini-test-")
+atexit.register(shutil.rmtree, tempfile.tempdir, True)
 
 import numpy as np
 from PIL import Image
@@ -87,7 +92,7 @@ forward = len(pics) if os.environ.get("BOOM") == "1" else 0
 if forward:
     pics = export.boomerang(pics)
 opt = {"cams": "NW", "size": SIZE, "caption": True, "fps": "auto", "movie": {}, "sound": True}
-plan = {"pictures": pics, "count": len(pics), "seconds": round(sum(e["frames"] for e in pics) / export.FPS, 2),
+plan = {"pictures": pics, "count": len(pics), "seconds": round(sum(e["frames"] for e in pics) / export.FPS, 2), "rate": export.FPS,
         "frames": sum(e["frames"] for e in pics), "width": export.width(opt), "height": export.height(opt),
         **({"boomerang": forward} if forward else {})}
 public = export.public_plan(plan)

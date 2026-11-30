@@ -5,6 +5,7 @@ Created on Tue Nov  2 12:33:42 2021
 @author: Sam I
 """
 import os
+import re
 import gzip
 import subprocess
 import pandas as pd
@@ -315,6 +316,8 @@ class label:
                 
                     values = values.split("=")
                     self.info[values[0]] = values[1]
+        # a frame that shows another body than the archive's target is a picture of that body (ba.shown_targets)
+        ba.relabel(self)
                     
                         
 
@@ -359,11 +362,14 @@ class label:
     
     def resize_image(self):
         img = ds.imread(self.info["path"].split('.')[0] + ".png")
-        if ds.lut8():
-            # the lean archive stores camera codes; stretch them like the old PNGs
+        if ds.lut8() and cal.step("stretch"):
+            # the lean archive stores camera codes; stretch them like the old PNGs (off: the codes as sent)
             img = cal.display_stretch(img, self.info)
-        if int(self.info["LINES"]) < 1024:
-            
+        # (and a picture stored smaller than its label says: the one such frame in the archive, N1855753770_1, a
+        # 1024 line label over a 256 px PNG, stopped its processed picture and composite at 256 px against the
+        # label's 1024 line valid mask, 11-15)
+        if int(self.info["LINES"]) < 1024 or img.shape[0] < 1024:
+
             #scale_percent = 200
             #width = int(img.shape[1] * scale_percent / 100)
             #height = int(img.shape[0] * scale_percent / 100)
@@ -380,9 +386,25 @@ class label:
     it, a frame with MISSING_LINES has its trailing zero runs of 16+ pixels marked instead
     (packets hold whole multiples of 16 pixels).
     """
-    def valid_mask(self):
-        base = self.info["path"].split('.')[0]
+    def valid_mask(self, camera=False):
+        # camera = True: at the camera's own size (512 or 256 px for a summed frame), not resized to the picture's nor
+        # moved by the geometric correction: what calibration.enlarged fills before it enlarges a summed frame
         lines, samples = int(self.info["LINES"]), int(self.info["LINE_SAMPLES"])
+        mask = getattr(self, "_camera_valid", None)
+        if mask is None:
+            mask = self._camera_valid = self._valid_camera(lines, samples)
+        mask = mask.copy()   # (the kept one is not handed out)
+        if camera:
+            return mask
+        if lines < 1024:
+            mask = cv2.resize(mask.astype(np.uint8), (1024, 1024), interpolation=cv2.INTER_NEAREST) > 0
+        # moved as the WAC's calibrated frames are by the geometric correction (the "geom" step), so it still falls
+        # on their pixels; the edge the correction reached past is not valid
+        import geometric_correction as gc
+        return gc.correct_mask(mask, self.info)
+
+    def _valid_camera(self, lines, samples):
+        base = self.info["path"].split('.')[0]
         mask = np.ones((lines, samples), bool)
         if ds.exists(base + ".prefix.gz"):
             prefix = np.frombuffer(gzip.decompress(ds.read_bytes(base + ".prefix.gz")), np.uint8).reshape(lines, -1)
@@ -414,11 +436,7 @@ class label:
             # archive (3-7 levels in the 256 px ring frames of ISS_034RI_SPKDKFORM001), which the display stretch
             # turns into a bright line down each side: those columns count as lost, so they are filled and left out
             mask[:, [0, -1]] = False
-            mask = cv2.resize(mask.astype(np.uint8), (1024, 1024), interpolation=cv2.INTER_NEAREST) > 0
-        # moved as the WAC's calibrated frames are by the geometric correction (the "geom" step), so it still falls
-        # on their pixels; the edge the correction reached past is not valid
-        import geometric_correction as gc
-        return gc.correct_mask(mask, self.info)
+        return mask
 
     """
     Traslates image
@@ -502,9 +520,11 @@ class label:
     def target_loc(self):
         im_year = int(self.info["IMAGE_TIME"].split('-')[0])
 
-        def load_year():
+        def load_year(force=False):
+            # force: load the year's kernels afresh even when they are the ones loaded (a retry after a transient
+            # SPICE failure, bootleg_autonav.find_target_cached: the same handles would fail the same way)
             global cur_year
-            if cur_year != im_year:
+            if force or cur_year != im_year:
                 ba.unload_kernels()
                 # set first: a year whose kernels fail to load is not reloaded for every frame
                 cur_year = im_year
@@ -524,9 +544,30 @@ class label:
 Load all labels in the target directory
 folder_path = path of labels to load
 """
+STRAY_COPY = re.compile(r"^(.+?) \(\d+\)(\.lbl)$", re.IGNORECASE)   # "N1507733542_2 (1).LBL": a second download's name
+
+
+def frame_labels(names):
+    """The label files of names (a data folder's listing) that are frames' own: every .LBL but a stray copy, a file
+    named as a second download names it ("<frame> (1).LBL") beside the frame's own label. The archive holds 305 such
+    copies, each byte for byte its twin's (audit S5, 11-16); loaded, each made a second row of its frame in the index,
+    with a picture path ("<frame> (1).png") that does not exist. A copy with no twin is the frame's only label and is
+    kept."""
+    lower = {n.lower() for n in names}
+    out = []
+    for name in names:
+        if not name.upper().endswith(".LBL"):
+            continue
+        m = STRAY_COPY.match(name)
+        if m and (m.group(1) + m.group(2)).lower() in lower:
+            continue
+        out.append(name)
+    return out
+
+
 def load_lbls(folder_path):
-    data = ds.listdir(folder_path)
-    total = len(data) /2
+    data = frame_labels(ds.listdir(folder_path))
+    total = len(data)
     cur = 0
     labels = []
     for i in range(0,len(data)):

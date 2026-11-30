@@ -39,14 +39,15 @@ Looks up, with SPICE, everything about one frame that doesn't depend on the pixe
   sun          unit vector towards the sun in the body-fixed frame
 Returns None if SPICE doesn't know the target's shape or orientation.
 """
-def spice_view(geometry):
+def spice_view(geometry, spin_et=None):
     import spiceypy as sp
     try:
         target = geometry["target"]
         et = geometry["et"]
         state, lt = sp.spkezr(target, et, "J2000", "LT+S", "CASSINI")
-        # the target's orientation when the light left it
-        j2000_to_body = np.array(sp.pxform("J2000", f"IAU_{target}", et - lt))
+        # the target's orientation when the light left it (spin_et: as it had turned at that time instead, all else at
+        # et: spin_field)
+        j2000_to_body = np.array(sp.pxform("J2000", f"IAU_{target}", (et if spin_et is None else spin_et) - lt))
         cam_to_j2000 = np.array(sp.pxform(geometry["camera"], "J2000", et))
         radii = np.array(sp.bodvrd(target, "RADII", 3)[1])
         # direction to the sun from the target, when the light left the target
@@ -265,6 +266,75 @@ def ring_plane(view, x, y, km_px):
     return radius, on
 
 
+def _plane_seen(view, x, y, km_px):
+    """ring_plane's crossing without its radius limits: (body-fixed point, radius km, seen: in front of Cassini and
+    not behind the body's disk)."""
+    ray = (view["c"] + (-x * km_px)[..., None] * view["east"] + (-y * km_px)[..., None] * view["north"]) @ view["rot"].T
+    o = view["rot"] @ -view["c"]
+    dz = ray[..., 2]
+    t = np.where(np.abs(dz) > 1e-12, -o[2] / np.where(np.abs(dz) > 1e-12, dz, 1.0), -1.0)
+    point = o + t[..., None] * ray
+    surface, hit = sky_to_surface(view, x, y, km_px)
+    t_disk = np.linalg.norm(surface - o, axis=-1) / np.maximum(np.linalg.norm(ray, axis=-1), 1e-12)
+    return point, np.hypot(point[..., 0], point[..., 1]), (t > 0) & ~(hit & (t_disk < t))
+
+
+RING_FIELD_REACH = 1.05  # of RING_OUTER: how far out the ring plane is followed (ring_field), past the rings onto the sky
+
+
+def ring_field(epoch, view, x, y, km_px):
+    """sky_field for the rings: for sky places x, y at the epoch's view, where the picture taken at view shows the same
+    place of the ring plane (its shift dx, dy from x, y), and weight 1 wherever the line of sight meets the plane in
+    front of Cassini (out to RING_FIELD_REACH of RING_OUTER, past the rings, so the field is smooth across their outer
+    edge), 0 elsewhere. The field runs on behind the body's disk, smooth: which places show the disk instead, at the
+    epoch or in the picture, ring_masks says pixel by pixel. The plane is taken as fixed in space (J2000), not turning
+    with the body: the rings are the same all round, and what is not (the planet's shadow on them) stays put against
+    the sun. Over a pass Cassini's view of the plane changes, near a periapsis fast: ISS_00ARI_COMPHIDRK001
+    (2004-10-28, 80 minutes) saw the rings' ellipse a quarter flatter at its last pointing than at its first, so tiles
+    placed on the body's centre could not meet across a seam, whatever shift registration gave them."""
+    sx, sy, use = _ring_seen_at(epoch, view, x, y, km_px)
+    return (np.where(use, sx - x, 0.0).astype(np.float32), np.where(use, sy - y, 0.0).astype(np.float32),
+            use.astype(np.float32))
+
+
+def _ring_seen_at(epoch, view, x, y, km_px):
+    """(sx, sy, on the plane): where view sees the place of the ring plane the epoch sees at x, y (ring_field)."""
+    ray = (epoch["c"] + (-x * km_px)[..., None] * epoch["east"] + (-y * km_px)[..., None] * epoch["north"]) @ epoch["rot"].T
+    o = epoch["rot"] @ -epoch["c"]
+    dz = ray[..., 2]
+    t = np.where(np.abs(dz) > 1e-12, -o[2] / np.where(np.abs(dz) > 1e-12, dz, 1.0), -1.0)
+    point = o + t[..., None] * ray
+    use = (t > 0) & (np.hypot(point[..., 0], point[..., 1]) <= RING_FIELD_REACH * RING_OUTER)
+    # the same place of the plane seen from the frame's view: body-fixed at the epoch -> J2000 -> body-fixed then
+    there = (point @ epoch["rot"]) @ view["rot"].T
+    v = (there - view["rot"] @ -view["c"]) @ view["rot"]   # (J2000, Cassini to the place)
+    along = v @ view["ch"]
+    use &= along > 0
+    sky = v * (np.linalg.norm(view["c"]) / np.where(along > 0, along, 1.0))[..., None] - view["c"]
+    return -(sky @ view["east"]) / km_px, -(sky @ view["north"]) / km_px, use
+
+
+RING_DISK_PAD = 12.0   # px: (ring_masks) the disk taken this much wider all round: its glow past the limb on a long
+# exposure (ISS_00ARI_COMPHIDRK001's saturated disk) dragged out with the rings drew a bright line beside it
+
+
+def ring_masks(epoch, view, x, y, sx, sy, km_px):
+    """For sky places x, y at the epoch, which the ring field draws from sx, sy of the picture taken at view: (keep,
+    hole). keep: where the picture stays as it is: where the epoch sees no ring plane, or sees the body's disk, rings
+    over it or not, or where the picture saw the disk at that place of the plane (the disk taken RING_DISK_PAD wider
+    both times). The disk is drawn as taken, on the body's centre at any time, since its clouds move on their own. Rings
+    over the disk drawn from another place of the frame put sky, or the disk's light from elsewhere, behind them, and
+    past the tile's edge floated bright bars of them where no disk was drawn; a place of the plane the frame saw the
+    disk at, drawn from there, dragged the disk's light out past the limb, and left empty it was a black wedge beside
+    the limb that no other tile filled (ISS_00ARI_COMPHIDRK001). hole: places left empty (none, now)."""
+    _, _, seen = _plane_seen(epoch, x, y, km_px)
+    wide = lambda v: dict(v, radii=v["radii"] + RING_DISK_PAD * km_px)
+    _, hit = sky_to_surface(wide(epoch), x, y, km_px)
+    _, hit2 = sky_to_surface(wide(view), sx, sy, km_px)
+    keep = ~seen | hit | hit2
+    return keep, np.zeros_like(keep)
+
+
 def surface_to_sky(view, points, km_px):
     """Sky places (reference pixels from the body's centre) of body-fixed points, and which are on the near side."""
     observer = view["rot"] @ -view["c"]
@@ -298,6 +368,48 @@ def sky_field(epoch, view, x, y, km_px):
     return ((sx - x) * k).astype(np.float32), ((sy - y) * k).astype(np.float32), hit.astype(np.float32)
 
 
+def spin_field(geometry, view, spun, x, y):
+    """sky_field for one frame's own pixels x, y, the body's spin alone: where the frame (geometry, its spice_view
+    view) shows the surface point that lies at each place when the body has turned as at another time (spun: the
+    frame's spice_view with that time's spin, spice_view's spin_et), Cassini, the camera and the sun as they were. The
+    picture redrawn from there (warp_sky) shows the clouds as at that time over its own limb, sky and lighting, so a
+    colour set's channels redrawn so all show their body as it turned at one time (color_image.derotation_fields),
+    however they are lined up after. Tapered to none toward the limb and the terminator as sky_field is; Saturn's
+    rings in front of its disk are not the body (weight 0, no shift): they do not turn with its clouds.
+    (dx, dy, weight) as float32, weight 1 on the body."""
+    eye = np.eye(3)
+    points, hit = surface_points(geometry, spun, eye, x, y)
+    sx, sy, visible = canvas_points(geometry, view, eye, points)
+    normal = points / spun["radii"] ** 2
+    normal /= np.linalg.norm(normal, axis=-1, keepdims=True)
+    seen = spun["observer"] - points
+    mu = (normal * seen).sum(-1) / np.maximum(np.linalg.norm(seen, axis=-1), 1e-9)
+    mu0 = normal @ spun["sun"]
+    if str(geometry.get("target", "")).upper() == "SATURN":
+        # (ring_plane's test on the frame's own rays: the equator plane crossed before the disk, within the rings)
+        ray = pixel_to_ray(geometry, x, y) @ spun["cam_to_body"].T
+        o = spun["observer"]
+        dz = ray[..., 2]
+        t = np.where(np.abs(dz) > 1e-12, -o[2] / np.where(np.abs(dz) > 1e-12, dz, 1.0), -1.0)
+        crossing = o + t[..., None] * ray
+        radius = np.hypot(crossing[..., 0], crossing[..., 1])
+        t_disk = ((points - o) * ray).sum(-1) / np.maximum((ray * ray).sum(-1), 1e-12)
+        hit = hit & ~((t > 0) & (t < t_disk) & (radius >= RING_INNER) & (radius <= RING_OUTER))
+    k = np.clip(mu / LIMB_TAPER, 0, 1) * np.clip(mu0 / TERMINATOR_TAPER, 0, 1) * (hit & visible)
+    dx = np.where(hit, sx - x, 0) * k
+    dy = np.where(hit, sy - y, 0) * k
+    return dx.astype(np.float32), dy.astype(np.float32), hit.astype(np.float32)
+
+
+def disk_field(epoch, view, x, y, km_px):
+    """sky_field with Saturn's rings in front of its disk at the epoch (ring_plane) left out (weight 0, no shift):
+    they do not turn with its clouds (obs_mosaic.derotated, a colour set's channels as at one time)."""
+    dx, dy, weight = sky_field(epoch, view, x, y, km_px)
+    on = ring_plane(epoch, x, y, km_px)[1]
+    return np.where(on, 0, dx).astype(np.float32), np.where(on, 0, dy).astype(np.float32), \
+        np.where(on, 0, weight).astype(np.float32)
+
+
 def field_stretch(dx, dy, weight, step):
     """How much a field (sky_field, on a grid of step pixels) stretches or squeezes the picture it redraws: the
     largest change of its shift per pixel between neighboring grid points both on the body (0 for a shift the same
@@ -309,6 +421,41 @@ def field_stretch(dx, dy, weight, step):
             if both.any():
                 worst = max(worst, float(np.abs(g[both]).max()) / step)
     return worst
+
+
+def field_squeeze(dx, dy, weight, step):
+    """field_stretch for the rings (ring_field): how much the field squeezes or stretches the picture it redraws,
+    whichever way, from the map's own local scales (1 less the smaller singular value of 1 + its gradient, or the
+    larger less 1, the worse), not from any one change of the shift. On a ring plane seen at a low angle the plane's
+    places slide along the rings by very different amounts from one arc to the next (ISS_00ARI_COMPHIDRK001: a shear
+    of 0.6, along the arcs), which field_stretch read as a squeeze though nothing is squeezed: the ringlets keep their
+    widths. The worst grid cell all on the plane counts."""
+    on = (weight[1:, 1:] > 0.5) & (weight[:-1, 1:] > 0.5) & (weight[1:, :-1] > 0.5) & (weight[:-1, :-1] > 0.5)
+    if not on.any():
+        return 0.0
+    gxx = (dx[1:, 1:] - dx[1:, :-1] + dx[:-1, 1:] - dx[:-1, :-1]) / (2 * step)
+    gxy = (dx[1:, 1:] - dx[:-1, 1:] + dx[1:, :-1] - dx[:-1, :-1]) / (2 * step)
+    gyx = (dy[1:, 1:] - dy[1:, :-1] + dy[:-1, 1:] - dy[:-1, :-1]) / (2 * step)
+    gyy = (dy[1:, 1:] - dy[:-1, 1:] + dy[1:, :-1] - dy[:-1, :-1]) / (2 * step)
+    m = np.stack([np.stack([1 + gxx[on], gxy[on]], -1), np.stack([gyx[on], 1 + gyy[on]], -1)], -2)
+    sv = np.linalg.svd(m, compute_uv=False)
+    return float(max((1 - sv[:, 1]).max(), (sv[:, 0] - 1).max()))
+
+
+def warp_rings(image, dx, dy, weight, step, keep, hole):
+    """warp_sky for the rings (ring_field): where the field has the plane, image redrawn from where the frame saw that
+    place of it, except where keep (the disk in front at the epoch: as it is) and with nothing where hole (ring_masks,
+    pixel by pixel, the picture's size). The shift stays smooth across the disk's edge, so its pixels are not smeared."""
+    h, w = image.shape[:2]
+    fy, fx = np.meshgrid(np.arange(h, dtype=np.float32) / step, np.arange(w, dtype=np.float32) / step, indexing="ij")
+    fine = lambda a: cv2.remap(a, fx, fy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    sx, sy, wt = fine(dx), fine(dy), fine(weight)
+    px, py = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
+    warped = cv2.remap(image, px + sx, py + sy, cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_CONSTANT,
+                       borderValue=(0, 0, 0, 0)).astype(np.float32)
+    warped[hole] = 0
+    k = (wt * ~keep)[..., None]
+    return np.clip(warped * k + image.astype(np.float32) * (1 - k), 0, 255).round().astype(np.uint8)
 
 
 def warp_sky(image, dx, dy, weight, step):
@@ -324,4 +471,6 @@ def warp_sky(image, dx, dy, weight, step):
     warped = cv2.remap(image, px + sx, py + sy, cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_CONSTANT,
                        borderValue=(0, 0, 0, 0)).astype(np.float32)
     k = wt[..., None]
-    return np.clip(warped * k + image.astype(np.float32) * (1 - k), 0, 255).round().astype(np.uint8)
+    out = warped * k + image.astype(np.float32) * (1 - k)
+    # (a float picture, calibrated light: as it is, not put on 0-255; color_image.derotated)
+    return out if image.dtype == np.float32 else np.clip(out, 0, 255).round().astype(np.uint8)

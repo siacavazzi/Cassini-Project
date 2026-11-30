@@ -235,10 +235,17 @@ peak within SPIKE_REACH of it. In a long dark stare a new set of them every fram
 frame's spikes are replaced by what is round them (unspike, color_image.load_aligned).
 returns a bool mask the size of img, True on the spikes and the pixel round each
 """
-def spikes(img, neighbours):
+def spikes(img, neighbours, summing=1):
     neighbours = [n for n in neighbours if n is not None and n.shape == img.shape]
     if not neighbours:
         return np.zeros(img.shape[:2], bool)
+    h, w = img.shape[:2]
+    if summing > 1 and h % summing == 0 and w % summing == 0:
+        # a summed frame at the camera's own pixel size: one of its pixels is a 2x2 or 4x4 block of the picture's, which
+        # the 5 px median below keeps whole, so a 4x4 cosmic ray was never found (SUM4 movies kept their hits)
+        down = lambda im: cv2.resize(np.asarray(im, np.float32), (w // summing, h // summing), interpolation=cv2.INTER_AREA)
+        found = spikes(down(img), [down(n) for n in neighbours])
+        return cv2.resize(found.astype(np.uint8), (w, h), interpolation=cv2.INTER_NEAREST) > 0
 
     def peaks(im):
         g = (cv2.cvtColor(im, cv2.COLOR_BGR2GRAY) if im.ndim == 3 else im).astype(np.float32)
@@ -256,10 +263,13 @@ def spikes(img, neighbours):
     small = np.r_[False, (stats[1:, cv2.CC_STAT_WIDTH] <= SPIKE_SIZE) & (stats[1:, cv2.CC_STAT_HEIGHT] <= SPIKE_SIZE)]
     found = small[runs]
     near = np.ones((2 * SPIKE_REACH + 1, 2 * SPIKE_REACH + 1), np.uint8)
+    mine = None
     for other in neighbours:
         if not found.any():
             break
-        shift = find_shift(_bgr(img), _bgr(other))
+        if mine is None:
+            mine = _bgr(img)   # (the frame as find_shift takes it, once for both neighbours)
+        shift = find_shift(mine, _bgr(other))
         if shift is not None:
             other = shift_image(other, *shift)
         theirs, their_noise = peaks(other)
@@ -284,10 +294,17 @@ def _bgr(im):
 img with the pixels of found (spikes) replaced by the median of the 5 x 5 pixels round each: a spike a pixel or two
 wide (found takes in the pixel round it) is a few of those 25, so the median is what is round it.
 """
-def unspike(img, found):
+def unspike(img, found, summing=1):
     work = img if img.dtype in (np.uint8, np.float32) else img.astype(np.float32)
     out = img.copy()
-    out[found] = cv2.medianBlur(work, 5)[found]
+    h, w = work.shape[:2]
+    if summing > 1 and h % summing == 0 and w % summing == 0:
+        # (a summed frame: the median at the camera's own pixel size, spikes, so a 4x4 hit is not its own median)
+        small = cv2.resize(work, (w // summing, h // summing), interpolation=cv2.INTER_AREA)
+        med = cv2.resize(cv2.medianBlur(small, 5), (w, h), interpolation=cv2.INTER_NEAREST)
+    else:
+        med = cv2.medianBlur(work, 5)
+    out[found] = med[found]
     return out
 
 
@@ -306,7 +323,7 @@ tiles, already at SPICE's places (obs_mosaic._register)
 Three frames (a colour set) are also matched with one another and solved together (_loop).
 returns (imgs, masks)
 """
-def align_with_masks(imgs, masks, ref=0, report=None, found=None, use=None, guess=None, within=None):
+def align_with_masks(imgs, masks, ref=0, report=None, found=None, use=None, guess=None, within=None, on_disk=None):
     # the frames as they came, for matching the channels with one another (the loop check below)
     orig, omasks = list(imgs), [m.copy() for m in masks]
     shifts, hows = [None] * len(imgs), [None] * len(imgs)
@@ -320,9 +337,10 @@ def align_with_masks(imgs, masks, ref=0, report=None, found=None, use=None, gues
                 masks[i] = shift_image(masks[i].astype(np.float32), *use[i]) > 0.99
             continue
         g = guess[i] if guess is not None else None
-        shifts[i], hows[i] = _match(orig[ref], orig[i], g, omasks[ref], omasks[i], within)
+        filled = bool(on_disk is not None and on_disk[ref] and on_disk[i])
+        shifts[i], hows[i] = _match(orig[ref], orig[i], g, omasks[ref], omasks[i], within, filled, len(imgs) > 2)
     if use is None and within is None and len(imgs) == 3:
-        _loop(orig, omasks, ref, shifts, hows, guess)
+        _loop(orig, omasks, ref, shifts, hows, guess, on_disk)
     for i in range(0, len(imgs)):
         if i == ref:
             if report is not None:
@@ -350,7 +368,7 @@ edges, then by the lit area's centroid; then SPICE's offset alone where it lines
 within = only near g (or no shift) within that many px (guided_shift's search alone): a mosaic tile already at
 SPICE's place, where a larger move is a false match (obs_mosaic._register). ((dx, dy) or None, how)
 """
-def _match(im1, im2, g, mask1, mask2, within=None):
+def _match(im1, im2, g, mask1, mask2, within=None, filled=False, placed_flat=False):
     if within is not None:
         found, how = guided_shift(im1, im2, g if g is not None else (0.0, 0.0), window=within)
         return found, how
@@ -379,7 +397,10 @@ def _match(im1, im2, g, mask1, mask2, within=None):
         shift, how = checked_shift(im1, im2, mask1, mask2, g)
     if shift is None:
         # a limb or terminator through filters that look nothing alike inside it: matched on the lit area's outline
-        shift, how = limb_shift(im1, im2, mask1, mask2)
+        shift, how = limb_shift(im1, im2, mask1, mask2, g)
+    if shift is None:
+        # one straight feature (a ring's edge across cloud tops): pinned across it, SPICE's place along it (ridge_shift)
+        shift, how = ridge_shift(im1, im2, mask1, mask2, g, placed_flat)
     if shift is None and g is not None:
         # nothing matched anywhere (or only wild fits): SPICE's offset, where it lines the frames up better than none
         shift, how = spice_shift(im1, im2, mask1, mask2, g)
@@ -388,9 +409,13 @@ def _match(im1, im2, g, mask1, mask2, within=None):
         here = _agreement(im1, im2, mask1, mask2, (0.0, 0.0))
         if here >= AS_TAKEN_SURE:
             shift, how = (0.0, 0.0), f"as taken (edges agree {here:.2f})"
-    if shift is None and _flat(im1, im2, mask1, mask2):
+    if shift is None and (_flat(im1, im2, mask1, mask2, filled) or (filled and _flat_alone(im2, mask2, filled))):
         # nothing to match, and nothing a few pixels' error would show as a fringe: SPICE's place (or as taken)
-        # rather than a gray picture
+        # rather than a gray picture. Where SPICE puts both frames wholly on their target's disk (filled), the channel
+        # being placed flat is enough: moved off by the error, it gives every pixel the same color it gives it in place,
+        # whatever detail the reference has (2012 north polar vortex, 175SA NPOLVORT001: its UV3 haze featureless, its
+        # RED the vortex, drawn gray in every build). Off the disk a flat channel may be blank sky, whose colour says
+        # nothing, and the set stays gray as before
         # (SPICE's offset only within FIT_REACH: a larger move only cuts the picture down to where the channels
         # overlap, colored strips along its edges, N1787002873_1 at 117 px, where it can show no better colour)
         if g is not None and np.hypot(g[0], g[1]) <= FIT_REACH:
@@ -447,20 +472,34 @@ def checked_shift(im1, im2, mask1, mask2, g=None):
 
 """
 A body's limb matched on its outline alone: the lit area of each frame (above its own Otsu threshold, 2 px blurred)
-correlated as a shape, so the filters' brightness inside it, which phase correlation and the edges trip on, plays no
+matched as a shape, so the filters' brightness inside it, which phase correlation and the edges trip on, plays no
 part. Titan through CB3 and MT1, or Saturn's limb through BL1 and MT2, look nothing alike inside the disk, but the
 disk's outline is the same curve (N1872922446_1: phase and edges found nothing; the outlines line up to 0.4 % of the
-frame differing, from 3.7 % as taken, 20 px off). A straight edge (a ring's, a frame-filling terminator) says only how
-far across it the frame moved, and correlates as a ridge with a low peak: only a peak of LIMB_RESPONSE is believed, a
-move within CHECK_REACH that leaves at most LIMB_DIFF of the frame differing and halves what differed as taken, and
-that the edges agree with (_agreement no worse than as taken). Each frame must have a clear lit and dark part
-(LIMB_CONTRAST between its 5th and 95th percentiles, lit over LIMB_SHARE of it to 1 - LIMB_SHARE). SPICE's offset is
-not asked: between a set's filters it is often the one off (N1496643022_1: SPICE -18,-7, the outline +17,+9).
+frame differing, from 3.7 % as taken, 20 px off). The outlines' phase correlation is believed where its peak
+reaches LIMB_RESPONSE; that peak swings on a few hundred of a million lit pixels, though (calibrating at full depth,
+#491, took W1640522624_1's from 0.54 to 0.19 and 200TI's N1767327092_1 from 0.21 to 0.17, the outlines' best place the
+same, and those sets went gray), so where it falls short the move is searched directly: where the outlines differ
+least, over CHECK_REACH on the outlines LIMB_COARSE times smaller, refined to a quarter px at full size
+(_outline_search). Where that least difference is not distinct (nothing LIMB_FAR px off differs LIMB_DISTINCT times
+more), the outline says only how far across it the frame moved: a near-straight one (_outline_across) is placed across
+itself and along it at SPICE's offset, as ridge_shift does for a ring edge (as taken without one, or past
+CHECK_REACH); any other is not aligned. Either move must stay within CHECK_REACH, leave at most LIMB_DIFF of the frame
+differing, LIMB_GAIN of what differed as taken, and the edges must agree no worse than as taken (_agreement). Each
+frame must have a clear lit and dark part (LIMB_CONTRAST between its 5th and 95th percentiles, lit over LIMB_SHARE of
+it to 1 - LIMB_SHARE). SPICE's offset is not asked for a distinct place: between a set's filters it is often the one
+off (N1496643022_1: SPICE -18,-7, the outline +17,+9).
 ((dx, dy), how) or (None, "not aligned")
 """
-LIMB_RESPONSE = 0.2   # the least peak of the outlines' correlation
+LIMB_RESPONSE = 0.2   # the outlines' correlation peak believed first
 LIMB_DIFF = 0.01      # the most of the frame (inside both) whose lit and dark may differ after the move ...
 LIMB_GAIN = 0.6       # ... and at most this share of what differed as taken
+LIMB_COARSE = 4       # the outlines searched this many times smaller first
+LIMB_FAR = 12.0       # px: the least distance of another place for the best to be told apart from it ...
+LIMB_DISTINCT = 1.2   # ... by differing this many times less (200TI's straight haze limb 1.04 to 1.11, 1.26 and more on
+                      # curved limbs)
+LIMB_STRAIGHT = 0.9   # the least coherence of an outline's gradient directions (1 = one straight edge)
+LIMB_TURN = 5.0       # degrees: the most the two outlines may run apart
+LIMB_SPECK = 0.01     # of the lit area: smaller lit pieces are specks (stars, cosmic rays), not the body
 LIMB_CONTRAST = 30.0  # of 255: the least spread between a frame's 5th and 95th percentiles
 LIMB_SHARE = 0.05     # the least share of the frame lit, and of it dark
 LIMB_VALID = 0.9      # the least share of each frame that is picture (its mask): a frame with many lost lines, filled
@@ -483,15 +522,56 @@ def _lit(im, mask):
     return lit if LIMB_SHARE <= lit[mask].mean() <= 1 - LIMB_SHARE else None
 
 
-def limb_shift(im1, im2, mask1, mask2):
+def _outline_across(lit, mask):
+    """The direction across a lit area's outline, (x, y), when the outline is one near-straight edge, else None"""
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(lit.astype(np.uint8), connectivity=8)
+    keep = np.zeros(n, bool)
+    keep[1:] = stats[1:, cv2.CC_STAT_AREA] >= LIMB_SPECK * lit.sum()
+    f = cv2.GaussianBlur(keep[labels].astype(np.float32), (0, 0), 2)
+    # (the frame's own border is not the outline)
+    inner = cv2.erode(mask.astype(np.uint8), np.ones((15, 15), np.uint8), borderValue=0) > 0
+    gx, gy = cv2.Sobel(f, cv2.CV_32F, 1, 0) * inner, cv2.Sobel(f, cv2.CV_32F, 0, 1) * inner
+    tensor = np.array([[np.sum(gx * gx), np.sum(gx * gy)], [np.sum(gx * gy), np.sum(gy * gy)]], np.float64)
+    w, v = np.linalg.eigh(tensor)
+    if w[1] <= 0 or (w[1] - w[0]) / (w[1] + w[0]) < LIMB_STRAIGHT:
+        return None
+    return v[:, 1]
+
+
+def _outline_search(l1, l2, mask1, mask2):
+    """The outlines' difference over every move within CHECK_REACH, LIMB_COARSE times smaller: (surface, reach) with
+    the surface's centre no move and NaN where too little of the frames overlaps; None when nothing does"""
+    k = LIMB_COARSE
+    small = lambda a: cv2.resize(a.astype(np.float32), (a.shape[1] // k, a.shape[0] // k), interpolation=cv2.INTER_AREA)
+    s1, s2 = small(l1), small(l2)
+    v1 = cv2.erode((small(mask1) > 0.99).astype(np.uint8), np.ones((5, 5), np.uint8), borderValue=0) > 0
+    v2 = (small(mask2) > 0.99).astype(np.float32)
+    reach = int(CHECK_REACH // k)
+    surface = np.full((2 * reach + 1, 2 * reach + 1), np.nan)
+    for j in range(-reach, reach + 1):
+        for i in range(-reach, reach + 1):
+            if i * i + j * j > reach * reach:
+                continue
+            both = v1 & (shift_image(v2, i, j) > 0.99)
+            if both.sum() * k * k >= 1000:
+                surface[j + reach, i + reach] = float(np.abs(s1 - shift_image(s2, i, j))[both].mean())
+    return None if np.isnan(surface).all() else (surface, reach)
+
+
+def _refined(differ, start, step):
+    """The place round start (within step px, on a grid a quarter of a px fine at the end) the outlines differ least"""
+    best = tuple(start)
+    for s, n in ((1.0, int(step)), (0.25, 4)):
+        tries = [(best[0] + x * s, best[1] + y * s) for x in range(-n, n + 1) for y in range(-n, n + 1)]
+        best = min(tries, key=differ)
+    return best
+
+
+def limb_shift(im1, im2, mask1, mask2, g=None):
     if min(float(np.mean(mask1)), float(np.mean(mask2))) < LIMB_VALID:
         return None, "not aligned"
     l1, l2 = _lit(im1, mask1), _lit(im2, mask2)
     if l1 is None or l2 is None:
-        return None, "not aligned"
-    f1, f2 = [cv2.GaussianBlur(l.astype(np.float32), (0, 0), 2) for l in (l1, l2)]
-    (dx, dy), response = cv2.phaseCorrelate(f1, f2, cv2.createHanningWindow(f1.shape[::-1], cv2.CV_32F))
-    if response < LIMB_RESPONSE or np.hypot(dx, dy) > CHECK_REACH:
         return None, "not aligned"
 
     def differ(shift):
@@ -499,13 +579,238 @@ def limb_shift(im1, im2, mask1, mask2):
         both = mask1 & (shift_image(mask2.astype(np.float32), *shift) > 0.99)
         both = cv2.erode(both.astype(np.uint8), np.ones((15, 15), np.uint8), borderValue=0) > 0
         return float((l1[both] != moved[both]).mean()) if both.sum() >= 1000 else 1.0
-    before, after = differ((0.0, 0.0)), differ((dx, dy))
-    if after > LIMB_DIFF or after > LIMB_GAIN * before:
+    def checked(shift):
+        before, after = differ((0.0, 0.0)), differ(shift)
+        ok = np.hypot(*shift) <= CHECK_REACH and after <= LIMB_DIFF and after <= LIMB_GAIN * before and \
+            _agreement(im1, im2, mask1, mask2, shift) >= _agreement(im1, im2, mask1, mask2, (0.0, 0.0))
+        return ok, before, after
+    # the outlines' phase correlation first, where its peak stands out (as every limb match was found before)
+    f1, f2 = [cv2.GaussianBlur(l.astype(np.float32), (0, 0), 2) for l in (l1, l2)]
+    (dx, dy), response = phase_correlate(f1, f2, cv2.createHanningWindow(f1.shape[::-1], cv2.CV_32F))
+    if response >= LIMB_RESPONSE:
+        # (a peak that stands out but whose move fails the checks is not searched past: the outlines disagree, and their
+        # least difference elsewhere is no better a place: N1633926412_1's Titan crescent, a 0.23 peak whose move left
+        # 0.9 % differing, took a place 10 px from it that drew a fringe flipping side along the arc)
+        ok, before, after = checked((dx, dy))
+        if not ok:
+            return None, "not aligned"
+        return (dx, dy), f"limb (peak {response:.2f}, outlines differ {100 * before:.1f} % to {100 * after:.1f} %)"
+    # ... and where it does not, the place the outlines differ least
+    got = _outline_search(l1, l2, mask1, mask2)
+    if got is None:
         return None, "not aligned"
-    if _agreement(im1, im2, mask1, mask2, (dx, dy)) < _agreement(im1, im2, mask1, mask2, (0.0, 0.0)):
+    surface, reach = got
+    j, i = np.unravel_index(int(np.nanargmin(surface)), surface.shape)
+    least = float(surface[j, i])
+    yy, xx = np.mgrid[0:surface.shape[0], 0:surface.shape[1]]
+    far = (np.hypot(yy - j, xx - i) * LIMB_COARSE > LIMB_FAR) & ~np.isnan(surface)
+    if not far.any() or float(surface[far].min()) >= LIMB_DISTINCT * least:
+        shift = _refined(differ, ((i - reach) * LIMB_COARSE, (j - reach) * LIMB_COARSE), LIMB_COARSE)
+        how = "limb"
+    else:
+        # the outline says only how far across it the frame moved: a near-straight one is placed along it at SPICE's
+        a1, a2 = _outline_across(l1, mask1), _outline_across(l2, mask2)
+        if a1 is None or a2 is None or np.degrees(np.arccos(min(1.0, abs(float(a1 @ a2))))) > LIMB_TURN:
+            return None, "not aligned"
+        across, along = a1, np.array([-a1[1], a1[0]])
+        c = np.zeros(2) if g is None or np.hypot(g[0], g[1]) > CHECK_REACH else np.asarray(g, np.float64)
+        base = float(c @ along) * along
+        ts = np.arange(-CHECK_REACH, CHECK_REACH + 0.5)
+        t = int(np.argmin([differ(tuple(base + t * across)) for t in ts]))
+        if t == 0 or t == len(ts) - 1:
+            return None, "not aligned"
+        fine = np.arange(ts[t] - 1, ts[t] + 1.01, 0.25)
+        shift = tuple(base + fine[int(np.argmin([differ(tuple(base + f * across)) for f in fine]))] * across)
+        angle = (float(np.degrees(np.arctan2(along[1], along[0]))) + 180) % 180
+        how = f"limb ridge at {angle:.0f} deg"
+        along_how = f", {'SPICE' if c.any() else 'as taken'} along it"
+    shift = (float(shift[0]), float(shift[1]))
+    ok, before, after = checked(shift)
+    if not ok:
         return None, "not aligned"
-    return (dx, dy), f"limb (peak {response:.2f}, outlines differ {100 * before:.1f} % to {100 * after:.1f} %)"
+    return shift, f"{how} (outlines differ {100 * before:.1f} % to {100 * after:.1f} %{along_how if how != 'limb' else ''})"
 
+
+
+"""
+Two frames whose only shared detail runs one way: Saturn's cloud tops through CB2 and MT2 with a ring's straight edge
+across them, or a terminator's long straight run (N1506890157_1 onto N1506890110_1: phase correlation's peak 0.07,
+nothing else matched). How well the edges line up (their normalized correlation, _agreement's measure) is worked out
+for every move within RIDGE_REACH px of SPICE's offset g (of no move without g, or past RIDGE_GUESS): round the best move
+it falls off steeply across the edge and hardly at all along it, a ridge. Across the ridge the frames pin the move; along
+it they cannot, and there it is SPICE's (or none). That is believed only when it cannot show: along the ridge at least one
+of the two frames changes by no more than _flat allows when moved FLAT_PROBE px (so a channel placed off along it puts no
+color fringe anywhere; in a set of three, placed_flat, it must be the frame placed), the ridge stands at least RIDGE_LEAST, falls RIDGE_SHARP across RIDGE_STEP px on either side
+and under RIDGE_FLAT along it, and no other ridge parallel to it (a ringlet's neighbour) comes within RIDGE_SECOND of it.
+Against 245 channel pairs phase correlation lines up surely, a ridge's move across it is 0.26 px from theirs (median),
+none 2 px. ((dx, dy), how) or (None, "not aligned")
+"""
+RIDGE_REACH = 40      # px searched round SPICE's offset
+RIDGE_GUESS = 64.0    # px: a larger SPICE offset is searched round no move
+RIDGE_STEP = 6.0      # px either side of the best move where the fall is measured
+RIDGE_SHARP = 0.05    # the least fall across the ridge ...
+RIDGE_FLAT = 0.02     # ... and the most along it
+RIDGE_LEAST = 0.5     # the least agreement on the ridge
+RIDGE_SECOND = 0.2    # how much lower a parallel ridge must stand (a sure pair with one 0.12 lower was 2.3 px off across)
+
+
+def _bilinear(S, x, y):
+    x0, y0 = int(np.floor(x)), int(np.floor(y))
+    if x0 < 0 or y0 < 0 or x0 + 1 >= S.shape[1] or y0 + 1 >= S.shape[0]:
+        return np.nan
+    fx, fy = x - x0, y - y0
+    return float(S[y0, x0] * (1 - fx) * (1 - fy) + S[y0, x0 + 1] * fx * (1 - fy) + S[y0 + 1, x0] * (1 - fx) * fy
+                 + S[y0 + 1, x0 + 1] * fx * fy)
+
+
+def _edge_surface(im1, im2, mask1, mask2, c, reach):
+    """The edges' normalized correlation for every whole px move (c[0] - reach .. c[0] + reach, likewise y), as
+    S[j, i] for the move (cx - reach + i, cy - reach + j); None when the frames are too small for it"""
+    e1, e2 = edges(im1)[..., 0].astype(np.float32), edges(im2)[..., 0].astype(np.float32)
+    k = np.ones((9, 9), np.uint8)
+    e1[cv2.erode(mask1.astype(np.uint8), k, borderValue=0) == 0] = 0
+    e2[cv2.erode(mask2.astype(np.uint8), k, borderValue=0) == 0] = 0
+    h, w = e1.shape
+    cx, cy = int(round(c[0])), int(round(c[1]))
+    m = reach + max(abs(cx), abs(cy)) + 12
+    if 2 * m > min(h, w) - 128:
+        return None
+    t = e2[m:h - m, m:w - m]
+    x0, y0 = m - cx - reach, m - cy - reach
+    S = cv2.matchTemplate(e1[y0:y0 + t.shape[0] + 2 * reach, x0:x0 + t.shape[1] + 2 * reach], t, cv2.TM_CCOEFF_NORMED)
+    return S[::-1, ::-1], (cx - reach, cy - reach)
+
+
+def _flat_alone(im, mask, filled=False):
+    """Whether the channel being placed is flat by itself (_match's nothing to fringe): over its lit pixels it changes by
+    no more than _flat allows when moved FLAT_PROBE px either way diagonally (_flat_along), and it is not a blank frame
+    (FLAT_LEAST_DN, unless SPICE puts it wholly on its target's disk, filled). Measured on the lit part only, so a thin
+    crescent or a ring arc on black sky, which a placement error does fringe, is never flat (Titan's crescent, 00ATI)."""
+    gray = (cv2.cvtColor(im, cv2.COLOR_BGR2GRAY) if im.ndim == 3 else im).astype(np.float32)
+    if mask.sum() < 1000:
+        return False
+    lo, hi = np.percentile(gray[mask], (1, 99))
+    if hi - lo < FLAT_LEAST_DN and not filled:
+        return False
+    return _flat_along(im, mask, (1, 1)) and _flat_along(im, mask, (1, -1))
+
+
+def _flat_along(im, mask, v):
+    """Whether frame im changes by no more than _flat allows when moved FLAT_PROBE px along v"""
+    gray = (cv2.cvtColor(im, cv2.COLOR_BGR2GRAY) if im.ndim == 3 else im).astype(np.float32)
+    blurred = cv2.GaussianBlur(gray, (0, 0), 1.5)
+    moved = cv2.warpAffine(blurred, np.float32([[1, 0, FLAT_PROBE * v[0]], [0, 1, FLAT_PROBE * v[1]]]),
+                           blurred.shape[::-1], borderMode=cv2.BORDER_REFLECT)
+    k = 2 * int(FLAT_PROBE) + 9
+    both = cv2.erode(mask.astype(np.uint8), np.ones((k, k), np.uint8), borderValue=0) > 0
+    # over the lit part of the frame only: a frame mostly black sky is not flat where its one lit arc is
+    # (N1567830862_1's ring arc: 99 % of the frame unchanged, the arc placed 22 px off along itself)
+    if both.sum() < 1000:
+        return False
+    lit = both & (blurred > max(FLAT_LEAST_DN, 0.1 * float(np.percentile(blurred[both], 99.9))))
+    if lit.sum() < 1000:
+        return False
+    d = np.abs(blurred - moved)[lit]
+    return np.percentile(d, 99) <= FLAT_DN and np.percentile(d, 99.9) <= FLAT_PEAK_DN
+
+
+RIDGE_AGREE = 1.0     # px: how near each third's own match across the ridge must land
+RIDGE_PART = 6        # px searched either side across the ridge by each third
+RIDGE_FINE = 6.0      # px: detail finer than this is matched alone too (_fine)
+
+
+def _fine(im):
+    """The frame's detail finer than RIDGE_FINE px (broad bands taken out), on the 8-bit scale round mid gray"""
+    g = (cv2.cvtColor(im, cv2.COLOR_BGR2GRAY) if im.ndim == 3 else im).astype(np.float32)
+    return np.clip(g - cv2.GaussianBlur(g, (0, 0), RIDGE_FINE) + 128, 0, 255).astype(np.uint8)
+
+
+def _across_peak(im1, im2, mask1, mask2, shift, across):
+    """Where across the ridge (px from shift) the edges line up best within RIDGE_PART, None when they say too little"""
+    got = _edge_surface(im1, im2, mask1, mask2, shift, RIDGE_PART)
+    if got is None:
+        return None
+    S, org = got
+    S = cv2.GaussianBlur(S, (0, 0), 1.0)
+    cx, cy = shift[0] - org[0], shift[1] - org[1]
+    ts = np.arange(-RIDGE_PART + 1, RIDGE_PART - 1 + 0.01, 0.25)
+    prof = np.array([_bilinear(S, cx + t * across[0], cy + t * across[1]) for t in ts])
+    if np.isnan(prof).all() or np.nanmax(prof) < RIDGE_LEAST:
+        return None
+    m = int(np.nanargmax(prof))
+    return float("inf") if m == 0 or m == len(ts) - 1 else float(ts[m])
+
+
+def _ridge_holds(im1, im2, mask1, mask2, shift, along, across):
+    # the fine detail alone (thin shadow lines without the broad cloud bands round them, which differ between the
+    # filters and pulled N1481722996_2's match 1 to 2 px off its lines) must line up there too
+    fine = _across_peak(_fine(im1), _fine(im2), mask1, mask2, shift, across)
+    if fine is not None and abs(fine) > RIDGE_AGREE:
+        return False
+    h, w = mask1.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    pos = (xx - w / 2) * along[0] + (yy - h / 2) * along[1]
+    edges_ = np.percentile(pos, (0, 100 / 3, 200 / 3, 100))
+    found = 0
+    for k in range(3):
+        part = (pos >= edges_[k]) & (pos <= edges_[k + 1])
+        t = _across_peak(im1, im2, mask1 & part, mask2 & part, shift, across)
+        if t is None:
+            continue   # (too little of the ridge in this third to say)
+        if abs(t) > RIDGE_AGREE:
+            return False
+        found += 1
+    return found >= 2
+
+
+def ridge_shift(im1, im2, mask1, mask2, g=None, placed_flat=False):
+    c = (0.0, 0.0) if g is None or np.hypot(g[0], g[1]) > RIDGE_GUESS else (float(g[0]), float(g[1]))
+    got = _edge_surface(im1, im2, mask1, mask2, c, RIDGE_REACH)
+    if got is None:
+        return None, "not aligned"
+    S, org = got
+    S = cv2.GaussianBlur(S, (0, 0), 1.0)   # (the camera's fixed pattern matching itself is a one px spike at no move)
+    j, i = np.unravel_index(int(np.argmax(S)), S.shape)
+    angles = np.radians(np.arange(0, 180, 5))
+    falls = []
+    for a in angles:
+        ends = [_bilinear(S, i + s * RIDGE_STEP * np.cos(a), j + s * RIDGE_STEP * np.sin(a)) for s in (-1, 1)]
+        falls.append(np.nan if np.isnan(ends).any() else float(S[j, i]) - float(np.mean(ends)))
+    falls = np.array(falls)
+    if np.isnan(falls).any():
+        return None, "not aligned"
+    n = int(np.argmin(falls))
+    along = np.array([np.cos(angles[n]), np.sin(angles[n])])
+    across = np.array([-along[1], along[0]])
+    if falls[n] > RIDGE_FLAT or falls[(n + len(angles) // 2) % len(angles)] < RIDGE_SHARP:
+        return None, "not aligned"
+    # the line through c along the ridge: where across it the edges line up best
+    ts = np.arange(-RIDGE_REACH + 2, RIDGE_REACH - 2 + 0.01, 0.25)
+    cx, cy = c[0] - org[0], c[1] - org[1]
+    prof = np.array([_bilinear(S, cx + t * across[0], cy + t * across[1]) for t in ts])
+    if np.isnan(prof).all():
+        return None, "not aligned"
+    m = int(np.nanargmax(prof))
+    top = float(prof[m])
+    if m == 0 or m == len(ts) - 1 or top < RIDGE_LEAST:
+        return None, "not aligned"
+    far = np.abs(ts - ts[m]) > 2 * RIDGE_STEP
+    second = float(np.nanmax(prof[far])) if far.any() and not np.isnan(prof[far]).all() else -1.0
+    if second > top - RIDGE_SECOND:
+        return None, "not aligned"
+    # (in a set of three the channel placed must itself be flat along the ridge: were only the reference flat there, it
+    # and the third channel, placed by its own match, could both show detail along it, SPICE's error apart)
+    if not (_flat_along(im2, mask2, along) or not placed_flat and _flat_along(im1, mask1, along)):
+        return None, "not aligned"
+    t = float(ts[m])
+    shift = (c[0] + t * across[0], c[1] + t * across[1])
+    # a rigid move lines the ridge up all along it: each third of the frame along the ridge, matched on its own across
+    # it, must land within RIDGE_AGREE px of the whole's (two shadow lines a degree apart lined up on average, one 4 px
+    # off each way: N1481722996_2)
+    if not _ridge_holds(im1, im2, mask1, mask2, shift, along, across):
+        return None, "not aligned"
+    angle = (float(np.degrees(np.arctan2(along[1], along[0]))) + 180) % 180
+    return shift, f"ridge at {angle:.0f} deg (edges agree {top:.2f}, next {second:.2f}, {'SPICE' if g is not None and c != (0.0, 0.0) else 'as taken'} along it)"
 
 """
 Whether two frames that matched nothing show nothing a misplacement would fringe: frame-filling cloud tops of Saturn
@@ -523,7 +828,7 @@ FLAT_PEAK_DN = 16.0  # of 255, at the 99.9th percentile
 FLAT_LEAST_DN = 6.0  # of 255: a frame spanning less than this (1st to 99th percentile) is blank, not flat
 
 
-def _flat(im1, im2, mask1, mask2):
+def _flat(im1, im2, mask1, mask2, filled=False):
     both = mask1 & mask2
     k = 2 * int(FLAT_PROBE) + 9
     both = cv2.erode(both.astype(np.uint8), np.ones((k, k), np.uint8), borderValue=0) > 0
@@ -532,8 +837,10 @@ def _flat(im1, im2, mask1, mask2):
     for im in (im1, im2):
         gray = (cv2.cvtColor(im, cv2.COLOR_BGR2GRAY) if im.ndim == 3 else im).astype(np.float32)
         lo, hi = np.percentile(gray[both], (1, 99))
-        if hi - lo < FLAT_LEAST_DN:
+        if hi - lo < FLAT_LEAST_DN and not filled:
             return False   # a blank frame (a black sky stretched to gray): its color says nothing (W1448930891_1 white)
+            # (... unless SPICE puts both frames wholly on their target's disk, filled: a close-up of Titan's haze with
+            # a 3-level spread, N1664053405_1, is the haze's own color)
         blurred = cv2.GaussianBlur(gray, (0, 0), 1.5)
         moved = cv2.warpAffine(blurred, np.float32([[1, 0, FLAT_PROBE], [0, 1, FLAT_PROBE]]), blurred.shape[::-1],
                                borderMode=cv2.BORDER_REFLECT)
@@ -581,15 +888,17 @@ LOOP_CLOSE = 1.0   # px
 AS_TAKEN = 0.6     # edge agreement (_agreement) a channel as the camera took it needs to stand unshifted
 
 
-def _loop(orig, masks, ref, shifts, hows, guess):
+def _loop(orig, masks, ref, shifts, hows, guess, on_disk=None):
     a, b = [i for i in range(3) if i != ref]
     sa, sb = shifts[a], shifts[b]
     g = None
     if guess is not None and guess[a] is not None and guess[b] is not None:
-        g = (guess[b][0] - guess[a][0], guess[b][1] - guess[a][1])
+        fa, fb = getattr(guess[a], "fixed", (0.0, 0.0)), getattr(guess[b], "fixed", (0.0, 0.0))
+        g = Guess(guess[b][0] - guess[a][0], guess[b][1] - guess[a][1], (fb[0] - fa[0], fb[1] - fa[1]))
     if sa is None and sb is None:
         return
-    sab, how = _match(orig[a], orig[b], g, masks[a], masks[b])
+    sab, how = _match(orig[a], orig[b], g, masks[a], masks[b], filled=bool(on_disk is not None and on_disk[a] and on_disk[b]),
+                      placed_flat=True)
     if sab is None:
         return
     if sa is None or sb is None:
@@ -723,9 +1032,27 @@ returns ((dx, dy), "SPICE") or (None, "not aligned")
 SPICE_SURE = 2.0   # px: an offset this small is taken as it is (no shift or SPICE's differ by less than a fringe)
 
 
+"""
+SPICE's offset of a frame (dx, dy) that also says how much of it is the camera's own (fixed: the wide-angle camera's
+filter offsets, color_image.WAC_FILTER_OFFSETS, known to a fraction of a pixel): spice_shift takes an offset whose
+remainder past that is under SPICE_SURE as it is, as it took a small offset before the filters were known. A WAC
+GRN/BL1 pair SPICE says moved 0.4 px is 3.5 px apart with the filters, and that is no less sure.
+"""
+class Guess(tuple):
+    def __new__(cls, dx, dy, fixed=(0.0, 0.0)):
+        guess = super().__new__(cls, (dx, dy))
+        guess.fixed = (float(fixed[0]), float(fixed[1]))
+        return guess
+
+    def __getnewargs__(self):
+        # (copy and pickle make it again from these: tuple's own would pass one argument)
+        return (self[0], self[1], self.fixed)
+
+
 def spice_shift(im1, im2, mask1, mask2, guess):
     gx, gy = float(guess[0]), float(guess[1])
-    if np.hypot(gx, gy) <= SPICE_SURE:
+    fx, fy = getattr(guess, "fixed", (0.0, 0.0))
+    if np.hypot(gx - fx, gy - fy) <= SPICE_SURE:
         return (gx, gy), "SPICE"
     if np.hypot(gx, gy) <= GUESS_MAX and \
             _agreement(im1, im2, mask1, mask2, (gx, gy)) > _agreement(im1, im2, mask1, mask2, (0.0, 0.0)) + AGREE_MARGIN:
@@ -757,6 +1084,23 @@ min_response = phase correlation peak below which the match is rejected
 
 returns (dx, dy) or None if no trustworthy match was found
 """
+def even_dft(a):
+    """a padded with 0 (below and right) to a size cv2.phaseCorrelate measures without bias: it pads to an optimal DFT
+    size itself, and where that is odd its peak comes out half a pixel off (a strip 218 px wide shifted 0 measured +0.5;
+    a moon's square 364 rows tall, padded to 375, matched with itself measured 0.5 px down, and every stabilization link
+    of Enceladus' 279EN PLUME001 movie half a pixel off each way, which added up to 48 px of drift over its 288 frames)."""
+    h, w = a.shape
+    H, W = cv2.getOptimalDFTSize(h), cv2.getOptimalDFTSize(w)
+    H, W = H if H % 2 == 0 else cv2.getOptimalDFTSize(H + 1), W if W % 2 == 0 else cv2.getOptimalDFTSize(W + 1)
+    return cv2.copyMakeBorder(a, 0, H - h, 0, W - w, cv2.BORDER_CONSTANT, value=0)
+
+
+def phase_correlate(a, b, window):
+    """cv2.phaseCorrelate of a and b under window (all the same size), padded to an even DFT size first (even_dft), so
+    the shift has no half-pixel bias: ((dx, dy), response)."""
+    return cv2.phaseCorrelate(even_dft(a), even_dft(b), even_dft(window))
+
+
 def find_shift(im1, im2, max_shift=100, min_response=0.3):
     im1_gray = cv2.cvtColor(im1,cv2.COLOR_BGR2GRAY).astype(np.float32)
     im2_gray = cv2.cvtColor(im2,cv2.COLOR_BGR2GRAY).astype(np.float32)
@@ -786,7 +1130,7 @@ def find_shift(im1, im2, max_shift=100, min_response=0.3):
     b = im2_gray[y0:y1, x0:x1]
 
     window = cv2.createHanningWindow((a.shape[1], a.shape[0]), cv2.CV_32F)
-    (dx, dy), response = cv2.phaseCorrelate(a, b, window)
+    (dx, dy), response = phase_correlate(a, b, window)
 
     if response < min_response or abs(dx) > max_shift or abs(dy) > max_shift:
         print(f"Image alignment failure: shift ({dx:.1f}, {dy:.1f}) response {response:.2f}")
@@ -801,7 +1145,7 @@ def find_shift_whole(im1, im2, max_shift, min_response):
     matched noise (195RI HIPHASEC001 W1752967654_1: a 0.74 peak over the whole overlap, 0.02 round its brightest part)."""
     a = cv2.cvtColor(im1, cv2.COLOR_BGR2GRAY).astype(np.float32)
     b = cv2.cvtColor(im2, cv2.COLOR_BGR2GRAY).astype(np.float32)
-    (dx, dy), response = cv2.phaseCorrelate(a, b, cv2.createHanningWindow((a.shape[1], a.shape[0]), cv2.CV_32F))
+    (dx, dy), response = phase_correlate(a, b, cv2.createHanningWindow((a.shape[1], a.shape[0]), cv2.CV_32F))
     if response < min_response or abs(dx) > max_shift or abs(dy) > max_shift:
         return None
     return dx, dy, response
@@ -982,15 +1326,23 @@ def _stars(clipped, gray):
     return out
 
 
-def stack_frames(frames, sigma=3.0, max_shift=20, masks=None):
+"""
+plain = the frames are one scene seen differently, not repeats of one picture (a polarized colour frame's polarizer
+angles, stacking.polarized): their plain mean where each has the pixel, lined up as repeats are, with no brightness
+matching, change test or outlier vote, which kept the first angle alone, or gained every angle to it, where the light
+is polarized (a whitish patch by Saturn's south pole, 2X2PLRNC009)
+"""
+def stack_frames(frames, sigma=3.0, max_shift=20, masks=None, plain=False, deep=None):
     if masks is not None and all(np.array_equal(m, masks[0]) for m in masks[1:]):
         # nothing lost, or every frame lost the same pixels (a summed frame's edge column): no frame can fill another,
         # so the plain stack below, byte for byte
-        return stack_frames(frames, sigma, max_shift), masks[0]
+        got = stack_frames(frames, sigma, max_shift, plain=plain, deep=deep)
+        return (got[0], masks[0], got[1]) if deep is not None else (got, masks[0])
     lost = masks is not None
     if len(frames) == 1:
         # nothing to stack it with (most frames have no repeat): the frame as it is, as below
-        return (frames[0], masks[0]) if lost else frames[0]
+        out = (frames[0], masks[0]) if lost else (frames[0],)
+        return out + (deep[0],) if deep is not None else (out if lost else out[0])
     ref = frames[0]
     ref_valid = masks[0] if lost else None
     # shifts are found on the frames with their lost pixels filled, so a gap's edge doesn't pull the match
@@ -1002,6 +1354,10 @@ def stack_frames(frames, sigma=3.0, max_shift=20, masks=None):
 
     stack = [ref_gray]
     agrees = [ref_valid if lost else np.ones(ref_gray.shape, bool)]
+    # deep = the frames at full depth (calibration.depth_image, on the reference's scale), stacked as the display
+    # copies are: the same shifts, the same pixels left out, so calibrated they are the same picture without the
+    # display copies' 255 levels
+    deep_stack = [np.asarray(deep[0], np.float32)] if deep is not None else None
     for i, frame in enumerate(frames[1:], 1):
         if frame.shape != ref.shape:
             continue
@@ -1018,10 +1374,23 @@ def stack_frames(frames, sigma=3.0, max_shift=20, masks=None):
             matched = unclipped & both
         else:
             matched = unclipped
+        if deep is not None:
+            deep_frame = np.asarray(deep[i], np.float32)
+            deep_gray = shift_image(fill_invalid(deep_frame, masks[i]) if lost else deep_frame, *shift)
+        if plain:
+            stack.append(gray)
+            agrees.append(valid if lost else np.ones(ref_gray.shape, bool))
+            if deep is not None:
+                deep_stack.append(deep_gray)
+            continue
         if matched.sum() > 100:
             # match brightness to the reference; a gain alone keeps black sky black
             gain = (gray[matched] * ref_gray[matched]).sum() / max((gray[matched] ** 2).sum(), 1)
             gray = gain * gray
+            if deep is not None:
+                ref_deep = deep_stack[0]
+                deep_gray = deep_gray * ((deep_gray[matched] * ref_deep[matched]).sum()
+                                         / max(float((deep_gray[matched] ** 2).sum()), 1e-9))
         # mark where the scene changed: differences that survive smoothing are structure, not noise
         # (noise is measured over the whole frame, since a moving moon can fill much of the target)
         diff = gray - ref_gray
@@ -1056,16 +1425,30 @@ def stack_frames(frames, sigma=3.0, max_shift=20, masks=None):
             changed |= clipped & ((np.abs(near - level) > max(5 * noise, 3))
                                   | (np.abs(pixel_diff) > max(CLIP_SIGMA * pixel_noise, 3)))
         stack.append(gray)
+        if deep is not None:
+            deep_stack.append(deep_gray)
         # where the reference lost the pixel nothing was compared (diff 0 there): a change padded in from beside it
         # says nothing about this frame's pixel, which is then the only picture there is; left out, it left a
         # hole along the edge of every block the reference lost, filled as a flat grey dash (N1800422096_8)
         agrees.append((~changed | ~ref_valid) & valid if lost else ~changed)
 
     if len(stack) == 1:
-        return (ref, ref_valid) if lost else ref
+        out = (ref, ref_valid) if lost else (ref,)
+        return out + (deep_stack[0],) if deep is not None else (out if lost else ref)
     stack = np.array(stack)
     agrees = np.array(agrees)
 
+    if plain:
+        have = agrees.sum(axis=0)
+        out = np.where(have > 0, (stack * agrees).sum(axis=0) / np.maximum(have, 1), ref_gray)
+        out = cv2.cvtColor(np.clip(out + 0.5, 0, 255).astype(np.uint8), cv2.COLOR_GRAY2BGR)
+        out = (out, have > 0) if lost else (out,)
+        if deep is None:
+            return out if lost else out[0]
+        # at full depth every angle is on the reference's scale (stacking.load_stacked), so the mean weighs them alike
+        # (the display copies are each stretched over their own range: their mean weighs an angle by 1 / its span)
+        deep_stack = np.array(deep_stack)
+        return out + (np.where(have > 0, (deep_stack * agrees).sum(axis=0) / np.maximum(have, 1), deep_stack[0]).astype(np.float32),)
     # reject single-pixel outliers among the frames that agree with the reference
     count = agrees.sum(axis=0)
     if lost:
@@ -1081,10 +1464,18 @@ def stack_frames(frames, sigma=3.0, max_shift=20, masks=None):
     out = (stack * keep).sum(axis=0) / np.maximum(keep.sum(axis=0), 1)
     out = np.where(pair, np.where(agrees, stack, np.inf).min(axis=0), out)
     out = np.where(keep.any(axis=0) | pair, out, ref_gray)
+    if deep is not None:
+        # the same frames' full depth values: kept where the display copies were, the pair's darker one by theirs
+        deep_stack = np.array(deep_stack)
+        deep_out = (deep_stack * keep).sum(axis=0) / np.maximum(keep.sum(axis=0), 1)
+        darker = np.argmin(np.where(agrees, stack, np.inf), axis=0)
+        deep_out = np.where(pair, np.take_along_axis(deep_stack, darker[None], 0)[0], deep_out)
+        deep_out = np.where(keep.any(axis=0) | pair, deep_out, deep_stack[0]).astype(np.float32)
 
     out = np.clip(out + 0.5, 0, 255).astype(np.uint8)
     out = cv2.cvtColor(out, cv2.COLOR_GRAY2BGR)
-    return (out, agrees.any(axis=0)) if lost else out
+    out = (out, agrees.any(axis=0)) if lost else (out,)
+    return out + (deep_out,) if deep is not None else (out if lost else out[0])
         
         
 def seqAlign(im):
