@@ -102,6 +102,23 @@ Worker with `wrangler dev` (port 8917), and checks after each step which publish
 picture come from: deploy A, switch to B, rollback to A. `--mirror DIR --a KEY --b KEY` runs it on WP3's real mirror
 instead of the test cards. Until WP4 merges it runs the stand-in Worker; set `WORKER_MAIN` to try another.
 
+## Adding the cache a chunk at a time
+
+The site can go up with one finished chunk of the cache build (a year, or a farm unit such as 2008a) and take the
+others as they finish. The page keeps its timeline to what the manifest's slices name, so the years not yet up are
+simply not on it.
+
+```
+web/deploy/publish-unit.sh --live /Volumes/SAM_IAC_PHOTO/cassini-work/cache-half-93958f7 \
+    --work /Volumes/SAM_IAC_PHOTO/claude-scratch/publish --years 2013 [--site web/cassini-os] [-n 3]
+web/deploy/deploy.sh --env staging switch --manifest <the key it prints>
+```
+
+It clones the build's cache (APFS, read-only to the build), runs the phases the farm leaves out (tables, fullview,
+evened, rawplaced, frames) for the chunk on the clone, and publishes with `publish.py --add`: only the chunk's
+pictures go up, every table is checked against the ledger, and the manifest names every chunk published so far
+(`<state>/stretches.json`). `--to-dir MIRROR` does the same into a local mirror for a rehearsal.
+
 ## Pages limits
 
 Pages takes at most 20,000 files and 25 MiB a file. `deploy.sh build` measures every build and stops when it does
