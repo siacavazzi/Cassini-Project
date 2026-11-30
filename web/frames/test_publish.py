@@ -491,6 +491,26 @@ def test_manifest():
           "the manifest's key is manifest/<publish_id>.json")
 
 
+def test_stretches(tmp):
+    """--add: the manifest's timeline is every stretch finished runs to the target published under the same tags."""
+    state = os.path.join(tmp, "stretch-state")
+    os.makedirs(state, exist_ok=True)
+    a, b = {"frame": "t000000000001"}, {"frame": "t000000000002"}
+    y2013 = [("2013-01-01T00:00:00", "2014-01-01T00:00:00")]
+    y2008a = [("2008-01-01T00:00:00", "2008-07-01T00:00:00")]
+    check(publish.stretches_with(state, y2013, a) == y2013, "a first --add run's timeline is its own stretch")
+    publish.keep_stretches(state, y2013, a)
+    check(publish.stretches_with(state, y2008a, a) == y2008a + y2013,
+          "a second chunk's timeline holds the first one's year too, in time order")
+    publish.keep_stretches(state, y2008a, a)
+    publish.keep_stretches(state, [("2014-01-01T00:00:00", "2014-07-01T00:00:00")], a)
+    check(publish.published_stretches(state, a) == y2008a + [("2013-01-01T00:00:00", "2014-07-01T00:00:00")],
+          "touching stretches are joined")
+    check(publish.stretches_with(state, y2013, b) == y2013,
+          "stretches published under other picture versions are left off (their pictures have other keys)")
+    check(publish.stretches_with(state, None, a) is None, "a whole-mission run's timeline is the whole mission")
+
+
 # ---------- on a real cache and mirror ----------
 def test_mirror_of_cache(cache, mirror, server):
     state = mirror.rstrip("/") + ".state"
@@ -619,6 +639,7 @@ def main():
         test_retry_as_is()
         test_pass_units(tmp)
         test_manifest()
+        test_stretches(tmp)
         cache, mirror = os.environ.get("CASSINI_PUBLISH_CACHE"), os.environ.get("CASSINI_PUBLISH_MIRROR")
         if cache and mirror:
             test_mirror_of_cache(os.path.abspath(cache), os.path.abspath(mirror), os.environ.get("CASSINI_PUBLISH_SERVER"))

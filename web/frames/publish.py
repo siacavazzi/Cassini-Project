@@ -803,6 +803,9 @@ def main(argv=None):
                     "writes the manifest from the state's published.json)")
     ap.add_argument("--manifest-only", action="store_true", help="write only the manifest, from the last finished "
                     "run's published.json in --state")
+    ap.add_argument("--add", action="store_true", help="a chunk added to what this target holds: the manifest's "
+                    "timeline covers this stretch and every stretch earlier finished runs to the target published "
+                    "(<state>/stretches.json), so a year published before stays on the timeline")
     ap.add_argument("--verify", action="store_true", help="ask the target for every object, past the ledger")
     ap.add_argument("--fresh", action="store_true", help="the target holds only what the ledger in --state records (a "
                     "first upload to an empty bucket): put what the ledger lacks without a HEAD first")
@@ -871,7 +874,8 @@ def main(argv=None):
 
     s = summary(recs)
     site = os.path.abspath(args.site) if args.site else None
-    man = manifest(publish_id, commit, versions, tags, published_slices(cache, versions, spans),
+    on_timeline = stretches_with(state, spans, tags) if args.add else spans
+    man = manifest(publish_id, commit, versions, tags, published_slices(cache, versions, on_timeline),
                    json.loads(json.dumps(frame_server.site_version(site), default=str)),
                    {"total": s["total"], "families": s["families"], "by_year": s["by_year"]})
     man_key = keys.KEYS["manifest"]["key_format"].format(publish_id=publish_id)
@@ -882,6 +886,8 @@ def main(argv=None):
         report["manifest_key"] = None
     elif not args.dry_run:
         store(target, None, [(man_key, json.dumps(man, indent=1).encode(), "application/json", {}, "manifest")])
+    if not args.dry_run:
+        keep_stretches(state, spans, tags)
     write_json(os.path.join(state, "published.json"), report)
     print(f"done in {time.monotonic() - started:.0f} s: {s['total']['objects']} objects, {s['total']['bytes'] / 1e9:.2f} GB; "
           f"outcomes {s['outcomes']}; storage {s['storage']}; {len(s['missing'])} missing, {len(s['refused'])} refused, "
@@ -896,6 +902,39 @@ def main(argv=None):
         return 0
     print(man_key)   # the last line: the manifest's key, which WP8 points MANIFEST_KEY at
     return 0
+
+
+STRETCHES = "stretches.json"   # in the state folder: the stretches finished runs published to its target
+
+
+def published_stretches(state, tags):
+    """[(from, until)] every finished run to this target published under these family tags (None ends: the
+    mission's), or [] when there is none (another version's stretches are pictures the manifest's tags do not name)."""
+    try:
+        with open(os.path.join(state, STRETCHES)) as fh:
+            got = json.load(fh)
+    except (OSError, ValueError):
+        return []
+    if got.get("tags") != tags:
+        return []
+    return [tuple(x) for x in got.get("spans", [])]
+
+
+def keep_stretches(state, spans, tags):
+    """Adds a finished run's stretch (spans; None: the whole mission) to the state's record of them."""
+    import slices
+    had = published_stretches(state, tags)
+    write_json(os.path.join(state, STRETCHES),
+               {"tags": tags, "spans": [list(x) for x in slices.merge(had + list(spans or [(None, None)]))]})
+
+
+def stretches_with(state, spans, tags):
+    """The timeline of an --add run: this run's stretch and every earlier one published under the same family tags
+    (None: the whole mission). A stretch published under other versions is left off: its pictures have other keys."""
+    import slices
+    had = published_stretches(state, tags)
+    merged = slices.merge(had + list(spans or [(None, None)]))
+    return None if merged == [(None, None)] else merged
 
 
 def manifest_only(args, cache, state, target_spec, publish_id, commit, versions, tags):
