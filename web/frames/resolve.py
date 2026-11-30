@@ -382,7 +382,8 @@ def _mosaic(fs, frame_id, query, cache):
                 return NONE   # (the server sends the mosaic of the tiles made so far, "behind": a stand-in)
             laid = om.layout(u, n, cache)
             if size == "full":
-                path = laid and om._mosaic_path(u, laid, size, cache, fmt, min(om.CANVAS, fs.FULL_MAX))
+                # (the route's out at size=full: the biggest size the pass has detail for, frame_server.full_out)
+                path = laid and om._mosaic_path(u, laid, size, cache, fmt, fs.full_out(frame_id, cache))
             else:
                 path = laid and om._mosaic_path(u, laid, size, cache)   # (kept as WebP whatever was asked: mosaic_webp)
             if path and path not in om._blank and os.path.isfile(path):

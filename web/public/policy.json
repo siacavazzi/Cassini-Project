@@ -53,7 +53,8 @@
     {"id": "processed", "method": "GET", "pattern": "^/frames/processed/([NW]\\d{10}_\\d+)\\.webp$", "groups": ["id"], "store": "r2", "family": "processed", "header": "X-Composite", "markers": true,
      "params": {
        "size": {"type": "size", "default": 512, "built": [256, 512, 1024], "full": 1024},
-       "center": {"type": "flag", "read": "eq1", "default": 0}
+       "center": {"type": "flag", "read": "eq1", "default": 0},
+       "off": {"type": "enum", "default": "", "allowed": ["", "all"], "why": "Settings > Processing level Raw with Auto center asks off=all&center=1: each frame as Cassini sent it, placed by SPICE (prebuild rawplaced); the other steps' switches stay off the public site"}
      }},
 
     {"id": "reel_bodies", "method": "GET", "pattern": "^/reel/bodies\\.json$", "store": "refused", "why": "D2: body reels are off on the public site"},
@@ -82,7 +83,7 @@
     {"id": "mosaic_movie", "method": "GET", "pattern": "^/frames/movie/([NW]\\d{10}_\\d+)\\.webp$", "groups": ["id"], "match_query": {"mode": "rolling"}, "store": "r2", "family": "pass", "header": "X-Movie",
      "params": {
        "mode": {"type": "enum", "default": "rolling", "allowed": ["rolling"], "keep": true},
-       "size": {"type": "size", "default": 512, "built": [512, 1024], "full": 1024},
+       "size": {"type": "size", "default": 512, "built": [512, 1024], "full": "full", "decision": "D3: full is the full-view picture at every frame (up to 2048 px, frame_server.full_out), as prebuild's mosaics and fullview phases make it"},
        "laps": {"type": "int", "default": 1, "min": 1, "max": 12, "allowed": [1], "decision": "laps above 1 stay on the server (compute-on-viewer row 7)"},
        "fade": {"type": "int", "default": 0, "min": 0, "max": 120, "allowed": [0], "why": "the page fades the time-lapse picture itself from fade.json"},
        "persist": {"type": "drop", "why": "only matters with fade above 0"},
@@ -110,7 +111,7 @@
      "why": "warm=1 asks what the frame's pass is; the public site never starts work, so it is answered from the pass table"},
     {"id": "mosaic", "method": "GET", "pattern": "^/frames/mosaic/([NW]\\d{10}_\\d+)\\.webp$", "groups": ["id"], "store": "r2", "family": "pass", "header": "X-Reel",
      "params": {
-       "size": {"type": "size", "default": 512, "built": [512, 1024], "full": "full", "decision": "D3: full is the 2048 px full-view picture, made for a pass's last frame only"},
+       "size": {"type": "size", "default": 512, "built": [512, 1024], "full": "full", "decision": "D3: full is the full-view picture at every frame (up to 2048 px, frame_server.full_out), as prebuild's mosaics and fullview phases make it (every frame since 2026-11-16)"},
        "force": {"type": "flag", "read": "nonempty", "default": 0},
        "tune": {"type": "enum", "default": "", "allowed": [""], "why": "Studio tile tuning is hidden on the public site"},
        "hide": {"type": "enum", "default": "", "allowed": [""], "why": "as tune"}

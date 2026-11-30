@@ -456,8 +456,11 @@ def test_pass_units(tmp):
           "a filled pass the page cannot even is read as such: planes before detail and evened frames listed")
     got = urls(FakeOM(False, True))
     check(got["unsure"] == {"detail=0": False, "exposure": False}
-          and not any("detail=0" in x or "exposure=" in x for x in got["urls"]),
+          and not any("detail=0" in x or ("exposure=" in x and "color=0" not in x) for x in got["urls"]),
           "a plain pass the page evens itself lists neither planes before detail nor evened frames")
+    check(sum("color=0" in x and "exposure=8" in x for x in got["urls"]) == 2
+          and any(x.endswith("size=512&color=0") for x in got["urls"]),
+          "a movie pass lists its colours-off frames (color=0 at 512, evened at 1024 and 512: prebuild make_grey)")
     got = urls(FakeOM(True, True, error=FakeOM.NotKept("no plan")))
     check(got["unsure"] == {"detail=0": True, "exposure": True}, "a pass whose plan is not kept is unsure (both listed)")
     try:

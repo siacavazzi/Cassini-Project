@@ -27,11 +27,12 @@ What it publishes, family by family (keys.json families; policy.json routes and 
   composite   /frames/color.webp for every filter set the page makes (prebuild page_sets) at 512, 1024 and full, with
               Auto center (center=1, decision D4); where Auto center answers 404 with X-Center (a pass it leaves as it
               is) that answer becomes a marker and the set is published as it is (no center), which the page asks next
-  processed   /frames/processed/<ID>.webp at 256, 512 and 1024, center=1, markers as for composites
+  processed   /frames/processed/<ID>.webp at 256, 512 and 1024, center=1, markers as for composites; and the same with
+              off=all (Processing level Raw with Auto center, prebuild rawplaced)
   pass        a pass's pictures as prebuild makes them (make_pass, make_planes, make_evened): a mosaic movie's rolling
-              picture (mode=rolling) at 512 and 1024; a mosaic's mosaic so far at 512 and 1024, its last frame at full
-              (D3, WP2's fullview phase); a movie's frames at 128, 512 and 1024, its planes (color=0 at 1024, and
-              detail=0 for a filled pass), its evened frames (exposure=8) where the page cannot even it; a toss-up's
+              picture (mode=rolling) at 512, 1024 and full; a mosaic's mosaic so far at 512, 1024 and full (every frame's
+              full view, D3); a movie's frames at 128, 512 and 1024, its planes (color=0 at 1024, and detail=0 for a
+              filled pass), its colours-off frames (color=0 at 512, and evened at 1024 and 512), its evened frames (exposure=8) where the page cannot even it; a toss-up's
               other kind (a mosaic's movie frames, a movie's force=1 mosaics)
   thumb       /frames/thumb.webp at 256 for each highlight (<site>/data/highlights.json) in the stretch
   table       WP2's tables and alias shards as they are, under table/<tag>/ (keys.json tables)
@@ -428,6 +429,10 @@ def units(cache, spans, site=None, families=FAMILIES, log=print):
                 out.append({"family": "processed", "year": y,
                             "urls": [url(f"/frames/processed/{i}.webp", size=s, center=1) for s in PROCESSED_SIZES],
                             "as_is": [url(f"/frames/processed/{i}.webp", size=s) for s in PROCESSED_SIZES]})
+                # Processing level Raw with Auto center (off=all, prebuild rawplaced); a frame Auto center leaves as
+                # it is answers its marker, and the page shows the frame route's picture
+                out.append({"family": "processed", "year": y,
+                            "urls": [url(f"/frames/processed/{i}.webp", size=s, off="all", center=1) for s in PROCESSED_SIZES]})
     if "composite" in families:
         sets = cut("composites", [("_".join(s), s) for s in prebuild.page_sets()])
         log(f"filter sets in the stretch: {len(sets)}")
@@ -481,7 +486,6 @@ def pass_units(u, cache, movie_pass, om):
                 evens = om.page_evens(u, cache, True, True)
     except not_kept(resolve, om):
         pass   # (the pass's plan or chains are not kept: unsure, the pictures are listed and resolve() decides)
-    last = len(frames) - 1
     for j, f in enumerate(frames):
         fid, urls = f[1], []
         sizes = PASS_SIZES + ((STRIP_SIZE,) if movie_pass else ())
@@ -489,6 +493,8 @@ def pass_units(u, cache, movie_pass, om):
             if kind == "mosaic_movie":
                 if size != STRIP_SIZE:
                     urls.append(url(f"/frames/movie/{fid}.webp", mode="rolling", size=size))
+                if size == PASS_SIZES[-1]:   # (and its full view at every frame, D3: prebuild fullview)
+                    urls.append(url(f"/frames/movie/{fid}.webp", mode="rolling", size="full"))
             elif u["mosaic"]:
                 if size != STRIP_SIZE:
                     urls.append(url(f"/frames/mosaic/{fid}.webp", size=size))
@@ -498,10 +504,15 @@ def pass_units(u, cache, movie_pass, om):
                 urls.append(url(f"/frames/movie/{fid}.webp", size=size))
             elif size != STRIP_SIZE and u.get("tossup") and kind == "movie":
                 urls.append(url(f"/frames/mosaic/{fid}.webp", size=size, force=1))
-        if u["mosaic"] and kind != "mosaic_movie" and j == last:
+        if u["mosaic"] and kind != "mosaic_movie":
+            # the full view at every frame (D3, every frame since 2026-11-16: prebuild's mosaics and fullview phases)
             urls.append(url(f"/frames/mosaic/{fid}.webp", size="full"))
         if movie_pass:
             urls.append(url(f"/frames/movie/{fid}.webp", size=PLANE_SIZE, color=0))
+            # Settings > colours off (cameras.composites): each frame alone at 512, and evened at 1024 and 512
+            # (prebuild make_grey)
+            urls.append(url(f"/frames/movie/{fid}.webp", size=PASS_SIZES[0], color=0))
+            urls += [url(f"/frames/movie/{fid}.webp", size=s, color=0, exposure=EVENED) for s in PASS_SIZES]
             if filled is not False:
                 urls.append(url(f"/frames/movie/{fid}.webp", size=PLANE_SIZE, color=0, detail=0))
             if evens is not True:
