@@ -330,7 +330,7 @@ def _movie(fs, frame_id, query, cache):
     if not found or found[1] < 0:
         return NONE
     u, n = found
-    steady, exposure = om.steady_of(u, steady), om.exposure_of(exposure)
+    steady, exposure = om.steady_of(u, steady, cache), om.exposure_of(exposure)
     if not om.movie_ready(u, cache, om._record(u, cache), colour, centre, steady, exposure):
         return NONE   # (the server answers 503 "working out the pass")
     path = om.movie_path(u, n, size, cache, trail, colour, centre, steady, exposure, sharpen)

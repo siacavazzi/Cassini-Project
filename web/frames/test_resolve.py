@@ -365,6 +365,33 @@ def test_fast(args):
     check(snapshot(args.cache) == before, "the --fast resolves made nothing in the cache")
 
 
+def test_movie_steady():
+    """A movie frame is named with the pass's automatic stabilization, as the server draws it: resolve gives
+    steady_of the cache, without which auto_steady is never asked and a steadied pass's frames (_s12) were all
+    looked for unsteadied (2013 rehearsal, 11-30: 153,373 movie pictures reported missing)."""
+    import types
+    import resolve
+    seen = {}
+    cache = tempfile.mkdtemp()
+    pic = os.path.join(cache, "134_0_0_c2_s12.webp")
+    open(pic, "wb").close()
+
+    def steady_of(u, steady, cache=None):
+        seen["cache"] = cache
+        return 12 if cache and not steady else steady
+
+    def movie_path(u, n, size, cache, trail, colour, centre, steady, exposure, sharpen):
+        return pic if steady == 12 else os.path.join(cache, "134_0_0_c2.webp")
+    om = types.SimpleNamespace(TRAIL=12, STEADY_MOST=60, unit_of=lambda i: ({"key": [1]}, 134), steady_of=steady_of,
+                               exposure_of=lambda e: int(e or 0), movie_ready=lambda *a: True, _record=lambda *a: {},
+                               movie_path=movie_path)
+    fs = types.SimpleNamespace(obs_mosaic=om, reel=types.SimpleNamespace(_index=object(), report_of=lambda *a: {}),
+                               size_of=lambda q, d: 512, picture_format=lambda q: "webp", SIZES=(512, 1024), FULL="full")
+    got = resolve._movie(fs, "N1747565367_1", {"size": ["512"]}, cache)
+    check(seen.get("cache") == cache, "resolve's movie route gives steady_of the cache (auto stabilization)")
+    check(got.kind == "file" and got.path == pic, f"a steadied pass's frame resolves to its _s12 picture ({got})")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--normal")
@@ -378,6 +405,7 @@ def main():
     ap.add_argument("--fast-seconds", type=float, default=None, help="default: resolve.BUDGET + 3")
     args = ap.parse_args()
     test_guard()
+    test_movie_steady()
     if args.fast and args.cache:
         test_fast(args)
     if args.normal and args.public and args.cache:
