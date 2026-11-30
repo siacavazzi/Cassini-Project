@@ -945,6 +945,7 @@ def color_webp(ids, size, cache, fmt="webp", channel=None, centre=None):
     the image). centre: centred on the body (composite)."""
     # bumped whenever the way composites are made changes, so older ones are not served again
     folder = color_folder(cache, centre)
+    name = "_".join(ids) + saturn_name(ids)
     base = color_base(ids, size, cache, fmt, channel, centre)
     report = {}
     def make():
@@ -999,6 +1000,7 @@ def processed_webp(frame_id, size, cache, fmt="webp", centre=None):
     """One frame made like a composite's channel (composite with one id: repeat exposures stacked, lost pixels
     filled, calibrated to I/F and put on the pipeline's display scale), for movie mode; and its report. Cached
     like the composites. centre: centred on the body (composite)."""
+    name = frame_name(frame_id) + saturn_name([frame_id])
     base = processed_base(frame_id, size, cache, fmt, centre)
     report = {}
     def make():
