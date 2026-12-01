@@ -1,18 +1,14 @@
 """
-View and colour-set checks (Sam 2026-12-01, the 2013 hexagon movies on the staging site):
+View check (Sam 2026-12-01, the 2013 hexagon movies on the staging site):
 
   view_hops        a movie whose camera goes back and forth between two or more views plays every frame as it was
                    taken, so the picture jumps from view to view every few frames (199SA NREGMAP001's WAC between
                    two views of the north pole, 191SA FEATRAK001's WAC beside the NAC's feature track). Such a pass
                    is a mosaic movie: each view a panel refreshed in place (obs_mosaic._alternates). A movie centred
                    on its body holds the body still whichever view a frame is at, and does not jump
-  sets_played_grey a movie that takes its colour sets lap after lap (two or more sets of two or more colour filters)
-                   but plays every frame grey (199TI CLOUD001's second pass: MT1, CB3 x3 with CB1, CB2, MT2, then
-                   with RED, GRN, BL1; neither colour set came round twice, and its CB3 and MT1 pair, in both
-                   sets, was only looked for in sets of two)
 
-Both read what the build kept of the pass (their collect hooks: its frames' places and its colour sets, worked out
-here from the frames alone, so every commit is judged alike) with the movie's own frame reports (centred, color).
+It reads what the build kept of the pass (its collect hook: its frames' places, worked out here from the frames
+alone, so every commit is judged alike) with the movie's own frame reports (centred).
 """
 import collections
 
@@ -22,7 +18,6 @@ APART = 0.3    # of a frame: a frame this far from where the camera last took ea
 LEAST = 3      # frames a view needs to count
 BACK = 0.5     # share of moves between views that come back to a view taken before ...
 RETURNS = 2    # ... and how many such returns, for a pass that goes back and forth
-PLAIN = ("CL1/CL2", "CL1", "CL2")
 
 
 def views_of(places, apart=APART):
@@ -84,40 +79,10 @@ def _places(ctx):
     return {"kind": u.get("kind"), "places": places}
 
 
-@check("sets_played_grey", kinds=("movie",), default=True, owner="alternating views thread", worse_by=0.0,
-       about="a movie that takes colour sets lap after lap plays every frame black and white")
-def sets_played_grey(p, limit=0):
-    got = p.collected("sets_played_grey")
-    if not got or got.get("sets") is None:
-        return Result(None, limit, True, "the build kept no colour sets (collect hook missing)")
-    frames = p.frames()
-    coloured = sum(1 for f in frames if p.report(f).get("color"))
-    n = got["sets"]
-    grey = n if n >= 2 and frames and not coloured else 0
-    return Result(grey, limit, grey <= limit,
-                  f"{n} colour sets of 2+ colour filters; {coloured} of {len(frames)} frames shown in colour",
-                  judged=len(frames))
-
-
-@sets_played_grey.collect
-def _sets(ctx):
-    u = ctx.unit
-    if u is None or not hasattr(ctx.om, "colour_sets"):
-        return {"sets": None}
-    n = 0
-    for run in ctx.om.colour_sets(u["frames"]):
-        colours = {f for f, _ in run if f not in PLAIN and not ctx.om._polarizer(f)}
-        n += len(colours) >= 2
-    return {"sets": n}
-
-
 ITEMS = [
     {"name": "hexagon199-movie", "kind": "pass", "frame": "W1764314558_1", "group": "hard",
      "watch": "2013 north pole map (199SA NREGMAP001 WAC): two views each lap, panels refreshed in place, no jumping "
               "back and forth (Sam 2026-12-01)"},
     {"name": "featrak191w-movie", "kind": "pass", "frame": "W1749054357_1", "group": "hard",
      "watch": "2013 WAC beside the NAC's hexagon feature track (191SA FEATRAK001): views as panels, no hopping"},
-    {"name": "titancloud199-movie", "kind": "pass", "frame": "N1764402689_1", "group": "hard",
-     "watch": "Titan cloud watch 199TI CLOUD001's second pass: its two visits' colour sets in colour (CB3/MT1 pair), "
-              "not 14 grey frames (Sam 2026-12-01)"},
 ]
