@@ -14658,7 +14658,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"f1b9a94ac205";
+  const BUILD = /*BUILD*/"c37b976e757b";
   const FRAMES = (() => {                       // the frame server, chosen as the camera window chooses it
     const q = new URLSearchParams(location.search).get("frames");
     if (q) return q.replace(/\/$/, "");
@@ -15579,12 +15579,16 @@ function loadMap(name, uniforms) {
 }
 function mapWanted(name) { const w = mapLoads[name]; if (w && !w.asked) w.ask(); }
 renderer.domElement.addEventListener("webglcontextlost", () => { for (const name in mapLoads) mapLoads[name].drop(); });
-// shape models: "CMS1", nvert, nidx, int16 xyz (fraction of max radius, body axes), uint16 uv, uint16/uint32 indices
+// shape models: "CMS1", nvert, nidx, int16 xyz (fraction of max radius, body axes), uint16 uv, uint16/uint32 indices.
+// The twelve are 2 MB, and the first view does not wait for them: they are asked at low priority, behind the
+// trajectory and the first pictures, and a moon made before its model is in is a sphere of its radii until then
+// (shapeIn). Waited for, they held the page back by the time the link takes to carry them (a second and a half at
+// 10 Mbit) for moons that are dots at most moments.
 async function loadShapes() {
   if (!TEX_ON) return;
   await Promise.all(Object.entries(SHAPES).map(async ([name, url]) => {
     try {
-      const r = await fetch(url); if (!r.ok) throw new Error(r.status);
+      const r = await fetch(url, { priority: "low" }); if (!r.ok) throw new Error(r.status);
       const s = atob((await r.text()).trim()), u = new Uint8Array(s.length);
       for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
       const dv = new DataView(u.buffer), nv = dv.getUint32(4, true), ni = dv.getUint32(8, true);
@@ -15596,10 +15600,18 @@ async function loadShapes() {
       g.setIndex(new THREE.BufferAttribute(ix, 1));
       g.computeVertexNormals();
       shapeGeom[name] = g;
+      shapeIn(name);
     } catch (err) { console.warn("shape model not loaded for " + name, err); }
   }));
 }
-const shapesLoading = loadShapes();
+// a moon made as a sphere takes its model once it is in (updateBodies sizes it by m.shape from its next frame on)
+function shapeIn(name) {
+  const m = meshes[name];
+  if (!m || m.shape) return;
+  m.mesh.geometry.dispose(); m.mesh.geometry = shapeGeom[name];
+  m.mat.uniforms.shape.value = 1; m.shape = true;
+}
+loadShapes();
 const RING_IN = 66900, RING_OUT = 140600;
 function ringTexture() {
   const N = 2048, c = document.createElement("canvas"); c.width = N; c.height = 1;
@@ -15698,7 +15710,9 @@ async function skyInStrips(url) {
   THREE.DefaultLoadingManager.itemStart(url);   // (as a loader's: the page hears a map finishing through the manager)
   let full = null;
   try {
-    const res = await fetch(url);
+    // (low priority, as the browser gives a picture a loader asks for: the first pictures and the year's files go
+    // ahead of the 10.6 MB map on a slow link; a fetch() is high priority unless told)
+    const res = await fetch(url, { priority: "low" });
     if (!res.ok) throw new Error(res.status);
     // (flipped here as a loader's texture is by UNPACK_FLIP_Y, which an ImageBitmap ignores: row 0 is the map's bottom)
     full = await createImageBitmap(await res.blob(), { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "default" });
@@ -16266,7 +16280,11 @@ function assemble(parts) {
   if (orbitLines) for (const n in orbitLines) orbitLines[n].userData.last = -1e99;
   lastTrailEt = -1e99;
   if ($("mlist").children.length) scrollMoments();
+  if (partIn) { partIn(); partIn = null; }
 }
+// the first part put together (the one under the opening moment): what the first view waits for (load)
+let partIn = null;
+const firstPart = new Promise(r => { partIn = r; });
 // load the years around y; calls made while loading only keep the latest year asked for, and a call made while
 // a download is under way does not wait for it: the chunk under the new moment goes first
 let yearsWake = null;   // ends the current wait when another year is asked for
@@ -16313,9 +16331,19 @@ function requestYears(y) {
 const yearReady = () => !mission || activeYears.includes(partOf(state.et));
 
 async function load(startEt) {
+  // the moments and the probe's track are asked for with the mission's file, not each after the answer before it (a
+  // round trip of the link apiece, with nothing else on it); each answer is used in its turn below
+  const momentsAsked = fetchJson("data/encounters.json");
+  const probeAsked = (async () => {
+    const r = await fetch("data/huygens.json");
+    if (!r.ok) return null;
+    const h = await r.json();
+    return { ...h, track: parseTrack(await fetchBuf(h.file)) };
+  })();
+  momentsAsked.catch(() => {}); probeAsked.catch(() => {});   // (heard below; a file that is missing is no unhandled error)
   try { mission = await fetchJson("data/mission.json"); } catch (err) { mission = null; }
   if (mission) {
-    bodies = mission.bodies; encounters = await fetchJson("data/encounters.json");
+    bodies = mission.bodies; encounters = await momentsAsked;
     coverage = [mission.coverage[0] + 1, mission.coverage[1] - 1];
     // a picture cache of some years only (Cassini OS: studyCoverage): the timeline and Moments keep to them, and a
     // start outside them moves to their first moment
@@ -16326,19 +16354,16 @@ async function load(startEt) {
       encounters = encounters.filter(e => inside(e.et));
       if (!inside(startEt)) startEt = (window.cassiniLandingIn && cassiniLandingIn(inside)) || (encounters.find(e => e.kind === "observation") || encounters[0] || { et: coverage[0] }).et;
     }
-    await requestYears(partOf(Math.min(coverage[1], Math.max(coverage[0], startEt))));
+    // the first view waits for the part under the opening moment only, as the view after a jump does: its neighbours
+    // (four months, 3 MB) are still downloaded right after it and added when they arrive (requestYears). Waiting for
+    // the whole job kept the page back by their download, 0.9 s at 30 Mbit. (A job that ends with nothing loaded
+    // ends the wait too: the error below.)
+    await Promise.race([requestYears(partOf(Math.min(coverage[1], Math.max(coverage[0], startEt)))), firstPart]);
     lastWantedYear = partOf(Math.min(coverage[1], Math.max(coverage[0], startEt)));
     if (!catalog) throw new Error("no mission year could be loaded");
   } else await loadYearFiles();
   // optional: the Huygens probe, separation to the day after landing (kept out of coverage)
-  try {
-    const r = await fetch("data/huygens.json");
-    if (r.ok) {
-      const h = await r.json();
-      probe = { ...h, track: parseTrack(await fetchBuf(h.file)) };
-    }
-  } catch (err) { console.warn("Huygens data not loaded", err); probe = null; }
-  await shapesLoading;
+  try { probe = await probeAsked; } catch (err) { console.warn("Huygens data not loaded", err); probe = null; }
   return startEt;
 }
 // the one-year layout (the artifact build): every file at once
@@ -16870,6 +16895,7 @@ function updateTrail() {
 // lifted a hair above coarser ones (scaled with viewing distance) so the log depth buffer keeps
 // them in order; black pixels are "no data" and show the level below.
 let hmap = null;
+const HMAP_RANGE = 30, HMAP_ASK = 300;   // scene units from the landing site: where the map shows, and where its pictures are asked for
 const FP_SLOTS = 9;
 function enToBody(B, e, n, liftKm, out) {
   const R = B.R * 1000, x = B.up[0] * R + B.east[0] * e + B.north[0] * n, y = B.up[1] * R + B.east[1] * e + B.north[1] * n, z = B.up[2] * R + B.east[2] * e + B.north[2] * n;
@@ -16900,9 +16926,8 @@ function buildHuygensMap() {
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     g.setIndex(ind);
-    const tex = loader.load(lv.file); tex.anisotropy = 4;
-    const mat = new THREE.ShaderMaterial({
-      uniforms: { map: { value: tex }, sunDir: uSun, uLift: hmap.lift, uIdx: { value: idx } },
+    const mat = new THREE.ShaderMaterial({   // (its picture comes when the camera nears the site: hmap.ask)
+      uniforms: { map: { value: null }, sunDir: uSun, uLift: hmap.lift, uIdx: { value: idx } },
       vertexShader: VHEAD + `uniform float uLift; uniform float uIdx; varying vec2 vUv; varying vec3 vN;
         void main(){ vec3 nrm = normalize(position); vUv = uv; vN = normalize(mat3(modelMatrix) * nrm);
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position + nrm * uLift * uIdx, 1.0);
@@ -16924,6 +16949,16 @@ function buildHuygensMap() {
     hmap.group.add(mesh);
   });
   hmap.levels = M.levels.length;
+  // The levels' pictures (six, 3.3 MB) are asked for when the camera first comes within HMAP_ASK of the site, not when
+  // the page opens: they took the connections the first pictures were waiting for, for a map that shows within
+  // HMAP_RANGE of one place on Titan. The map shows once every level has answered (a missing one stays the plain's tan).
+  hmap.ask = () => {
+    hmap.ask = null;
+    let left = M.levels.length;
+    const done = () => { if (!--left) hmap.shown = true; };
+    M.levels.forEach((lv, idx) => loader.load(lv.file, tex => { tex.anisotropy = 4; hmap.group.children[idx].material.uniforms.map.value = tex; done(); },
+      undefined, () => { console.warn("Huygens landing map missing: " + lv.file); done(); }));
+  };
   for (let k = 0; k < FP_SLOTS; k++) {
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(32 * 3), 3));
     const ln = new THREE.LineLoop(g, new THREE.LineBasicMaterial({ color: k ? 0x8ec9ff : 0xffe2a8, transparent: true, opacity: k ? 0.5 * (1 - k / FP_SLOTS) : 1, depthWrite: false }));
@@ -16937,7 +16972,8 @@ function updateHuygensMap() {
   hmap.group.quaternion.copy(tm.mesh.quaternion);
   hmap.group.updateMatrixWorld();
   const site = hmap.site.clone().applyMatrix4(hmap.group.matrixWorld), d = camera.position.distanceTo(site);
-  hmap.group.visible = !state.enlarge && d < 30;
+  if (hmap.ask && d < HMAP_ASK) hmap.ask();
+  hmap.group.visible = !!hmap.shown && !state.enlarge && d < HMAP_RANGE;
   if (!hmap.group.visible) return;
   const lift = Math.max(2e-7, d * 2e-5);   // scene units per level
   hmap.lift.value = lift;
