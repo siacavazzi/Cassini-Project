@@ -96,8 +96,8 @@ import label_handler  # noqa: E402
 # obs-v147/v130/v116 (numbered past #604, #605): a colour set in a stabilized movie moves as one, by the median of its channels' moves (#602's Daphnis fringe)
 # obs-v148/v131/v117: gentler blacks: the balanced black over the sky's grain, not its slow glow (calibration.sky_grain); a low-contrast close-up spread as far as its grain allows (calibration._flat_black); a movie frame's black follows its pass's sky through time, down as well as up (sky_track)
 # obs-v161/v144/v130: lifted skies after #609: night-side passes on gamma 1.5, the net glow test never above the plain one, a colour movie's drawn filters raised together on Full's sky track
-VERSIONS = {"balanced": "obs-v175", "raw": "obs-v158", "eye": "obs-v175-eye", "false": "obs-v175-false", "classic": "obs-v144-classic"}   # v175/v158/v144: a pass the body fills is stretched no further than a still of its frames: black no higher than the still's floor black (filled_black; 195TI REGMAP001's NAC frames, 3.4x the still's stretch)
-# before: v174/v157/v143: a movie frame's sky is taken as whole codes only when half its pixel steps are 0 (WHOLE_ZERO): 196SA COMPSIT003's rings, taken for sky, were drawn black in Full at 0.040 I/F over a sky of 0.0012 (Sam 12-01)
+VERSIONS = {"balanced": "obs-v175", "raw": "obs-v158", "eye": "obs-v175-eye", "false": "obs-v175-false", "classic": "obs-v144-classic"}   # v175/v158/v144: a pass the body fills is stretched at most FILLED_GAIN 2.5 times its contrast (filled_black; 195TI REGMAP001 NAC frames were 3.4x)
+# before: a movie frame's whole-codes black spread over the sky alone (NEAR_SKY, SMOOTH_SKY): Saturn's rings, taken for sky, were drawn black in Full (196SA COMPSIT003; Sam 12-01)
 # before: a giant planet's C8 match has the turn taken off only when it followed the clouds (nearer the predicted turn than none); a match on the limb, the disk's edge or the rings stands (2008 Saturn wind movie 170SA WIND5HR005 hopped 105 px)
 # before: v172/v155/v141: a giant planet's C8 match between frames whose clouds turn over REGISTER_SPIN px has the turn SPICE's spin predicts taken off (the rest is the pointing), and derotation draws the turn, and a movie frame showing another frame's picture shows it derotated to its own time (Jupiter 2000 C23JU FEATURE004's colour movie hop)
 # before: v169/v152/v138: a frame the pictures do not place, in a sequence they place most of, goes between the pictures' places around it, not on SPICE's step (from_pictures, one pointing source end to end; past the speck-veils branch)
@@ -3082,11 +3082,16 @@ def sky_track(qs, masks, ts, top):
     return [[got[i][0], float(np.median(levels[max(0, i - half):i + half + 1]))] for i in range(len(got))]
 
 
+FILLED_GAIN = 2.5   # pass_scale: a pass the body fills is stretched at most this many times its frames' own contrast
+
+
 def filled_black(low, top):
     """(pass_scale) The black of a pass whose body fills its frames, for a filter whose 1st percentile is low and 99.5th
-    top: low, but no higher than a still of the frames takes off its lit floor (calibration's balanced floor black:
-    FLOOR_SHARE of the floor, and never a stretch past FLOOR_GAIN times the picture's contrast, _floor_cap)"""
-    return min(low, calibration.FLOOR_SHARE * max(low, 0.0), calibration._floor_cap(top))
+    top: low, but never a stretch past FILLED_GAIN times the frames' contrast (black at most 1 - 1/FILLED_GAIN of top).
+    From its 1st percentile a low-contrast haze filling the frames was spread over the whole range, 195TI REGMAP001's
+    NAC frames 3.4 times, its grain, specks and line bands with it. The still's own limit (calibration's FLOOR_SHARE of
+    the floor, at most FLOOR_GAIN 1.5 times) washed its dark surface feature out to a flat cream in the movie (Fable)"""
+    return min(low, (1.0 - 1.0 / FILLED_GAIN) * max(top, 0.0))
 
 
 def track_black(track, t):
@@ -3334,11 +3339,10 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
         # would stretch a dim band's (MT2's) tile-to-tile errors several times over into coloured tiles
         lows = {f: float(np.percentile(np.concatenate([i.ravel() for i in iofs]), 1)) for f, iofs in by.items()}
         tops = {f: float(np.percentile(np.concatenate([i.ravel() for i in iofs]), 99.5)) for f, iofs in by.items()}
-        # and no black over the one a still of these frames takes off its lit floor (calibration's balanced floor
-        # black: FLOOR_SHARE of the floor, and never a stretch past FLOOR_GAIN times the picture's contrast). From its
-        # 1st percentile a low-contrast haze filling the frames was spread over the whole range, its grain, specks and
-        # line bands with it: 195TI REGMAP001's NAC frames black at 0.053 I/F under a top of 0.075, 3.4 times the
-        # still's stretch (Sam and the Titan thread 12-01; the still and composite calm)
+        # and never stretched past FILLED_GAIN times the frames' contrast (filled_black): from its 1st percentile a
+        # low-contrast haze filling the frames was spread over the whole range, its grain, specks and line bands with
+        # it: 195TI REGMAP001's NAC frames black at 0.053 I/F under a top of 0.075, 3.4 times (Sam and the Titan thread
+        # 12-01; the still and composite calm)
         lows = {f: filled_black(lows[f], tops[f]) for f in lows}
         mine = [f for f in (drawn or by) if f in by] or list(by)
         gamma = 1.5
