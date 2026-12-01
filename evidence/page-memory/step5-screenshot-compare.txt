@@ -16,8 +16,10 @@ jupiter-cruise-before-loaded vs jupiter-cruise-after-loaded: 2880x1800, differin
 jupiter-late-before-loaded vs jupiter-late-after-loaded: 2880x1800, differing pixels 0 (0.000%), largest difference 0/255, >16: 0, >64: 0, bbox None
 jupiter-late-before-jumped vs jupiter-late-after-jumped: 2880x1800, differing pixels 0 (0.000%), largest difference 0/255, >16: 0, >64: 0, bbox None
 By eye: both pages open at 2000-12-30 with Jupiter filling the view, drawn with its surface map (belts, the red spot's
-region), not a plain sphere; the 4,300 differing pixels lie on Jupiter's disk only (box 1085,545-1793,1253), at most
-99/255, and the two disks look the same side by side. In a session opened at 2013-06-26 with view=jupiter and then
+region), not a plain sphere. The 4,300 differing pixels are not on the disk: they are the four corner marks of the
+target frame drawn around Jupiter (box 1085,545-1793,1253), which move. In the committed 1600x1000 JPEGs, 351 pixels
+differ by more than 8/255, every one within 30 px of a corner of that box, and none inside it: the disk is the same
+pixel for pixel (largest difference 0 inside the box away from its corners, 5/255 outside it). In a session opened at 2013-06-26 with view=jupiter and then
 jumped to 2000-12-30, the after page asked for textures/1k/jupiter.webp at load and textures/2k/jupiter.webp only
 after the jump (17:05:10 against 17:05:37 in the static server's log); the before page asked for both at load
 (17:03:35). See step4-cruise-map.txt.
