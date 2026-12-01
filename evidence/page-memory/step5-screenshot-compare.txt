@@ -10,3 +10,14 @@ Poses printed by the bench (et; pose = camera position and quaternion):
   jumped  after:  et 436892467.184; pose -0.00008916086681793768,0.000004532016145766658,0.000011393009169151852,-0.00023992399936077465,-0.6973462779457181,-0.0002334339349732368,0.7167342998492019 (577 frames)
 The poses agree to about 1e-10; with the camera at rest, before and after are pixel-identical, and so are two loads of
 the before page. The Jupiter cruise pair and its notes are as before (step4-cruise-map.txt).
+
+Jupiter at a cruise moment (static server over the Mini's replay data, load_memory.cjs at 5c8dc7a9, SEEN=1, ?view=jupiter):
+jupiter-cruise-before-loaded vs jupiter-cruise-after-loaded: 2880x1800, differing pixels 4300 (0.083%), largest difference 99/255, >16: 479, >64: 66, bbox (1085, 545, 1793, 1253)
+jupiter-late-before-loaded vs jupiter-late-after-loaded: 2880x1800, differing pixels 0 (0.000%), largest difference 0/255, >16: 0, >64: 0, bbox None
+jupiter-late-before-jumped vs jupiter-late-after-jumped: 2880x1800, differing pixels 0 (0.000%), largest difference 0/255, >16: 0, >64: 0, bbox None
+By eye: both pages open at 2000-12-30 with Jupiter filling the view, drawn with its surface map (belts, the red spot's
+region), not a plain sphere; the 4,300 differing pixels lie on Jupiter's disk only (box 1085,545-1793,1253), at most
+99/255, and the two disks look the same side by side. In a session opened at 2013-06-26 with view=jupiter and then
+jumped to 2000-12-30, the after page asked for textures/1k/jupiter.webp at load and textures/2k/jupiter.webp only
+after the jump (17:05:10 against 17:05:37 in the static server's log); the before page asked for both at load
+(17:03:35). See step4-cruise-map.txt.
