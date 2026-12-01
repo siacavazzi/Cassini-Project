@@ -21,7 +21,8 @@
 //                 rest from URL's server: a change to the page measured against a running server's data
 //   SETTINGS='{"movies.colorSmooth":false}'  Settings set once the page is up (cassiniSettings.set), before the readings
 //   SHOT=prefix   a screenshot of the page after the "loaded" reading (prefix-loaded.png) and after the last jump
-//                 (prefix-jumped.png), both paused: the same moments from two pages, for a pixel comparison
+//                 (prefix-jumped.png), both paused and with the camera at rest (atRest): the same moments from two
+//                 pages, for a pixel comparison
 //   SEEN=1        open as a returning visitor (the welcome marked seen), so a screenshot shows the scene and not
 //                 the first-visit dialog over it; by default every load is a first visit
 //   SETTLE_SECS=30  seconds the page then sits still before the "settled" reading (0 skips it)
@@ -95,6 +96,25 @@ const DOM_REPORT = `(() => {
 })()`;
 
 // the first load's requests, from the page's Resource Timing: totals by kind, the biggest, and what the page waited for
+// A screenshot waits until the camera is at rest. The follow view eases toward the camera's boresight frame by frame
+// (easeDir: 1.2 s to close 63% of the gap, a frame counting 0.1 s at most), so six seconds after the page is up it is
+// still turning by a few pixels, and two pages that spent different time in long frames while loading are at
+// different points of that turn: their pictures then differ by a fraction of a pixel everywhere (stars, ring edges,
+// labels), which is the timing and not the page. At rest the ease has stopped (under 1e-6 rad) and the pose repeats.
+async function atRest(page, what) {
+  const r = await page.evaluate(() => new Promise(done => {
+    let last = "", same = 0, n = 0;
+    const tick = () => {
+      const now = [...camera.position.toArray(), ...camera.quaternion.toArray()].join(",");
+      same = now === last ? same + 1 : 0; last = now;
+      if (same >= 20 || ++n > 2400) done({ rest: same >= 20, frames: n, pose: now, et: state.et });
+      else requestAnimationFrame(tick);
+    };
+    tick();
+  }));
+  console.log(`  screenshot ${what}: the camera ${r.rest ? "at rest" : "STILL MOVING"} after ${r.frames} frames; et ${r.et}; pose ${r.pose}`);
+  return r;
+}
 const LOAD_REPORT = `(readyAt => {
   const kind = u => {
     const p = new URL(u, location.href), path = p.pathname;
@@ -282,7 +302,7 @@ async function coldLoad(k, last) {
   if (last) {
     console.log("memory:");
     run.memory = [await reading("loaded", page, cdp, browserCdp)];
-    if (env.SHOT) await page.screenshot({ path: `${env.SHOT}-loaded.png` });
+    if (env.SHOT) { await atRest(page, "loaded"); await page.screenshot({ path: `${env.SHOT}-loaded.png` }); }
     if (PLAY_SECS > 0) {
       await page.evaluate(speed => { setSpeed(speed); setPlaying(true); }, +SPEED);
       await page.waitForTimeout(PLAY_SECS * 1000);
@@ -296,7 +316,7 @@ async function coldLoad(k, last) {
       await page.waitForTimeout(6000);
     }
     if (jumps.length) run.memory.push(await reading("jumped", page, cdp, browserCdp));
-    if (jumps.length && env.SHOT) await page.screenshot({ path: `${env.SHOT}-jumped.png` });
+    if (jumps.length && env.SHOT) { await atRest(page, "jumped"); await page.screenshot({ path: `${env.SHOT}-jumped.png` }); }
     if (SETTLE_SECS > 0 && run.memory.length > 1) {   // what stays once the page sits still: caches Chrome drops on its own are gone by then
       await page.waitForTimeout(SETTLE_SECS * 1000);
       run.memory.push(await reading("settled", page, cdp, browserCdp));
