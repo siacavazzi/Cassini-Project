@@ -3,7 +3,8 @@ differ least (image_correction.limb_shift, _outline_search): a round limb is fou
 (Titan's haze along the bottom of a frame, 200TI EUVFUV002's CB2/RED/BL1 set, gray after #491 when its correlation
 peak fell from 0.21 to 0.17) is placed across itself and along it at SPICE's offset; two outlines running different
 ways are not one limb moved; the place found does not hang on a few hundred changed pixels (W1640522624_1's peak fell
-from 0.54 to 0.19 that way). Synthetic frames. Run: python web/test_limb_ridge.py"""
+from 0.54 to 0.19 that way); the search's surface is what warping the whole frame gave, to the bit. Synthetic
+frames. Run: python web/test_limb_ridge.py"""
 import os
 import sys
 
@@ -87,4 +88,62 @@ shift, how = ic.limb_shift(edge1, edge2, MASK, MASK)
 assert shift is not None and "limb ridge" in how and abs(shift[0] - 6) <= 0.5 and abs(shift[1]) < 1.0, (how, shift)
 ic.LIMB_RESPONSE = believed
 checks += 2
+
+
+# 7. the search's surface is, to the bit, what warping the whole small frame for every try gave (as it was worked out
+# until 2026-12-01): whole frames, frames with lost lines and corners, noise, a sliver in common, nothing in common
+def warped(l1, l2, mask1, mask2):
+    k = ic.LIMB_COARSE
+    small = lambda a: cv2.resize(a.astype(np.float32), (a.shape[1] // k, a.shape[0] // k), interpolation=cv2.INTER_AREA)
+    s1, s2 = small(l1), small(l2)
+    v1 = cv2.erode((small(mask1) > 0.99).astype(np.uint8), np.ones((5, 5), np.uint8), borderValue=0) > 0
+    v2 = (small(mask2) > 0.99).astype(np.float32)
+    reach = int(ic.CHECK_REACH // k)
+    surface = np.full((2 * reach + 1, 2 * reach + 1), np.nan)
+    for j in range(-reach, reach + 1):
+        for i in range(-reach, reach + 1):
+            if i * i + j * j > reach * reach:
+                continue
+            both = v1 & (ic.shift_image(v2, i, j) > 0.99)
+            if both.sum() * k * k >= 1000:
+                surface[j + reach, i + reach] = float(np.abs(s1 - ic.shift_image(s2, i, j))[both].mean())
+    return None if np.isnan(surface).all() else (surface, reach)
+
+
+def outlines(n, m, kind):
+    y, x = np.mgrid[0:n, 0:m].astype(np.float32)
+    lit = lambda: np.hypot(x - m * rng.uniform(0.2, 0.8), y - n * rng.uniform(0.2, 0.8)) < min(n, m) * rng.uniform(0.2, 0.6)
+    l1, l2, m1, m2 = lit(), lit(), np.ones((n, m), bool), np.ones((n, m), bool)
+    if kind == "lost lines":
+        for mk in (m1, m2):
+            for _ in range(6):
+                a, b = rng.integers(0, n - 40), rng.integers(0, m - 40)
+                mk[a:a + rng.integers(4, 40), b:b + rng.integers(4, 200)] = False
+    elif kind == "edges":
+        m1[:rng.integers(1, 80)] = False
+        m2[:, -rng.integers(1, 300):] = False
+        m2[-rng.integers(1, 200):] = False
+    elif kind == "noise":
+        l1, l2 = rng.random((n, m)) > 0.5, rng.random((n, m)) > 0.5
+        m1, m2 = rng.random((n, m)) > 0.02, rng.random((n, m)) > 0.02
+    elif kind == "sliver":
+        m2[:] = False
+        m2[:60, :70] = True
+    elif kind == "nothing":
+        m2[:] = False
+    return l1, l2, m1, m2
+
+
+same = 0
+for size in ((N, N), (512, 512), (N, 600), (255, 1021)):
+    for kind in ("whole", "lost lines", "edges", "noise", "sliver", "nothing"):
+        frames = outlines(*size, kind)
+        was, now = warped(*frames), ic._outline_search(*frames)
+        assert (was is None) == (now is None), (size, kind)
+        if was is not None:
+            assert was[1] == now[1] and was[0].shape == now[0].shape and was[0].tobytes() == now[0].tobytes(), (size, kind)
+        assert kind != "nothing" or now is None
+        same += 1
+print(f"the search's surface: {same} pairs the same to the bit as warping the whole frame")
+checks += 1
 print(f"{checks} checks ok")
