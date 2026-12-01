@@ -1614,7 +1614,7 @@ def folder(u, cache):
                  else RESCANNED if u.get("rescanned") else RETRACKED if u.get("retracked") else RELAID if u.get("relaid")
                  else GROUPING if u.get("regrouped") else "")
               + ((PLAYED_PAIR if u.get("played_pair") else SET_COLOUR) if _set_coloured(u) else
-                 ONE_PAIR if u.get("one_pair") else "")
+                 ONE_PAIR if _one_paired(u) else "")
               + (POLARIZED if _polarized_pass(u) else "")
               + (REPOINTED if _repointed(u) else "")
               + (SATURN_TAG if saturn_look(u) and calibration.look() == "balanced" else ""))
@@ -1909,6 +1909,19 @@ def _pair_colour(u, count, nms):
         u["one_pair"] = True
         return list(best)
     return None
+
+
+def _one_paired(u):
+    """Whether the pass is a mosaic its one pair set colours (_pair_colour; folder: its own folder, ONE_PAIR), worked
+    out from its frames when _filters has not yet, as _set_coloured works out a movie's. Read off u alone, a pass named
+    its folder without ONE_PAIR until its plan was worked out: plan() wrote its plan there and all it made after (tiles,
+    seams, the mosaic so far) to the _o1 folder, and a server starting afresh found the plan where it looked, never
+    worked out _filters and looked for every picture in that plan-only folder. 181TI MIDIRTMAP002 N_1 and N_2, 185TI
+    N_1 (2013 rehearsal, 2026-11-30): six such passes in the first half's cache. Only a mosaic takes ONE_PAIR (a movie
+    so coloured takes SET_COLOUR's, _set_coloured); a pass named by key alone, without its frames, keeps what u says."""
+    if "one_pair" not in u and u.get("mosaic") and u.get("frames"):
+        _filters(u)
+    return bool(u.get("one_pair"))
 
 
 def _set_coloured(u):
