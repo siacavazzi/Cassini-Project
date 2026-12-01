@@ -140,6 +140,10 @@ VIEW_APART = 0.3     # of a frame: (_alternates) a movie frame this far or furth
 VIEW_LEAST = 3       # frames a view needs to count (a lone frame off the others is a stray, not a view)
 VIEW_BACK = 0.5      # a movie whose camera, at least VIEW_RETURNS times and on at least this share of its moves from one
 VIEW_RETURNS = 2     # view to another, comes back to a view it took before alternates between its views: a mosaic movie
+VIEW_DRIFT = 0.2     # of a frame: a view the camera drifts over further than this (a feature track following clouds,
+                     # spokes on the turning rings: 0.28 to 3 of a frame) stays a movie, as a mosaic movie's panels of it
+                     # never meet (Fable 12-01: 191SA/188SA FEATRAK001's WAC a jigsaw of panels, its rings doubled); the
+                     # views of a map or monitor taken again and again drift 0.14 at most (199SA NREGMAP001 0.02)
 ALTERNATING = "_v1"  # the folder suffix, after the others, of a pass _alternates makes a mosaic movie (its plan and
                      # pictures are made anew; every other pass keeps its folder)
 STRAY_LINK = 4       # frames of a pass within this many frames of one another are one patch of sky (_drop_strays) ...
@@ -1248,12 +1252,12 @@ def _judge(u):
     u["track"] (the camera follows a moving feature: a movie); a pass the later layout rules judge says which
     (u["slot_laps"], u["drift"], u["revisit"]). A movie whose camera goes back and forth between views (_alternates)
     is a mosaic movie, its views the places its laps go round (u["alternating"]): played as a movie it jumped from view
-    to view every few frames (Sam 12-01, the 2013 hexagon movies: 199SA_NREGMAP001's WAC between two views of the
-    north pole every 10 minutes, 191SA_FEATRAK001's and 188SA_FEATRAK001's WAC beside the NAC's feature track,
-    188SA_NPOLEDYN001's three views; Titan's monitors, 181TI_TEA001's four views taken again 12 hours later)."""
+    to view every few frames (Sam 12-01, the 2013 hexagon map: 199SA_NREGMAP001's WAC between two views of the
+    north pole every 10 minutes; 095SA_NPOLEDYN001's four views, the 2009 lightning watches' seven). Not a movie centred
+    on its body (_centred_movie: the body holds still), nor one whose views drift past VIEW_DRIFT (a feature track)."""
     _judge_kind(u)
     u["alternating"] = False
-    if u["kind"] != "movie" or u.get("panned") or not _alternates(u) or _centred_movie(u):
+    if u["kind"] != "movie" or u.get("panned") or not _alternates(u) or _centred_movie(u) or _view_drift(u) > VIEW_DRIFT:
         return
     pts = np.array([(-x * z / u["z"], -y * z / u["z"]) for _, _, _, _, _, x, y, z in u["frames"] if z])
     lo, hi = pts.min(0) - FRAME / 2, pts.max(0) + FRAME / 2
@@ -1297,6 +1301,16 @@ def _views(u):
             last[k] = p
         out.append(k)
     return out
+
+
+def _view_drift(u):
+    """(_judge) How far (frames, the most over its views of VIEW_LEAST frames or more) the camera drifts over any one of
+    movie u's views (_views)."""
+    at = {}
+    for k, (*_, x, y, z) in zip(_views(u), u["frames"]):
+        if k is not None:
+            at.setdefault(k, []).append((-x * z / u["z"] / FRAME, -y * z / u["z"] / FRAME))
+    return max((float(np.ptp(np.array(v), 0).max()) for v in at.values() if len(v) >= VIEW_LEAST), default=0.0)
 
 
 def _alternates(u):
