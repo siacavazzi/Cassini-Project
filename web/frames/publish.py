@@ -329,6 +329,11 @@ class Ledger:
             row = self.db.execute("SELECT md5, ctype, meta FROM held WHERE key=?", (key,)).fetchone()
         return row == (md5, ctype, self.digest(custom))
 
+    def has(self, key):
+        """Whether an earlier publish to this target put key there (under the same tag: keys carry it)."""
+        with self.lock:
+            return self.db.execute("SELECT 1 FROM held WHERE key=?", (key,)).fetchone() is not None
+
     def note(self, key, md5, ctype, custom):
         with self.lock:
             self.db.execute("INSERT OR REPLACE INTO held VALUES (?,?,?,?)", (key, md5, ctype, self.digest(custom)))
@@ -654,6 +659,13 @@ def one(u, tags=None, cache=None, resolve_fn=None, target=None, ledger=None, ver
         if answer.kind == "none" and answer.why:
             # (the server answers 404 here too, and so does the Worker for a key it does not have: nothing to publish)
             rec.update(outcome="expected", reason=f"the server's 404: {answer.why}")
+            recs.append(rec)
+            continue
+        if answer.kind == "none" and ledger is not None and rec["key"] and ledger.has(rec["key"]):
+            # (--add from a cache that lacks a picture an earlier publish put there, made by a phase this cache has
+            # not run: the target still holds it under the same tag, so the manifest's page still finds it. 12-01:
+            # 70,341 raw-placed and thumb pictures reported missing on a fresh clone)
+            rec.update(outcome="held", objects=1, role="whole", reason="kept from an earlier publish")
             recs.append(rec)
             continue
         if answer.kind == "none":

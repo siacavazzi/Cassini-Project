@@ -280,6 +280,12 @@ def test_one():
                           tags=tags, cache="/nowhere", resolve_fn=lambda *a: NONE, target=None, ledger=None)
     check(missing[0]["outcome"] == "missing" and missing[0]["key"] == "frame/t000000000000/frames/N1500000000_1.webp~size=1024"
           and missing[0]["reason"], "a URL the cache cannot answer is listed missing, with its key and a reason")
+    led = publish.Ledger(os.path.join(tempfile.mkdtemp(), "ledger.sqlite"))
+    led.note("frame/t000000000000/frames/N1500000000_1.webp~size=1024", "m", "image/webp", {})
+    kept = publish.one({"family": "frame", "year": 2004, "urls": ["/frames/N1500000000_1.webp?size=1024"]},
+                       tags=tags, cache="/nowhere", resolve_fn=lambda *a: NONE, target=None, ledger=led)
+    check(kept[0]["outcome"] == "held" and "earlier" in kept[0]["reason"],
+          "--add from a cache that lacks a picture an earlier publish put in the target: held, not missing")
     view = {"centre": False, "why": "sky"}
     asked = []
 
