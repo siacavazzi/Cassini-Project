@@ -17,6 +17,11 @@
 //   HEADERS_FILE=path  a JSON file of extra request headers sent to URL's host only (a Cloudflare Access service
 //                 token: {"CF-Access-Client-Id": "...", "CF-Access-Client-Secret": "..."}); never printed or saved
 //   READY='js'    the page's "up" condition, when it is not Cassini OS's own
+//   PAGE_FILE=path  the page itself from this file (a built web/cassini-os/index.html) in place of the server's, the
+//                 rest from URL's server: a change to the page measured against a running server's data
+//   SETTINGS='{"movies.colorSmooth":false}'  Settings set once the page is up (cassiniSettings.set), before the readings
+//   SHOT=prefix   a screenshot of the page after the "loaded" reading (prefix-loaded.png) and after the last jump
+//                 (prefix-jumped.png), both paused: the same moments from two pages, for a pixel comparison
 //   SETTLE_SECS=30  seconds the page then sits still before the "settled" reading (0 skips it)
 //   NO_BREAKDOWN=1  skip Chrome's own by-allocator breakdown of each reading (a memory-infra dump, a second or two)
 //   PIECES=1      under each reading, what every group of 64 MB or more is made of: how many pieces of each size
@@ -221,6 +226,9 @@ async function coldLoad(k, last) {
   const page = await ctx.newPage();
   const errors = [];
   page.on("pageerror", e => errors.push(String(e.message).slice(0, 200)));
+  // (what the page itself warns about: a map or the sky that did not load, a fallback taken)
+  const said = [];
+  page.on("console", m => { if ((m.type() === "error" || m.type() === "warning") && said.length < 40) said.push(`${m.type()}: ${m.text().slice(0, 200)}`); });
   const cdp = await ctx.newCDPSession(page), browserCdp = await br.newBrowserCDPSession();
   await cdp.send("Performance.enable");
   if (env.NET) {
@@ -238,6 +246,12 @@ async function coldLoad(k, last) {
       r.fulfill({ path: `${env.THREE_DIR}/${r.request().url().split("three@0.128.0/")[1]}`, headers: { "Content-Type": "application/javascript" } }));
     await page.route("https://fonts.googleapis.com/**", r => r.fulfill({ status: 200, body: "", headers: { "Content-Type": "text/css" } }));
   }
+  if (env.PAGE_FILE) {
+    // (the document only: everything it asks for still comes from URL's server)
+    const doc = new URL(url);
+    await page.route(u => u.host === doc.host && u.pathname === doc.pathname, (r, req) =>
+      req.resourceType() === "document" ? r.fulfill({ path: env.PAGE_FILE, contentType: "text/html; charset=utf-8" }) : r.fallback());
+  }
   await page.addInitScript(hookTextures);
   await page.addInitScript(() => { try { localStorage.clear(); } catch (e) {} });
   const u = new URL(url); u.searchParams.set("t", T); u.searchParams.set("play", "0"); u.searchParams.set("speed", String(SPEED));
@@ -249,17 +263,19 @@ async function coldLoad(k, last) {
   // the first pictures in the camera windows (a .shot with a picture decoded), at most 20 s after the page is up
   const shotMs = await page.waitForFunction("[...document.querySelectorAll('.win .shot')].some(i => i.complete && i.naturalWidth > 0)", null, { timeout: 20000, polling: 50 })
     .then(() => Date.now() - t0).catch(() => null);
+  if (env.SETTINGS) await page.evaluate(v => { for (const [k, x] of Object.entries(v)) cassiniSettings.set(k, x); }, JSON.parse(env.SETTINGS));
   await page.waitForTimeout(6000);   // what loads behind the first view (maps, the neighbours' months)
   const load = await page.evaluate(`(${LOAD_REPORT})(${readyAt})`);
   const main = (await cdp.send("Performance.getMetrics")).metrics;
   const metric = n => { const x = main.find(m => m.name === n); return x ? x.value : 0; };
   const run = { ready_ms: readyMs, first_picture_ms: shotMs, script_s: +metric("ScriptDuration").toFixed(2), layout_s: +metric("LayoutDuration").toFixed(2),
-                task_s: +metric("TaskDuration").toFixed(2), load, errors };
+                task_s: +metric("TaskDuration").toFixed(2), load, errors, said };
   console.log(`load ${k + 1}: up in ${readyMs} ms, first picture ${shotMs ?? "none"} ms; ${load.before_ready.requests} requests and ${MB(load.before_ready.transfer)} MB before it was up, ` +
               `${load.requests} requests and ${MB(load.transfer)} MB in all; script ${run.script_s} s`);
   if (last) {
     console.log("memory:");
     run.memory = [await reading("loaded", page, cdp, browserCdp)];
+    if (env.SHOT) await page.screenshot({ path: `${env.SHOT}-loaded.png` });
     if (PLAY_SECS > 0) {
       await page.evaluate(speed => { setSpeed(speed); setPlaying(true); }, +SPEED);
       await page.waitForTimeout(PLAY_SECS * 1000);
@@ -273,6 +289,7 @@ async function coldLoad(k, last) {
       await page.waitForTimeout(6000);
     }
     if (jumps.length) run.memory.push(await reading("jumped", page, cdp, browserCdp));
+    if (jumps.length && env.SHOT) await page.screenshot({ path: `${env.SHOT}-jumped.png` });
     if (SETTLE_SECS > 0 && run.memory.length > 1) {   // what stays once the page sits still: caches Chrome drops on its own are gone by then
       await page.waitForTimeout(SETTLE_SECS * 1000);
       run.memory.push(await reading("settled", page, cdp, browserCdp));
@@ -298,4 +315,7 @@ async function coldLoad(k, last) {
   for (const [k, v] of Object.entries(summary.by_kind).sort((a, b) => b[1].mb - a[1].mb)) console.log(`  ${k.padEnd(22)} ${String(v.requests).padStart(4)}  ${String(v.mb).padStart(6)} MB  ${v.before_ready}`);
   console.log(`SUMMARY up ${summary.ready_ms} ms, first picture ${summary.first_picture_ms} ms, script ${summary.script_s} s, ${summary.all.requests} requests ${summary.all.mb} MB; ` +
               summary.memory.map(m => `${m.label}: heap ${m.js_heap_mb} textures ${m.textures_mb} renderer ${m.renderer_rss_mb} gpu ${m.gpu_rss_mb} MB`).join("; "));
+  const errs = [...new Set(runs.flatMap(r => r.errors))], said = [...new Set(runs.flatMap(r => r.said))];
+  console.log(errs.length ? `PAGE ERRORS ${errs.length}:\n  ` + errs.slice(0, 12).join("\n  ") : "no page errors");
+  if (said.length) console.log(`the console's warnings and errors (${said.length}):\n  ` + said.slice(0, 12).join("\n  "));
 })().catch(e => { console.error(e); process.exit(1); });
