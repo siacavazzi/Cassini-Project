@@ -54,6 +54,12 @@ From the PR's worktree (its code is the candidate; `~/.cassini-bench.json` names
 python web/frames/image_bench.py run --base origin/main --candidate HEAD --target ringsFB-mosaic,ringsFA-mosaic --notes bench-notes.json --hosts local,mini
 ```
 
+A run is **scoped** by default (Sam, 2026-12-01): it builds and compares only the items the change can affect, the
+targets always among them (next section). `--full` builds every item, as every run did before; use it when a run's
+scope is in doubt or the PR touches something the traces cannot see (below). `--items a,b` still builds exactly those,
+chosen by hand, and the report says so. `image_bench.py scope --base origin/main --candidate HEAD` prints the
+selection and the reasons without building anything.
+
 - `--target` names the items the change means to change. A change that should touch everything (a new tone curve)
   passes `--target all` and says so in the PR.
 - `--notes` is a JSON file `{"item": "why it changed"}` for every change outside the target. It is written after
@@ -61,6 +67,49 @@ python web/frames/image_bench.py run --base origin/main --candidate HEAD --targe
 - The report lands in `~/claude-scratch/image-bench/reports/<base>-<candidate>/`: `index.html` (every item, its
   numbers and its sheet), `report.md` (the table for the PR body), `summary.json`, and `sheets/<item>.jpg`. Each
   sheet shows base, candidate and the difference x4, with 1:1 crops where the picture changed most.
+
+## Scope: only the items a change can affect
+
+Building every item on both commits took hours, and most items of most PRs come out byte-identical. So each build
+now records, for every item, its **code trace**: every function of the commit's code that ran for it (in every
+process the item used: its plan and tile jobs and the pools they spawn) and every repo file it opened (a table, a
+colour matrix). The build's setup steps (resolve, the private geometry refresh) keep a trace of their own that counts
+for every item. Traces sit beside the pictures (`<result>/<item>/trace.json`, `<result>/setup-trace.json`), so the
+base a run builds anyway leaves them for the next run.
+
+`web/frames/bench_scope.py` then decides, for a base B and candidate C, from the trace each item has on commit A (B
+itself when the item was built there, else the nearest commit with one, on the same inputs):
+
+- **What changed** between A and B and between A and C, read as Python rather than as lines: a function whose syntax
+  tree differs (docstrings and comments do not count); a module- or class-level name whose binding differs, which
+  marks every function that mentions the name, and every other module-level statement that does, until nothing new
+  is marked; a module-level statement that binds nothing (a call, a registration), which marks its whole file; a
+  data file that differs.
+- **Built**: the targets; every item whose trace ran or read something changed (the report says which function or
+  file); every item with no trace yet on these inputs (its first scoped run, a changed item definition, another
+  archive or geometry); every item when the setup steps ran changed code.
+- **Left out**: the rest. Every function such an item runs on B and on C is A's to the byte, with the same names
+  around it and the same files, so both commits draw it alike. A function new on C runs only when changed code
+  calls it, and that caller is in the change.
+- **Spot check**: two of the left-out items (stills and composites first, rotating with the candidate; `--spot N`)
+  are built anyway. If one comes out different, the selection missed something: the verdict is `FAIL`, and the run
+  is repeated with `--full` and the miss reported.
+
+The report's **Scope** line says which mode ran, how many items were built, spot-checked and left out, why each built
+item is in, and which files changed. The verdicts keep their meaning over the items built: `FAIL`, `NEEDS EYES`,
+`PASS (nothing changed)`; an item left out is not "not built". A change that can reach no item builds nothing and
+passes.
+
+What a trace cannot see, so use `--full`: a change to the machine's Python packages or the inputs outside the repo
+(the set key already rebuilds every result for new archives, calibration or geometry), C code, a file the pipeline
+reads by a path the trace does not record as opened (outside the repo, or through a library that opens it in C), and
+a pipeline that is not deterministic (an item that differs between two builds of one commit, like phoebe-movie).
+
+Cost of the traces: Python 3.11 (the Macs' venv) records them with a `sys.settrace` hook that costs a few tenths of a
+microsecond per Python call (numpy-heavy work about 15% slower, pure-Python loops up to 10x; measured 2026-12-01 on
+3.11 in the cloud); 3.12 and newer use `sys.monitoring`, nearly free. `CASSINI_BENCH_TRACE=0` builds without traces
+(the next run then builds those items in full). The first scoped run on a new tool version or new inputs builds
+everything, which leaves the traces.
 
 ## Defect checks
 
@@ -145,8 +194,8 @@ body or as attached evidence.
 
 It merges only when all of these hold.
 
-1. **Every item is built on both commits.** An item the candidate cannot make is a regression, and so is a picture
-   the base makes and the candidate no longer does.
+1. **Every item in the run's scope is built on both commits** (all of them with `--full`). An item the candidate
+   cannot make is a regression, and so is a picture the base makes and the candidate no longer does.
 2. **The target is better.** A named target that did not change at all fails: the change did not do what it says.
    - Each target item changed, and its sheet shows the defect gone or clearly smaller.
    - Where a measure covers the defect (seams, centring, clipping, holes), it moved the right way.

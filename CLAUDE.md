@@ -108,7 +108,13 @@ python web/frames/image_bench.py run --base origin/main --candidate HEAD --targe
     --notes notes.json --hosts local,mini
 ```
 
-It merges only when every item builds on both commits, the target items look better, and nothing outside the target
+Runs are scoped (Sam, 2026-12-01): the tool builds only the items the change can affect (by each item's code trace,
+kept from earlier builds), the targets always, plus two spot checks of the rest, and the report says why each item is
+in. Do not pass `--items` to save time any more, and use `--full` only when the scope is in doubt (a change to
+packages, C code or inputs outside the repo; see "Scope" in `docs/image-benchmark.md`). The first run on a new tool
+version or new inputs builds everything once, which leaves the traces.
+
+It merges only when every item in the run's scope builds on both commits, the target items look better, and nothing outside the target
 is worse, by the measures (clipped, crushed, lit, detail, seams, centre) or by eye. Every change outside the target
 must be explained in `--notes`, and the report must show no new over-processing. A `FAIL` verdict blocks the merge.
 `NEEDS EYES` means the reviewer looks at every changed sheet before approving. A defect a PR fixes that is not in the
