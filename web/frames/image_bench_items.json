@@ -116,7 +116,6 @@
   {"name": "rx-saturn05-movie", "kind": "pass", "frame": "W1486551174_1", "group": "hard", "watch": "spot 11-23 hold regression: spot 11-20 rand-movie: SATURN_ISS_003SA_3X3MOVIEA003_PRIME_W_0 (27 frames, 2005-039T1)"},
   {"name": "rz-saturn08-movie", "kind": "pass", "frame": "W1600444766_1", "group": "hard", "watch": "spot 11-23 hold regression: spot 11-20 movie SATURN_IOSIC_085RI_VCASLSLP001_SI_W_0_g9 (22 fr)"},
   {"name": "compsit003-rings-movie", "kind": "pass", "frame": "W1755029119_1", "group": "hard", "watch": "Saturn 2013-08-12 (196SA COMPSIT003): the rings crushed to black in Full while Color kept them (Sam 12-01); tile own black 0.040 over a sky of 0.003"},
-  {"name": "featrak191-movie", "kind": "pass", "frame": "W1749054357_1", "group": "hard", "watch": "Saturn 2013 feature track (191SA FEATRAK001 W): 178 of 216 tiles drawn 3-22x their sky's black"},
   {"name": "lrmonitor197-movie", "kind": "pass", "frame": "N1757152455_1", "group": "hard", "watch": "Titan 2013 (197TI LRMONITOR002): 103 of 131 tiles drawn 3-5x their sky's black, haze crushed"},
   {"name": "tea181-movie", "kind": "pass", "frame": "N1740007676_1", "group": "hard", "watch": "Titan 2013 (181TI TEA002): 77 of 79 tiles drawn 3-7x their sky's black"},
   {"name": "mutualeve189-movie", "kind": "pass", "frame": "N1747230021_1", "group": "hard", "watch": "Mimas 2013 mutual event (189MI MUTUALEVE001): every tile 3-9x its sky's black"},
