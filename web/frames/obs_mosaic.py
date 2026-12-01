@@ -144,6 +144,8 @@ VIEW_DRIFT = 0.2     # of a frame: a view the camera drifts over further than th
                      # spokes on the turning rings: 0.28 to 3 of a frame) stays a movie, as a mosaic movie's panels of it
                      # never meet (Fable 12-01: 191SA/188SA FEATRAK001's WAC a jigsaw of panels, its rings doubled); the
                      # views of a map or monitor taken again and again drift 0.14 at most (199SA NREGMAP001 0.02)
+VIEW_STAY = 12       # frames: (_alternates) a camera staying longer at each view (the mean over its visits) stares; the
+                     # views of a map or monitor taken again and again take a filter set or two each (199SA NREGMAP001: 8)
 ALTERNATING = "_v1"  # the folder suffix, after the others, of a pass _alternates makes a mosaic movie (its plan and
                      # pictures are made anew; every other pass keeps its folder)
 STRAY_LINK = 4       # frames of a pass within this many frames of one another are one patch of sky (_drop_strays) ...
@@ -1328,7 +1330,10 @@ def _alternates(u):
         if k in big and (not runs or runs[-1] != k):
             runs.append(k)
     back = len(runs) - len(set(runs))
-    return back >= VIEW_RETURNS and back >= VIEW_BACK * (len(runs) - 1)
+    # (and the camera moves on after a few frames, not a long stare at each view: 203OT FORROT017's 470 frames of
+    # Fornjot in three stares of about 150 frames each, a light curve, is a movie with two moves)
+    stay = len([k for k in at if k in big]) / max(len(runs), 1)
+    return back >= VIEW_RETURNS and back >= VIEW_BACK * (len(runs) - 1) and stay <= VIEW_STAY
 
 
 def _judge_kind(u):
