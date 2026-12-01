@@ -36,7 +36,7 @@ let bad = 0;
 const check = (ok, what) => { console.log(`  ${ok ? "ok" : "FAILED"}: ${what}`); if (!ok) bad++; };
 
 // a page opened on a moment and view: file is the document, the rest comes from URL's server. keep(u) says which
-// requests wait for let(); whole: the server's list of built years is not heard, so every moment can be opened
+// requests wait for free(); whole: the server's list of built years is not heard, so every moment can be opened
 async function open(br, file, query, { keep = null, whole = false } = {}) {
   const ctx = await br.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   const page = await ctx.newPage();
@@ -51,7 +51,8 @@ async function open(br, file, query, { keep = null, whole = false } = {}) {
       r.fulfill({ path: `${env.THREE_DIR}/${r.request().url().split("three@0.128.0/")[1]}`, headers: { "Content-Type": "application/javascript" } }));
     await page.route("https://fonts.googleapis.com/**", r => r.fulfill({ status: 200, body: "", headers: { "Content-Type": "text/css" } }));
   }
-  if (whole) await page.route(u => u.host === doc.host && u.pathname.endsWith("/frames/slices.json"), r => r.fulfill({ status: 404, body: "" }));
+  // (and no picture is asked of the server: a moment outside its cache would have it make pictures)
+  if (whole) await page.route(u => u.pathname.includes("/frames/"), r => r.fulfill({ status: 404, body: "" }));
   if (keep) await page.route(u => u.host === doc.host && keep(u.href), async r => { waiting.push(r.request().url()); await freed; await r.continue().catch(() => {}); });
   await page.route(u => u.host === doc.host && u.pathname === doc.pathname, (r, req) =>
     req.resourceType() === "document" ? r.fulfill({ path: file, contentType: "text/html; charset=utf-8" }) : r.fallback());
@@ -81,7 +82,7 @@ async function differ(page, a, b) {
   }, [a.toString("base64"), b.toString("base64")]);
 }
 // the scene alone, the same from both pages: the interface hidden, the canvases kept
-const SCENE_ONLY = `(() => { const s = document.createElement("style"); s.textContent = "#app > *:not(canvas) { visibility: hidden !important; }"; document.head.appendChild(s); })()`;
+const SCENE_ONLY = `(() => { const s = document.createElement("style"); s.textContent = "body * { visibility: hidden !important; } #gl, #hud { visibility: visible !important; }"; document.head.appendChild(s); })()`;
 
 (async () => {
   const args = env.SOFTWARE ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] : ["--ignore-gpu-blocklist", "--enable-gpu"];
