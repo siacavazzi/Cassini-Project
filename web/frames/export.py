@@ -270,7 +270,7 @@ def options(q):
     if get("ctr", "") in ("0", "1"):
         movie["center"] = get("ctr", "") == "1"
     # which picture each frame shows (the Movie Editor's Pictures): as the camera windows show it (movie), only the
-    # full color pictures (color: the frames completing a three-filter set, each its composite), every frame on its
+    # full color pictures (color: the frames completing a colour set, three-filter or two-filter, each its composite), every frame on its
     # own made by the pipeline (processed: stacked and calibrated, never composited) or every frame as Cassini took it
     # (raw: the archive frame, nothing stacked)
     pictures = get("pictures", "movie") if get("pictures", "movie") in PICTURES else "movie"
@@ -469,7 +469,8 @@ def plan(opt, cache=None, work=False, progress=None):
             # a mosaic pass stays its mosaic and a mosaic movie its rolling mosaic (in color, every tile and filter
             # so far), as in the movie, not each pointing's own color picture on its own: at each finished color set,
             # or with Whole mosaics at each lap's end (only those got here)
-            full = comp and len(st["use"]) >= 3
+            # (every colour set: two-filter colour too, Sam 12-01, which this left out, 16,100 sets)
+            full = comp and len(st["use"]) >= 2
             lap = kind == "mosaic_movie" and opt["movie"].get("whole") and st is not None
             if not full and not lap:
                 continue
