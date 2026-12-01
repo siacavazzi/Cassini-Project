@@ -1839,6 +1839,8 @@ def _filters(u):
     return count, nms, aside, colour
 
 
+PAIR_FIRST = {"TITAN": ("MT1", "IR1", "RED")}   # (_pair_colour) the surface window's partners, most taken first (Titan's
+                # cloud watches take CB3 with MT1): of pairs inside larger sets taken as often, the first of these
 PAIR_SETS = 2   # sets of a pair (_pair_colour) a pass takes at least, as a movie's colour takes (COLOUR_STEPS)
 
 
@@ -1864,8 +1866,8 @@ def _pair_colour(u, count, nms):
             two[fs] = two.get(fs, 0) + (len(took) == 2)
             if all(lost_share(frames[j][1]) <= MOVIE_HOLD_LOST for f, j in run if f in fs):
                 whole[fs] = whole.get(fs, 0) + 1
-    # (a pair taken alone, the rule before 12-01, keeps its answer: the pair taken alone most often; else the pair
-    # taken in most of the larger sets, of as many the one whose shorter filter the pass takes most)
+    # (a pair taken alone, the rule before 12-01, keeps its answer: the pair taken alone most often; else, for a movie,
+    # the pair taken in most of the larger sets, of as many the surface window's usual partner, PAIR_FIRST)
     alone = {fs: n for fs, n in two.items() if n}
     if alone:
         best = max(alone, key=alone.get)
@@ -1874,8 +1876,15 @@ def _pair_colour(u, count, nms):
         seen, whole = (alone, whole) if best else (seen, whole)
     else:
         best = None
-    if best is None and seen:
-        best = max(seen, key=lambda fs: (seen[fs], count[fs[1]], fs))
+    if best is None and seen and u.get("kind") == "movie":
+        # (only for a movie, and only a pair taken in PAIR_SETS sets or more: a mosaic, or one larger set in a short
+        # pass, keeps what the rule above says, 009TI 1X1WND10001's mosaic grey)
+        first = PAIR_FIRST.get(u["key"][0], ())
+        rank = lambda fs: first.index(fs[1]) if fs[1] in first else len(first)
+        best = max(seen, key=lambda fs: (seen[fs], -rank(fs), count[fs[1]]))
+        if seen[best] < PAIR_SETS:
+            return None
+        return list(best)
     if best and seen[best] >= PAIR_SETS:
         return list(best)
     if best and whole.get(best) and count.get(max(count, key=count.get), 0) < STEP_FRAMES:
