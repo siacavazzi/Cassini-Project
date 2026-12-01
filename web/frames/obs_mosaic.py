@@ -96,7 +96,8 @@ import label_handler  # noqa: E402
 # obs-v147/v130/v116 (numbered past #604, #605): a colour set in a stabilized movie moves as one, by the median of its channels' moves (#602's Daphnis fringe)
 # obs-v148/v131/v117: gentler blacks: the balanced black over the sky's grain, not its slow glow (calibration.sky_grain); a low-contrast close-up spread as far as its grain allows (calibration._flat_black); a movie frame's black follows its pass's sky through time, down as well as up (sky_track)
 # obs-v161/v144/v130: lifted skies after #609: night-side passes on gamma 1.5, the net glow test never above the plain one, a colour movie's drawn filters raised together on Full's sky track
-VERSIONS = {"balanced": "obs-v173", "raw": "obs-v156", "eye": "obs-v173-eye", "false": "obs-v173-false", "classic": "obs-v142-classic"}   # a giant planet's C8 match has the turn taken off only when it followed the clouds (nearer the predicted turn than none); a match on the limb, the disk's edge or the rings stands (2008 Saturn wind movie 170SA WIND5HR005 hopped 105 px)
+VERSIONS = {"balanced": "obs-v174", "raw": "obs-v157", "eye": "obs-v174-eye", "false": "obs-v174-false", "classic": "obs-v143-classic"}   # v174/v157/v143: a movie frame's sky is taken as whole codes only when half its pixel steps are 0 (WHOLE_ZERO): 196SA COMPSIT003's rings, taken for sky, were drawn black in Full at 0.040 I/F over a sky of 0.0012 (Sam 12-01)
+# before: a giant planet's C8 match has the turn taken off only when it followed the clouds (nearer the predicted turn than none); a match on the limb, the disk's edge or the rings stands (2008 Saturn wind movie 170SA WIND5HR005 hopped 105 px)
 # before: v172/v155/v141: a giant planet's C8 match between frames whose clouds turn over REGISTER_SPIN px has the turn SPICE's spin predicts taken off (the rest is the pointing), and derotation draws the turn, and a movie frame showing another frame's picture shows it derotated to its own time (Jupiter 2000 C23JU FEATURE004's colour movie hop)
 # before: v169/v152/v138: a frame the pictures do not place, in a sequence they place most of, goes between the pictures' places around it, not on SPICE's step (from_pictures, one pointing source end to end; past the speck-veils branch)
 # before: v170/v153/v139: a frame of sky round a speck measured as sky (calibration._mostly_sky: distant-moon stills drew a gray banded panel); v166/v149/v135: a sequence the pictures place under half of goes whole on SPICE's smoothed path (STEADY_MIXED, one pointing source per sequence); v163/v146/v132: clouded bodies' movies steadied on their pictures again, not their lit edges only (steady9 off: Titan and Saturn ring movies hopped 4 to 21 px, spot check 11-22); v158/v141/v127: a Titan colour mosaic mixes visits up to 4 h apart before the gray base is drawn (obs_mosaic.mix_span: 059TI GLOBMAP001's tinted gray patches) (numbered past PRs 608, 610 and 611)
@@ -2662,6 +2663,11 @@ SKY_TOE = 1.0    # ... and the soft toe above those blacks, this many times the 
 LONG_EXPOSURE = 10   # pass_scale: frames of a pass exposed this many times longer than the frame that sets its white ...
 LONG_FAINT = 0.2     # ... off the body's disk, all fainter than this share of that white (a faint plume's 22 s frames among
                      # a lit crescent's 0.26 s ones, ISS_155EN_PLMHPHR001_PIE), take a white of their own (tile_scale)
+WHOLE_ZERO = 0.5    # tile_scale: a movie frame's sky is in whole codes (the median rule) when this share of its pixel steps
+                    # is 0, as an 8-bit frame's sky is. A sky whose median is over its level for faint real light in it
+                    # (Saturn's rings under 5% of its lit limb, a frame calibrated from its 12-bit original: 0.003% of
+                    # its steps 0) is not: the median and the spread to SKY_SPREAD took the rings for sky and drew them
+                    # black in Full, 196SA COMPSIT003's BL1 frames at 0.040 I/F over a sky of 0.0012 (Sam 12-01)
 SKY_SPREAD = 98     # tile_scale: a movie frame's sky in whole codes (the median rule): its black at least this percentile
                     # of it, as a single picture's (color_image's sky_percentile)
 SKY_OUTLIER = 6  # a movie frame's own sky (tile_scale): pixels further under its median than the sky's threshold (5% of
@@ -2829,7 +2835,8 @@ def tile_scale(scale, f, own_sky=False, seen=None, disk=None, on_body=False, exp
                 return None
         (level,), margin = calibration.sky_levels([[q]], [[m]])
         spread, before = 0.0, None
-        if codes and not (glow or veiled) and level < median - noise:
+        whole_codes = steps.size and float((steps == 0).mean()) >= WHOLE_ZERO
+        if codes and not (glow or veiled) and whole_codes and level < median - noise:
             # a sky whose spread is not its pixel noise (a frame stored in 8 bits, its sky a few whole codes in blocks and
             # column stripes, the pixel-to-pixel steps mostly 0): sky_levels' level (its 20th percentile plus 0.84 of
             # that noise, the median on a sky of noise alone) is a code or more under the sky's median, and the upper
