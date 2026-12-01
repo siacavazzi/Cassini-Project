@@ -12242,30 +12242,36 @@ def lap_ends(u):
     return sorted(set(whole or ends[-1:]) | set(sub_movies(u)))
 
 
-SUB_MOVIE = 2   # frames of one filter at one slot within one lap, taken one after another: a movie of that place (sub_movies)
+SUB_MOVIE = 3        # frames of one filter at one slot within one lap, one after another ... (sub_movies)
+SUB_SPAN = 2 * mosaic_benchmark.REPEAT_GAP   # s: ... taken over this long or longer: a movie of that place, not
+                     # exposures taken again in a row (stacked, or a lap's piece running on at one place)
 
 
 def sub_movies(u):
     """The frames (indices into u["frames"]) of mosaic movie u's sub-movies: a run of frames at one slot in one lap
-    (slots, lap_of) that takes a filter SUB_MOVIE times or more, the camera filming that place before it moves on.
-    Whole mosaics shows each of them too, as its lap's end (lap_ends): on its laps alone it showed 921 pictures of
-    the 15,178 frames of the mission's 170 mosaic movies holding such runs (Sam 12-01: "it looks like there's way
-    less frames than there actually are"; 023SA 1X2PLRNCQ001, 852 frames of two places, played as 24 mosaics)."""
+    (slots, lap_of) that takes one filter SUB_MOVIE times or more over SUB_SPAN or longer, the camera filming that
+    place before it moves on. Whole mosaics shows each of them too, as its lap's end (lap_ends): on its laps alone it
+    showed 921 pictures of the 15,178 frames of the mission's 170 mosaic movies holding such runs (Sam 12-01: "it
+    looks like there's way less frames than there actually are"; 023SA 1X2PLRNCQ001, 852 frames of two places, played
+    as 24 mosaics)."""
     if u.get("kind") != "mosaic_movie" or not u["frames"]:
         return []
     out, run = [], []
+
+    def filmed(run):
+        ts = {}
+        for _, _, f, t in run:
+            ts.setdefault(f, []).append(t)
+        return any(len(v) >= SUB_MOVIE and v[-1] - v[0] >= SUB_SPAN for v in ts.values())
     for j, (fr, i, n) in enumerate(zip(u["frames"], slots(u), lap_of(u))):
         if run and (i is None or (i, n) != run[0][1]):
-            fs = [f for _, _, f in run]
-            if max(fs.count(f) for f in fs) >= SUB_MOVIE:
-                out += [k for k, _, _ in run]
+            if filmed(run):
+                out += [k for k, *_ in run]
             run = []
         if i is not None:
-            run.append((j, (i, n), fr[2]))
-    if run:
-        fs = [f for _, _, f in run]
-        if max(fs.count(f) for f in fs) >= SUB_MOVIE:
-            out += [k for k, _, _ in run]
+            run.append((j, (i, n), fr[2], fr[3]))
+    if run and filmed(run):
+        out += [k for k, *_ in run]
     return out
 
 
