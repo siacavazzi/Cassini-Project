@@ -20,6 +20,8 @@ server would send, found by resolve() (web/frames/resolve.py, WP1), and its key 
   ... --uploads N                                                       upload threads per process (default 16 to R2)
   ... --fresh                                                           a first upload to an empty bucket: no HEAD
                                                                         before each put (the ledger is the truth)
+  ... --resolve-all                                                     look every URL up in the cache again, also
+                                                                        the ones the ledger knows (below)
 
 What it publishes, family by family (keys.json families; policy.json routes and the values each allows):
   frame       /frames/<ID>.webp at 128, 512 and 1024 for every frame of the stretch (prebuild phase frames)
@@ -42,7 +44,15 @@ reads, or a sidecar object <key>.h.json); a negative answer (Auto center's 404) 
 (manifest.schema.json) goes up last and its key is printed: WP8 points the Worker's MANIFEST_KEY at it.
 
 It goes year by year, in parallel; an object whose bytes (md5, R2's ETag) and metadata are already there is skipped,
-so a run stopped part way picks up where it was and a second run uploads nothing. To R2 each thread keeps one connection open
+so a run stopped part way picks up where it was and a second run uploads nothing. A URL an earlier run put in the
+target is not even looked up again while the code is the same (code_stamp: the commit, and any uncommitted changes)
+and the cache file it came from, and the report beside it, have the size and
+modification time they had then (Ledger.answer): the ledger answers for it, so a second run over a year takes the
+time to list it, not to resolve, read and hash every picture (41 minutes for 2013 on 12-01, to add 27 pictures). One
+such URL in CHECK is looked up all the same; if any of them answers otherwise (the cache decides differently under
+the same versions), the run says so and looks every URL up again. Under new code (another commit) every URL is looked
+up once: a merge can send a URL to another cache file with no version change. --resolve-all looks every URL up from the start,
+and --verify asks the target too. To R2 each thread keeps one connection open
 (no TLS handshake per object) and each process uploads from --uploads threads while it resolves the next pictures;
 --fresh drops the HEAD that asks R2 whether an object the ledger does not know is there already. The state folder (--state) keeps a
 ledger of what each target holds and published.json: objects and bytes per family and year, and every URL that was
@@ -55,6 +65,7 @@ import base64
 import collections
 import concurrent.futures
 import datetime
+import functools
 import hashlib
 import hmac
 import http.client
@@ -69,6 +80,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
@@ -318,6 +330,16 @@ class Ledger:
         self.db = sqlite3.connect(path, timeout=60, check_same_thread=False)
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("CREATE TABLE IF NOT EXISTS held (key TEXT PRIMARY KEY, md5 TEXT, ctype TEXT, meta TEXT)")
+        # a URL's whole answer, once every object of it was in the target: what one() records for it, and the cache
+        # file it was read from (relative to the cache, with its size and modification time then)
+        # and the code it was resolved under (code_stamp): an answer is believed under that code only
+        self.db.execute("CREATE TABLE IF NOT EXISTS answers (key TEXT PRIMARY KEY, outcome TEXT, bytes INTEGER, "
+                        "objects INTEGER, role TEXT, meta INTEGER, src TEXT, stamp TEXT, code TEXT)")
+        if "code" not in [r[1] for r in self.db.execute("PRAGMA table_info(answers)")]:
+            try:   # (a ledger from before answers carried their code: those are never believed, and are recorded again)
+                self.db.execute("ALTER TABLE answers ADD COLUMN code TEXT")
+            except sqlite3.OperationalError:
+                pass   # (another worker added it meanwhile)
         self.lock = threading.Lock()
 
     @staticmethod
@@ -338,6 +360,47 @@ class Ledger:
         with self.lock:
             self.db.execute("INSERT OR REPLACE INTO held VALUES (?,?,?,?)", (key, md5, ctype, self.digest(custom)))
             self.db.commit()
+
+    def answer(self, key, cache, code):
+        """What an earlier run recorded for the URL whose key this is (keep_answers), while the code is the code it was
+        resolved under (code_stamp) and the cache file its answer was read from is as it was then: {outcome ("held" or
+        "marker"), bytes, objects, role, meta}. None when nothing is recorded, when it was recorded under other code
+        (which file a URL resolves to is the code's decision: looked up afresh, once), or when the file or the report
+        beside it is gone or has another size or modification time (made again: looked up afresh). A marker and an
+        archive member have no file of their own in the cache and are answered by the record alone: a key carries its
+        family's version tag, so under one key and one code they do not change (and one known URL in CHECK is looked up
+        anyway, to see that this holds)."""
+        if code is None:
+            return None
+        with self.lock:
+            row = self.db.execute("SELECT outcome, bytes, objects, role, meta, src, stamp, code FROM answers WHERE key=?",
+                                  (key,)).fetchone()
+        if row is None or row[7] != code:
+            return None
+        outcome, nbytes, objects, role, meta, src, stamp = row[:7]
+        if src is not None:
+            try:
+                if _stamp(os.path.join(cache, src)) != stamp:
+                    return None
+            except (OSError, TypeError):
+                return None
+        return {"outcome": outcome, "bytes": nbytes, "objects": objects, "role": role, "meta": meta}
+
+    def keep_answers(self, rows, gone=()):
+        """rows: (key, outcome, bytes, objects, role, meta, src, stamp, code) of URLs whose every object is in the
+        target now; gone: (key,) of URLs the cache has no answer for any more, whose record is dropped. One commit for
+        all."""
+        with self.lock:
+            self.db.executemany("INSERT OR REPLACE INTO answers VALUES (?,?,?,?,?,?,?,?,?)", rows)
+            self.db.executemany("DELETE FROM answers WHERE key=?", list(gone))
+            self.db.commit()
+
+    def other_code(self, code):
+        """(how many answers were recorded under other code than this, one such code): what a run under new code looks
+        up once before its answers are known again."""
+        with self.lock:
+            n, other = self.db.execute("SELECT COUNT(*), MIN(code) FROM answers WHERE code IS NOT ?", (code,)).fetchone()
+        return n, other
 
 
 class Uploader:
@@ -580,7 +643,7 @@ def resolver():
     return importlib.import_module(os.environ.get("CASSINI_PUBLISH_RESOLVER") or "resolve")
 
 
-def _init(cache, target_spec, state, tags, verify, dry, budget=None, fresh=False, uploads=0):
+def _init(cache, target_spec, state, tags, verify, dry, budget=None, fresh=False, uploads=0, known=True, code=None):
     import faulthandler
     import signal
     resolve = resolver()
@@ -595,6 +658,8 @@ def _init(cache, target_spec, state, tags, verify, dry, budget=None, fresh=False
     _W["target"] = make_target(target_spec)
     _W["ledger"] = Ledger(os.path.join(state, "ledger.sqlite")) if not dry else None
     _W["fresh"] = fresh
+    _W["known"] = known
+    _W["code"] = code
     _W["uploader"] = Uploader(uploads) if uploads and not dry else None
 
 
@@ -613,13 +678,19 @@ def read_answer(answer):
 
 
 def one(u, tags=None, cache=None, resolve_fn=None, target=None, ledger=None, verify=False, dry=False, read_fn=None,
-        gave_up=None):
+        gave_up=None, known=None, check=None, code=None):
     """Publishes one unit; returns its records: {url, key, family, year, outcome, bytes, objects, role, reason}.
     outcome: published (written now), held (already there), marker, expected (the server's own 404 on a finished
     cache: a blank mosaic, no tile placed, a frame SPICE could not place; nothing written), missing, refused.
     gave_up: {route: why} shared by the units of one pass: a route whose resolve() took longer than SLOW and found
     nothing (work the server does on a first view and the cache does not keep, such as a ring pass's fits) is not
-    asked again for the pass's later frames; they are listed missing with that reason."""
+    asked again for the pass's later frames; they are listed missing with that reason.
+    known: whether a URL the ledger knows (Ledger.answer: an earlier run under this code, code_stamp's, put its answer
+    in the target, and its cache file has not changed since) is recorded from the ledger without resolving it again;
+    never with verify or dry, nor with no code (git could not say what the code is). A
+    record that went through the target carries "_keep" until settle() records it for the next run. One known URL in
+    check (default CHECK) is looked up all the same: its record says "checked", and "drift" with the reason when the
+    cache does not answer as the ledger recorded (main() then looks every URL up again)."""
     tags = tags if tags is not None else _W["tags"]
     cache = cache or _W.get("cache")
     resolve_fn = resolve_fn or _W["resolve"].resolve
@@ -627,7 +698,11 @@ def one(u, tags=None, cache=None, resolve_fn=None, target=None, ledger=None, ver
     ledger = ledger if ledger is not None else _W.get("ledger")
     verify = verify or _W.get("verify", False)
     dry = dry or _W.get("dry", False)
-    recs = []
+    code = _W.get("code") if code is None else code
+    known = (_W.get("known", True) if known is None else known) and ledger is not None and not verify and not dry \
+        and code is not None
+    check = _W.get("check", CHECK) if check is None else check
+    recs, checks = [], []
     if u.get("missing"):
         return [{"url": None, "key": None, "family": u["family"], "year": u["year"], "outcome": "missing",
                  "bytes": 0, "reason": u["missing"]}]
@@ -643,6 +718,17 @@ def one(u, tags=None, cache=None, resolve_fn=None, target=None, ledger=None, ver
             continue
         route = ROUTE[ans["route"]]
         rec["route"] = ans["route"]
+        had = ledger.answer(rec["key"], cache, code) if known else None
+        if had is not None and (not _picked(rec["key"], check) or (gave_up is not None and ans["route"] in gave_up)):
+            # (in the target since an earlier run, from a cache file that is as it was: no lookup, no read, no hash)
+            rec.update(had, known=True)
+            if had["outcome"] == "marker" and as_is:
+                todo += as_is   # (as below: the page asks the picture as it is next)
+                as_is = []
+            recs.append(rec)
+            continue
+        if had is not None:
+            checks.append((rec, had))   # (one in CHECK: looked up all the same, and compared below)
         parts = urllib.parse.urlsplit(link)
         if gave_up is not None and ans["route"] in gave_up:
             rec.update(outcome="missing", reason=gave_up[ans["route"]])
@@ -658,7 +744,7 @@ def one(u, tags=None, cache=None, resolve_fn=None, target=None, ledger=None, ver
             continue
         if answer.kind == "none" and answer.why:
             # (the server answers 404 here too, and so does the Worker for a key it does not have: nothing to publish)
-            rec.update(outcome="expected", reason=f"the server's 404: {answer.why}")
+            rec.update(outcome="expected", reason=f"the server's 404: {answer.why}", _gone=True)
             recs.append(rec)
             continue
         if answer.kind == "none" and ledger is not None and rec["key"] and ledger.has(rec["key"]):
@@ -669,7 +755,7 @@ def one(u, tags=None, cache=None, resolve_fn=None, target=None, ledger=None, ver
             recs.append(rec)
             continue
         if answer.kind == "none":
-            rec.update(outcome="missing", reason="not in the cache (resolve: none)")
+            rec.update(outcome="missing", reason="not in the cache (resolve: none)", _gone=True)
             if took > SLOW and gave_up is not None:
                 gave_up[ans["route"]] = (f"not asked: an earlier frame of this pass took {took:.0f} s to resolve to "
                                          "none (work the cache does not keep)")
@@ -683,6 +769,7 @@ def one(u, tags=None, cache=None, resolve_fn=None, target=None, ledger=None, ver
         if answer.kind == "negative" and as_is:
             todo += as_is   # the page asks the picture as it is next
             as_is = []
+        src = _source(answer, cache)   # (before it is read: a file changed after this is looked up again next time)
         objs = objects_for(answer, route, ans["key"], read_fn or read_answer)
         if dry:
             written = [(k, len(d), role, True) for k, d, _, _, role in objs]   # (what would be written)
@@ -692,13 +779,101 @@ def one(u, tags=None, cache=None, resolve_fn=None, target=None, ledger=None, ver
         rec["objects"] = len(written)
         rec["role"] = written[0][2]
         rec["meta"] = meta_size(objs[0][3])
-        rec["outcome"] = "marker" if answer.kind == "negative" else (
-            "published" if any(w for *_, w in written) else "held")
+        wrote = any(w for *_, w in written)
+        rec["outcome"] = "marker" if answer.kind == "negative" else ("published" if wrote else "held")
+        if had is not None and wrote:
+            rec["drift"] = "the target held other bytes or metadata for it"
+        if not dry:
+            rec["_keep"] = src
         recs.append(rec)
+    for rec, had in checks:
+        rec["checked"] = True
+        why = rec.get("drift") or _differs(rec, had)
+        if why:
+            rec["drift"] = why
+    return recs
+
+
+def _picked(key, check):
+    """Whether a known URL is looked up all the same, as a check on the ledger's answers: one key in check (0: none,
+    1: every one), another choice on each run and in each process."""
+    if not check:
+        return False
+    salt = _W.setdefault("salt", os.urandom(4).hex())
+    return zlib.crc32((salt + key).encode()) % check == 0
+
+
+def _differs(rec, had):
+    """Why a known URL that was looked up all the same does not answer as the ledger recorded (had), or None."""
+    if rec.get("outcome") == "busy":
+        return None   # (not known this time: nothing learnt either way)
+    if rec.get("outcome") != had["outcome"]:
+        return f"recorded {had['outcome']}, the cache now answers {rec.get('outcome')}"
+    for k in ("bytes", "objects", "role", "meta"):
+        if rec.get(k) != had[k]:
+            return f"{k}: recorded {had[k]}, now {rec.get(k)}"
+    return None
+
+
+def _stamp(path):
+    """What tells a cache picture has not been made again: its size and modification time (ns), and those of the report
+    kept beside it (the same name ending .json, which its X-* header is read from) where there is one."""
+    st = os.stat(path)
+    out = f"{st.st_size}.{st.st_mtime_ns}"
+    try:
+        side = os.stat(os.path.splitext(path)[0] + ".json")
+        out += f"+{side.st_size}.{side.st_mtime_ns}"
+    except OSError:
+        pass
+    return out
+
+
+@functools.lru_cache(8)
+def _real(path):
+    return os.path.realpath(path)
+
+
+def _source(answer, cache):
+    """(path relative to the cache, _stamp) of the cache file a file answer is, so a later run can tell it has not
+    changed (Ledger.answer); (None, None) for an answer with no plain file of its own under the cache: a marker, an
+    archive member ("<archive.zip>!/<member>"), a file kept elsewhere."""
+    path = getattr(answer, "path", None)
+    if getattr(answer, "kind", None) != "file" or not path or not cache:
+        return None, None
+    try:
+        rel = os.path.relpath(os.path.realpath(path), _real(cache))
+        stamp = _stamp(path)
+    except (OSError, ValueError):
+        return None, None
+    if rel == os.pardir or rel.startswith(os.pardir + os.sep):
+        return None, None
+    return rel, stamp
+
+
+def settle(recs, ledger, code=None):
+    """Called once every put of recs is done (the uploader drained): records each URL that went through the target for
+    the next run (Ledger.keep_answers: what one() recorded, the cache file it read, and the code it was resolved under,
+    code_stamp's; nothing with no code), forgets the record of a URL the cache answered none for when it was looked up,
+    and takes the working fields "_keep" and "_gone" off the records. A run stopped before this has recorded nothing
+    for the batch, and resolves it again."""
+    rows, gone = [], []
+    for r in recs:
+        src = r.pop("_keep", None)
+        if r.pop("_gone", None) and r.get("key"):
+            gone.append((r["key"],))
+        if src is not None and ledger is not None and code is not None and r.get("key") \
+                and r.get("outcome") in ("published", "held", "marker"):
+            rows.append((r["key"], "marker" if r["outcome"] == "marker" else "held", r["bytes"], r["objects"], r["role"],
+                         r.get("meta", 0)) + tuple(src) + (code,))
+    if ledger is not None and (rows or gone):
+        ledger.keep_answers(rows, gone)
     return recs
 
 
 SLOW = 60   # s: a resolve (or a unit) slower than this is named on stderr
+# one URL in this many that the ledger knows is looked up all the same (one(), _picked): a check that the ledger's
+# answers are still what the cache gives (0: none)
+CHECK = int(os.environ.get("CASSINI_PUBLISH_CHECK", "100"))
 
 
 def _batch(us):
@@ -711,7 +886,7 @@ def _batch(us):
             print(f"slow unit ({took:.0f} s): {u['family']} {u['urls'][:1]}", file=sys.stderr, flush=True)
     if _W.get("uploader") is not None:
         _W["uploader"].drain()   # every put of the batch done (or its error raised) before its records go back
-    return out
+    return settle(out, _W.get("ledger"), _W.get("code"))
 
 
 def tables_units(folder, tags):
@@ -743,6 +918,23 @@ def git_commit():
         return subprocess.check_output(["git", "-C", REPO, "rev-parse", "HEAD"], text=True).strip()
     except (OSError, subprocess.CalledProcessError):
         return "0000000"
+
+
+def code_stamp():
+    """What the ledger's answers are recorded under, and only believed under (Ledger.answer): the commit this code is
+    at, with a digest of its uncommitted changes to tracked files when there are any. Which cache file a URL resolves
+    to is the code's decision, and a merge can send a URL to another file with no version change while the old file
+    stays in the cache as it was (#629 moved the Titan one-pair passes to _o1 folders, #632 moves 22 Titan movies to
+    _c1/_c2 folders): the old file's size and time still match, and the ledger would answer the old picture for good.
+    So under new code every URL is looked up once, and known again from then on. None when git cannot say (not a
+    checkout): then no URL is known."""
+    try:
+        commit = subprocess.check_output(["git", "-C", REPO, "rev-parse", "HEAD"], text=True,
+                                         stderr=subprocess.DEVNULL).strip()
+        changed = subprocess.check_output(["git", "-C", REPO, "diff", "HEAD", "--binary"], stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return commit + ("+" + hashlib.sha256(changed).hexdigest()[:12] if changed else "")
 
 
 def summary(recs):
@@ -829,6 +1021,9 @@ def main(argv=None):
     ap.add_argument("--verify", action="store_true", help="ask the target for every object, past the ledger")
     ap.add_argument("--fresh", action="store_true", help="the target holds only what the ledger in --state records (a "
                     "first upload to an empty bucket): put what the ledger lacks without a HEAD first")
+    ap.add_argument("--resolve-all", action="store_true", help="look every URL up in the cache again, also those the "
+                    "ledger records as published from a cache file that has not changed since (by default they are "
+                    "counted from the ledger: no lookup, read or hash)")
     ap.add_argument("--uploads", type=int, default=None, help="upload threads per process (default 16 for R2, 0 for a "
                     "mirror: puts run in the process itself)")
     ap.add_argument("--dry-run", action="store_true")
@@ -868,6 +1063,15 @@ def main(argv=None):
         return manifest_only(args, cache, state, target_spec, publish_id, commit, versions, tags)
     print(f"publish {publish_id}: cache {cache}, stretch {spans or 'the whole mission'}, to {target_spec}", flush=True)
     print("family tags: " + ", ".join(f"{f} {t}" for f, t in tags.items()), flush=True)
+    args.code = code_stamp()
+    if args.code is None:
+        print("git cannot say what code this is: no URL is taken from the ledger, every one is looked up", flush=True)
+    elif not (args.dry_run or args.verify or args.resolve_all):
+        stale, other = Ledger(os.path.join(state, "ledger.sqlite")).other_code(args.code)
+        if stale:
+            print(f"the ledger holds {stale} answers recorded under other code ({str(other)[:12]}; this is "
+                  f"{args.code[:12]}{'+changes' if '+' in args.code else ''}): each of those URLs is looked up once",
+                  flush=True)
 
     started = time.monotonic()
     work = units(cache, spans, args.site, families, log=lambda m: print(m, flush=True))
@@ -884,6 +1088,16 @@ def main(argv=None):
 
     recs = run_units(work, args, cache, target_spec, state, tags, publish_id)
     recs = retry_busy(work, recs, args, cache, target_spec, state, tags, publish_id)
+    checked = sum(1 for r in recs if r.get("checked"))
+    drift = [{"url": r["url"], "key": r["key"], "why": r["drift"]} for r in recs if r.get("drift")]
+    if drift:
+        # (a URL the ledger knows was looked up as a check and the cache answers otherwise: its other answers are not
+        # taken on trust either. Every URL is looked up again, as with --resolve-all)
+        print(f"{len(drift)} of {checked} known URLs looked up as a check do not answer as the ledger recorded "
+              f"(the first: {drift[0]['url']}: {drift[0]['why']}). Looking every URL up again.", flush=True)
+        args.resolve_all = True
+        recs = run_units(work, args, cache, target_spec, state, tags, publish_id)
+        recs = retry_busy(work, recs, args, cache, target_spec, state, tags, publish_id)
 
     target = make_target(target_spec) if not args.dry_run else None
     ledger = Ledger(os.path.join(state, "ledger.sqlite")) if not args.dry_run else None
@@ -901,7 +1115,9 @@ def main(argv=None):
     man_key = keys.KEYS["manifest"]["key_format"].format(publish_id=publish_id)
     report = dict(s, publish_id=publish_id, manifest_key=man_key, target=target_spec, cache=cache,
                   spans=spans, commit=commit, seconds=round(time.monotonic() - started), partial=False,
-                  dry_run=args.dry_run, urls=sum(1 for r in recs if r.get("url")), tags=tags)
+                  dry_run=args.dry_run, urls=sum(1 for r in recs if r.get("url")), tags=tags,
+                  known=sum(1 for r in recs if r.get("known")), checked=checked, drift=drift[:200],
+                  code=args.code)
     if args.no_manifest:
         report["manifest_key"] = None
     elif not args.dry_run:
@@ -911,8 +1127,8 @@ def main(argv=None):
     write_json(os.path.join(state, "published.json"), report)
     print(f"done in {time.monotonic() - started:.0f} s: {s['total']['objects']} objects, {s['total']['bytes'] / 1e9:.2f} GB; "
           f"outcomes {s['outcomes']}; storage {s['storage']}; {len(s['missing'])} missing, {len(s['refused'])} refused, "
-          f"{len(s['busy'])} still busy (listed in published.json)",
-          flush=True)
+          f"{len(s['busy'])} still busy (listed in published.json); {report['known']} URLs known from the ledger, not "
+          f"looked up again ({checked} more looked up as a check, {len(drift)} of them answered otherwise)", flush=True)
     print(f"published.json: {os.path.join(state, 'published.json')}")
     if args.no_manifest:
         print("no manifest written (--no-manifest): write it with --manifest-only")
@@ -1015,7 +1231,9 @@ def run_units(work, args, cache, target_spec, state, tags, publish_id, budget=No
     with concurrent.futures.ProcessPoolExecutor(max_workers=max(1, args.jobs), initializer=_init,
                                                 initargs=(cache, target_spec, state, tags, args.verify, args.dry_run,
                                                           budget, getattr(args, "fresh", False),
-                                                          getattr(args, "uploads", 0) or 0)) as pool:
+                                                          getattr(args, "uploads", 0) or 0,
+                                                          not getattr(args, "resolve_all", False),
+                                                          getattr(args, "code", None))) as pool:
         for y in sorted(by_year):
             us = by_year[y]
             size = max(1, min(200, len(us) // (args.jobs * 4) or 1))

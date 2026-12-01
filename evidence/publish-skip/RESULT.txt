@@ -1,0 +1,49 @@
+Re-publish skip (07be9aa4), timing with passes. Mac Mini, 2026-12-01.
+Worktree at 07be9aa4; the Mini farm's environment sourced in the same shell (CASSINI_GEOMETRY_CACHE set, a scratch
+copy of the geometry cache); heavy -n 2.
+  publish.py --cache cache-half-93958f7 --tables cf-deploy/public-tables --from 2013-06-17 --until 2013-06-30
+             --jobs 2 --to-dir <T7 scratch>/skip-mirror --state <T7 scratch>/skip-state --no-manifest
+The cache and the tables were read only; the mirror and the state were scratch folders (nothing sent to R2).
+
+Listing, each run:
+  frames in the stretch: 1836 | filter sets in the stretch: 153 | passes in the stretch: 41
+  9245 units, 29360 URLs (before Auto center's as-is pictures) in 28 to 29 s
+
+run A (empty mirror)
+  0: 0 objects, 0.0 MB, outcomes {'missing': 1} in 5 s
+  2013: 24962 objects, 995.1 MB, outcomes {'published': 23828, 'missing': 4950, 'marker': 1134, 'expected': 24} in 30 s
+  done in 66 s: 32766 objects, 1.03 GB; outcomes {'missing': 4951, 'published': 31632, 'marker': 1134, 'expected': 24};
+    storage {'whole': 31632, 'marker': 1134}; 4951 missing, 0 refused, 0 still busy; 0 URLs known from the ledger, not
+    looked up again (0 more looked up as a check, 0 of them answered otherwise)
+  wall 67.76 s, user 74.28 s, sys 12.36 s, max RSS 1.35 GB
+
+run B (repeat, --resolve-all)
+  0: ... in 5 s
+  2013: 24962 objects, 995.1 MB, outcomes {'held': 23828, 'missing': 4950, 'marker': 1134, 'expected': 24} in 21 s
+  done in 56 s: 32766 objects, 1.03 GB; outcomes {'missing': 4951, 'held': 31632, 'marker': 1134, 'expected': 24};
+    0 URLs known from the ledger, not looked up again (0 more looked up as a check, 0 of them answered otherwise)
+  wall 57.26 s, user 74.91 s, sys 2.95 s, max RSS 1.35 GB
+
+run C (repeat, with the skip)
+  0: ... in 6 s
+  2013: 24962 objects, 995.1 MB, outcomes {'held': 23828, 'missing': 4950, 'marker': 1134, 'expected': 24} in 9 s
+  done in 45 s: 32766 objects, 1.03 GB; outcomes {'missing': 4951, 'held': 31632, 'marker': 1134, 'expected': 24};
+    24716 URLs known from the ledger, not looked up again (246 more looked up as a check, 0 of them answered otherwise)
+  wall 46.00 s, user 46.63 s, sys 2.48 s, max RSS 1.35 GB
+
+published.json
+  A: urls 29936, known 0, checked 0, drift [], total {32766 objects, 1,034,154,771 bytes}
+  B: urls 29936, known 0, checked 0, drift [], the same total
+  C: urls 29936, known 24716, checked 246, drift [], the same total
+  families: pass 10517 / 619.7 MB, frame 5508 / 29.0 MB, archive 1836 / 145.0 MB, processed 6624 / 176.8 MB,
+            composite 477 / 24.5 MB, table 7804 / 39.1 MB
+  B against C: total, families, by_year, outcomes, storage, metadata, missing, expected, refused, busy, tags and
+  spans are identical; only publish_id, seconds, known and checked differ.
+
+Result: the year's lookups 21 s -> 9 s; the run 57.3 s -> 46.0 s wall, 74.9 s -> 46.6 s user CPU. What is left is
+listing the units (28 to 29 s with passes) and year 0 (5 to 6 s). These 13 days (1 GB) were in the file cache after
+run A, so run B's reads cost little; the real 2013 re-publish read 386,893 objects at 159 a second.
+
+The first timing (Job 7, in the PR's first body) was run without CASSINI_GEOMETRY_CACHE: it listed no passes and
+answered a marker for every Auto center URL, so its numbers are not a publish as the site is published.
+The scratch mirror, state and worktree were deleted after the runs.
