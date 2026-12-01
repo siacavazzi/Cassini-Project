@@ -392,6 +392,60 @@ def test_movie_steady():
     check(got.kind == "file" and got.path == pic, f"a steadied pass's frame resolves to its _s12 picture ({got})")
 
 
+def test_known_404():
+    """The server's own 404s on a finished cache resolve to "none" with a why, so the publisher counts them expected,
+    not missing (2013 rehearsal, 12-01: 168 of 195 "missing" were these): a mosaic the making process found blank
+    (its .blank mark: _blank is per process), a mosaic frame with no tile placed (no layout), a rolling picture
+    marked blank, and a movie frame the pass kept only a report for ("not placed by SPICE"). A picture beside a mark
+    still wins, and a picture never made stays plain "none"."""
+    import types
+    import resolve
+    cache = tempfile.mkdtemp()
+    p = lambda name: os.path.join(cache, name)
+    open(p("blank.blank"), "wb").close()
+    open(p("both.blank"), "wb").close()
+    open(p("both.webp"), "wb").close()
+    with open(p("162_0_1_c2_s12.json"), "w") as fh:
+        fh.write('{"why": "not placed by SPICE"}')
+    is_blank = lambda path: os.path.exists(path[:path.rindex(".")] + ".blank")
+    which = {}
+    om = types.SimpleNamespace(
+        TRAIL=12, STEADY_MOST=60, PLAN_FILE="plan.json", FADE_PERSIST=0, _blank=set(), is_blank=is_blank,
+        parse_tune=lambda a, b: ("", ""), mosaic_pass=lambda i, force: ({"movie": False, "mosaic": True}, 3),
+        unit_of=lambda i: ({"movie": False, "mosaic": True}, 3), folder=lambda u, c: cache,
+        tiles_made_through=lambda u, n, c: n, layout=lambda u, n, c: which.get("laid"),
+        _mosaic_path=lambda u, laid, size, c, *a: p(laid + ".webp"),
+        steady_of=lambda u, s, c=None: 12, exposure_of=lambda e: 0, movie_ready=lambda *a: True,
+        _record=lambda *a: {}, movie_path=lambda u, n, *a: p(f"{which['frame']}_0_1_c2_s12.webp"),
+        fade_style=lambda a, b: (a, b), rolling_layout=lambda *a, **k: which.get("laid"),
+        rolling_path=lambda u, made, size, c, fmt, out: p(made + "." + fmt))
+    open(p("plan.json"), "w").close()
+
+    def report_of(path):
+        if not os.path.isfile(path):
+            return {}
+        with open(path) as fh:
+            return json.load(fh)
+    fs = types.SimpleNamespace(obs_mosaic=om, reel=types.SimpleNamespace(_index=object(), report_of=report_of),
+                               size_of=lambda q, d: 512, picture_format=lambda q: "webp", SIZES=(512, 1024),
+                               FULL="full", rolling_out=lambda i, c, full: 1024)
+    q = {"size": ["512"]}
+    for laid, kind, why in (("blank", "none", True), (None, "none", True), ("both", "file", False),
+                            ("never", "none", False)):
+        which["laid"] = laid
+        got = resolve._mosaic(fs, "N1737356659_1", q, cache)
+        check(got.kind == kind and bool(got.why) == why, f"mosaic {laid}: {kind}, why {why} ({got})")
+    which["laid"] = "blank"
+    got = resolve._rolling(fs, "N1740783150_1", q, cache)
+    check(got.kind == "none" and got.why, f"a rolling picture marked blank is the server's 404 ({got})")
+    which["frame"] = "162"
+    got = resolve._movie(fs, "N1742507640_4", q, cache)
+    check(got.kind == "none" and "SPICE" in (got.why or ""), f"a movie frame kept only as a report: its why ({got})")
+    which["frame"] = "163"
+    got = resolve._movie(fs, "N1742507640_5", q, cache)
+    check(got.kind == "none" and not got.why, f"a movie frame never made stays missing ({got})")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--normal")
@@ -406,6 +460,7 @@ def main():
     args = ap.parse_args()
     test_guard()
     test_movie_steady()
+    test_known_404()
     if args.fast and args.cache:
         test_fast(args)
     if args.normal and args.public and args.cache:

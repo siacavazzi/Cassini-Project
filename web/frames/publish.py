@@ -610,7 +610,8 @@ def read_answer(answer):
 def one(u, tags=None, cache=None, resolve_fn=None, target=None, ledger=None, verify=False, dry=False, read_fn=None,
         gave_up=None):
     """Publishes one unit; returns its records: {url, key, family, year, outcome, bytes, objects, role, reason}.
-    outcome: published (written now), held (already there), marker, missing, refused.
+    outcome: published (written now), held (already there), marker, expected (the server's own 404 on a finished
+    cache: a blank mosaic, no tile placed, a frame SPICE could not place; nothing written), missing, refused.
     gave_up: {route: why} shared by the units of one pass: a route whose resolve() took longer than SLOW and found
     nothing (work the server does on a first view and the cache does not keep, such as a ring pass's fits) is not
     asked again for the pass's later frames; they are listed missing with that reason."""
@@ -648,6 +649,11 @@ def one(u, tags=None, cache=None, resolve_fn=None, target=None, ledger=None, ver
         if answer.kind == "busy":
             # (resolve() ran out of its work budget: not known yet, never "not there"; asked again with a larger one)
             rec.update(outcome="busy", reason=f"resolve() busy after {took:.0f} s (its work budget)")
+            recs.append(rec)
+            continue
+        if answer.kind == "none" and answer.why:
+            # (the server answers 404 here too, and so does the Worker for a key it does not have: nothing to publish)
+            rec.update(outcome="expected", reason=f"the server's 404: {answer.why}")
             recs.append(rec)
             continue
         if answer.kind == "none":
@@ -731,7 +737,7 @@ def summary(recs):
     counts = collections.defaultdict(lambda: collections.defaultdict(lambda: {"objects": 0, "bytes": 0}))
     outcomes = collections.Counter()
     roles = collections.Counter()
-    missing, refused, busy = [], [], []
+    missing, refused, busy, expected = [], [], [], collections.Counter()
     meta = collections.defaultdict(list)
     for r in recs:
         outcomes[r["outcome"]] += 1
@@ -742,6 +748,8 @@ def summary(recs):
             roles[r.get("role", "whole")] += 1
             if r.get("route"):
                 meta[(r["route"], r.get("role", "whole"))].append(r.get("meta", 0))
+        elif r["outcome"] == "expected":
+            expected[r["reason"]] += 1
         elif r["outcome"] == "missing":
             missing.append({k: r.get(k) for k in ("url", "key", "family", "year", "reason")})
         elif r["outcome"] == "busy":
@@ -754,7 +762,7 @@ def summary(recs):
                   for f, ys in counts.items()}
     return {"total": total, "families": per_family, "by_year": {f: dict(sorted(ys.items())) for f, ys in sorted(counts.items())},
             "outcomes": dict(outcomes), "storage": dict(roles), "metadata": metadata_sizes(meta),
-            "missing": missing, "refused": refused, "busy": busy}
+            "missing": missing, "refused": refused, "busy": busy, "expected": dict(expected)}
 
 
 def metadata_sizes(meta):
