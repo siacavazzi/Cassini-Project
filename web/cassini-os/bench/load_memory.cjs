@@ -22,6 +22,8 @@
 //   SETTINGS='{"movies.colorSmooth":false}'  Settings set once the page is up (cassiniSettings.set), before the readings
 //   SHOT=prefix   a screenshot of the page after the "loaded" reading (prefix-loaded.png) and after the last jump
 //                 (prefix-jumped.png), both paused: the same moments from two pages, for a pixel comparison
+//   SEEN=1        open as a returning visitor (the welcome marked seen), so a screenshot shows the scene and not
+//                 the first-visit dialog over it; by default every load is a first visit
 //   SETTLE_SECS=30  seconds the page then sits still before the "settled" reading (0 skips it)
 //   NO_BREAKDOWN=1  skip Chrome's own by-allocator breakdown of each reading (a memory-infra dump, a second or two)
 //   PIECES=1      under each reading, what every group of 64 MB or more is made of: how many pieces of each size
@@ -257,7 +259,8 @@ async function coldLoad(k, last) {
       req.resourceType() === "document" ? r.fulfill({ path: env.PAGE_FILE, contentType: "text/html; charset=utf-8" }) : r.fallback());
   }
   await page.addInitScript(hookTextures);
-  await page.addInitScript(() => { try { localStorage.clear(); } catch (e) {} });
+  await page.addInitScript(seen => { try { localStorage.clear(); if (seen) localStorage.setItem("cassini-welcome", "1"); } catch (e) {} },
+                           env.SEEN === "1");
   const u = new URL(url); u.searchParams.set("t", T); u.searchParams.set("play", "0"); u.searchParams.set("speed", String(SPEED));
   const t0 = Date.now();
   await page.goto(u.href, { waitUntil: "commit" });
