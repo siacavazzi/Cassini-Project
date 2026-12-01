@@ -17,13 +17,16 @@
 //   HEADERS_FILE=path  a JSON file of extra request headers sent to URL's host only (a Cloudflare Access service
 //                 token: {"CF-Access-Client-Id": "...", "CF-Access-Client-Secret": "..."}); never printed or saved
 //   READY='js'    the page's "up" condition, when it is not Cassini OS's own
+//   SETTLE_SECS=30  seconds the page then sits still before the "settled" reading (0 skips it)
+//   NO_BREAKDOWN=1  skip Chrome's own by-allocator breakdown of each reading (a memory-infra dump, a second or two)
 // Memory readings: the JS heap after a forced collection (CDP), the bytes of every live WebGL texture (counted as
 // the page uploads them: width x height x 4, a third more with mipmaps), every canvas's backing store, the decoded
-// size of the pictures in the document, and the resident memory of the browser's renderer and GPU processes (ps).
+// size of the pictures in the document, the resident memory of the browser's renderer and GPU processes (ps), and
+// Chrome's own breakdown of those two by allocator (breakdown below).
 let chromium;
 try { ({ chromium } = require("playwright-core")); } catch (e) { ({ chromium } = require("playwright")); }
 const fs = require("fs"), { execFileSync } = require("child_process");
-const env = process.env, RUNS = +(env.RUNS || 3), PLAY_SECS = +(env.PLAY_SECS ?? 40);
+const env = process.env, RUNS = +(env.RUNS || 3), PLAY_SECS = +(env.PLAY_SECS ?? 40), SETTLE_SECS = +(env.SETTLE_SECS ?? 30);
 // (W, H and DPR can also be given by name: W=390 H=844 DPR=3 node load_memory.cjs URL OUT)
 const [url, out, T = "2013-06-26T12:00:00", SPEED = 3600, W = env.W || 1440, H = env.H || 900, DPR = env.DPR || 2] = process.argv.slice(2);
 if (!url || !out) { console.error("node load_memory.cjs URL OUT [T SPEED W H DPR]"); process.exit(2); }
@@ -131,6 +134,42 @@ async function processes(browserCdp) {
   return out;
 }
 
+// Where the memory is, by Chrome's own accounting (a memory-infra dump through the tracing domain): for the renderer
+// and the GPU process, the bytes of each allocator's leaves, grouped by the first two parts of its name (malloc,
+// partition_alloc/array_buffer: the page's typed arrays; v8; blink_gc; cc and discardable: decoded pictures Chrome keeps
+// and may drop; skia; web_cache; canvas; gpu/...: textures and buffers on the card). Groups can overlap (malloc holds
+// part of what skia and others report), so they are for telling which one moved, not for adding up.
+async function breakdown(browserCdp) {
+  const events = [], onData = e => { for (const v of e.value) if (v.ph === "v") events.push(v); };
+  browserCdp.on("Tracing.dataCollected", onData);
+  try {
+    await browserCdp.send("Tracing.start", { transferMode: "ReportEvents",
+      traceConfig: { includedCategories: ["disabled-by-default-memory-infra"], excludedCategories: ["*"], memoryDumpConfig: { triggers: [] } } });
+    await browserCdp.send("Tracing.requestMemoryDump", { levelOfDetail: "detailed" });
+    const done = new Promise(res => browserCdp.once("Tracing.tracingComplete", res));
+    await browserCdp.send("Tracing.end");
+    await Promise.race([done, new Promise(res => setTimeout(res, 20000))]);
+    const { processInfo } = await browserCdp.send("SystemInfo.getProcessInfo");
+    const typeOf = Object.fromEntries(processInfo.map(p => [p.id, p.type])), out = {};
+    for (const ev of events) {
+      const type = typeOf[ev.pid], al = ev.args && ev.args.dumps && ev.args.dumps.allocators;
+      if (!al || !/renderer|gpu/i.test(type || "")) continue;
+      const names = Object.keys(al), groups = {};
+      for (const name of names) {
+        const size = al[name].attrs && al[name].attrs.size;
+        if (!size || names.some(n => n.startsWith(name + "/") && al[n].attrs && al[n].attrs.size)) continue;   // leaves only
+        const parts = name.split("/"), key = parts[0] === "partition_alloc" ? parts.slice(0, 3).join("/").replace("partitions/", "") : parts[0] === "shared_memory" ? parts[0] : parts.slice(0, 2).join("/");
+        groups[key] = (groups[key] || 0) + parseInt(size.value, 16);
+      }
+      const o = out[/gpu/i.test(type) ? "gpu" : "renderer"] = out[/gpu/i.test(type) ? "gpu" : "renderer"] || {};
+      for (const [k, v] of Object.entries(groups)) o[k] = (o[k] || 0) + v;   // (every renderer process together)
+    }
+    for (const k of Object.keys(out)) out[k] = Object.entries(out[k]).filter(([, v]) => v >= 1048576).sort((a, b) => b[1] - a[1]).slice(0, 16).map(([n, v]) => [n, MB(v)]);
+    return out;
+  } catch (e) { return { error: String(e.message || e).slice(0, 200) }; }
+  finally { browserCdp.off("Tracing.dataCollected", onData); }
+}
+
 async function reading(label, page, cdp, browserCdp) {
   await cdp.send("HeapProfiler.collectGarbage").catch(() => {});
   await page.waitForTimeout(500);
@@ -145,8 +184,11 @@ async function reading(label, page, cdp, browserCdp) {
               images: dom.images.count, images_decoded_mb: MB(dom.images.decodedBytes), three,
               renderer_rss_mb: proc.renderer ? MB(proc.renderer.rss) : null, gpu_rss_mb: proc.GPU ? MB(proc.GPU.rss) : (proc["gpu-process"] ? MB(proc["gpu-process"].rss) : null),
               browser_rss_mb: proc.browser ? MB(proc.browser.rss) : null, processes: proc };
+  if (!env.NO_BREAKDOWN) r.breakdown = await breakdown(browserCdp);
   console.log(`  ${label.padEnd(10)} heap ${r.js_heap_mb} MB, textures ${r.textures ? r.textures.count + " = " + r.textures.mb : "?"} MB, canvases ${r.canvases_mb} MB, ` +
               `pictures ${r.images} = ${r.images_decoded_mb} MB decoded, renderer ${r.renderer_rss_mb} MB, GPU process ${r.gpu_rss_mb} MB`);
+  for (const k of ["renderer", "gpu"]) if (r.breakdown && r.breakdown[k]) console.log(`    ${k} by allocator (MB): ` + r.breakdown[k].slice(0, 10).map(([n, v]) => `${n} ${v}`).join(", "));
+  if (r.breakdown && r.breakdown.error) console.log("    no allocator breakdown: " + r.breakdown.error);
   return r;
 }
 
@@ -209,6 +251,10 @@ async function coldLoad(k, last) {
       await page.waitForTimeout(6000);
     }
     if (jumps.length) run.memory.push(await reading("jumped", page, cdp, browserCdp));
+    if (SETTLE_SECS > 0 && run.memory.length > 1) {   // what stays once the page sits still: caches Chrome drops on its own are gone by then
+      await page.waitForTimeout(SETTLE_SECS * 1000);
+      run.memory.push(await reading("settled", page, cdp, browserCdp));
+    }
   }
   await br.close();
   return run;
