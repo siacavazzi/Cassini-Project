@@ -6,7 +6,7 @@
 # `deploy.sh --env staging switch --manifest KEY`; it never switches the Worker itself.
 #
 #   web/deploy/publish-unit.sh --live CACHE --work DIR (--years 2013 | --from 2008-01-01 --until 2008-07-01)
-#        [--to-dir MIRROR] [--site PAGE_DIR] [-n PROCS] [--python PY] [--dry-run]
+#        [--to-dir MIRROR] [--site PAGE_DIR] [-n PROCS] [--uploads N] [--python PY] [--dry-run]
 #
 # --live    the cache the build writes (read only here: it is cloned, never written)
 # --work    this script's own folder (a scratch-zone folder): the clone (cache-<stamp>), the tables that grow with
@@ -17,15 +17,17 @@
 # --site    the page folder with its replay data (data/highlights.json: the highlight thumbnails; version.json)
 # -n        processes for each step (default 2), asked of the limiter ($HEAVY, default ~/agents/bin/heavy); every
 #           step runs through it, so it waits for room in memory, disk and slots like any heavy job
+# --uploads R2 upload threads per publish process (default 64): a PUT waits ~0.37 s on the network, and 16 in flight
+#           (publish.py's default) used ~25 of the Mini's 419 Mbit/s up for 2013; the uploader backs off on 429 and 5xx
 # --python  the interpreter with the pipeline's requirements (default python3)
 # The archive environment (CASSINI_DATA, CASSINI_KERNELS, ...) must be exported as for the build.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-LIVE="" WORK="" TODIR="" SITE="" N=2 PY=python3 DRY=0 STRETCH=() LABEL=""
+LIVE="" WORK="" TODIR="" SITE="" N=2 UPLOADS=64 PY=python3 DRY=0 STRETCH=() LABEL=""
 while [ $# -gt 0 ]; do case "$1" in
   --live) LIVE="$2"; shift ;; --work) WORK="$2"; shift ;; --to-dir) TODIR="$2"; shift ;; --site) SITE="$2"; shift ;;
-  -n) N="$2"; shift ;; --python) PY="$2"; shift ;; --dry-run) DRY=1 ;;
+  -n) N="$2"; shift ;; --uploads) UPLOADS="$2"; shift ;; --python) PY="$2"; shift ;; --dry-run) DRY=1 ;;
   --years) STRETCH+=(--years "$2"); LABEL="$LABEL$2"; shift ;;
   --from) STRETCH+=(--from "$2"); LABEL="${LABEL}from$2"; shift ;;
   --until) STRETCH+=(--until "$2"); LABEL="${LABEL}until$2"; shift ;;
@@ -67,7 +69,7 @@ else
     [ -f "$CREDS" ] || { echo "no $CREDS (R2 key pair)" >&2; exit 2; }
     set -a; . "$CREDS"; set +a
   fi
-  DEST=(--to-r2)
+  DEST=(--to-r2 --uploads "$UPLOADS")
 fi
 SITEARG=()
 [ -n "$SITE" ] && SITEARG=(--site "$SITE")
