@@ -284,7 +284,9 @@ async function answer(request, env, ctx, note) {
   if (ans.store === "manifest") {
     const value = manifest[ans.field];
     if (value === undefined) { note.outcome = "miss"; return json(404, { error: `the manifest has no ${ans.field}` }, NO_STORE); }
-    return json(200, value, MINUTE);
+    const res = json(200, value, MINUTE);
+    if (manifest.publish_id) res.headers.set("X-Manifest", manifest.publish_id);   // (which publish answers: deploy.sh switch reads it)
+    return res;
   }
 
   ans = K.canonical(method, url.pathname + url.search, manifest.families);

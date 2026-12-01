@@ -31,6 +31,7 @@
     {"id": "health", "method": "GET", "pattern": "^/health$", "store": "worker", "why": "the page asks it when a picture fails, to tell 'no picture' from 'no server'; answers 200 'ok public'"},
     {"id": "debug_samples", "method": "GET", "pattern": "^/debug/samples$", "store": "refused", "why": "server debugging"},
     {"id": "slices", "method": "GET", "pattern": "^/frames/slices\\.json$", "store": "manifest", "field": "slices", "why": "which stretches are published"},
+    {"id": "depth", "method": "GET", "pattern": "^/frames/depth\\.json$", "store": "refused", "why": "open item (PR 578): which frames are 12-bit is not published yet; the page's 8/12-bit tag hides itself when the server refuses"},
 
     {"id": "color", "method": "GET", "pattern": "^/frames/color\\.webp$", "store": "r2", "family": "composite", "header": "X-Composite", "markers": true,
      "params": {
@@ -52,7 +53,8 @@
     {"id": "processed", "method": "GET", "pattern": "^/frames/processed/([NW]\\d{10}_\\d+)\\.webp$", "groups": ["id"], "store": "r2", "family": "processed", "header": "X-Composite", "markers": true,
      "params": {
        "size": {"type": "size", "default": 512, "built": [256, 512, 1024], "full": 1024},
-       "center": {"type": "flag", "read": "eq1", "default": 0}
+       "center": {"type": "flag", "read": "eq1", "default": 0},
+       "off": {"type": "enum", "default": "", "allowed": ["", "all"], "why": "Settings > Processing level Raw with Auto center asks off=all&center=1: each frame as Cassini sent it, placed by SPICE (prebuild rawplaced); the other steps' switches stay off the public site"}
      }},
 
     {"id": "reel_bodies", "method": "GET", "pattern": "^/reel/bodies\\.json$", "store": "refused", "why": "D2: body reels are off on the public site"},
@@ -81,7 +83,7 @@
     {"id": "mosaic_movie", "method": "GET", "pattern": "^/frames/movie/([NW]\\d{10}_\\d+)\\.webp$", "groups": ["id"], "match_query": {"mode": "rolling"}, "store": "r2", "family": "pass", "header": "X-Movie",
      "params": {
        "mode": {"type": "enum", "default": "rolling", "allowed": ["rolling"], "keep": true},
-       "size": {"type": "size", "default": 512, "built": [512, 1024], "full": 1024},
+       "size": {"type": "size", "default": 512, "built": [512, 1024], "full": "full", "decision": "D3: full is the full-view picture at every frame (up to 2048 px, frame_server.full_out), as prebuild's mosaics and fullview phases make it"},
        "laps": {"type": "int", "default": 1, "min": 1, "max": 12, "allowed": [1], "decision": "laps above 1 stay on the server (compute-on-viewer row 7)"},
        "fade": {"type": "int", "default": 0, "min": 0, "max": 120, "allowed": [0], "why": "the page fades the time-lapse picture itself from fade.json"},
        "persist": {"type": "drop", "why": "only matters with fade above 0"},
@@ -104,12 +106,16 @@
      }},
 
     {"id": "mosaic_kind", "method": "GET", "pattern": "^/frames/mosaic/([NW]\\d{10}_\\d+)\\.webp$", "groups": ["id"], "match_query": {"warm": "*"}, "store": "table", "part": "kind",
-     "params": {"warm": {"type": "drop"}},
+     "params": {"warm": {"type": "drop"},
+       "center": {"type": "drop", "why": "the look-ahead sends the window's movie style with warm=1 (cassiniMovieStyle): the pass's kind is the same whatever the style"},
+       "trail": {"type": "drop", "why": "as center"}, "laps": {"type": "drop", "why": "as center"},
+       "fade": {"type": "drop", "why": "as center"}, "persist": {"type": "drop", "why": "as center"},
+       "steady": {"type": "drop", "why": "as center"}, "exposure": {"type": "drop", "why": "as center"}},
      "no_alias_answer": {"mosaic": false, "movie": false, "kind": null},
      "why": "warm=1 asks what the frame's pass is; the public site never starts work, so it is answered from the pass table"},
     {"id": "mosaic", "method": "GET", "pattern": "^/frames/mosaic/([NW]\\d{10}_\\d+)\\.webp$", "groups": ["id"], "store": "r2", "family": "pass", "header": "X-Reel",
      "params": {
-       "size": {"type": "size", "default": 512, "built": [512, 1024], "full": "full", "decision": "D3: full is the 2048 px full-view picture, made for a pass's last frame only"},
+       "size": {"type": "size", "default": 512, "built": [512, 1024], "full": "full", "decision": "D3: full is the full-view picture at every frame (up to 2048 px, frame_server.full_out), as prebuild's mosaics and fullview phases make it (every frame since 2026-11-16)"},
        "force": {"type": "flag", "read": "nonempty", "default": 0},
        "tune": {"type": "enum", "default": "", "allowed": [""], "why": "Studio tile tuning is hidden on the public site"},
        "hide": {"type": "enum", "default": "", "allowed": [""], "why": "as tune"}

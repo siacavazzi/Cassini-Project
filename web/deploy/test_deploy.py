@@ -21,6 +21,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
+import contextlib
 from contextlib import redirect_stdout
 from urllib.parse import urlsplit
 
@@ -259,6 +261,87 @@ class Secrets(unittest.TestCase):
     def test_stub_worker_never_fetches(self):
         self.assertNotRegex(open(os.path.join(HERE, "stub", "worker.mjs")).read(), r"(?<!async )(?<![\w.])fetch\s*\(")
 
+
+class PublishUnit(unittest.TestCase):
+    """publish-unit.sh (a chunk added to the site): its steps, in order, on a clone, never on the live cache."""
+    def run_it(self, *args):
+        live = tempfile.mkdtemp()
+        work = os.path.join(tempfile.mkdtemp(), "work")
+        try:
+            env = dict(os.environ, HEAVY="")
+            return subprocess.run(["bash", os.path.join(HERE, "publish-unit.sh"), "--live", live, "--work", work, *args],
+                                  capture_output=True, text=True, env=env), live, work
+        finally:
+            shutil.rmtree(live, ignore_errors=True)
+
+    def test_steps(self):
+        r, live, work = self.run_it("--years", "2013", "--dry-run", "-n", "3")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        lines = r.stdout.strip().splitlines()
+        self.assertTrue(lines[0].startswith("cp ") and lines[0].split()[-2] == live, lines[0])
+        clone = lines[0].split()[-1]
+        self.assertTrue(clone.startswith(os.path.join(work, "cache-")))
+        phases = [ln.split()[2] for ln in lines[1:6]]
+        self.assertEqual(phases, ["tables", "fullview", "evened", "rawplaced", "frames"])
+        for ln in lines[1:6]:
+            self.assertIn(f"--cache {clone} --years 2013", ln)
+            self.assertNotIn(f"--cache {live} ", ln + " ")
+        self.assertIn(f"--tables-out {work}/public-tables", lines[1])
+        self.assertIn("web/frames/publish.py", lines[6])
+        self.assertIn("--add", lines[6].split())
+        self.assertIn("--to-r2", lines[6].split())
+        self.assertIn(f"--tables {work}/public-tables", lines[6])
+
+    def test_mirror_and_half_year(self):
+        r, _, work = self.run_it("--from", "2008-01-01", "--until", "2008-07-01", "--to-dir", "/tmp/m", "--dry-run")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        last = r.stdout.strip().splitlines()[-1]
+        self.assertIn("--from 2008-01-01 --until 2008-07-01", last)
+        self.assertIn(f"--to-dir /tmp/m --state {work}/state-mirror", last)
+
+    def test_refuses(self):
+        self.assertNotEqual(self.run_it("--dry-run")[0].returncode, 0)                 # no chunk
+        live = tempfile.mkdtemp()
+        try:
+            r = subprocess.run(["bash", os.path.join(HERE, "publish-unit.sh"), "--live", live, "--work",
+                                os.path.join(live, "w"), "--years", "2013", "--dry-run"], capture_output=True, text=True)
+            self.assertNotEqual(r.returncode, 0)                                    # work inside the live cache
+        finally:
+            shutil.rmtree(live)
+
+
+
+class Access(unittest.TestCase):
+    """The dry run reads which Access apps exist, so preflight never reports a lock that is not there (12-01: it
+    printed "Access app ... ok" on an account with zero apps), and never writes."""
+
+    def run_dry(self, apps):
+        calls = []
+
+        def api(method, path, body=None):
+            calls.append(method)
+            return apps
+        out = io.StringIO()
+        with mock.patch.object(cf, "_api", api), mock.patch.dict(os.environ, {"CASSINI_STAGING_EMAILS": "a@b.c"}), \
+                contextlib.redirect_stdout(out):
+            cf.access("staging", False)
+        return out.getvalue(), calls
+
+    def test_none(self):
+        text, calls = self.run_dry([])
+        self.assertIn("NO Access app", text)
+        self.assertEqual(calls, ["GET"])
+
+    def test_in_place(self):
+        conf = cf.site_env()
+        proj = cf.project_of("staging", conf)
+        doms = [conf["STAGING_HOST"], f"{proj}.pages.dev", f"*.{proj}.pages.dev"]
+        text, calls = self.run_dry([{"id": "app1", "self_hosted_domains": doms}])
+        self.assertIn("app1 is in place", text)
+        self.assertNotIn("not over", text)
+        text, _ = self.run_dry([{"id": "app2", "self_hosted_domains": doms[:1]}])
+        self.assertIn("not over", text)
+        self.assertEqual(calls, ["GET"])
 
 class Cost(unittest.TestCase):
     def test_sheet(self):

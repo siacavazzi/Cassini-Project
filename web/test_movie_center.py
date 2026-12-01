@@ -169,3 +169,26 @@ stare_fp = om.frames_boxes(frames((0, 0), (10, -5)), Z)
 fp = (*stare_fp[:, :2].min(0), *stare_fp[:, 2:].max(0))
 assert max(fp[2] - fp[0], fp[3] - fp[1]) == F + 10
 print("ok")
+
+# (D) the body in a corner of every frame (127HE ROTCOLR003's best Helene): a square round it keeping the frames is
+# mostly empty, so the view is the footprint's, the body where the frames show it
+corner = [(470, 470), (480, 460)]
+fp = box(*corner)
+assert om.centre_half(fp, 60, seen(*corner)) is None
+assert om.movie_rect(fp, t, radius=60, centre=True, seen=seen(*corner)) == om.movie_rect(fp, t)
+assert om.covered(seen((0, 0)), F / 2) > 0.8
+# (the body wholly on a frame, near its edge, as the 1999 Moon: centred still)
+assert om.centre_half(box((300, 0)), 60, seen((300, 0))) is not None
+print("a body in the frames' corner is not centred: ok")
+
+# (a single picture, fill=False: centred however little of the square its frame fills, as before #610)
+assert om.centre_half(box((470, 470)), 60, seen((470, 470)), fill=False) is not None
+print("a still is centred even with its body in the frame's corner: ok")
+
+# (a still whose body's disk is mostly off its picture, 214EN PLMHPMR001's Enceladus above the plume: the picture as
+# taken; one with most of its disk on the picture stays centred, taste call 36)
+assert om.disk_share(seen((0, 0)), 60) == 1.0
+assert om.disk_share(seen((400, 400)), 60) > om.STILL_DISK_ON
+off = (0, F / 2 + 30)
+assert om.disk_share(seen(off), 60) < om.STILL_DISK_ON, om.disk_share(seen(off), 60)
+print("a still keeps its picture as taken when its body's disk is mostly off it: ok")

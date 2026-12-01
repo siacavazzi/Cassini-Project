@@ -19,7 +19,7 @@
   "use strict";
   // export.py's constants
   const FPS = 30, HOLD_MIN = 1 / FPS, HOLD_MAX = 0.5, TYPICAL = 1 / 8, ONLY = 1.5;
-  const SIZES = [512, 768, 1024], FULL = "full", BUCKETS = [1024, 1536, 2048], CAPTION = 48, SKIP_NOTE = 3 * 3600;
+  const SIZES = [512, 1024], UP_TO = [2048], FULL = "full", BUCKETS = [1024, 1536, 2048], CAPTION = 48, SKIP_NOTE = 3 * 3600;
   const PICTURES = ["movie", "color", "processed", "raw"];
   const LEVEL_EV = 2.0, EVEN_MOST = 30, CROP_LEAST = 0.05, NUDGE_MOST = 0.5, STEADY_MOST = 0.25;
   const PROGRESS_EVERY = 100;
@@ -132,8 +132,12 @@
     fps = fps === "auto" ? "auto" : pyMax(1, pyMin(FPS, pyIntF(pyFloat(fps))));
     let size = get("size", "1024");
     if (size !== FULL) {
-      const n = pyIntStr(size), all = SIZES.concat(BUCKETS.slice(1));
-      size = all.reduce((best, s) => (Math.abs(s - n) < Math.abs(best - n) ? s : best));
+      // (export.py: min(SIZES + UP_TO, key=(abs(s - n), -s)): the larger of two as near, 768 is 1024, 1536 is 2048)
+      const n = pyIntStr(size), all = SIZES.concat(UP_TO);
+      size = all.reduce((best, s) => {
+        const d = Math.abs(s - n), bd = Math.abs(best - n);
+        return d < bd || (d === bd && s > best) ? s : best;
+      });
     }
     const look = get("look", LOOKS[0]), colors = get("colors", COLORS[0]);
     const movie = { center: get("center", "1") !== "0", trail: pyMax(0, pyMin(12, intOr0(get("trail", "0")))),
@@ -423,10 +427,11 @@
     tell(hi - lo, hi - lo, "frames");
     timing(out, opt.fps);
     let forward = out.length;
-    if (opt.boom && !opt.list && forward >= 3) out = boomerang(out);
+    if (opt.boom && !opt.list && forward >= 3) out = boomerang(out, rateOf(opt.fps));
     else forward = 0;
-    const p = { pictures: out, count: out.length, seconds: pyRound(out.reduce((s, e) => s + e.frames, 0) / FPS, 2),
-      frames: out.reduce((s, e) => s + e.frames, 0), width: width(opt), height: height(opt) };
+    const rate = rateOf(opt.fps);
+    const p = { pictures: out, count: out.length, seconds: pyRound(out.reduce((s, e) => s + e.frames, 0) / rate, 2),
+      frames: out.reduce((s, e) => s + e.frames, 0), rate, width: width(opt), height: height(opt) };
     if (forward) p.boomerang = forward;
     return p;
   }
@@ -465,23 +470,25 @@
       holds.push(gaps.length ? 1 / fps : ONLY);
     }
     pics.forEach((e, i) => { if (i < holds.length) e.hold = holds[i]; });
-    frames(pics);
+    frames(pics, rateOf(fps));
   }
-  function frames(pics) {
+  // export.rate_of: the steps a second a film's holds are counted in: a fixed rate's own, else FPS
+  const rateOf = fps => (fps === "auto" ? FPS : pyIntF(fps));
+  function frames(pics, rate = FPS) {
     let at = 0.0, carry = 0.0;
     for (const e of pics) {
       const h = e.hold;
-      const n = pyMax(1, pyRound(h * FPS + carry));
-      carry += h * FPS - n;
+      const n = pyMax(1, pyRound(h * rate + carry));
+      carry += h * rate - n;
       e.at = pyRound(at, 4); e.hold = pyRound(h, 4); e.frames = n;
-      at += n / FPS;
+      at += n / rate;
     }
   }
-  function boomerang(pics) {
+  function boomerang(pics, rate = FPS) {
     if (pics.length < 3) return pics;
     const out = pics.concat(pics.slice(0, -1).reverse().map(e => Object.assign({}, e, { back: true })));
     for (const e of out) delete e.at;
-    frames(out);
+    frames(out, rate);
     return out;
   }
   const big = opt => opt.size === FULL || opt.size > Math.max(...SIZES);

@@ -172,6 +172,20 @@
   },
   {
    "method": "GET",
+   "url": "/frames/depth.json",
+   "note": "8/12-bit tag data: refused until published (PR 578 open item)",
+   "expect": {
+    "route": "depth",
+    "store": "refused",
+    "refused": "route: open item (PR 578): which frames are 12-bit is not published yet; the page's 8/12-bit tag hides itself when the server refuses",
+    "key": null,
+    "fallback": [],
+    "params": {},
+    "download": false
+   }
+  },
+  {
+   "method": "GET",
    "url": "/debug/samples",
    "note": "debug",
    "expect": {
@@ -1878,7 +1892,7 @@
    "expect": {
     "route": "processed",
     "store": "refused",
-    "refused": "param off: only '' is offered on the public site",
+    "refused": "param off: 'calibrate' is not offered on the public site",
     "key": null,
     "fallback": [],
     "params": {},
@@ -3283,11 +3297,11 @@
     "route": "mosaic_movie",
     "store": "r2",
     "refused": null,
-    "key": "pass/{tag}/frames/movie/N1500060789_2.webp~mode=rolling&size=1024",
+    "key": "pass/{tag}/frames/movie/N1500060789_2.webp~mode=rolling&size=full",
     "fallback": [],
     "params": {
      "mode": "rolling",
-     "size": "1024"
+     "size": "full"
     },
     "download": false,
     "family": "pass"
@@ -3761,6 +3775,61 @@
     },
     "download": false,
     "family": "pass"
+   }
+  },
+  {
+   "url": "/frames/processed/N1500060789_2.webp?size=512&off=all&center=1",
+   "expect": {
+    "route": "processed",
+    "store": "r2",
+    "refused": null,
+    "key": "processed/{tag}/frames/processed/N1500060789_2.webp~center=1&off=all",
+    "fallback": [],
+    "params": {
+     "center": "1",
+     "off": "all"
+    },
+    "download": false,
+    "family": "processed"
+   }
+  },
+  {
+   "url": "/frames/processed/N1500060789_2.webp?size=1024&center=1&off=",
+   "expect": {
+    "route": "processed",
+    "store": "r2",
+    "refused": null,
+    "key": "processed/{tag}/frames/processed/N1500060789_2.webp~center=1&size=1024",
+    "fallback": [],
+    "params": {
+     "size": "1024",
+     "center": "1"
+    },
+    "download": false,
+    "family": "processed"
+   }
+  },
+  {
+   "method": "GET",
+   "url": "/frames/mosaic/W1750904325_1.webp?warm=1&center=0&trail=0&laps=1&fade=2&persist=35&steady=12&exposure=8",
+   "note": "the look-ahead's warm=1 carries the movie style (2013 local rehearsal: 42 refused)",
+   "expect": {
+    "route": "mosaic_kind",
+    "store": "table",
+    "refused": null,
+    "key": null,
+    "fallback": [],
+    "params": {},
+    "download": false,
+    "frame": "W1750904325_1",
+    "part": "kind",
+    "alias_key": "table/{tag}/alias/W17509.json",
+    "part_key": "table/{tag}/pass/{pass}/kind.json",
+    "no_alias_answer": {
+     "mosaic": false,
+     "movie": false,
+     "kind": null
+    }
    }
   }
  ]

@@ -56,6 +56,9 @@ class Answer:
     mime: Optional[str] = None                  # kind "file": image/webp, image/png or application/json
     headers: Dict[str, str] = field(default_factory=dict)   # X-Composite, X-Movie, X-Reel, X-Thumb, X-Center
     body: Optional[bytes] = None                # kind "negative": the body the server sends (JSON)
+    why: Optional[str] = None                   # kind "none": set when the server itself answers 404 here, on a
+                                                # finished cache (a blank mosaic, no tile placed, a frame SPICE could
+                                                # not place): not a picture the pre-build missed (see known())
 
     def __post_init__(self):
         if self.kind not in KINDS:
@@ -69,6 +72,14 @@ NONE = Answer("none", 404)
 # pass never keeps): the answer is not known yet, not "not there". Ask again (a publisher retries it, given more time
 # with a larger CASSINI_RESOLVE_BUDGET, or on a quieter machine; --public answers 503 with Retry-After)
 BUSY = Answer("busy", 503)
+
+
+def known(why):
+    """A "none" answer the server gives too (its 404, the window keeps its frame), with the reason: the publisher
+    counts it as expected, not missing. The Worker answers it the same way, a 404 for a key it does not have."""
+    return Answer("none", 404, why=why)
+
+
 ZIP_MEMBER = "!/"   # an archive frame inside the archive zip: "<zip>!/<member>"
 
 
@@ -330,12 +341,14 @@ def _movie(fs, frame_id, query, cache):
     if not found or found[1] < 0:
         return NONE
     u, n = found
-    steady, exposure = om.steady_of(u, steady), om.exposure_of(exposure)
+    steady, exposure = om.steady_of(u, steady, cache), om.exposure_of(exposure)
     if not om.movie_ready(u, cache, om._record(u, cache), colour, centre, steady, exposure):
         return NONE   # (the server answers 503 "working out the pass")
     path = om.movie_path(u, n, size, cache, trail, colour, centre, steady, exposure, sharpen)
     if not os.path.isfile(path):
-        return NONE
+        report = fs.reel.report_of(path[:-4] + "json") if os.path.isfile(path[:-4] + "json") else {}
+        # (a frame the pass kept only a report for, "not placed by SPICE": the server answers its 404 with the why)
+        return known(f"no movie frame: {report['why']}") if report.get("why") else NONE
     return _file(path, "webp", "X-Movie", fs.reel.report_of(path[:-4] + "json"))
 
 
@@ -359,8 +372,8 @@ def _rolling(fs, frame_id, query, cache):
     if not made or skipped:
         return NONE   # (no tile placed yet, or drawn without tiles not made yet: a stand-in the server asks again for)
     path = om.rolling_path(u, made, size, cache, fmt, out)
-    if path in om._blank or not os.path.isfile(path):
-        return NONE
+    if not os.path.isfile(path):
+        return known("blank mosaic (its .blank mark)") if om.is_blank(path) else NONE
     report = fs.reel.report_of(path[:-len(fmt)] + "json")
     report.update({"rolling": True, "keep": laps, "n": n, "fade": list(fade)})
     return _file(path, fmt, "X-Movie", report)
@@ -382,12 +395,19 @@ def _mosaic(fs, frame_id, query, cache):
                 return NONE   # (the server sends the mosaic of the tiles made so far, "behind": a stand-in)
             laid = om.layout(u, n, cache)
             if size == "full":
-                path = laid and om._mosaic_path(u, laid, size, cache, fmt, min(om.CANVAS, fs.FULL_MAX))
+                # (the route's out at size=full: the biggest size the pass has detail for, frame_server.full_out)
+                path = laid and om._mosaic_path(u, laid, size, cache, fmt, fs.full_out(frame_id, cache))
             else:
                 path = laid and om._mosaic_path(u, laid, size, cache)   # (kept as WebP whatever was asked: mosaic_webp)
-            if path and path not in om._blank and os.path.isfile(path):
+            if path and os.path.isfile(path):
                 report = {**fs.reel.report_of(path[:path.rindex(".")] + ".json"), "behind": 0}
                 return Answer("file", 200, path, "image/png" if fmt == "png" else "image/webp", {"X-Reel": json.dumps(report)})
+            # (the server's own 404s, "Nothing in this pass's mosaic yet" / "No tile of this pass placed yet": the
+            # window keeps its frame; is_blank reads the mark the making process kept, since _blank is per process)
+            why = "no tile placed (no layout)" if not laid else ("blank mosaic (its .blank mark)" if om.is_blank(path) else None)
+            if why:
+                answer = _no_mosaic(fs, frame_id, query, cache)
+                return known(why) if answer.kind == "none" else answer
     return _no_mosaic(fs, frame_id, query, cache)
 
 

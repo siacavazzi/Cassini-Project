@@ -66,8 +66,47 @@ import label_handler  # noqa: E402
 # bumped whenever the way observation mosaics are made changes, so older ones are not served again; one per
 # display model (calibration.style), classic being the mosaics made before the balanced display model, raw the
 # balanced ones before natural color
-# obs-v110/v93/v80: a swept colour tile registration could not line up is left out of the colour (Iapetus' closest flyby's rainbow patch); numbered past #407/#409; obs-v109/v92/v79: an airless body's disk is never its pass's dark sky (Iapetus' close flyby's dark material drew as black holes); numbered past #407; obs-v108/v91/v78: a filter mosaic holding a long exposure taken again is composed whole, not grown (Day the Earth Smiled's lime patch by the limb); numbered past #403/#405; obs-v107/v90/v77: a place whose colour tiles were not surface-redrawn keeps one colour visit, as a clouded pass does (Phoebe's closest pass fringed green and purple); numbered past #396-#403; obs-v105/v88/v75: a place every frame of which saturated is filled by its least saturated frame under everything when drawn tiles lie close all round it (039RI's black square on the disk); numbered past #396-#402; obs-v104/v87/v74: a ring pass's white has 1.4x headroom (RING_HEADROOM): rings back to their brightness before #153's defect repair raised them ~15%; numbered past #401; obs-v103/v86/v73: a ring pass's movie frames as bright as a sunlit surface keep the pass's black, never a glow's (124RI's rings half black); numbered past #400 and the #396-#398 stack; obs-v102/v85/v72 (numbered past #400): movies steadied over links four frames back, solved together (_chain_links, steady5); obs-v101/v84/v71: global solve on rings and limbs (#395 ring_plane / ring_moves as anchors, ring_pair_shift, limb_place with each filter's haze solved); obs-v96/v79/v66: #396 (a mosaic's pointings registered all together, global_places, and tiles drawn at their sub-pixel places, _subpixel_at); obs-v99/v82/v69: a moon of Saturn under a pixel keeps its rings (only SPECKS take the speck veil's black: Daphnis 115RI went black); numbered past the open #396-#398 stack; obs-v95/v78/v65: #393 (a color set mixing long and short exposures drawn on one white; a long exposure among short ones gives way to its filter's short frame: 263RI pink rings); obs-v94/v77/v64: #392 (a colour set's long repeat goes under alone, clipped_still: Day the Earth Smiled's lime and purple ring copy); obs-v93/v76/v63: the batch of #383 (fill window, exposure6 chains), #384 (mosaic fixes), #385 (uncached frames), #388 (calibration filter table race), #389 (moon-finder sliver tile and behind-camera pointing) and #390 (reel wavelength race); obs-v92/v75/v62: pictures face the nearest quarter turn to north up (obs_mosaic.pass_turn snaps the pass's axes to 0/90/180/270); obs-v91/v74/v61: #379/#380/#381 (no sharpening on served pictures; Titan two-filter approximate color and tinted frames lined up on the frame; no north-up tilt); obs-v90/v73/v60: no north-up tilt: every picture turned to its pass's own orientation (obs_mosaic.pass_turn); obs-v89/v72/v59: #376/#377 (gentler floor black, FLOOR_SHARE 0.4 capped at FLOOR_GAIN 1.5; moved-body gray leaves dim light in color); obs-v88/v71/v58: #372/#374 (movies: a limb coming into a dark frame plays; an edge strip lost in downlink plays; short exposures not blank against clipped long ones); obs-v87/v70/v57: #369 (tinted movie frames: off-hue colors fade to the set's mean, dark sky takes no color, gray frame up to 10 min away; 259EP lime limb and sky specks); obs-v86/v69/v56: #367 (one look per color movie: set frames drawn from the pass's gray filter too; 259EP Epimetheus, 117TI/147TI/00ATI haze-surface strobe; held frame's own tile); obs-v85/v68/v55: #365 (transit movies: target found at its limb, limb zone on the body's local brightness, exposure gain after the color mix; 154RH halo and lime Rhea, 153DI Dione); obs-v84/v67/v54: #359 (transit movies: target lined up per filter, limb zone mixed from both bodies' colors, ring lines not matched as a body); obs-v83/v66/v53: #357 (movie per-body: another body in a color frame moved, in each filter's plane, to where the shown frame has it; no colored copies); obs-v82/v65/v52: #355 (color-hold cap: tinted frames keep the set's mean hue where the body moved, no seams; a set still coming in shows itself); obs-v81/v64/v51: #353 (limb matches only on frames that are at least 90 % picture: no colored rim round Titan on 153DI); obs-v80/v63/v50: #351 (a hazy far body's limb ring filled in its own color under a transiting moon: no gray wedge across Titan); obs-v79/v62/v49: #348 (storm-watch methane sets filed under a rider moon or UNK mixed as their observation's body); obs-v78/v61/v48: #339 (no hard clipping at white or black in moon mosaics and movies), #345 (color-hold seam) and #346 (transits: per_body off for warped sets, hazy limb ring gray); obs-v77/v60/v47: the gray color sets batch: #340 (featureless sets at SPICE's place, gray sets labeled black and white), #341 (limbs matched on their outline), #342 (movie frames far from their color set play their own picture in its color) and #343 (transits: far body filled in its own color, per_body on warped sets); obs-v76/v59/v46: #336 (each body of a color set aligned on its own where it moved: transit Moments no longer gray); obs-v75/v58/v45: #334 (movie skies: long exposures on their own white, skies stored in whole codes at their median: 155EN jets, 089MI veil, Pan Encke gap, Atlas halo); obs-v74/v57/v44: #328 (a movie taken up again on its view after a pause is one movie) and #329 (frames the body fills keep the pass's black: the guard the #279 merge lost); obs-v73/v56/v43: the batch of #323 (weak color-set matches checked on edges) and #325 (round-7 mosaic leftovers: Saturn 3x3 seams, 00BSA limb notches, Rhea 162RH wedge); obs-v72/v55/v42: the batch of #275 (small-moon centering), #279 (movie glow sky), #286 (small-moon movie stabilization), #300 (white under gain), #301 (sky streaks), #302 (Phoebe dark box), #303 (Auto center for cruise bodies), #305 (color-set cover), #315 (long repeats) and #317 (lossy repeated blocks); obs-v71/v54/v41: #271 (movie stabilization held on the pass's target by SPICE); obs-v70/v53/v40: #304 (no detail sharpening on small centred moons), #306 (registration past SPICE's jumps), #307 (movie colour filters from its sets) and #308 (dark sky under an even offset); obs-v69/v52/v39: #291 (registered tiles redrawn from their own frame: Rhea and Dione colour panels); obs-v68/v51/v38: #288 (each colour filter registered among its pointing's colour frames, then nearest in wavelength); obs-v67/v50/v37: #294 (grey single-filter colour sets); obs-v66/v49/v36: #281 (planet colour mosaics from whole visits, colour frames of one pointing registered to each other, mixes by set_mask on the tiles' boxes); obs-v65/v48/v35: the batch of #274 (080EN plume mosaic), #276 (plume sky smoothing), #277 (mosaic edge notch), #278 (Earth Smiled thin lines), #280 (panel registration limit), #282 (clip floor), #283 (blown filter), #284 (via-check as taken), #285 (lost lines) and #292 (hot pixels next to lost pixels); obs-v64/v47/v34: the WAC's geometric distortion correction and per-filter focal length (CISSCAL step 11, geometric_correction.py); obs-v63/v46/v33: the Day the Earth Smiled mosaic (#267); obs-v62/v45/v32: centred movies drawn as big as what the frames show (#269); obs-v61/v44/v31: movies use complete colour sets (#266); obs-v60/v43/v30: mosaic tile placement: slots inside disks, Titan hole, Iapetus white limb (#251); obs-v59/v42/v29: the batch of #247 (summed and full-size colour sets), #239 (edge trim), #240 (pass layout), #252 (grey where a moving body can't register), #249 (light sharpening), #258 (classic black sky), #261 (dark sky: edge glow and column stripes), #262 (mosaic despike) and #263 (steady mosaic movie colour, 3x3 seams, saturated frames held); obs-v58/v41/v28: even brightness across a pass and dim tiles decided by each pointing's first tile (#253); obs-v57/v40/v27: natural colour emulation keeps today's brightness with methane belt detail at twice a band's share (#254); obs-v56/v39/v26: the colour-set alignment fixes, wild star and edge fits rejected and grey where a channel is not aligned (#236); obs-v55/v38/v25: the tone shoulder, shadow floor and saturated colour fill (#241) and the dark-sky row band fixes (#242); obs-v54/v37/v24: the colour-set registration fixes (#235) and natural filters and palette for colour sets (#237); obs-v53/v36/v23: the CISSCAL 4.1 dark current (#231) and the colour-set repeat and pointing rule (#232); obs-v52/v35/v22: the CISSCAL 2 Hz noise, pixel pair and sky band steps (#230); obs-v51/v34/v21: the batch-4 fixes (thin ringlets kept, gentler compressed frames, movie long exposures held and first whole frame, Titan wind stares in color, natural color); obs-v50/v33/v20: the batch-3 fixes (Titan color, saturated white, movie strobe, small bright bodies keep their surface, line holes, pass kinds and scan rule, ride-along pans and ring strips, scan creep); obs-v49/v32/v19: movie cosmic rays and the small artifact fixes (group I), two-filter passes in color (group F), edge registration of clouded passes (group H2); obs-v48/v31/v18: repeats merged only at the same pointing, Auto center, movie tiles, mosaic movies and the calibration fixes; obs-v47/v30/v17: calibration takes the flat field (dust rings, mottle) and the nonlinearity out
-VERSIONS = {"balanced": "obs-v110", "raw": "obs-v93", "eye": "obs-v110-eye", "false": "obs-v110-false", "classic": "obs-v80-classic"}
+# obs-v119/v102/v88: sky smoothing leaves a slope steeper than a glow's one-code steps as taken (calibration.SKY_GLOW_MOVE): no hard line along a crescent's terminator; obs-v118/v101/v87: a Saturn ring pass's pointing the camera saturated, whose lit disk it drew white, stays as taken, not ring-redrawn (2004-10-28 COMPHIDRK001's disk brightened past white and cut by #457); obs-v117/v100/v86: a saturated patch is drawn as its glow only when that glow is far under white (SAT_WHITE 64-96 of 255): clipped ringlets in long exposures white again (195RI); obs-v116/v99 (classic stays v85): an undrawn filter whose frames hold nothing over the drawn filters' lowest black gets that black (undrawn_blacks): Jupiter ATMOS02A's gray night-side panel; balanced look only; obs-v115/v98/v85: the rings in a Saturn pass's tiles that show the disk redrawn as at the epoch too, the disk and the rings over it kept as taken (the Grand Finale HIPHASEFA/FB ring steps #449 left); numbered past #455/#456; obs-v113/v96/v83: a pixel the camera saturated is drawn as bright as the light it saturated on (calibration.saturated_code), white only where that reaches white: the high-phase ring mosaics' cyan blob and white block; obs-v112/v95/v82: a frame whose archive target is a dot is a picture of the body it shows (bootleg_autonav.shown_targets: its passes, centring and calibration); numbered past #449; obs-v111/v94/v81: Saturn's ring passes redrawn as at the pass's epoch on SPICE's ring plane, ring pairs matched part by part (ISS_00ARI_COMPHIDRK001's 10 to 30 px ring steps); obs-v110/v93/v80: a swept colour tile registration could not line up is left out of the colour (Iapetus' closest flyby's rainbow patch); numbered past #407/#409; obs-v109/v92/v79: an airless body's disk is never its pass's dark sky (Iapetus' close flyby's dark material drew as black holes); numbered past #407; obs-v108/v91/v78: a filter mosaic holding a long exposure taken again is composed whole, not grown (Day the Earth Smiled's lime patch by the limb); numbered past #403/#405; obs-v107/v90/v77: a place whose colour tiles were not surface-redrawn keeps one colour visit, as a clouded pass does (Phoebe's closest pass fringed green and purple); numbered past #396-#403; obs-v105/v88/v75: a place every frame of which saturated is filled by its least saturated frame under everything when drawn tiles lie close all round it (039RI's black square on the disk); numbered past #396-#402; obs-v104/v87/v74: a ring pass's white has 1.4x headroom (RING_HEADROOM): rings back to their brightness before #153's defect repair raised them ~15%; numbered past #401; obs-v103/v86/v73: a ring pass's movie frames as bright as a sunlit surface keep the pass's black, never a glow's (124RI's rings half black); numbered past #400 and the #396-#398 stack; obs-v102/v85/v72 (numbered past #400): movies steadied over links four frames back, solved together (_chain_links, steady5); obs-v101/v84/v71: global solve on rings and limbs (#395 ring_plane / ring_moves as anchors, ring_pair_shift, limb_place with each filter's haze solved); obs-v96/v79/v66: #396 (a mosaic's pointings registered all together, global_places, and tiles drawn at their sub-pixel places, _subpixel_at); obs-v99/v82/v69: a moon of Saturn under a pixel keeps its rings (only SPECKS take the speck veil's black: Daphnis 115RI went black); numbered past the open #396-#398 stack; obs-v95/v78/v65: #393 (a color set mixing long and short exposures drawn on one white; a long exposure among short ones gives way to its filter's short frame: 263RI pink rings); obs-v94/v77/v64: #392 (a colour set's long repeat goes under alone, clipped_still: Day the Earth Smiled's lime and purple ring copy); obs-v93/v76/v63: the batch of #383 (fill window, exposure6 chains), #384 (mosaic fixes), #385 (uncached frames), #388 (calibration filter table race), #389 (moon-finder sliver tile and behind-camera pointing) and #390 (reel wavelength race); obs-v92/v75/v62: pictures face the nearest quarter turn to north up (obs_mosaic.pass_turn snaps the pass's axes to 0/90/180/270); obs-v91/v74/v61: #379/#380/#381 (no sharpening on served pictures; Titan two-filter approximate color and tinted frames lined up on the frame; no north-up tilt); obs-v90/v73/v60: no north-up tilt: every picture turned to its pass's own orientation (obs_mosaic.pass_turn); obs-v89/v72/v59: #376/#377 (gentler floor black, FLOOR_SHARE 0.4 capped at FLOOR_GAIN 1.5; moved-body gray leaves dim light in color); obs-v88/v71/v58: #372/#374 (movies: a limb coming into a dark frame plays; an edge strip lost in downlink plays; short exposures not blank against clipped long ones); obs-v87/v70/v57: #369 (tinted movie frames: off-hue colors fade to the set's mean, dark sky takes no color, gray frame up to 10 min away; 259EP lime limb and sky specks); obs-v86/v69/v56: #367 (one look per color movie: set frames drawn from the pass's gray filter too; 259EP Epimetheus, 117TI/147TI/00ATI haze-surface strobe; held frame's own tile); obs-v85/v68/v55: #365 (transit movies: target found at its limb, limb zone on the body's local brightness, exposure gain after the color mix; 154RH halo and lime Rhea, 153DI Dione); obs-v84/v67/v54: #359 (transit movies: target lined up per filter, limb zone mixed from both bodies' colors, ring lines not matched as a body); obs-v83/v66/v53: #357 (movie per-body: another body in a color frame moved, in each filter's plane, to where the shown frame has it; no colored copies); obs-v82/v65/v52: #355 (color-hold cap: tinted frames keep the set's mean hue where the body moved, no seams; a set still coming in shows itself); obs-v81/v64/v51: #353 (limb matches only on frames that are at least 90 % picture: no colored rim round Titan on 153DI); obs-v80/v63/v50: #351 (a hazy far body's limb ring filled in its own color under a transiting moon: no gray wedge across Titan); obs-v79/v62/v49: #348 (storm-watch methane sets filed under a rider moon or UNK mixed as their observation's body); obs-v78/v61/v48: #339 (no hard clipping at white or black in moon mosaics and movies), #345 (color-hold seam) and #346 (transits: per_body off for warped sets, hazy limb ring gray); obs-v77/v60/v47: the gray color sets batch: #340 (featureless sets at SPICE's place, gray sets labeled black and white), #341 (limbs matched on their outline), #342 (movie frames far from their color set play their own picture in its color) and #343 (transits: far body filled in its own color, per_body on warped sets); obs-v76/v59/v46: #336 (each body of a color set aligned on its own where it moved: transit Moments no longer gray); obs-v75/v58/v45: #334 (movie skies: long exposures on their own white, skies stored in whole codes at their median: 155EN jets, 089MI veil, Pan Encke gap, Atlas halo); obs-v74/v57/v44: #328 (a movie taken up again on its view after a pause is one movie) and #329 (frames the body fills keep the pass's black: the guard the #279 merge lost); obs-v73/v56/v43: the batch of #323 (weak color-set matches checked on edges) and #325 (round-7 mosaic leftovers: Saturn 3x3 seams, 00BSA limb notches, Rhea 162RH wedge); obs-v72/v55/v42: the batch of #275 (small-moon centering), #279 (movie glow sky), #286 (small-moon movie stabilization), #300 (white under gain), #301 (sky streaks), #302 (Phoebe dark box), #303 (Auto center for cruise bodies), #305 (color-set cover), #315 (long repeats) and #317 (lossy repeated blocks); obs-v71/v54/v41: #271 (movie stabilization held on the pass's target by SPICE); obs-v70/v53/v40: #304 (no detail sharpening on small centred moons), #306 (registration past SPICE's jumps), #307 (movie colour filters from its sets) and #308 (dark sky under an even offset); obs-v69/v52/v39: #291 (registered tiles redrawn from their own frame: Rhea and Dione colour panels); obs-v68/v51/v38: #288 (each colour filter registered among its pointing's colour frames, then nearest in wavelength); obs-v67/v50/v37: #294 (grey single-filter colour sets); obs-v66/v49/v36: #281 (planet colour mosaics from whole visits, colour frames of one pointing registered to each other, mixes by set_mask on the tiles' boxes); obs-v65/v48/v35: the batch of #274 (080EN plume mosaic), #276 (plume sky smoothing), #277 (mosaic edge notch), #278 (Earth Smiled thin lines), #280 (panel registration limit), #282 (clip floor), #283 (blown filter), #284 (via-check as taken), #285 (lost lines) and #292 (hot pixels next to lost pixels); obs-v64/v47/v34: the WAC's geometric distortion correction and per-filter focal length (CISSCAL step 11, geometric_correction.py); obs-v63/v46/v33: the Day the Earth Smiled mosaic (#267); obs-v62/v45/v32: centred movies drawn as big as what the frames show (#269); obs-v61/v44/v31: movies use complete colour sets (#266); obs-v60/v43/v30: mosaic tile placement: slots inside disks, Titan hole, Iapetus white limb (#251); obs-v59/v42/v29: the batch of #247 (summed and full-size colour sets), #239 (edge trim), #240 (pass layout), #252 (grey where a moving body can't register), #249 (light sharpening), #258 (classic black sky), #261 (dark sky: edge glow and column stripes), #262 (mosaic despike) and #263 (steady mosaic movie colour, 3x3 seams, saturated frames held); obs-v58/v41/v28: even brightness across a pass and dim tiles decided by each pointing's first tile (#253); obs-v57/v40/v27: natural colour emulation keeps today's brightness with methane belt detail at twice a band's share (#254); obs-v56/v39/v26: the colour-set alignment fixes, wild star and edge fits rejected and grey where a channel is not aligned (#236); obs-v55/v38/v25: the tone shoulder, shadow floor and saturated colour fill (#241) and the dark-sky row band fixes (#242); obs-v54/v37/v24: the colour-set registration fixes (#235) and natural filters and palette for colour sets (#237); obs-v53/v36/v23: the CISSCAL 4.1 dark current (#231) and the colour-set repeat and pointing rule (#232); obs-v52/v35/v22: the CISSCAL 2 Hz noise, pixel pair and sky band steps (#230); obs-v51/v34/v21: the batch-4 fixes (thin ringlets kept, gentler compressed frames, movie long exposures held and first whole frame, Titan wind stares in color, natural color); obs-v50/v33/v20: the batch-3 fixes (Titan color, saturated white, movie strobe, small bright bodies keep their surface, line holes, pass kinds and scan rule, ride-along pans and ring strips, scan creep); obs-v49/v32/v19: movie cosmic rays and the small artifact fixes (group I), two-filter passes in color (group F), edge registration of clouded passes (group H2); obs-v48/v31/v18: repeats merged only at the same pointing, Auto center, movie tiles, mosaic movies and the calibration fixes; obs-v47/v30/v17: calibration takes the flat field (dust rings, mottle) and the nonlinearity out
+# obs-v120/v103/v89: a tinted movie frame is matched to its set over every pixel it did not clip (tinted_frame: from TINT_CLIP up was left out, and a bright body's frame did not follow its exposure gain); 
+# obs-v121/v104/v90: every picture calibrated from full-depth data (#491, calibration.depth_image: stored values, true 12-bit originals when present; renumbered past #507 on the integration branch)
+# obs-v122/v105/v91: CISSCAL's bit weight step (#532, calibration.bitweighted)
+# obs-v123/v106/v92: flat fields for NAC UV2/CL2 from the PDS slope file and fallback flats for pairs with no slope file (#493; renumbered on the integration branch)
+# obs-v124/v107/v93: a repeat exposure taken nearer or further is brought to the frame's range before it is merged (stacking.to_range): Phoebe 2004-06-11's crater shadows with three edges (#497; renumbered on the integration branch)
+# obs-v125/v108/v94: a repeat find_shift can't line up is matched near SPICE's place first (guided_shift phase or centroid), else merged as taken where SPICE puts it here; frames wholly on the disk sized by the ground's range (repeats and colour sets); v89/v103/v120: a repeat exposure taken nearer or further is brought to the frame's range before it is merged (stacking.to_range): Phoebe 2004-06-11's crater shadows with three edges (#529; renumbered on the integration branch)
+# obs-v126/v109/v95: a filter's match onto its pointing's other filter is checked on the body's lit limb (_limb_register: the 2004 approach movies' doubled limbs and ring edges, audit finding 14); obs-v119/v102/v88: sky smoothing leaves a slope steeper than a glow's one-code steps as taken (calibration.SKY_GLOW_MOVE): no hard line along a crescent's terminator; obs-v118/v101/v87: a Saturn ring pass's pointing the camera saturated, whose lit disk it drew white, stays as taken, not ring-redrawn (2004-10-28 COMPHIDRK001's disk brightened past white and cut by #457); obs-v117/v100/v86: a saturated patch is drawn as its glow only when that glow is far under white (SAT_WHITE 64-96 of 255): clipped ringlets in long exposures white again (195RI); obs-v116/v99 (classic stays v85): an undrawn filter whose frames hold nothing over the drawn filters' lowest black gets that black (undrawn_blacks): Jupiter ATMOS02A's gray night-side panel; balanced look only; obs-v115/v98/v85: the rings in a Saturn pass's tiles that show the disk redrawn as at the epoch too, the disk and the rings over it kept as taken (the Grand Finale HIPHASEFA/FB ring steps #449 left); numbered past #455/#456; obs-v113/v96/v83: a pixel the camera saturated is drawn as bright as the light it saturated on (calibration.saturated_code), white only where that reaches white: the high-phase ring mosaics' cyan blob and white block; obs-v112/v95/v82: a frame whose archive target is a dot is a picture of the body it shows (bootleg_autonav.shown_targets: its passes, centring and calibration); numbered past #449; obs-v111/v94/v81: Saturn's ring passes redrawn as at the pass's epoch on SPICE's ring plane, ring pairs matched part by part (ISS_00ARI_COMPHIDRK001's 10 to 30 px ring steps); obs-v110/v93/v80: a swept colour tile registration could not line up is left out of the colour (Iapetus' closest flyby's rainbow patch); numbered past #407/#409; obs-v109/v92/v79: an airless body's disk is never its pass's dark sky (Iapetus' close flyby's dark material drew as black holes); numbered past #407; obs-v108/v91/v78: a filter mosaic holding a long exposure taken again is composed whole, not grown (Day the Earth Smiled's lime patch by the limb); numbered past #403/#405; obs-v107/v90/v77: a place whose colour tiles were not surface-redrawn keeps one colour visit, as a clouded pass does (Phoebe's closest pass fringed green and purple); numbered past #396-#403; obs-v105/v88/v75: a place every frame of which saturated is filled by its least saturated frame under everything when drawn tiles lie close all round it (039RI's black square on the disk); numbered past #396-#402; obs-v104/v87/v74: a ring pass's white has 1.4x headroom (RING_HEADROOM): rings back to their brightness before #153's defect repair raised them ~15%; numbered past #401; obs-v103/v86/v73: a ring pass's movie frames as bright as a sunlit surface keep the pass's black, never a glow's (124RI's rings half black); numbered past #400 and the #396-#398 stack; obs-v102/v85/v72 (numbered past #400): movies steadied over links four frames back, solved together (_chain_links, steady5); obs-v101/v84/v71: global solve on rings and limbs (#395 ring_plane / ring_moves as anchors, ring_pair_shift, limb_place with each filter's haze solved); obs-v96/v79/v66: #396 (a mosaic's pointings registered all together, global_places, and tiles drawn at their sub-pixel places, _subpixel_at); obs-v99/v82/v69: a moon of Saturn under a pixel keeps its rings (only SPECKS take the speck veil's black: Daphnis 115RI went black); numbered past the open #396-#398 stack; obs-v95/v78/v65: #393 (a color set mixing long and short exposures drawn on one white; a long exposure among short ones gives way to its filter's short frame: 263RI pink rings); obs-v94/v77/v64: #392 (a colour set's long repeat goes under alone, clipped_still: Day the Earth Smiled's lime and purple ring copy); obs-v93/v76/v63: the batch of #383 (fill window, exposure6 chains), #384 (mosaic fixes), #385 (uncached frames), #388 (calibration filter table race), #389 (moon-finder sliver tile and behind-camera pointing) and #390 (reel wavelength race); obs-v92/v75/v62: pictures face the nearest quarter turn to north up (obs_mosaic.pass_turn snaps the pass's axes to 0/90/180/270); obs-v91/v74/v61: #379/#380/#381 (no sharpening on served pictures; Titan two-filter approximate color and tinted frames lined up on the frame; no north-up tilt); obs-v90/v73/v60: no north-up tilt: every picture turned to its pass's own orientation (obs_mosaic.pass_turn); obs-v89/v72/v59: #376/#377 (gentler floor black, FLOOR_SHARE 0.4 capped at FLOOR_GAIN 1.5; moved-body gray leaves dim light in color); obs-v88/v71/v58: #372/#374 (movies: a limb coming into a dark frame plays; an edge strip lost in downlink plays; short exposures not blank against clipped long ones); obs-v87/v70/v57: #369 (tinted movie frames: off-hue colors fade to the set's mean, dark sky takes no color, gray frame up to 10 min away; 259EP lime limb and sky specks); obs-v86/v69/v56: #367 (one look per color movie: set frames drawn from the pass's gray filter too; 259EP Epimetheus, 117TI/147TI/00ATI haze-surface strobe; held frame's own tile); obs-v85/v68/v55: #365 (transit movies: target found at its limb, limb zone on the body's local brightness, exposure gain after the color mix; 154RH halo and lime Rhea, 153DI Dione); obs-v84/v67/v54: #359 (transit movies: target lined up per filter, limb zone mixed from both bodies' colors, ring lines not matched as a body); obs-v83/v66/v53: #357 (movie per-body: another body in a color frame moved, in each filter's plane, to where the shown frame has it; no colored copies); obs-v82/v65/v52: #355 (color-hold cap: tinted frames keep the set's mean hue where the body moved, no seams; a set still coming in shows itself); obs-v81/v64/v51: #353 (limb matches only on frames that are at least 90 % picture: no colored rim round Titan on 153DI); obs-v80/v63/v50: #351 (a hazy far body's limb ring filled in its own color under a transiting moon: no gray wedge across Titan); obs-v79/v62/v49: #348 (storm-watch methane sets filed under a rider moon or UNK mixed as their observation's body); obs-v78/v61/v48: #339 (no hard clipping at white or black in moon mosaics and movies), #345 (color-hold seam) and #346 (transits: per_body off for warped sets, hazy limb ring gray); obs-v77/v60/v47: the gray color sets batch: #340 (featureless sets at SPICE's place, gray sets labeled black and white), #341 (limbs matched on their outline), #342 (movie frames far from their color set play their own picture in its color) and #343 (transits: far body filled in its own color, per_body on warped sets); obs-v76/v59/v46: #336 (each body of a color set aligned on its own where it moved: transit Moments no longer gray); obs-v75/v58/v45: #334 (movie skies: long exposures on their own white, skies stored in whole codes at their median: 155EN jets, 089MI veil, Pan Encke gap, Atlas halo); obs-v74/v57/v44: #328 (a movie taken up again on its view after a pause is one movie) and #329 (frames the body fills keep the pass's black: the guard the #279 merge lost); obs-v73/v56/v43: the batch of #323 (weak color-set matches checked on edges) and #325 (round-7 mosaic leftovers: Saturn 3x3 seams, 00BSA limb notches, Rhea 162RH wedge); obs-v72/v55/v42: the batch of #275 (small-moon centering), #279 (movie glow sky), #286 (small-moon movie stabilization), #300 (white under gain), #301 (sky streaks), #302 (Phoebe dark box), #303 (Auto center for cruise bodies), #305 (color-set cover), #315 (long repeats) and #317 (lossy repeated blocks); obs-v71/v54/v41: #271 (movie stabilization held on the pass's target by SPICE); obs-v70/v53/v40: #304 (no detail sharpening on small centred moons), #306 (registration past SPICE's jumps), #307 (movie colour filters from its sets) and #308 (dark sky under an even offset); obs-v69/v52/v39: #291 (registered tiles redrawn from their own frame: Rhea and Dione colour panels); obs-v68/v51/v38: #288 (each colour filter registered among its pointing's colour frames, then nearest in wavelength); obs-v67/v50/v37: #294 (grey single-filter colour sets); obs-v66/v49/v36: #281 (planet colour mosaics from whole visits, colour frames of one pointing registered to each other, mixes by set_mask on the tiles' boxes); obs-v65/v48/v35: the batch of #274 (080EN plume mosaic), #276 (plume sky smoothing), #277 (mosaic edge notch), #278 (Earth Smiled thin lines), #280 (panel registration limit), #282 (clip floor), #283 (blown filter), #284 (via-check as taken), #285 (lost lines) and #292 (hot pixels next to lost pixels); obs-v64/v47/v34: the WAC's geometric distortion correction and per-filter focal length (CISSCAL step 11, geometric_correction.py); obs-v63/v46/v33: the Day the Earth Smiled mosaic (#267); obs-v62/v45/v32: centred movies drawn as big as what the frames show (#269); obs-v61/v44/v31: movies use complete colour sets (#266); obs-v60/v43/v30: mosaic tile placement: slots inside disks, Titan hole, Iapetus white limb (#251); obs-v59/v42/v29: the batch of #247 (summed and full-size colour sets), #239 (edge trim), #240 (pass layout), #252 (grey where a moving body can't register), #249 (light sharpening), #258 (classic black sky), #261 (dark sky: edge glow and column stripes), #262 (mosaic despike) and #263 (steady mosaic movie colour, 3x3 seams, saturated frames held); obs-v58/v41/v28: even brightness across a pass and dim tiles decided by each pointing's first tile (#253); obs-v57/v40/v27: natural colour emulation keeps today's brightness with methane belt detail at twice a band's share (#254); obs-v56/v39/v26: the colour-set alignment fixes, wild star and edge fits rejected and grey where a channel is not aligned (#236); obs-v55/v38/v25: the tone shoulder, shadow floor and saturated colour fill (#241) and the dark-sky row band fixes (#242); obs-v54/v37/v24: the colour-set registration fixes (#235) and natural filters and palette for colour sets (#237); obs-v53/v36/v23: the CISSCAL 4.1 dark current (#231) and the colour-set repeat and pointing rule (#232); obs-v52/v35/v22: the CISSCAL 2 Hz noise, pixel pair and sky band steps (#230); obs-v51/v34/v21: the batch-4 fixes (thin ringlets kept, gentler compressed frames, movie long exposures held and first whole frame, Titan wind stares in color, natural color); obs-v50/v33/v20: the batch-3 fixes (Titan color, saturated white, movie strobe, small bright bodies keep their surface, line holes, pass kinds and scan rule, ride-along pans and ring strips, scan creep); obs-v49/v32/v19: movie cosmic rays and the small artifact fixes (group I), two-filter passes in color (group F), edge registration of clouded passes (group H2); obs-v48/v31/v18: repeats merged only at the same pointing, Auto center, movie tiles, mosaic movies and the calibration fixes; obs-v47/v30/v17: calibration takes the flat field (dust rings, mottle) and the nonlinearity out (#506; renumbered on the integration branch)
+# obs-v127/v110/v96: a colour set's channels lined up on a one-way ridge of shared edges (image_correction.ridge_shift: a ring edge across cloud tops) and a blank pair wholly on its target's disk as its even colour (_flat filled): gray sets in colour; obs-v119/v102/v88: sky smoothing leaves a slope steeper than a glow's one-code steps as taken (calibration.SKY_GLOW_MOVE): no hard line along a crescent's terminator; obs-v118/v101/v87: a Saturn ring pass's pointing the camera saturated, whose lit disk it drew white, stays as taken, not ring-redrawn (2004-10-28 COMPHIDRK001's disk brightened past white and cut by #457); obs-v117/v100/v86: a saturated patch is drawn as its glow only when that glow is far under white (SAT_WHITE 64-96 of 255): clipped ringlets in long exposures white again (195RI); obs-v116/v99 (classic stays v85): an undrawn filter whose frames hold nothing over the drawn filters' lowest black gets that black (undrawn_blacks): Jupiter ATMOS02A's gray night-side panel; balanced look only; obs-v115/v98/v85: the rings in a Saturn pass's tiles that show the disk redrawn as at the epoch too, the disk and the rings over it kept as taken (the Grand Finale HIPHASEFA/FB ring steps #449 left); numbered past #455/#456; obs-v113/v96/v83: a pixel the camera saturated is drawn as bright as the light it saturated on (calibration.saturated_code), white only where that reaches white: the high-phase ring mosaics' cyan blob and white block; obs-v112/v95/v82: a frame whose archive target is a dot is a picture of the body it shows (bootleg_autonav.shown_targets: its passes, centring and calibration); numbered past #449; obs-v111/v94/v81: Saturn's ring passes redrawn as at the pass's epoch on SPICE's ring plane, ring pairs matched part by part (ISS_00ARI_COMPHIDRK001's 10 to 30 px ring steps); obs-v110/v93/v80: a swept colour tile registration could not line up is left out of the colour (Iapetus' closest flyby's rainbow patch); numbered past #407/#409; obs-v109/v92/v79: an airless body's disk is never its pass's dark sky (Iapetus' close flyby's dark material drew as black holes); numbered past #407; obs-v108/v91/v78: a filter mosaic holding a long exposure taken again is composed whole, not grown (Day the Earth Smiled's lime patch by the limb); numbered past #403/#405; obs-v107/v90/v77: a place whose colour tiles were not surface-redrawn keeps one colour visit, as a clouded pass does (Phoebe's closest pass fringed green and purple); numbered past #396-#403; obs-v105/v88/v75: a place every frame of which saturated is filled by its least saturated frame under everything when drawn tiles lie close all round it (039RI's black square on the disk); numbered past #396-#402; obs-v104/v87/v74: a ring pass's white has 1.4x headroom (RING_HEADROOM): rings back to their brightness before #153's defect repair raised them ~15%; numbered past #401; obs-v103/v86/v73: a ring pass's movie frames as bright as a sunlit surface keep the pass's black, never a glow's (124RI's rings half black); numbered past #400 and the #396-#398 stack; obs-v102/v85/v72 (numbered past #400): movies steadied over links four frames back, solved together (_chain_links, steady5); obs-v101/v84/v71: global solve on rings and limbs (#395 ring_plane / ring_moves as anchors, ring_pair_shift, limb_place with each filter's haze solved); obs-v96/v79/v66: #396 (a mosaic's pointings registered all together, global_places, and tiles drawn at their sub-pixel places, _subpixel_at); obs-v99/v82/v69: a moon of Saturn under a pixel keeps its rings (only SPECKS take the speck veil's black: Daphnis 115RI went black); numbered past the open #396-#398 stack; obs-v95/v78/v65: #393 (a color set mixing long and short exposures drawn on one white; a long exposure among short ones gives way to its filter's short frame: 263RI pink rings); obs-v94/v77/v64: #392 (a colour set's long repeat goes under alone, clipped_still: Day the Earth Smiled's lime and purple ring copy); obs-v93/v76/v63: the batch of #383 (fill window, exposure6 chains), #384 (mosaic fixes), #385 (uncached frames), #388 (calibration filter table race), #389 (moon-finder sliver tile and behind-camera pointing) and #390 (reel wavelength race); obs-v92/v75/v62: pictures face the nearest quarter turn to north up (obs_mosaic.pass_turn snaps the pass's axes to 0/90/180/270); obs-v91/v74/v61: #379/#380/#381 (no sharpening on served pictures; Titan two-filter approximate color and tinted frames lined up on the frame; no north-up tilt); obs-v90/v73/v60: no north-up tilt: every picture turned to its pass's own orientation (obs_mosaic.pass_turn); obs-v89/v72/v59: #376/#377 (gentler floor black, FLOOR_SHARE 0.4 capped at FLOOR_GAIN 1.5; moved-body gray leaves dim light in color); obs-v88/v71/v58: #372/#374 (movies: a limb coming into a dark frame plays; an edge strip lost in downlink plays; short exposures not blank against clipped long ones); obs-v87/v70/v57: #369 (tinted movie frames: off-hue colors fade to the set's mean, dark sky takes no color, gray frame up to 10 min away; 259EP lime limb and sky specks); obs-v86/v69/v56: #367 (one look per color movie: set frames drawn from the pass's gray filter too; 259EP Epimetheus, 117TI/147TI/00ATI haze-surface strobe; held frame's own tile); obs-v85/v68/v55: #365 (transit movies: target found at its limb, limb zone on the body's local brightness, exposure gain after the color mix; 154RH halo and lime Rhea, 153DI Dione); obs-v84/v67/v54: #359 (transit movies: target lined up per filter, limb zone mixed from both bodies' colors, ring lines not matched as a body); obs-v83/v66/v53: #357 (movie per-body: another body in a color frame moved, in each filter's plane, to where the shown frame has it; no colored copies); obs-v82/v65/v52: #355 (color-hold cap: tinted frames keep the set's mean hue where the body moved, no seams; a set still coming in shows itself); obs-v81/v64/v51: #353 (limb matches only on frames that are at least 90 % picture: no colored rim round Titan on 153DI); obs-v80/v63/v50: #351 (a hazy far body's limb ring filled in its own color under a transiting moon: no gray wedge across Titan); obs-v79/v62/v49: #348 (storm-watch methane sets filed under a rider moon or UNK mixed as their observation's body); obs-v78/v61/v48: #339 (no hard clipping at white or black in moon mosaics and movies), #345 (color-hold seam) and #346 (transits: per_body off for warped sets, hazy limb ring gray); obs-v77/v60/v47: the gray color sets batch: #340 (featureless sets at SPICE's place, gray sets labeled black and white), #341 (limbs matched on their outline), #342 (movie frames far from their color set play their own picture in its color) and #343 (transits: far body filled in its own color, per_body on warped sets); obs-v76/v59/v46: #336 (each body of a color set aligned on its own where it moved: transit Moments no longer gray); obs-v75/v58/v45: #334 (movie skies: long exposures on their own white, skies stored in whole codes at their median: 155EN jets, 089MI veil, Pan Encke gap, Atlas halo); obs-v74/v57/v44: #328 (a movie taken up again on its view after a pause is one movie) and #329 (frames the body fills keep the pass's black: the guard the #279 merge lost); obs-v73/v56/v43: the batch of #323 (weak color-set matches checked on edges) and #325 (round-7 mosaic leftovers: Saturn 3x3 seams, 00BSA limb notches, Rhea 162RH wedge); obs-v72/v55/v42: the batch of #275 (small-moon centering), #279 (movie glow sky), #286 (small-moon movie stabilization), #300 (white under gain), #301 (sky streaks), #302 (Phoebe dark box), #303 (Auto center for cruise bodies), #305 (color-set cover), #315 (long repeats) and #317 (lossy repeated blocks); obs-v71/v54/v41: #271 (movie stabilization held on the pass's target by SPICE); obs-v70/v53/v40: #304 (no detail sharpening on small centred moons), #306 (registration past SPICE's jumps), #307 (movie colour filters from its sets) and #308 (dark sky under an even offset); obs-v69/v52/v39: #291 (registered tiles redrawn from their own frame: Rhea and Dione colour panels); obs-v68/v51/v38: #288 (each colour filter registered among its pointing's colour frames, then nearest in wavelength); obs-v67/v50/v37: #294 (grey single-filter colour sets); obs-v66/v49/v36: #281 (planet colour mosaics from whole visits, colour frames of one pointing registered to each other, mixes by set_mask on the tiles' boxes); obs-v65/v48/v35: the batch of #274 (080EN plume mosaic), #276 (plume sky smoothing), #277 (mosaic edge notch), #278 (Earth Smiled thin lines), #280 (panel registration limit), #282 (clip floor), #283 (blown filter), #284 (via-check as taken), #285 (lost lines) and #292 (hot pixels next to lost pixels); obs-v64/v47/v34: the WAC's geometric distortion correction and per-filter focal length (CISSCAL step 11, geometric_correction.py); obs-v63/v46/v33: the Day the Earth Smiled mosaic (#267); obs-v62/v45/v32: centred movies drawn as big as what the frames show (#269); obs-v61/v44/v31: movies use complete colour sets (#266); obs-v60/v43/v30: mosaic tile placement: slots inside disks, Titan hole, Iapetus white limb (#251); obs-v59/v42/v29: the batch of #247 (summed and full-size colour sets), #239 (edge trim), #240 (pass layout), #252 (grey where a moving body can't register), #249 (light sharpening), #258 (classic black sky), #261 (dark sky: edge glow and column stripes), #262 (mosaic despike) and #263 (steady mosaic movie colour, 3x3 seams, saturated frames held); obs-v58/v41/v28: even brightness across a pass and dim tiles decided by each pointing's first tile (#253); obs-v57/v40/v27: natural colour emulation keeps today's brightness with methane belt detail at twice a band's share (#254); obs-v56/v39/v26: the colour-set alignment fixes, wild star and edge fits rejected and grey where a channel is not aligned (#236); obs-v55/v38/v25: the tone shoulder, shadow floor and saturated colour fill (#241) and the dark-sky row band fixes (#242); obs-v54/v37/v24: the colour-set registration fixes (#235) and natural filters and palette for colour sets (#237); obs-v53/v36/v23: the CISSCAL 4.1 dark current (#231) and the colour-set repeat and pointing rule (#232); obs-v52/v35/v22: the CISSCAL 2 Hz noise, pixel pair and sky band steps (#230); obs-v51/v34/v21: the batch-4 fixes (thin ringlets kept, gentler compressed frames, movie long exposures held and first whole frame, Titan wind stares in color, natural color); obs-v50/v33/v20: the batch-3 fixes (Titan color, saturated white, movie strobe, small bright bodies keep their surface, line holes, pass kinds and scan rule, ride-along pans and ring strips, scan creep); obs-v49/v32/v19: movie cosmic rays and the small artifact fixes (group I), two-filter passes in color (group F), edge registration of clouded passes (group H2); obs-v48/v31/v18: repeats merged only at the same pointing, Auto center, movie tiles, mosaic movies and the calibration fixes; obs-v47/v30/v17: calibration takes the flat field (dust rings, mottle) and the nonlinearity out (#508; renumbered on the integration branch)
+# obs-v128/v111/v97: sky smoothing measures a glow from each line's dark sky, not the line's median (calibration.SKY_LINE): no second darker limb inside Saturn's; obs-v119/v102/v88: sky smoothing leaves a slope steeper than a glow's one-code steps as taken (calibration.SKY_GLOW_MOVE): no hard line along a crescent's terminator; obs-v118/v101/v87: a Saturn ring pass's pointing the camera saturated, whose lit disk it drew white, stays as taken, not ring-redrawn (2004-10-28 COMPHIDRK001's disk brightened past white and cut by #457); obs-v117/v100/v86: a saturated patch is drawn as its glow only when that glow is far under white (SAT_WHITE 64-96 of 255): clipped ringlets in long exposures white again (195RI); obs-v116/v99 (classic stays v85): an undrawn filter whose frames hold nothing over the drawn filters' lowest black gets that black (undrawn_blacks): Jupiter ATMOS02A's gray night-side panel; balanced look only; obs-v115/v98/v85: the rings in a Saturn pass's tiles that show the disk redrawn as at the epoch too, the disk and the rings over it kept as taken (the Grand Finale HIPHASEFA/FB ring steps #449 left); numbered past #455/#456; obs-v113/v96/v83: a pixel the camera saturated is drawn as bright as the light it saturated on (calibration.saturated_code), white only where that reaches white: the high-phase ring mosaics' cyan blob and white block; obs-v112/v95/v82: a frame whose archive target is a dot is a picture of the body it shows (bootleg_autonav.shown_targets: its passes, centring and calibration); numbered past #449; obs-v111/v94/v81: Saturn's ring passes redrawn as at the pass's epoch on SPICE's ring plane, ring pairs matched part by part (ISS_00ARI_COMPHIDRK001's 10 to 30 px ring steps); obs-v110/v93/v80: a swept colour tile registration could not line up is left out of the colour (Iapetus' closest flyby's rainbow patch); numbered past #407/#409; obs-v109/v92/v79: an airless body's disk is never its pass's dark sky (Iapetus' close flyby's dark material drew as black holes); numbered past #407; obs-v108/v91/v78: a filter mosaic holding a long exposure taken again is composed whole, not grown (Day the Earth Smiled's lime patch by the limb); numbered past #403/#405; obs-v107/v90/v77: a place whose colour tiles were not surface-redrawn keeps one colour visit, as a clouded pass does (Phoebe's closest pass fringed green and purple); numbered past #396-#403; obs-v105/v88/v75: a place every frame of which saturated is filled by its least saturated frame under everything when drawn tiles lie close all round it (039RI's black square on the disk); numbered past #396-#402; obs-v104/v87/v74: a ring pass's white has 1.4x headroom (RING_HEADROOM): rings back to their brightness before #153's defect repair raised them ~15%; numbered past #401; obs-v103/v86/v73: a ring pass's movie frames as bright as a sunlit surface keep the pass's black, never a glow's (124RI's rings half black); numbered past #400 and the #396-#398 stack; obs-v102/v85/v72 (numbered past #400): movies steadied over links four frames back, solved together (_chain_links, steady5); obs-v101/v84/v71: global solve on rings and limbs (#395 ring_plane / ring_moves as anchors, ring_pair_shift, limb_place with each filter's haze solved); obs-v96/v79/v66: #396 (a mosaic's pointings registered all together, global_places, and tiles drawn at their sub-pixel places, _subpixel_at); obs-v99/v82/v69: a moon of Saturn under a pixel keeps its rings (only SPECKS take the speck veil's black: Daphnis 115RI went black); numbered past the open #396-#398 stack; obs-v95/v78/v65: #393 (a color set mixing long and short exposures drawn on one white; a long exposure among short ones gives way to its filter's short frame: 263RI pink rings); obs-v94/v77/v64: #392 (a colour set's long repeat goes under alone, clipped_still: Day the Earth Smiled's lime and purple ring copy); obs-v93/v76/v63: the batch of #383 (fill window, exposure6 chains), #384 (mosaic fixes), #385 (uncached frames), #388 (calibration filter table race), #389 (moon-finder sliver tile and behind-camera pointing) and #390 (reel wavelength race); obs-v92/v75/v62: pictures face the nearest quarter turn to north up (obs_mosaic.pass_turn snaps the pass's axes to 0/90/180/270); obs-v91/v74/v61: #379/#380/#381 (no sharpening on served pictures; Titan two-filter approximate color and tinted frames lined up on the frame; no north-up tilt); obs-v90/v73/v60: no north-up tilt: every picture turned to its pass's own orientation (obs_mosaic.pass_turn); obs-v89/v72/v59: #376/#377 (gentler floor black, FLOOR_SHARE 0.4 capped at FLOOR_GAIN 1.5; moved-body gray leaves dim light in color); obs-v88/v71/v58: #372/#374 (movies: a limb coming into a dark frame plays; an edge strip lost in downlink plays; short exposures not blank against clipped long ones); obs-v87/v70/v57: #369 (tinted movie frames: off-hue colors fade to the set's mean, dark sky takes no color, gray frame up to 10 min away; 259EP lime limb and sky specks); obs-v86/v69/v56: #367 (one look per color movie: set frames drawn from the pass's gray filter too; 259EP Epimetheus, 117TI/147TI/00ATI haze-surface strobe; held frame's own tile); obs-v85/v68/v55: #365 (transit movies: target found at its limb, limb zone on the body's local brightness, exposure gain after the color mix; 154RH halo and lime Rhea, 153DI Dione); obs-v84/v67/v54: #359 (transit movies: target lined up per filter, limb zone mixed from both bodies' colors, ring lines not matched as a body); obs-v83/v66/v53: #357 (movie per-body: another body in a color frame moved, in each filter's plane, to where the shown frame has it; no colored copies); obs-v82/v65/v52: #355 (color-hold cap: tinted frames keep the set's mean hue where the body moved, no seams; a set still coming in shows itself); obs-v81/v64/v51: #353 (limb matches only on frames that are at least 90 % picture: no colored rim round Titan on 153DI); obs-v80/v63/v50: #351 (a hazy far body's limb ring filled in its own color under a transiting moon: no gray wedge across Titan); obs-v79/v62/v49: #348 (storm-watch methane sets filed under a rider moon or UNK mixed as their observation's body); obs-v78/v61/v48: #339 (no hard clipping at white or black in moon mosaics and movies), #345 (color-hold seam) and #346 (transits: per_body off for warped sets, hazy limb ring gray); obs-v77/v60/v47: the gray color sets batch: #340 (featureless sets at SPICE's place, gray sets labeled black and white), #341 (limbs matched on their outline), #342 (movie frames far from their color set play their own picture in its color) and #343 (transits: far body filled in its own color, per_body on warped sets); obs-v76/v59/v46: #336 (each body of a color set aligned on its own where it moved: transit Moments no longer gray); obs-v75/v58/v45: #334 (movie skies: long exposures on their own white, skies stored in whole codes at their median: 155EN jets, 089MI veil, Pan Encke gap, Atlas halo); obs-v74/v57/v44: #328 (a movie taken up again on its view after a pause is one movie) and #329 (frames the body fills keep the pass's black: the guard the #279 merge lost); obs-v73/v56/v43: the batch of #323 (weak color-set matches checked on edges) and #325 (round-7 mosaic leftovers: Saturn 3x3 seams, 00BSA limb notches, Rhea 162RH wedge); obs-v72/v55/v42: the batch of #275 (small-moon centering), #279 (movie glow sky), #286 (small-moon movie stabilization), #300 (white under gain), #301 (sky streaks), #302 (Phoebe dark box), #303 (Auto center for cruise bodies), #305 (color-set cover), #315 (long repeats) and #317 (lossy repeated blocks); obs-v71/v54/v41: #271 (movie stabilization held on the pass's target by SPICE); obs-v70/v53/v40: #304 (no detail sharpening on small centred moons), #306 (registration past SPICE's jumps), #307 (movie colour filters from its sets) and #308 (dark sky under an even offset); obs-v69/v52/v39: #291 (registered tiles redrawn from their own frame: Rhea and Dione colour panels); obs-v68/v51/v38: #288 (each colour filter registered among its pointing's colour frames, then nearest in wavelength); obs-v67/v50/v37: #294 (grey single-filter colour sets); obs-v66/v49/v36: #281 (planet colour mosaics from whole visits, colour frames of one pointing registered to each other, mixes by set_mask on the tiles' boxes); obs-v65/v48/v35: the batch of #274 (080EN plume mosaic), #276 (plume sky smoothing), #277 (mosaic edge notch), #278 (Earth Smiled thin lines), #280 (panel registration limit), #282 (clip floor), #283 (blown filter), #284 (via-check as taken), #285 (lost lines) and #292 (hot pixels next to lost pixels); obs-v64/v47/v34: the WAC's geometric distortion correction and per-filter focal length (CISSCAL step 11, geometric_correction.py); obs-v63/v46/v33: the Day the Earth Smiled mosaic (#267); obs-v62/v45/v32: centred movies drawn as big as what the frames show (#269); obs-v61/v44/v31: movies use complete colour sets (#266); obs-v60/v43/v30: mosaic tile placement: slots inside disks, Titan hole, Iapetus white limb (#251); obs-v59/v42/v29: the batch of #247 (summed and full-size colour sets), #239 (edge trim), #240 (pass layout), #252 (grey where a moving body can't register), #249 (light sharpening), #258 (classic black sky), #261 (dark sky: edge glow and column stripes), #262 (mosaic despike) and #263 (steady mosaic movie colour, 3x3 seams, saturated frames held); obs-v58/v41/v28: even brightness across a pass and dim tiles decided by each pointing's first tile (#253); obs-v57/v40/v27: natural colour emulation keeps today's brightness with methane belt detail at twice a band's share (#254); obs-v56/v39/v26: the colour-set alignment fixes, wild star and edge fits rejected and grey where a channel is not aligned (#236); obs-v55/v38/v25: the tone shoulder, shadow floor and saturated colour fill (#241) and the dark-sky row band fixes (#242); obs-v54/v37/v24: the colour-set registration fixes (#235) and natural filters and palette for colour sets (#237); obs-v53/v36/v23: the CISSCAL 4.1 dark current (#231) and the colour-set repeat and pointing rule (#232); obs-v52/v35/v22: the CISSCAL 2 Hz noise, pixel pair and sky band steps (#230); obs-v51/v34/v21: the batch-4 fixes (thin ringlets kept, gentler compressed frames, movie long exposures held and first whole frame, Titan wind stares in color, natural color); obs-v50/v33/v20: the batch-3 fixes (Titan color, saturated white, movie strobe, small bright bodies keep their surface, line holes, pass kinds and scan rule, ride-along pans and ring strips, scan creep); obs-v49/v32/v19: movie cosmic rays and the small artifact fixes (group I), two-filter passes in color (group F), edge registration of clouded passes (group H2); obs-v48/v31/v18: repeats merged only at the same pointing, Auto center, movie tiles, mosaic movies and the calibration fixes; obs-v47/v30/v17: calibration takes the flat field (dust rings, mottle) and the nonlinearity out (#517; renumbered on the integration branch)
+# obs-v129/v112/v98: a lossy frame's compression blocks smoothed in full from 10 to 1, not 20 (calibration.LOSSY_RATIO): no ragged dark block patches on 103RI's dim rings; obs-v119/v102/v88: sky smoothing leaves a slope steeper than a glow's one-code steps as taken (calibration.SKY_GLOW_MOVE): no hard line along a crescent's terminator; obs-v118/v101/v87: a Saturn ring pass's pointing the camera saturated, whose lit disk it drew white, stays as taken, not ring-redrawn (2004-10-28 COMPHIDRK001's disk brightened past white and cut by #457); obs-v117/v100/v86: a saturated patch is drawn as its glow only when that glow is far under white (SAT_WHITE 64-96 of 255): clipped ringlets in long exposures white again (195RI); obs-v116/v99 (classic stays v85): an undrawn filter whose frames hold nothing over the drawn filters' lowest black gets that black (undrawn_blacks): Jupiter ATMOS02A's gray night-side panel; balanced look only; obs-v115/v98/v85: the rings in a Saturn pass's tiles that show the disk redrawn as at the epoch too, the disk and the rings over it kept as taken (the Grand Finale HIPHASEFA/FB ring steps #449 left); numbered past #455/#456; obs-v113/v96/v83: a pixel the camera saturated is drawn as bright as the light it saturated on (calibration.saturated_code), white only where that reaches white: the high-phase ring mosaics' cyan blob and white block; obs-v112/v95/v82: a frame whose archive target is a dot is a picture of the body it shows (bootleg_autonav.shown_targets: its passes, centring and calibration); numbered past #449; obs-v111/v94/v81: Saturn's ring passes redrawn as at the pass's epoch on SPICE's ring plane, ring pairs matched part by part (ISS_00ARI_COMPHIDRK001's 10 to 30 px ring steps); obs-v110/v93/v80: a swept colour tile registration could not line up is left out of the colour (Iapetus' closest flyby's rainbow patch); numbered past #407/#409; obs-v109/v92/v79: an airless body's disk is never its pass's dark sky (Iapetus' close flyby's dark material drew as black holes); numbered past #407; obs-v108/v91/v78: a filter mosaic holding a long exposure taken again is composed whole, not grown (Day the Earth Smiled's lime patch by the limb); numbered past #403/#405; obs-v107/v90/v77: a place whose colour tiles were not surface-redrawn keeps one colour visit, as a clouded pass does (Phoebe's closest pass fringed green and purple); numbered past #396-#403; obs-v105/v88/v75: a place every frame of which saturated is filled by its least saturated frame under everything when drawn tiles lie close all round it (039RI's black square on the disk); numbered past #396-#402; obs-v104/v87/v74: a ring pass's white has 1.4x headroom (RING_HEADROOM): rings back to their brightness before #153's defect repair raised them ~15%; numbered past #401; obs-v103/v86/v73: a ring pass's movie frames as bright as a sunlit surface keep the pass's black, never a glow's (124RI's rings half black); numbered past #400 and the #396-#398 stack; obs-v102/v85/v72 (numbered past #400): movies steadied over links four frames back, solved together (_chain_links, steady5); obs-v101/v84/v71: global solve on rings and limbs (#395 ring_plane / ring_moves as anchors, ring_pair_shift, limb_place with each filter's haze solved); obs-v96/v79/v66: #396 (a mosaic's pointings registered all together, global_places, and tiles drawn at their sub-pixel places, _subpixel_at); obs-v99/v82/v69: a moon of Saturn under a pixel keeps its rings (only SPECKS take the speck veil's black: Daphnis 115RI went black); numbered past the open #396-#398 stack; obs-v95/v78/v65: #393 (a color set mixing long and short exposures drawn on one white; a long exposure among short ones gives way to its filter's short frame: 263RI pink rings); obs-v94/v77/v64: #392 (a colour set's long repeat goes under alone, clipped_still: Day the Earth Smiled's lime and purple ring copy); obs-v93/v76/v63: the batch of #383 (fill window, exposure6 chains), #384 (mosaic fixes), #385 (uncached frames), #388 (calibration filter table race), #389 (moon-finder sliver tile and behind-camera pointing) and #390 (reel wavelength race); obs-v92/v75/v62: pictures face the nearest quarter turn to north up (obs_mosaic.pass_turn snaps the pass's axes to 0/90/180/270); obs-v91/v74/v61: #379/#380/#381 (no sharpening on served pictures; Titan two-filter approximate color and tinted frames lined up on the frame; no north-up tilt); obs-v90/v73/v60: no north-up tilt: every picture turned to its pass's own orientation (obs_mosaic.pass_turn); obs-v89/v72/v59: #376/#377 (gentler floor black, FLOOR_SHARE 0.4 capped at FLOOR_GAIN 1.5; moved-body gray leaves dim light in color); obs-v88/v71/v58: #372/#374 (movies: a limb coming into a dark frame plays; an edge strip lost in downlink plays; short exposures not blank against clipped long ones); obs-v87/v70/v57: #369 (tinted movie frames: off-hue colors fade to the set's mean, dark sky takes no color, gray frame up to 10 min away; 259EP lime limb and sky specks); obs-v86/v69/v56: #367 (one look per color movie: set frames drawn from the pass's gray filter too; 259EP Epimetheus, 117TI/147TI/00ATI haze-surface strobe; held frame's own tile); obs-v85/v68/v55: #365 (transit movies: target found at its limb, limb zone on the body's local brightness, exposure gain after the color mix; 154RH halo and lime Rhea, 153DI Dione); obs-v84/v67/v54: #359 (transit movies: target lined up per filter, limb zone mixed from both bodies' colors, ring lines not matched as a body); obs-v83/v66/v53: #357 (movie per-body: another body in a color frame moved, in each filter's plane, to where the shown frame has it; no colored copies); obs-v82/v65/v52: #355 (color-hold cap: tinted frames keep the set's mean hue where the body moved, no seams; a set still coming in shows itself); obs-v81/v64/v51: #353 (limb matches only on frames that are at least 90 % picture: no colored rim round Titan on 153DI); obs-v80/v63/v50: #351 (a hazy far body's limb ring filled in its own color under a transiting moon: no gray wedge across Titan); obs-v79/v62/v49: #348 (storm-watch methane sets filed under a rider moon or UNK mixed as their observation's body); obs-v78/v61/v48: #339 (no hard clipping at white or black in moon mosaics and movies), #345 (color-hold seam) and #346 (transits: per_body off for warped sets, hazy limb ring gray); obs-v77/v60/v47: the gray color sets batch: #340 (featureless sets at SPICE's place, gray sets labeled black and white), #341 (limbs matched on their outline), #342 (movie frames far from their color set play their own picture in its color) and #343 (transits: far body filled in its own color, per_body on warped sets); obs-v76/v59/v46: #336 (each body of a color set aligned on its own where it moved: transit Moments no longer gray); obs-v75/v58/v45: #334 (movie skies: long exposures on their own white, skies stored in whole codes at their median: 155EN jets, 089MI veil, Pan Encke gap, Atlas halo); obs-v74/v57/v44: #328 (a movie taken up again on its view after a pause is one movie) and #329 (frames the body fills keep the pass's black: the guard the #279 merge lost); obs-v73/v56/v43: the batch of #323 (weak color-set matches checked on edges) and #325 (round-7 mosaic leftovers: Saturn 3x3 seams, 00BSA limb notches, Rhea 162RH wedge); obs-v72/v55/v42: the batch of #275 (small-moon centering), #279 (movie glow sky), #286 (small-moon movie stabilization), #300 (white under gain), #301 (sky streaks), #302 (Phoebe dark box), #303 (Auto center for cruise bodies), #305 (color-set cover), #315 (long repeats) and #317 (lossy repeated blocks); obs-v71/v54/v41: #271 (movie stabilization held on the pass's target by SPICE); obs-v70/v53/v40: #304 (no detail sharpening on small centred moons), #306 (registration past SPICE's jumps), #307 (movie colour filters from its sets) and #308 (dark sky under an even offset); obs-v69/v52/v39: #291 (registered tiles redrawn from their own frame: Rhea and Dione colour panels); obs-v68/v51/v38: #288 (each colour filter registered among its pointing's colour frames, then nearest in wavelength); obs-v67/v50/v37: #294 (grey single-filter colour sets); obs-v66/v49/v36: #281 (planet colour mosaics from whole visits, colour frames of one pointing registered to each other, mixes by set_mask on the tiles' boxes); obs-v65/v48/v35: the batch of #274 (080EN plume mosaic), #276 (plume sky smoothing), #277 (mosaic edge notch), #278 (Earth Smiled thin lines), #280 (panel registration limit), #282 (clip floor), #283 (blown filter), #284 (via-check as taken), #285 (lost lines) and #292 (hot pixels next to lost pixels); obs-v64/v47/v34: the WAC's geometric distortion correction and per-filter focal length (CISSCAL step 11, geometric_correction.py); obs-v63/v46/v33: the Day the Earth Smiled mosaic (#267); obs-v62/v45/v32: centred movies drawn as big as what the frames show (#269); obs-v61/v44/v31: movies use complete colour sets (#266); obs-v60/v43/v30: mosaic tile placement: slots inside disks, Titan hole, Iapetus white limb (#251); obs-v59/v42/v29: the batch of #247 (summed and full-size colour sets), #239 (edge trim), #240 (pass layout), #252 (grey where a moving body can't register), #249 (light sharpening), #258 (classic black sky), #261 (dark sky: edge glow and column stripes), #262 (mosaic despike) and #263 (steady mosaic movie colour, 3x3 seams, saturated frames held); obs-v58/v41/v28: even brightness across a pass and dim tiles decided by each pointing's first tile (#253); obs-v57/v40/v27: natural colour emulation keeps today's brightness with methane belt detail at twice a band's share (#254); obs-v56/v39/v26: the colour-set alignment fixes, wild star and edge fits rejected and grey where a channel is not aligned (#236); obs-v55/v38/v25: the tone shoulder, shadow floor and saturated colour fill (#241) and the dark-sky row band fixes (#242); obs-v54/v37/v24: the colour-set registration fixes (#235) and natural filters and palette for colour sets (#237); obs-v53/v36/v23: the CISSCAL 4.1 dark current (#231) and the colour-set repeat and pointing rule (#232); obs-v52/v35/v22: the CISSCAL 2 Hz noise, pixel pair and sky band steps (#230); obs-v51/v34/v21: the batch-4 fixes (thin ringlets kept, gentler compressed frames, movie long exposures held and first whole frame, Titan wind stares in color, natural color); obs-v50/v33/v20: the batch-3 fixes (Titan color, saturated white, movie strobe, small bright bodies keep their surface, line holes, pass kinds and scan rule, ride-along pans and ring strips, scan creep); obs-v49/v32/v19: movie cosmic rays and the small artifact fixes (group I), two-filter passes in color (group F), edge registration of clouded passes (group H2); obs-v48/v31/v18: repeats merged only at the same pointing, Auto center, movie tiles, mosaic movies and the calibration fixes; obs-v47/v30/v17: calibration takes the flat field (dust rings, mottle) and the nonlinearity out (#526; renumbered on the integration branch)
+# obs-v130/v113/v99: summed frames' white guard and spike cleaning at the camera's pixel size, not the summed frame's (finding 21) (#537; renumbered on the integration branch)
+# obs-v131/v114/v100: a narrow-angle movie frame's own black is measured without the pixels it lost in downlink (tile_scale's
+# black_of, clean_lost; wide-angle frames as they were): 133TI CLOUD002 no longer flickers between two colours, 207SA
+# NHEMMOV001's near-black frames are back (#536; renumbered on the integration branch)
+# (v71/v132/v108, balanced and eye: the icy moons' colors measured in linear light (eye_colors.json, #570): Natural color (emulated), and Natural color's methane sets of those moons, which it draws through eye_mix)
+# obs-v132/v115/v101: a summed frame's calibrated picture enlarged smoothly from the camera's own pixels (calibration.enlarged, bicubic: taste call 23, C), not drawn as 2x2 or 4x4 blocks
+# obs-v132/v115/v101: a raw frame whose lead match onto a frame with JPL's own pointing is not believed lands where it did
+# without the lead (_register_match): Telesto's clear frames, 77 px off by SPICE, no longer stay there as a gray ghost
+# obs-v135/v118/v104: an empty sky's whole noise taken for sky where the sky test's cut ran through it (calibration._sky): black, not a gray floor with line stripes (numbered past #552, the lit-sky pass and #558)
+# obs-v136/v119/v105: a grey filter's exposure bracket draws its short frames under the long one at their place (bracket_shorts), not by dim_under's overlap ratio: 036RI DRING001's soft band and seam since #491 (numbered past #552, the lit-sky pass, #558 and #559)
+# obs-v141/v124/v110: sky smoothing's slope guard on every frame (calibration.SKY_GLOW_MOVE): no black gap and grainy halo outside Saturn's limb; obs-v134/v117/v103: a limb whose outlines' correlation peak falls short matched where the outlines differ least, a near-straight one placed along itself at SPICE's offset (image_correction.limb_shift; 200TI's CB2/RED/BL1 set and W1640522624_1 in colour again)
+# (numbered past #552's obs-v132 and the lit-sky pass's obs-v133)
+# obs-v142/v125/v111 (numbered past #574): image matching without OpenCV's half-pixel phase correlation bias (image_correction.phase_correlate),
+# and a moon found in the pictures only where its outline is (color_image.FIND_OUTLINE; 279EN PLUME001's plume)
+# obs-v145/v128/v114: a mosaic movie's tiles the camera steps between lap after lap are two slots, not one (#604, numbered past #602)
+# obs-v144/v127/v113: every movie stabilized by default, one pointing source per sequence (#602, numbered past #600)
+# obs-v147/v130/v116 (numbered past #604, #605): a colour set in a stabilized movie moves as one, by the median of its channels' moves (#602's Daphnis fringe)
+# obs-v148/v131/v117: gentler blacks: the balanced black over the sky's grain, not its slow glow (calibration.sky_grain); a low-contrast close-up spread as far as its grain allows (calibration._flat_black); a movie frame's black follows its pass's sky through time, down as well as up (sky_track)
+# obs-v161/v144/v130: lifted skies after #609: night-side passes on gamma 1.5, the net glow test never above the plain one, a colour movie's drawn filters raised together on Full's sky track
+VERSIONS = {"balanced": "obs-v173", "raw": "obs-v156", "eye": "obs-v173-eye", "false": "obs-v173-false", "classic": "obs-v142-classic"}   # a giant planet's C8 match has the turn taken off only when it followed the clouds (nearer the predicted turn than none); a match on the limb, the disk's edge or the rings stands (2008 Saturn wind movie 170SA WIND5HR005 hopped 105 px)
+# before: v172/v155/v141: a giant planet's C8 match between frames whose clouds turn over REGISTER_SPIN px has the turn SPICE's spin predicts taken off (the rest is the pointing), and derotation draws the turn, and a movie frame showing another frame's picture shows it derotated to its own time (Jupiter 2000 C23JU FEATURE004's colour movie hop)
+# before: v169/v152/v138: a frame the pictures do not place, in a sequence they place most of, goes between the pictures' places around it, not on SPICE's step (from_pictures, one pointing source end to end; past the speck-veils branch)
+# before: v170/v153/v139: a frame of sky round a speck measured as sky (calibration._mostly_sky: distant-moon stills drew a gray banded panel); v166/v149/v135: a sequence the pictures place under half of goes whole on SPICE's smoothed path (STEADY_MIXED, one pointing source per sequence); v163/v146/v132: clouded bodies' movies steadied on their pictures again, not their lit edges only (steady9 off: Titan and Saturn ring movies hopped 4 to 21 px, spot check 11-22); v158/v141/v127: a Titan colour mosaic mixes visits up to 4 h apart before the gray base is drawn (obs_mosaic.mix_span: 059TI GLOBMAP001's tinted gray patches) (numbered past PRs 608, 610 and 611)
+# before: v167/v150/v136: a speck movie's gray veil frames (a mid-gray sky between frames whose sky is dark: Methone 2012 and Pallene 2017's 1 s frames, Mundilfari 2007's RED) are held (veiled_frame; tile reports keep each frame's sky); no hold from beyond HOLD_AGE (Io 2000, Jupiter 2001); a movie frame's saturated pixels white (Enceladus 2006)
+# before: v166/v149/v135: a sequence the pictures place under half of goes whole on SPICE's smoothed path (STEADY_MIXED, one pointing source per sequence); v163/v146/v132: clouded bodies' movies steadied on their pictures again, not their lit edges only (steady9 off: Titan and Saturn ring movies hopped 4 to 21 px, spot check 11-22); v158/v141/v127: a Titan colour mosaic mixes visits up to 4 h apart before the gray base is drawn (obs_mosaic.mix_span: 059TI GLOBMAP001's tinted gray patches) (numbered past PRs 608, 610 and 611)
+# before: v157/v140/v126 (numbered past #608, #611, #614): a small target's square matched only where both pictures show it (Albiorix 129OT's star hops); a tinted movie frame's brightness matched over what is lit, not the sky (Jupiter C23JU W_10's white, gray and yellow flips); a frame unfit or of a held band with no set over it shows what the frame before shows (170SA WIND5HR005's 85 px hop back and near-black MT3); a movie's lone first or last frames at another pointing are passes of their own (289SA AURSTARE001's white flash); v146/v129/v115: a filter's frame turned against its pointing's reference frame is turned back onto it before colour registration (Mimas 167MI's 1.4 to 3 degree colour fringes; numbered past #604);# v143/126/112: a channel with nothing to fringe placed by SPICE when the channel being placed is flat (image_correction._match: 175SA NPOLVORT001's UV3, 145SA WIND5HR006's MT2); HAL in RED's place in natural color (calibration.RED_STANDINS: the 1999 Moon); a colour movie's frame with no gray-filter frame near shows the picture before its run (obs_mosaic.shown_of: 127TI CLOUD001's P60 and GRN flashes); v146/v129/v115: a filter's frame turned against its pointing's reference frame is turned back onto it before colour registration (Mimas 167MI's 1.4 to 3 degree colour fringes; numbered past #604);# v143/126/112: a channel with nothing to fringe placed by SPICE when the channel being placed is flat (image_correction._match: 175SA NPOLVORT001's UV3, 145SA WIND5HR006's MT2); HAL in RED's place in natural color (calibration.RED_STANDINS: the 1999 Moon); a colour movie's frame with no gray-filter frame near shows the picture before its run (obs_mosaic.shown_of: 127TI CLOUD001's P60 and GRN flashes);
+# before: v156/v139/v125: a giant planet's colour set as at one time: each channel redrawn as SPICE turns the body to the set's time (derotation: Saturn's 2011 storm fringes; numbered past #608, #611, #612, #615, #616); v155/v138/v124 (numbered past #610): a balanced mosaic's tiles (up to 120 a filter) solved together, not grown one at a time, and their gains the log solve (obs_mosaic.held_level, WHOLE_MOST: Dione 139DI REGMAP001's step and green band), a pixel clipped in every band kept neutral under the gains (mosaic.keep_clipped: ringsFA's cream block) (numbered past PR 610) (numbered three past the blacks PR, one past the Enceladus sky-tile PR);v146/v129/v115: a filter's frame turned against its pointing's reference frame is turned back onto it before colour registration (Mimas 167MI's 1.4 to 3 degree colour fringes; numbered past #604);# v143/126/112: a channel with nothing to fringe placed by SPICE when the channel being placed is flat (image_correction._match: 175SA NPOLVORT001's UV3, 145SA WIND5HR006's MT2); HAL in RED's place in natural color (calibration.RED_STANDINS: the 1999 Moon); a colour movie's frame with no gray-filter frame near shows the picture before its run (obs_mosaic.shown_of: 127TI CLOUD001's P60 and GRN flashes);; v154/v137/v123 (numbered past #610): a still mosaic's tile of an airless body takes its own sky's black (measured off the disk), at most 1% of white over the pass's (obs_mosaic.mosaic_sky_tile: Enceladus 144EN PLMHPHR002's gray squares under the plume and round the disk) (numbered two past the blacks PR);v146/v129/v115: a filter's frame turned against its pointing's reference frame is turned back onto it before colour registration (Mimas 167MI's 1.4 to 3 degree colour fringes; numbered past #604);# v143/126/112: a channel with nothing to fringe placed by SPICE when the channel being placed is flat (image_correction._match: 175SA NPOLVORT001's UV3, 145SA WIND5HR006's MT2); HAL in RED's place in natural color (calibration.RED_STANDINS: the 1999 Moon); a colour movie's frame with no gray-filter frame near shows the picture before its run (obs_mosaic.shown_of: 127TI CLOUD001's P60 and GRN flashes);; v151/v134/v120: clouded bodies' movies steadied on their lit edges, not their drifting clouds (steady9, edge_shift); a colour set's channel the pictures placed keeps its own place, the camera's drift between exposures out (003SA 3X3MOVIEA003 doubled edges, #606), the others moving with it; a body at its frames' edge not centred when the square round it would be mostly empty (CENTRE_FILL, 127HE Helene); a filter's match stands where the limb is further off at SPICE's place (_limb_register, 236TI blue); numbered three past gentler blacks; v146/v129/v115: a filter's frame turned against its pointing's reference frame is turned back onto it before colour registration (Mimas 167MI's 1.4 to 3 degree colour fringes; numbered past #604);# v143/126/112: a channel with nothing to fringe placed by SPICE when the channel being placed is flat (image_correction._match: 175SA NPOLVORT001's UV3, 145SA WIND5HR006's MT2); HAL in RED's place in natural color (calibration.RED_STANDINS: the 1999 Moon); a colour movie's frame with no gray-filter frame near shows the picture before its run (obs_mosaic.shown_of: 127TI CLOUD001's P60 and GRN flashes);
+# before: v155/v138/v124 (numbered past #610): a balanced mosaic's tiles (up to 120 a filter) solved together, not grown one at a time, and their gains the log solve (obs_mosaic.held_level, WHOLE_MOST: Dione 139DI REGMAP001's step and green band), a pixel clipped in every band kept neutral under the gains (mosaic.keep_clipped: ringsFA's cream block) (numbered past PR 610) (numbered three past the blacks PR, one past the Enceladus sky-tile PR);v146/v129/v115: a filter's frame turned against its pointing's reference frame is turned back onto it before colour registration (Mimas 167MI's 1.4 to 3 degree colour fringes; numbered past #604);# v143/126/112: a channel with nothing to fringe placed by SPICE when the channel being placed is flat (image_correction._match: 175SA NPOLVORT001's UV3, 145SA WIND5HR006's MT2); HAL in RED's place in natural color (calibration.RED_STANDINS: the 1999 Moon); a colour movie's frame with no gray-filter frame near shows the picture before its run (obs_mosaic.shown_of: 127TI CLOUD001's P60 and GRN flashes);; v154/v137/v123 (numbered past #610): a still mosaic's tile of an airless body takes its own sky's black (measured off the disk), at most 1% of white over the pass's (obs_mosaic.mosaic_sky_tile: Enceladus 144EN PLMHPHR002's gray squares under the plume and round the disk) (numbered two past the blacks PR);v146/v129/v115: a filter's frame turned against its pointing's reference frame is turned back onto it before colour registration (Mimas 167MI's 1.4 to 3 degree colour fringes; numbered past #604);# v143/126/112: a channel with nothing to fringe placed by SPICE when the channel being placed is flat (image_correction._match: 175SA NPOLVORT001's UV3, 145SA WIND5HR006's MT2); HAL in RED's place in natural color (calibration.RED_STANDINS: the 1999 Moon); a colour movie's frame with no gray-filter frame near shows the picture before its run (obs_mosaic.shown_of: 127TI CLOUD001's P60 and GRN flashes);; v151/v134/v120: clouded bodies' movies steadied on their lit edges, not their drifting clouds (steady9, edge_shift); a colour set's channel the pictures placed keeps its own place, the camera's drift between exposures out (003SA 3X3MOVIEA003 doubled edges, #606), the others moving with it; a body at its frames' edge not centred when the square round it would be mostly empty (CENTRE_FILL, 127HE Helene); a filter's match stands where the limb is further off at SPICE's place (_limb_register, 236TI blue); numbered three past gentler blacks; v146/v129/v115: a filter's frame turned against its pointing's reference frame is turned back onto it before colour registration (Mimas 167MI's 1.4 to 3 degree colour fringes; numbered past #604);# v143/126/112: a channel with nothing to fringe placed by SPICE when the channel being placed is flat (image_correction._match: 175SA NPOLVORT001's UV3, 145SA WIND5HR006's MT2); HAL in RED's place in natural color (calibration.RED_STANDINS: the 1999 Moon); a colour movie's frame with no gray-filter frame near shows the picture before its run (obs_mosaic.shown_of: 127TI CLOUD001's P60 and GRN flashes);
+# before: v154/v137/v123 (numbered past #610): a still mosaic's tile of an airless body takes its own sky's black (measured off the disk), at most 1% of white over the pass's (obs_mosaic.mosaic_sky_tile: Enceladus 144EN PLMHPHR002's gray squares under the plume and round the disk) (numbered two past the blacks PR);v146/v129/v115: a filter's frame turned against its pointing's reference frame is turned back onto it before colour registration (Mimas 167MI's 1.4 to 3 degree colour fringes; numbered past #604);# v143/126/112: a channel with nothing to fringe placed by SPICE when the channel being placed is flat (image_correction._match: 175SA NPOLVORT001's UV3, 145SA WIND5HR006's MT2); HAL in RED's place in natural color (calibration.RED_STANDINS: the 1999 Moon); a colour movie's frame with no gray-filter frame near shows the picture before its run (obs_mosaic.shown_of: 127TI CLOUD001's P60 and GRN flashes);; v151/v134/v120: clouded bodies' movies steadied on their lit edges, not their drifting clouds (steady9, edge_shift); a colour set's channel the pictures placed keeps its own place, the camera's drift between exposures out (003SA 3X3MOVIEA003 doubled edges, #606), the others moving with it; a body at its frames' edge not centred when the square round it would be mostly empty (CENTRE_FILL, 127HE Helene); a filter's match stands where the limb is further off at SPICE's place (_limb_register, 236TI blue); numbered three past gentler blacks; v146/v129/v115: a filter's frame turned against its pointing's reference frame is turned back onto it before colour registration (Mimas 167MI's 1.4 to 3 degree colour fringes; numbered past #604);# v143/126/112: a channel with nothing to fringe placed by SPICE when the channel being placed is flat (image_correction._match: 175SA NPOLVORT001's UV3, 145SA WIND5HR006's MT2); HAL in RED's place in natural color (calibration.RED_STANDINS: the 1999 Moon); a colour movie's frame with no gray-filter frame near shows the picture before its run (obs_mosaic.shown_of: 127TI CLOUD001's P60 and GRN flashes);
+# before: v151/v134/v120: clouded bodies' movies steadied on their lit edges, not their drifting clouds (steady9, edge_shift); a colour set's channel the pictures placed keeps its own place, the camera's drift between exposures out (003SA 3X3MOVIEA003 doubled edges, #606), the others moving with it; a body at its frames' edge not centred when the square round it would be mostly empty (CENTRE_FILL, 127HE Helene); a filter's match stands where the limb is further off at SPICE's place (_limb_register, 236TI blue); numbered three past gentler blacks; v146/v129/v115: a filter's frame turned against its pointing's reference frame is turned back onto it before colour registration (Mimas 167MI's 1.4 to 3 degree colour fringes; numbered past #604);# v143/126/112: a channel with nothing to fringe placed by SPICE when the channel being placed is flat (image_correction._match: 175SA NPOLVORT001's UV3, 145SA WIND5HR006's MT2); HAL in RED's place in natural color (calibration.RED_STANDINS: the 1999 Moon); a colour movie's frame with no gray-filter frame near shows the picture before its run (obs_mosaic.shown_of: 127TI CLOUD001's P60 and GRN flashes);
 CANVAS = 2048        # longest side of the canvas the view is drawn on
 OUT = 1024           # longest side of the picture sent
 FRAME = 1024         # full resolution frame
@@ -81,10 +120,14 @@ MOVIE_FIT = 2.0      # a pass played as a movie shows its whole footprint up to 
                      # follows the frame: each picture the frame as Cassini took it (follow_view)
 MOVIE_MARGIN = 0.15  # of a frame, round a movie's footprint when the geometry cache has none of its frames (pass_boxes)
 CENTRE_MARGIN = 0.2  # of the body's diameter, round its disk in a movie centred on it
+SET_APART = 4.0      # px: the farthest a colour set's channel the pictures placed may move from the others' median move
+CENTRE_FILL = 0.5    # of a view centred on the body that its frames' footprint must cover, or the pass is not centred
 CENTRE_KEEP = 0.95   # of the frames' area a view centred on the body must keep, or the pass is not centred (centre_half)
 SEEN_GRID = 16       # points across a frame that centre_half measures that share on (SEEN_GRID x SEEN_GRID per frame)
 MOVIE_SAMPLES = 6    # tiles a movie's footprint is measured on
 TRAIL = 12           # most earlier frames a movie's rolling trail keeps under the newest
+SAT_WHITE_SHARE = 0.01   # tile: a movie frame with one saturated patch this much of it or more draws what it saturated white
+WHITE_EACH = 99.5    # pass_scale: a movie's white is at least each frame's this percentile (less its black)
 SCALE_FRAMES = 96    # most frames the pass's display scale is measured on (evenly spread over a long movie)
 LAP_GAP = 7200       # a mosaic taken again over the same ground within this many seconds is its next lap
 LAP_OVERLAP = 0.6    # ... when the two footprints share at least this much (area both cover / either covers)
@@ -115,6 +158,12 @@ SCAN_EVEN = 0.01     # ... and by one step (to this, in a frame) each way they h
 SCAN_TURN = 30       # degrees
 SET_COLOUR = "_c1"   # the folder suffix, after the others, of a movie that plays in its colour sets' filters where its
                      # tile counts alone made it grey (_set_colour), so its plan and frames are made again
+ONE_PAIR = "_o1"     # the folder suffix, after SET_COLOUR's place, of a mosaic coloured by its one pair set (_pair_colour),
+                     # so its plan is made again (a movie so coloured takes SET_COLOUR's)
+POLARIZED = "_p1"    # the folder suffix, after all the others, of a pass holding a polarized colour frame
+                     # (sets_passes.polarized_index): its colour sets and plan are made anew (_polarized_pass)
+PLAYED_PAIR = "_c2"  # the folder suffix, in SET_COLOUR's place, of a movie whose colours would not play and that plays in
+                     # its pair's color instead (_filters, _pair_colour), so its plan and frames are made again
 RESCANNED = "_g5"    # the folder suffix, after RETRACKED's, of every pass of an observation where _revisits' scan rule
                      # (a scan that pauses is no time series) judges a pass otherwise than the time-series rule alone
 ISLAND_GAP = 0.75    # of a frame: the least empty sky between two islands of a mosaic, separate scans drawn apart
@@ -139,11 +188,21 @@ STRIP_LONG = 6       # frames: a ring mosaic of Saturn whose frames cover a stri
 STRIP_WIDE = 1.5     # this wide (_strip) plays as a movie, its mosaic the window's other choice (Sam, 2026-10-29: the
                      # long thin ring scans were awkward mosaics; 033RI_AZDKMRHPH001 18.0 x 1.2). No least width: a
                      # strip of gappy frames (077RF 0.89, 208RI_SHADSCANU 0.52) falls apart into fragments as a mosaic
+STRIP_SIZED_WIDE = 2.0   # frames: ... and its frames, each sized by its distance, stand no wider than this. Drawn one
+                     # frame across at every distance, the tiles of a mosaic Cassini drew away from spread apart with
+                     # hairline gaps, each counted as edge: the 2009 Equinox mosaic (116RI_EQXMOSAIC001, three rows of
+                     # six or seven WAC frames, 694,000 to 889,000 km) measured 19.3 x 0.9 and played as a movie (Sam
+                     # 11-16); sized, 8.1 x 2.6. Every other strip of the mission stands at most 1.7 wide sized
 STRIP_GRID = 8       # cells a frame, the grid _strip measures a pass's frames on
 STRIPPED = "_g8"     # the folder suffix, after PANNED's, of every pass of an observation where a ring strip is a movie
 JOIN_ZOOM = ZOOM * ZOOM   # a map units split at ZOOM is joined again while its frames stay within this of its first distance
 TWIST = 0.04         # of a frame: a pass the camera turns under (reel.turns) by more than this at its frames' places is drawn
                      # on a footprint turned frame by frame, and judged on its frames' places turned so (_flat)
+STARE_GAP = 300      # s: a single-filter pass whose frames come this far apart (median) or further, and whose frames all
+STARE_UNION = 2.0    # lie on less ground than this many frames, is a time-lapse of one view that creeps, not a mosaic
+                     # (_stare): the CIRS ride-along ring stares (106RI_TDIFS45HP001's second pass, eight CL1/CL2
+                     # frames 10 to 28 minutes apart within 0.8 x 0.85 of a frame, drawn as a mosaic of one view
+                     # stacked eight times, audit 11-16)
 DRIFT_LAPS = 0.5     # the least share of a frame the places of a time series' laps in a row overlap by (median) as they drift
 TOUCH_GAP = 0.2      # frames of a mosaic this share of a frame apart or less touch (_touching): a grid of tiles taken as Cassini
                      # closes in, each tile smaller on the canvas than the step between them (016DI_TARGFLYBY001's ring of
@@ -664,6 +723,9 @@ def _retargets(u):
         lo, hi = np.minimum.accumulate(xy), np.maximum.accumulate(xy)   # the frames up to each one
         rlo, rhi = np.minimum.accumulate(xy[::-1])[::-1], np.maximum.accumulate(xy[::-1])[::-1]   # ... and from it on
         cuts = [i + 1 for i in range(len(pts) - 1) if ((rlo[i + 1] - hi[i] >= FRAME) | (lo[i] - rhi[i + 1] >= FRAME)).any()]
+        # (and each piece's own lone ends: a piece the cut above ends can end on a frame at another pointing too)
+        bounds = [0] + cuts + [len(pts)]
+        cuts = sorted(set(cuts) | {a + c for a, b in zip(bounds, bounds[1:]) for c in _lone_ends(xy[a:b])})
     else:
         # a mosaic, frame by frame (the frames before and after a cut each round the other's boxes, 282RI's third
         # strip between the first two): the latest frame each frame's footprint comes within ISLAND_GAP of
@@ -700,6 +762,36 @@ def _retargets(u):
         if any(v["kind"] not in ("mosaic", "mosaic_movie") for v in pieces):
             return [u]
     return pieces
+
+
+LONE_END = 2     # frames: (_lone_ends) at most this many at a movie's start or end, at another pointing, are cut off it
+LONE_LOOK = 8    # ... when they touch none of this many frames on the movie's side of the jump
+
+
+def _lone_ends(xy):
+    """(_retargets) Where to cut a movie (indexes into xy, as _retargets' cuts) so that its first or last frames, at
+    most LONE_END of them, taken at another pointing than the frames beside them (the jump between them a frame or
+    more, their footprints apart) and touching none of the LONE_LOOK frames on the other side, are a pass of their own.
+    units cuts a long stare where Cassini's distance changed by ZOOM, wherever that falls, so a pass can open on the last
+    frame of the stare before it: 289SA AURSTARE001 N_3 opened on a 68 s frame of the lit limb 6,500 px from its aurora
+    stare, a white flash, and ended on one 2,700 px off. A movie that goes back and forth between two places touches its
+    first place again within a few frames and is not cut."""
+    n = len(xy)
+    if n < 2 * LONE_END + 2:
+        return []
+    apart = lambda a, b: bool((np.abs(xy[a] - xy[b]) >= FRAME).any())
+    cuts = []
+    for i in range(LONE_END):
+        if apart(i, i + 1):
+            if all(apart(a, b) for a in range(i + 1) for b in range(i + 1, min(n, i + 1 + LONE_LOOK))):
+                cuts.append(i + 1)
+            break
+    for i in range(n - 1, n - 1 - LONE_END, -1):
+        if apart(i - 1, i):
+            if all(apart(a, b) for a in range(i, n) for b in range(max(0, i - LONE_LOOK), i)):
+                cuts.append(i)
+            break
+    return cuts
 
 
 def _island(xy, pics):
@@ -958,6 +1050,29 @@ def _named_map(u):
     return bool(u["key"][0] == "SATURN" and name and any(m in name[3:] for m in MAP_NAMES))
 
 
+def _stare(u):
+    """Pass u is a time-lapse of one view of the rings (_ring), not a mosaic: one filter, its frames STARE_GAP or more apart (median), and
+    all of them, each a frame square at its place, on less ground than STARE_UNION frames. Its creep of a quarter of a
+    frame between frames counts as a jump of the camera (mosaic.min_step), but a mosaic steps on to new ground; this
+    films the same patch for hours (a CIRS ride-along stare at the rings), so it plays as a movie."""
+    fr = [f for f in u["frames"] if f[7]]
+    if not _ring(u) or len(fr) < MIN_PLACES or len({f[2] for f in fr}) != 1:
+        return False   # (the rings' ride-along stares: a moon's or Titan's, or Saturn's own, are taste call 21's wider option)
+    if float(np.median(np.diff([f[3] for f in fr]))) < STARE_GAP:
+        return False
+    xy = np.array([(-f[5] * f[7] / u["z"], -f[6] * f[7] / u["z"]) for f in fr]) / FRAME
+    k = STRIP_GRID
+    lo = xy.min(0) - 0.5
+    w, h = np.ceil((xy.max(0) + 0.5 - lo) * k).astype(int) + 2
+    if w * h > 4e6:
+        return False
+    grid = np.zeros((h, w), bool)
+    for p in xy:
+        x, y = np.round((p - 0.5 - lo) * k).astype(int) + 1
+        grid[y:y + k, x:x + k] = True
+    return bool(grid.sum() / k ** 2 < STARE_UNION)
+
+
 def _drifting(u):
     """Pass u is a time series of one view drifting over the canvas: its frames are laps (a lap ends where a filter
     comes again), at least MIN_PLACES of them, the places of laps in a row overlapping by at least DRIFT_LAPS of a
@@ -1016,23 +1131,38 @@ def _ring(u):
 def _strip(u):
     """(units) Pass u's frames, each a frame square at its place, cover a long thin strip: the rectangle with their
     union's area A and perimeter P (L + W = P / 2, L W = A, on a grid of STRIP_GRID cells a frame), which follows an
-    arc of ring as it does a straight strip, is at least STRIP_LONG frames long and at most STRIP_WIDE wide."""
-    pts = np.array([(-x * z / u["z"], -y * z / u["z"]) for *_, x, y, z in u["frames"] if z]) / FRAME
+    arc of ring as it does a straight strip, is at least STRIP_LONG frames long and at most STRIP_WIDE wide; and its
+    frames sized by their distance (_strip_shape's sized) are no more than STRIP_SIZED_WIDE wide."""
+    shape = _strip_shape(u)
+    if shape is None or not (shape[0] >= STRIP_LONG and shape[1] <= STRIP_WIDE):
+        return False
+    sized = _strip_shape(u, sized=True)
+    return sized is None or sized[1] <= STRIP_SIZED_WIDE
+
+
+def _strip_shape(u, sized=False):
+    """(length, width) in frames of the rectangle _strip measures pass u's frames on, or None. Each frame a square one
+    frame across at its place; sized, a square of the ground it covers at the pass's distance, z / u["z"] frames
+    across (as _ground sizes it)."""
+    fr = [(x, y, z) for *_, x, y, z in u["frames"] if z]
+    pts = np.array([(-x * z / u["z"], -y * z / u["z"]) for x, y, z in fr]) / FRAME
     if len(pts) < 2:
-        return False
+        return None
     k = STRIP_GRID
-    lo = pts.min(0) - 0.5
-    w, h = np.ceil((pts.max(0) + 0.5 - lo) * k).astype(int) + 2
+    side = np.array([z / u["z"] if sized else 1.0 for *_, z in fr])
+    lo = (pts - side[:, None] / 2).min(0)
+    w, h = np.ceil(((pts + side[:, None] / 2).max(0) - lo) * k).astype(int) + 2 + sized
     if w * h > 4e6:
-        return False
+        return None
     grid = np.zeros((h, w), bool)
-    for p in pts:
-        x, y = np.round((p - 0.5 - lo) * k).astype(int) + 1
-        grid[y:y + k, x:x + k] = True
+    for p, s in zip(pts, side):
+        x, y = np.round((p - s / 2 - lo) * k).astype(int) + 1
+        n = int(round(s * k))
+        grid[y:y + n, x:x + n] = True
     area = grid.sum() / k ** 2
     half = (np.sum(grid[:, 1:] != grid[:, :-1]) + np.sum(grid[1:] != grid[:-1])) / k / 2
     root = math.sqrt(max(half * half - 4 * area, 0))
-    return bool((half + root) / 2 >= STRIP_LONG and (half - root) / 2 <= STRIP_WIDE)
+    return (half + root) / 2, (half - root) / 2
 
 
 def _scan(xy, runs):
@@ -1280,6 +1410,13 @@ def _judge(u):
             return
         u["drift"], u["pair"] = True, False
         return
+    if kind == "mosaic" and not u["pair"] and _stare(u):
+        # a time-lapse of one view: a movie held on its own view, as a feature track is (track_places: each frame
+        # where the one before it is, as the pictures line up), so every frame is drawn whole in the window; held on
+        # the body's center instead, a ring stare slid round a canvas as big as its drift, small and off center
+        u["movie"], u["kind"], u["revisit"], u["pair"], u["panned"], u["track"] = True, "movie", True, False, False, True
+        u["stare"] = True
+        return
     if kind == "mosaic" and (_revisits(u) or _drifting(u)):
         # a time series: a movie
         u["movie"], u["kind"], u["revisit"], u["pair"], u["panned"] = True, "movie", True, False, False
@@ -1376,13 +1513,18 @@ def mosaic_steps(u, p=None):
     return [j for j in range(len(frames)) if names[j] is None or j in step]
 
 
-def kind_of(frame_id, cache=None):
+def kind_of(frame_id, cache=None, laps=1, fade=(0, 0)):
     """What the camera windows do with the frames of frame_id's observation (one camera): {"mosaic": its pass is
     a mosaic, "movie": every pass of the observation with the camera moving is a movie or a stare, so its frames
     never make a mosaic of any kind and the window need not ask, "kind": its pass's kind (mosaic, movie,
-    mosaic_movie or None), "repeats": its laps, "lap_ends": the ids of the frames that finish a lap of its mosaic
+    mosaic_movie or None), "tossup": the pointing alone cannot tell it a movie from a mosaic, so the build stores
+    both its views (prebuild.make_pass) and the window may offer either, "repeats": its laps, "lap_ends": the ids of the frames that finish a lap of its mosaic
     movies, when it has any, "mosaic_steps": the ids of the frames of its mosaic passes movie mode stops on
-    (mosaic_steps; by the pass's plan when cache holds it), when it has any}."""
+    (mosaic_steps; by the pass's plan when cache holds it), when it has any, "movie_same": {"1": {id: run}, "0": ...}
+    the runs of frames in a row of its movie passes that play as one picture in colour and in grey (movie_runs: each
+    frame of a run to the run's first frame), of which movie mode shows one, when it has any, "rolling_same": {id: run}
+    the same for its mosaic movies' pictures at laps and fade, as the pre-build kept them (kept_rolling_runs), when it
+    has any}."""
     found = unit_of(frame_id)
     if not found:
         return {"mosaic": False, "movie": False, "kind": None}
@@ -1392,9 +1534,23 @@ def kind_of(frame_id, cache=None):
     ends = [v["frames"][j][1] for v in us for j in lap_ends(v)]
     steps = [v["frames"][j][1] for v in us if v["mosaic"] and not v["movie"] and v.get("kind") != "mosaic_movie"
              for j in mosaic_steps(v, _plan_if_made(v, cache))]
-    return {"mosaic": bool(found[0]["mosaic"]), "movie": bool(judged) and all(v["movie"] for v in judged),
-            "kind": found[0]["kind"], "repeats": found[0]["repeats"], **({"lap_ends": ends} if ends else {}),
-            **({"mosaic_steps": steps} if steps else {})}
+    # movie_same: the runs of frames in a row of its movie passes that play as one picture, with colour (1) and
+    # without (0), of which movie mode shows one (movie_runs)
+    same = {c: {i: r for v in us for i, r in movie_runs(v, cache, c == "1").items()} for c in "01"}
+    # rolling_same: the runs of frames in a row of its mosaic movies whose picture is one, at the window's laps and
+    # fade (the time-lapse's by default), as the pre-build kept them (kept_rolling_runs: only read, never laid out
+    # here; none for a cold pass or a style not built, whose frames the window steps through as before), of which
+    # movie mode shows one
+    rolling = {i: r for v in us for i, r in (kept_rolling_runs(v, cache, laps, fade) or {}).items()}
+    u = found[0]
+    return {"mosaic": bool(u["mosaic"]), "movie": bool(judged) and all(v["movie"] for v in judged),
+            # this frame's own pass plays as a movie, by the build's rule (prebuild.movie_passes): "movie" above is
+            # the whole observation's, true too for a one-frame pass in a movie observation, whose frame the build
+            # stores as a processed frame and never as a movie frame (zero-render check 2017, 11-17)
+            "pass_movie": u.get("kind") == "movie" or bool(u.get("movie") and not u["mosaic"]),
+            "kind": u["kind"], "repeats": u["repeats"], "tossup": bool(u.get("tossup")), **({"lap_ends": ends} if ends else {}),
+            **({"mosaic_steps": steps} if steps else {}), **({"movie_same": same} if any(same.values()) else {}),
+            **({"rolling_same": rolling} if rolling else {})}
 
 
 def _plan_if_made(u, cache):
@@ -1412,6 +1568,44 @@ def _plan_if_made(u, cache):
         return None
 
 
+REPOINTED = "_sp1"   # the folder suffix, after the others, of a pass holding a frame whose pointing the carried-over
+#                      corrections changed (bootleg_autonav ISS_NEIGHBOURS_CK, USGS's neighbours: no observation mixes
+#                      corrected and raw pointing, Sam 11-16), so its plan, tiles and frames are made again; every other
+#                      pass keeps its folder
+_repointed_frames = None
+
+
+def _repointed(u):
+    """True when pass u holds a frame the carried-over pointing kernels cover (bootleg_autonav.pointing_tag); worked
+    out once and kept in u (folder asks it for every picture)."""
+    global _repointed_frames
+    if "_repointed" not in u:
+        if _repointed_frames is None:
+            import bootleg_autonav as ba
+            _repointed_frames = ba.iss_neighbours_frames() | ba.usgs_neighbours_frames()
+        # (folder() also names passes given by key alone, without their frames, as its other suffixes allow)
+        u["_repointed"] = any(fr and fr[1] in _repointed_frames for fr in u.get("frames") or ())
+    return u["_repointed"]
+
+
+def polarized_frame(frame_id):
+    """Whether the index reads frame frame_id as a polarized colour frame (sets_passes.polarized_index): its own
+    pictures (processed, centred, kept HDR) are named apart (frame_server.frame_name), as they are made anew."""
+    idx, row = _row_of()
+    q = row.get(frame_id)
+    return q is not None and "polarized" in idx and bool(idx["polarized"].iat[q])
+
+
+def _polarized_pass(u):
+    """Whether pass u holds a frame the index reads as a polarized colour frame (sets_passes.polarized_index)."""
+    if "_polarized" not in u:
+        idx, row = _row_of()
+        pol = idx["polarized"].to_numpy() if "polarized" in idx else None
+        u["_polarized"] = pol is not None and any(row.get(fr[1]) is not None and bool(pol[row[fr[1]]])
+                                                  for fr in (u["all"] if "all" in u else u.get("frames", ())))
+    return u["_polarized"]
+
+
 def folder(u, cache):
     # a movie's frames stacked with a shorter repeat window are other pictures than the ones made before it
     gap = u.get("repeat_gap", mosaic_benchmark.REPEAT_GAP)
@@ -1419,7 +1613,11 @@ def folder(u, cache):
               + (LAID if u.get("laid") else STRIPPED if u.get("stripped") else PANNED if u.get("panned") else ISLANDS if u.get("islands")
                  else RESCANNED if u.get("rescanned") else RETRACKED if u.get("retracked") else RELAID if u.get("relaid")
                  else GROUPING if u.get("regrouped") else "")
-              + (SET_COLOUR if _set_coloured(u) else ""))
+              + ((PLAYED_PAIR if u.get("played_pair") else SET_COLOUR) if _set_coloured(u) else
+                 ONE_PAIR if _one_paired(u) else "")
+              + (POLARIZED if _polarized_pass(u) else "")
+              + (REPOINTED if _repointed(u) else "")
+              + (SATURN_TAG if saturn_look(u) and calibration.look() == "balanced" else ""))
     return os.path.join(cache, f"{VERSIONS[calibration.style()]}{calibration.variant()}-q{QUALITY}", "_".join(map(str, u["key"])) + suffix)
 
 
@@ -1645,7 +1843,10 @@ def _filters(u):
     aside = _aside(frames, u)
     count = {f: c for f, c in count.items() if f not in aside} or count
     colour = colour_of(count, nms)
-    u["set_colour"] = False
+    # worked out on a copy and set on u once, set_colour last: folder() reads these flags (_set_coloured works them
+    # out when set_colour is missing), and while another thread was half way through this a pass's folder came out
+    # without its _c1 suffix, so a movie's plan was written to a folder of its own (zero-render check 2017, 11-18)
+    w = dict(u, set_colour=False, played_pair=False, one_pair=False)
     # a movie plays only a colour set holding every colour filter (set_of): colours that no set of its holds together
     # never play, and it stayed grey. Janus ISS_059JA_GEOLOG001_PRIME takes RED and BL1 once each, side by side, and
     # GRN only in its two UV3, GRN, IR1, IR3 sets: its counts made it true colour, and none of its 49 frames was in
@@ -1654,15 +1855,31 @@ def _filters(u):
         mine = _set_colour(frames, count, nms)
         if mine is not None or colour is None:
             colour = mine
-            u["set_colour"] = colour is not None
+            w["set_colour"] = colour is not None
     if colour is None:
         # a pass its counts make grey whose sets are a pair with an approximate color (calibration.approximate_pair):
         # Titan's cloud watches and maps take CB3 three times a set and MT1 once (133TI_CLOUD002: 120 CB3, 40 MT1),
         # so MT1 never reached half of CB3's count and the pass played and mosaicked grey (Sam 11-08)
-        pair = _pair_colour(u, count, nms)
+        pair = _pair_colour(w, count, nms)
         if pair is not None:
             colour = pair
-            u["set_colour"] = u.get("kind") == "movie"
+            w["set_colour"] = u.get("kind") == "movie"
+    elif u.get("kind") == "movie" and not plays_colour(u, colour, max(count, key=count.get)):
+        # a movie whose colours above do not play (plays_colour: a set of three filters taken once among many frames
+        # of its grey filter) plays in its pair's color (_pair_colour), when that pair's sets do play. Titan's
+        # 127TI_CLOUD001 takes CB3 with MT1 in 8 of its 9 sets, and one CB3, MT1, BL2 set: that set's colours won,
+        # took only one set, and the movie played grey (Sam 11-14); 52 Titan movies in all
+        # ... and only on sets whose pair frames can be shown: a frame that lost more than MOVIE_HOLD_LOST of its
+        # lines in downlink is held (unfit), so a pass whose pair frames all lost that much never shows a set, and
+        # played grey at the pair's scale, far darker than its grey plan: 046TI NIGHTWAC001's twelve CB3 frames lost
+        # 264 of 1024 lines each, 158TI FIRNADCMP501's 295 to 312 (Sam 11-15)
+        pair = _pair_colour(w, count, nms)
+        if pair is not None and plays_colour(w, pair, max(count, key=count.get),
+                                             lambda j: lost_share(frames[j][1]) <= MOVIE_HOLD_LOST):
+            colour = pair
+            w["set_colour"] = w["played_pair"] = True
+    u["played_pair"], u["one_pair"] = w["played_pair"], w["one_pair"]
+    u["set_colour"] = w["set_colour"]
     return count, nms, aside, colour
 
 
@@ -1672,15 +1889,39 @@ PAIR_SETS = 2   # sets of a pair (_pair_colour) a pass takes at least, as a movi
 def _pair_colour(u, count, nms):
     """The two colour filters, [longer, shorter], of a pass whose sets (colour_sets) take a pair drawn in approximate
     color (calibration.approximate_pair: a body's surface window pair, Titan's CB3 with MT1, IR1, RED...), at least
-    PAIR_SETS times: the pair taken most; None without one."""
-    seen = {}
-    for run in colour_sets(u["frames"]):
+    PAIR_SETS times, or once in a pass taking fewer than STEP_FRAMES frames of its grey filter, as plays_colour lets one
+    set play, its frames shown (none lost past MOVIE_HOLD_LOST, unfit): the pair taken most; None without one. 579
+    Titan passes, most a cloud watch's one CB3, CB3, CB3, MT1 visit, took their pair once and stayed grey (Sam
+    2026-11-16)."""
+    seen, whole = {}, {}
+    frames = u["frames"]
+    for run in colour_sets(frames):
         fs = tuple(sorted({f for f, _ in run}, key=lambda f: -nms[f]))
         if len(fs) == 2 and all(f in count for f in fs) and \
                 calibration.approximate_pair(u["key"][2], list(fs), u["key"][0]):
             seen[fs] = seen.get(fs, 0) + 1
+            if all(lost_share(frames[j][1]) <= MOVIE_HOLD_LOST for _, j in run):
+                whole[fs] = whole.get(fs, 0) + 1
     best = max(seen, key=seen.get) if seen else None
-    return list(best) if best and seen[best] >= PAIR_SETS else None
+    if best and seen[best] >= PAIR_SETS:
+        return list(best)
+    if best and whole.get(best) and count.get(max(count, key=count.get), 0) < STEP_FRAMES:
+        u["one_pair"] = True
+        return list(best)
+    return None
+
+
+def _one_paired(u):
+    """Whether the pass is a mosaic its one pair set colours (_pair_colour; folder: its own folder, ONE_PAIR), worked
+    out from its frames when _filters has not yet, as _set_coloured works out a movie's. Read off u alone, a pass named
+    its folder without ONE_PAIR until its plan was worked out: plan() wrote its plan there and all it made after (tiles,
+    seams, the mosaic so far) to the _o1 folder, and a server starting afresh found the plan where it looked, never
+    worked out _filters and looked for every picture in that plan-only folder. 181TI MIDIRTMAP002 N_1 and N_2, 185TI
+    N_1 (2013 rehearsal, 2026-11-30): six such passes in the first half's cache. Only a mosaic takes ONE_PAIR (a movie
+    so coloured takes SET_COLOUR's, _set_coloured); a pass named by key alone, without its frames, keeps what u says."""
+    if "one_pair" not in u and u.get("mosaic") and u.get("frames"):
+        _filters(u)
+    return bool(u.get("one_pair"))
 
 
 def _set_coloured(u):
@@ -2144,6 +2385,18 @@ def over_grey(colour, grey, k, gamma=2.2, gain=...):
 # the bands, flat green and magenta blocks on Saturn's night side. There the gray base (its own frames, matched to the
 # colour round it, over_grey) shows instead
 MIX_SPAN = sets_passes.SET_GAP   # s: frames on top taken further apart than this mix visits (a camera set's own count as one)
+SLOW_MIX_SPAN = {"TITAN": 4 * 3600}   # s: on these bodies, whose clouds change little in hours, a colour picture
+# mixes visits taken up to this far apart (mix_span): Titan 059TI GLOBMAP001 (2008, an MT1 and two CB3 at each of 26
+# pointings over 3.4 h) drew the gray base, tinted to match the colour round it, wherever one pointing's MT1 sat under
+# the next one's CB3 or the second CB3 came more than MIX_SPAN after the MT1 (visit_frames drew it in gray), and
+# those patches read as tiles of another colour (a pale block at upper left, a gray one over the dark terrain).
+
+
+def mix_span(u):
+    """How far apart (s) the visits a colour picture of pass u mixes may be before the gray base is drawn there."""
+    return max(MIX_SPAN, SLOW_MIX_SPAN.get(u["key"][0], 0))
+
+
 MIX_LEAST = 0.15   # of a frame: a mixed patch narrower than this keeps its colour (a seam's strip where one filter of the newer visit reaches less far: 195RI, up to a tenth of a frame)
 
 
@@ -2175,6 +2428,8 @@ def mixes(u, p, tiles, colour):
             grid[int(round((y0 - gy) / MIX_CELL)):int(round((y1 - gy) / MIX_CELL)),
                  int(round((x0 - gx) / MIX_CELL)):int(round((x1 - gx) / MIX_CELL))] = drawn_time(u, t)
         times.append(grid)
+    # (MIX_SPAN here, not mix_span: whether the gray base is drawn under the colour at all, for the places no colour
+    # reaches; what of the colour is left out for mixing visits is decided with the pass's own span, so_far's set_mask)
     return set_mask(times, 1 / MIX_CELL) is not None
 
 
@@ -2209,7 +2464,7 @@ def drawn_time(u, t):
 
 def visit_frames(u, colour):
     """The frames (indices) of a clouded pass's colour filters that take part in a whole colour visit: every other
-    colour filter has a frame within SAME_PLACE of a frame at its place and taken within MIX_SPAN of it (set_time).
+    colour filter has a frame within SAME_PLACE of a frame at its place and taken within mix_span of it (set_time).
     A pointing that took only some of the filters (Jupiter C23 NSMAP101: 15 of 21) is drawn in the gray base instead of
     the colour, so the colour under it is a whole visit's, not one filter of each visit. Decided on the pass's frames
     from the geometry cache (as lum_frames), so it only grows as the pass goes on; every frame on any other body."""
@@ -2222,12 +2477,13 @@ def visit_frames(u, colour):
     def at(fr):
         return (-fr[5] * fr[7] / u["z"], -fr[6] * fr[7] / u["z"]) if fr[7] and u["z"] else None
     whole = set(range(len(frames)))
+    span = mix_span(u)
     if clouded(u) and len(colour) >= 2:
         by = {f: [(j, at(fr), set_time(u, j)) for j, fr in enumerate(frames) if fr[2] == f] for f in colour}
         whole = {j for j, fr in enumerate(frames) if fr[2] not in colour}
         for f in colour:
             for j, q, t in by[f]:
-                if q is not None and all(any(r is not None and abs(t - tg) <= MIX_SPAN
+                if q is not None and all(any(r is not None and abs(t - tg) <= span
                                              and math.hypot(q[0] - r[0], q[1] - r[1]) <= SAME_PLACE * FRAME
                                              for _, r, tg in by[g]) for g in colour if g != f):
                     whole.add(j)
@@ -2260,6 +2516,49 @@ def long_repeats(tiles, colour):
         if any(o["n"] != t["n"] and o["filter"] == t["filter"] and abs(o["t"] - t["t"]) <= MIX_SPAN
                and math.hypot(o["offset"][0] - t["offset"][0], o["offset"][1] - t["offset"][1]) <= reach
                and s >= OVER_STEP * o.get("saturated", 0.0) for o in placed):
+            out.add(t["n"])
+    return out
+
+
+BRACKET_STEP = 4.0   # (bracket_shorts) a frame exposed this many times as long as another at its place is its long one
+
+
+def _tile_exposure(t, paths=None):
+    """A tile's exposure in s, from its frame's own label (paths: frame id -> path, the pass's frames), or None"""
+    fid = t.get("id")
+    path = (paths or {}).get(fid) or (fid and ("nac_data/" if fid[0] == "N" else "wac_data/") + fid + ".png")
+    if not path:
+        return None
+    try:
+        return _exposure(label_handler.label(path, as_png=True))
+    except Exception as e:   # noqa: BLE001
+        print(f"bracket_shorts: no exposure for {fid}: {e}")
+        return None
+
+
+def bracket_shorts(tiles, u=None):
+    """The tiles (n) of a grey filter's exposure brackets that go under: a short exposure at a place where the same
+    filter took one BRACKET_STEP times as long within SAME_PLACE of it and MIX_SPAN of its time, that long one saturated
+    over less than OVER_EXPOSED of the whole frame. (Not over_exposed's test of its lit part: 036RI's 120 s frames
+    saturated 33-35 % of the frame on a 57-63 % lit part, past it, yet the accepted picture before #491 draws them on
+    top, their saturated B ring white.) The long one shows the faint rings and ground the short one barely measured; where it saturated, the camera's own saturated pixels are drawn as ever. Which went on top
+    was left to dim_under's overlap ratio, a median over sparse lit pixels that is no rule for one place taken twice:
+    036RI DRING001 alternates 120 s and 10 s frames, and calibrated at full depth (#491) one 10 s frame's ratio went
+    from 0.60 to 0.74, past DIM_UNDER, and its faint C ring came out on top of the 120 s frame's, a soft band with a
+    hard seam."""
+    placed = [t for t in tiles if "offset" in t and "t" in t]
+    paths = {fr[1]: fr[0] for fr in (u or {}).get("frames", [])}
+    exposure = {t["n"]: _tile_exposure(t, paths) for t in placed}
+    out = set()
+    for t in placed:
+        mine = exposure[t["n"]]
+        if not mine:
+            continue
+        reach = SAME_PLACE * max(t["box"][2], t["box"][3])
+        if any(o["n"] != t["n"] and o["filter"] == t["filter"] and abs(o["t"] - t["t"]) <= MIX_SPAN
+               and math.hypot(o["offset"][0] - t["offset"][0], o["offset"][1] - t["offset"][1]) <= reach
+               and (exposure[o["n"]] or 0) >= BRACKET_STEP * mine and o.get("saturated", 0.0) < OVER_EXPOSED
+               for o in placed):
             out.add(t["n"])
     return out
 
@@ -2358,17 +2657,17 @@ def set_time(u, n):
     return u["_set_time"].get(n, u["frames"][n][3])
 
 
-def set_mask(times, k):
+def set_mask(times, k, span=MIX_SPAN):
     """Where a colour picture mixes visits (bool, canvas pixels): every colour filter has a frame on top there
-    (times: set_times of each) and the first and last were taken more than MIX_SPAN apart, less patches narrower
-    than MIX_LEAST of a frame (at k canvas px per reference px). None when nowhere."""
+    (times: set_times of each) and the first and last were taken more than span (MIX_SPAN; mix_span for the pass)
+    apart, less patches narrower than MIX_LEAST of a frame (at k canvas px per reference px). None when nowhere."""
     stack = np.stack(times)
     every = ~np.isnan(stack).any(axis=0)
     if not every.any():
         return None
     with np.errstate(invalid="ignore"):
         spread = np.nanmax(stack, axis=0) - np.nanmin(stack, axis=0)
-    mixed = (every & (spread > MIX_SPAN)).astype(np.uint8)
+    mixed = (every & (spread > span)).astype(np.uint8)
     r = max(1, round(MIX_LEAST * FRAME * k / 2))
     mixed = cv2.morphologyEx(mixed, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)))
     return mixed.astype(bool) if mixed.any() else None
@@ -2425,7 +2724,7 @@ def _sky_fine(iofs, masks):
 
 
 def tile_scale(scale, f, own_sky=False, seen=None, disk=None, on_body=False, exposure=None, t=None, codes=True,
-               speck=False):
+               speck=False, clean_lost=False, most=None, off_disk=None):
     """The display scale of one tile of filter f: the pass's, and with own_sky (a movie's frames, each shown
     alone) a black raised to the frame's own sky level plus the band's height over it (sky_tops) where that sky
     sits above the pass's: in the Jupiter approach movie one color set's stray light lifts its sky over the
@@ -2439,9 +2738,35 @@ def tile_scale(scale, f, own_sky=False, seen=None, disk=None, on_body=False, exp
     disk (on_disk), so a frame with no dark sky is the body, never a glow. exposure, t: the frame's exposure (s) and
     time, which put a movie frame off the disk in one of the pass's runs of long exposures (pass_scale's "long") on
     their white. codes: a sky in whole codes is measured as such (black_of); False for a ring pass, whose faint rings in
-    the shadow (032RI's silhouette) are in the sky the rule would take under black. speck: the body is one of SPECKS
-    (from beyond Saturn's system, only ever a speck on sky), whose frame under SPECK_PX is all veil."""
+    the shadow (032RI's silhouette) are in the sky the rule would take under black. clean_lost: the frame's own black is measured without the pixels it lost in downlink (black_of: a narrow-angle
+    frame's, for now). speck: the body is one of SPECKS
+    (from beyond Saturn's system, only ever a speck on sky), whose frame under SPECK_PX is all veil. most: the furthest
+    the frame's own black may rise over the pass's (I/F), or None for no limit (a mosaic's sky tile: mosaic_sky_most).
+    off_disk: the body's disk on the frame (x, y, radius, as disk) whose pixels, DISK_MARGIN wider, are never the frame's
+    sky (a mosaic's sky tile: its night side lit by Saturn, darker than 5% of its lit limb, is not sky)."""
     out = {**scale, "blacks": [scale["blacks"].get(f, 0.0)]}
+    out.pop("sky_track", None)
+    out.pop("track_set", None)
+    track = (scale.get("sky_track") or {}).get(f)
+    if own_sky and track and t is not None:
+        # a movie frame's black follows the pass's sky as it changes (sky_track), on the pass's one white: up where the
+        # frame's sky or its black as a still is over the pass's typical black, never under it (taken under it, the
+        # 279EN plume movie's E ring glow came up as a gray square on some frames and not on the frames black_of raises,
+        # and the movie strobed more: odd_frame 14.8 -> 19.9)
+        pass_black = out["blacks"][0]
+        raised = max(track_black(track, t), pass_black)
+        group = scale.get("track_set") or []
+        if f in group:
+            lift = min(max(track_black(scale["sky_track"][g], t) - scale["blacks"].get(g, 0.0), 0.0) for g in group)
+            raised = pass_black + lift
+        # half of the raise as black, the rest in the toe (TRACK_TOE times the raise wide): what is left of a ring's
+        # sheet, an F ring's skirt, a plume's outer glow and faint stars fades out instead of clipping (review 11-22:
+        # the Full movies cut harder than the stills)
+        out["blacks"] = [pass_black + TRACK_KEEP * (raised - pass_black)]
+        if raised > pass_black:
+            out["toe"] = max(out.get("toe") or 0.0, TRACK_TOE * (raised - pass_black))
+        if seen is not None:
+            seen["track_black"] = out["blacks"][0]
     long = scale.get("long")
     if (long and own_sky and not on_body and exposure is not None and exposure >= long["exposure"] and t is not None
             and any(a <= t <= b for a, b in long["runs"])):
@@ -2456,9 +2781,33 @@ def tile_scale(scale, f, own_sky=False, seen=None, disk=None, on_body=False, exp
     glow_only = top is None and disk is None and not on_body
     black = out["blacks"][0]
 
-    def black_of(iof):
+    def black_of(iof, valid=None):
         # the frame's sky as pass_scale finds it, at the size it measures on
         q = iof[::4, ::4].astype(np.float32)
+        if clean_lost and valid is not None and valid.shape == iof.shape and not valid.all():
+            # the frame's lost pixels (valid False: lost in downlink and filled by nothing, load_aligned's masks) are
+            # whole lines and columns of its outer border, inside the edge that is trimmed as not picture
+            # (color_image.edge_px), so they are never drawn; but they hold junk, large values of either sign (to 5
+            # times the pass's white in 133TI CLOUD002, 13 times in 207SA NHEMMOV001). This picture takes every 4th
+            # pixel, so it meets some of those columns and not others. Where the column it meets is negative, the
+            # rule below takes it out (low: far under the sky); where it is positive nothing did: 256 pixels, 0.39%
+            # of this picture, over the 0.1% that sets its brightest (the 99.9th percentile its sky is under 5% of).
+            # Most of the body then counted as sky, the whole-codes rule took that sky's spread for the band's height,
+            # and the black went far over the frame's: 207SA's brightest 951 thousandths of white and its black
+            # raised 29 in one frame, 10,247 and 466 in the next (drawn near black); 133TI's 1,019 and 33, then
+            # 2,889 and 117, one channel of every second or third picture, the movie flickering between two colours.
+            # Which sign it meets changes from frame to frame; nearly every frame has such pixels (207SA: 111 of
+            # 111). They take the median of the frame's own pixels, so they are neither its brightest nor its sky.
+            # clean_lost is a narrow-angle frame's only, and that is a stand-in, not a rule of the data: a wide-angle
+            # frame's border is lost the same way, but this picture always meets positive junk in it (6 frames of 6
+            # looked at), so a wide-angle movie's black has always been set by it, near the frame's 98th percentile,
+            # and that is its look. Measured without it the faint E and G ring movies come up as gray squares (228RI
+            # EG130PHAS001, 214RI EG120PHAS001) and Saturn's disk flattens and clips (003SA 3X3MOVIEA002), while 033RI
+            # WNHIEL1001 gains the middle of its rings: 9 movies looked at, worse on 4, the same on 4, better on 1.
+            # Wide-angle frames keep their black until that look has a rule of its own (taste call 25, 2026-11-16)
+            ok = valid[::4, ::4]
+            if ok.any():
+                q = np.where(ok, q, np.float32(np.median(q[ok])))
         top_of_sky = 0.05 * np.percentile(q, 99.9)
         if glow_only and not codes and float(np.median(q)) > calibration.GLOW_IOF[1]:
             # (a ring pass's frame as bright as a sunlit surface, GLOW_IOF, is the rings filling it, real light, never a
@@ -2467,7 +2816,17 @@ def tile_scale(scale, f, own_sky=False, seen=None, disk=None, on_body=False, exp
             # 53% of each frame black, from #279. A dim ring frame's veil, 051RG G20PHASE002's 3e-5, keeps the rule)
             return None
         m = _dark_sky(q)
+        if off_disk is not None:
+            m &= ~_disk_mask(q.shape, iof.shape, *off_disk)
         veiled = glow = False
+
+        def short(m):
+            # too little dark sky to measure (under SKY_MIN of the frame). A mosaic's tile with the disk across most of
+            # it keeps that rule too: measured on the sliver of sky beside the disk, 144EN's IR3 and BL1 tiles of the disk
+            # rose 0.0002 I/F over the pass's black and its clear tile did not, and the night side where only those two
+            # cover it (the top of the disk, beside the crescent) went 23 levels darker in a patch (Fable, 11-21)
+            return m.mean() <= SKY_MIN
+
         if speck and disk is not None and disk[2] < SPECK_PX:
             # a body from beyond Saturn's system under a pixel across (Earth from Saturn, SPECKS): the frame is all sky,
             # and a dark sky found under 5% of its brightest is still the veil's lower part, whose line bands and other
@@ -2481,7 +2840,7 @@ def tile_scale(scale, f, own_sky=False, seen=None, disk=None, on_body=False, exp
         unlit = (q < top_of_sky).mean() <= SKY_MIN
         if glow_only and not unlit:
             return None
-        if (glow_only or m.mean() <= SKY_MIN) and unlit and disk is None and not on_body:
+        if (glow_only or short(m)) and unlit and disk is None and not on_body:
             # no dark sky under 5% of the top: a frame lit all over by a glow (the forward-scattered light round a
             # backlit plume, ISS_155EN_PLMHPHR001_PIE's jet frames: their sky at a sixth of the jets' root, every one
             # of them a flat gray square in the movie) has a flat floor, its sky; a frame a lit body fills (its darkest
@@ -2490,7 +2849,7 @@ def tile_scale(scale, f, own_sky=False, seen=None, disk=None, on_body=False, exp
             if not (hi > floor and floor - lo <= GLOW_FLAT * (hi - floor)):
                 return None
             m, top_of_sky, glow = q <= floor, floor, True
-        elif m.mean() <= SKY_MIN:
+        elif short(m):
             if disk is None:
                 # no dark sky and no small body to take the sky off from (a frame the body fills, 191SA FEATRAK001):
                 # the pass's black (the guard the #279 merge lost: 75 of that movie's 120 tiles failed with TypeError)
@@ -2511,7 +2870,7 @@ def tile_scale(scale, f, own_sky=False, seen=None, disk=None, on_body=False, exp
         if low.any():
             m &= ~low
             q = np.where(low, np.float32(median), q)
-            if m.mean() <= SKY_MIN:
+            if short(m):
                 return None
         (level,), margin = calibration.sky_levels([[q]], [[m]])
         spread, before = 0.0, None
@@ -2560,14 +2919,73 @@ def tile_scale(scale, f, own_sky=False, seen=None, disk=None, on_body=False, exp
                 seen.pop("whole_codes", None)
         if raised <= black:
             return None
-        if not (veiled or glow) and lit.size and raised >= float(np.median(lit)):
+        if most is not None and raised - black > most:
+            return None   # (a mosaic's tile: more than an offset in its sky, so its own black would show as a step)
+        if not (veiled or glow) and most is None and lit.size and raised >= float(np.median(lit)):
+            # (not a mosaic's tile: its rise is held under most, and a tile of sky alone has no lit pixels but its own
+            # sky's upper half, so the rule kept 144EN's sky tiles on the pass's black, gray squares under the plume)
             return None
         if seen is not None:
             seen["black"] = raised
-        return {"black": raised, "toe": scale.get("toe")}
+        return {"black": raised, "toe": out.get("toe")}
 
     out["black_of"] = black_of
     return out
+
+
+TRACK_STILL = 0.25 # sky_track: how far a movie frame's black goes from its sky's height up to its sky black as a still
+NIGHT_GAMMA = 1.5  # pass_scale: a night-side pass's gamma (its disk fills the frames, nothing in them sunlit)
+TRACK_KEEP = 0.5   # tile_scale: the share of the track's raise over the pass's black that is black
+TRACK_TOE = 3.0    # tile_scale: the soft toe this many times as wide as the raise over the pass's black
+TRACK_WINDOW = 5   # sky_track: a movie's sampled frames' sky blacks, per filter in time order, are the median of this many
+                   # neighbours (an odd number), so one frame's stray light or lost lines do not set the frames round it
+
+
+def sky_track(qs, masks, ts, top):
+    """(pass_scale) A movie's black through time for one filter, [[t, black]...] in time order: each sampled frame's
+    own dark sky level (qs: its quarter size I/F, masks: its dark sky, ts: its time; calibration.sky_levels, pixels far
+    under the sky, a line lost in downlink, left out as tile_scale's black_of leaves them) plus top (the band's
+    height over its sky, pass_scale's), the median of TRACK_WINDOW neighbours. Sam (11-19): Full's blacks crushed or
+    gray where the pass's one black sat over or under a frame's sky: the 2017 F ring movies' scattered light, 270RC
+    PLATDARK's IR3 black under its sky (negative, set with its lost columns). [] when under three frames have sky."""
+    got = []
+    for q, m, t in zip(qs, masks, ts):
+        if t is None or m.mean() <= SKY_MIN:
+            continue
+        median = float(np.median(q[m]))
+        steps = np.abs(np.diff(q, axis=1))[m[:, 1:] & m[:, :-1]]
+        noise = 1.4826 * float(np.median(steps)) / math.sqrt(2) if steps.size else 0.0
+        ok = m & (q >= median - max(0.05 * float(np.percentile(q, 99.9)), SKY_OUTLIER * noise))
+        if ok.mean() <= SKY_MIN:
+            continue
+        (level,), _ = calibration.sky_levels([[q]], [[ok]])
+        # and no lower than the frame's own sky black as a still (Processed: calibration._balanced_scale, its sky level
+        # and the grain over it), so Full keeps the black sky Processed has: the 2004 ring movie and 2007-13
+        # Saturn movies lost 30-60 points of it at Full, their faint ring light and scattered light drawn gray over the
+        # pass's lower black (bench full_black, spot check 11-20). Pixels far under the sky take its median first
+        clean = np.where(ok | ~m, q, np.float32(median))
+        # (its sky black alone, not the floor black a still takes off a lit part: with it, a dim ring band between
+        # bright rings went solid black, 2008 W1602057697_1's movie, lit share 33% -> 10%; Fable 11-21)
+        (still,), still_margin, _, measured = calibration._balanced_scale([clean], floor=False,
+                                                                       sky=calibration._sky([clean], whole=False))
+        black = level + top
+        if measured and still + still_margin > black:
+            # a quarter of the way up (TRACK_STILL; half and all the way lost faint light): all the way, the F ring's arc, a ring's faint sheet and the plume's outer
+            # glow went black at Full (review 11-21, Sam's "go more conservative")
+            black += TRACK_STILL * (still + still_margin - black)
+        got.append((t, black))
+    if len(got) < 3:
+        return []
+    got.sort(key=lambda g: g[0])
+    half = TRACK_WINDOW // 2
+    levels = [g[1] for g in got]
+    return [[got[i][0], float(np.median(levels[max(0, i - half):i + half + 1]))] for i in range(len(got))]
+
+
+def track_black(track, t):
+    """The black at time t on a sky_track: between its samples, a straight line; before or after them, the end's"""
+    ts = [p[0] for p in track]
+    return float(np.interp(t, ts, [p[1] for p in track]))
 
 
 DISK_WHITE = 99.5   # pass_scale: the percentile of the body's disk that the pass's white is at least
@@ -2631,6 +3049,37 @@ def small_body(u, frame):
     return (x, y, radius) if radius < SMALL_BODY * FRAME else None
 
 
+MOSAIC_SKY_MOST = 0.01   # mosaic_sky_most: a mosaic's sky tile's own black at most this share of the pass's white over its black
+
+
+def mosaic_sky_tile(u, scale, disk, frame):
+    """The body's disk on a still mosaic's tile (x, y, radius: tile_scale's off_disk) when that tile takes its own sky's
+    black (tile_scale's own_sky), else None: a frame of an airless body's mosaic (no rings, no clouds) in a pass with
+    dark sky (its "sky_tops"), placed by SPICE. What the calibration leaves in a sky differs from frame to frame by more
+    than the sky's own light: Enceladus' plume map ISS_144EN_PLMHPHR002_PIE, its 24 frames of 0.0015 to 0.22 s over 75
+    minutes, has its clear frames' sky at -0.0003 I/F (1.5 s, on the disk) to +0.0004 (the sky frames below it), the
+    pass's black at 0.00011; with white at 0.055 the sky frames drew at 20 to 40 of 255 on black, gray squares with a
+    step wherever one ended, and the disk's frames a gray rectangle round it. Each tile's black goes to its own sky (as a
+    movie frame's, or a small body's), measured off the disk (DISK_MARGIN wider: a night side lit by Saturn is darker
+    than 5% of the lit limb, and counted as sky it went black, Mimas 167MI), at most mosaic_sky_most over the pass's, so
+    the limb, the plume and the lit ground move by under that; a frame the disk fills has no sky and keeps the pass's."""
+    if not (u.get("mosaic") and not u.get("movie") and not disk and not _ring(u) and not clouded(u)
+            and (scale or {}).get("sky_tops")):
+        return None
+    *_, x, y, z = frame
+    km = RADIUS.get(u["key"][0])
+    if not (z and km):
+        return None
+    return (x, y, km / (z * IFOV[u["key"][2]]))
+
+
+def mosaic_sky_most(scale):
+    """How far a mosaic's sky tile's own black may rise over the pass's black (I/F): MOSAIC_SKY_MOST of the pass's
+    white, an offset in the sky, never the light of what it shows (one level of 255 on a gamma 3 scale is 6e-8 of white,
+    so a rise of 1% of white takes the first 55 levels: only sky sits there)."""
+    return MOSAIC_SKY_MOST * float((scale or {}).get("white") or 0.0)
+
+
 def on_disk(u, frame):
     """True when frame's middle is on pass u's body's disk (SPICE): the frame shows the body, so a frame of it with no
     dark sky is not lit by a glow (tile_scale). Titan ISS_021TI's full-frame movie frames are its haze all over, a
@@ -2658,6 +3107,26 @@ def _dark_sky(q):
     return q - floor < 0.05 * (top - floor)
 
 
+UNDRAWN_TOP = 99.5   # (undrawn_blacks) percentile of a band's frames that is its top
+
+
+def undrawn_blacks(blacks, drawn, tops):
+    """(pass_scale) The pass's blacks ({filter: I/F}) with every filter the mosaic does not draw (a luminance base's, a
+    narrow band taken between the sets) whose frames hold nothing brighter than the lowest of the drawn filters'
+    blacks (tops: {filter: its UNDRAWN_TOP percentile, I/F}) raised to that black: all its frames show is light the
+    drawn filters put under black, and beside them it drew as a gray panel. Jupiter ATMOS02A (2001): its HAL frames of
+    the night side, top 0.002 I/F, black at their dark sky (0), drew the day side's stray-light glow beside the
+    terminator, where BL1 and CB2 put black at 0.003 and 0.0055. A band with light of its own over that black keeps its
+    black: a filled pass's blacks are each band's own 1st percentile, and a dim methane band (MT3 on Saturn, 0.005-0.03
+    I/F) raised to a continuum band's would go black in its own frames. drawn: the plan's colour filters, or its grey
+    one; the blacks as they are when none of them has one."""
+    least = [blacks[f] for f in (drawn or []) if f in blacks]
+    if not least:
+        return blacks
+    least = min(least)
+    return {f: max(v, least) if f not in drawn and tops.get(f, np.inf) <= least else v for f, v in blacks.items()}
+
+
 def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_levels=None):
     """The display scale of every tile of the pass (calibration.shared_scale over its frames merged in I/F, as
     mosaic_benchmark.display_scale): {"blacks": {filter: I/F}, "white": I/F, "gamma"}. Where the body fills
@@ -2669,16 +3138,40 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
     (the measured values come back as "sky_tops", with the soft "toe" above black). lit_levels: a dict given here gets
     each filter's lit median on the scale (linear, white = 1), which the luminance base's gains come from; the
     scale itself is the same with or without it."""
-    by, disks, each, bodies = {}, {}, [], {}
+    by, disks, each, bodies, times = {}, {}, [], {}, {}
     # the frames read and calibrated MOVIE_WORKERS at once (in order: the same scale), so a cold pass's plan is not
     # one frame after another (021TI REGMAPNA001: 67 frames, 28 s of a 100 s first movie frame)
     mode = calibration.mode()
 
+    gap = u.get("repeat_gap", mosaic_benchmark.REPEAT_GAP)
+    stacking.handing(tuple(u["key"]))
+    sat_share = {}
+
     def read(fr):
         with calibration.in_mode(mode):
-            lbl, iof, _ = stacking.load_hdr(fr[0], u.get("repeat_gap", mosaic_benchmark.REPEAT_GAP))
-        # (only the quarter size picture kept, the frame's size and its exposure: pass_scale's long exposures)
-        return None if iof is None else (iof[::4, ::4].astype(np.float32), iof.shape, _exposure(lbl))
+            # the merge as the frame's tile will ask for it (valid, clipped), handed on to it below, so the tile merges
+            # nothing again (stacking.hand_on, while there is room). It is the picture the plain merge gives unless
+            # the frames merged lost different pixels (note["differ"]): then, or when it cannot be made (the tile
+            # meets that itself), the plain merge as before
+            whole, note = None, {}
+            if stacking.hand_room():
+                try:
+                    whole = stacking.load_hdr(fr[0], gap, valid=True, clipped=True, note=note)
+                except Exception:   # noqa: BLE001
+                    whole = None
+            if whole is not None and not note.get("differ"):
+                lbl, iof = whole[0], whole[1]
+            else:
+                lbl, iof, _ = stacking.load_hdr(fr[0], gap)
+            # (only the quarter size picture kept, the frame's size and its exposure: pass_scale's long exposures)
+            got = None if iof is None else (iof[::4, ::4].astype(np.float32), iof.shape, _exposure(lbl))
+            if got is not None:
+                # (the share of the frame the camera saturated, for the Saturn look's headroom: saturn_clipped)
+                clip = whole[4] if whole is not None and not note.get("differ") and len(whole) > 4 else None
+                sat_share[fr[1]] = float(np.mean(clip)) if clip is not None else 0.0
+            if whole is not None:
+                stacking.hand_on(fr[0], gap, whole)   # (after this look at it: the tile's own from here on)
+        return got
     with concurrent.futures.ThreadPoolExecutor(MOVIE_WORKERS) as pool:
         read_all = list(pool.map(read, frames))
     for fr, got in zip(frames, read_all):
@@ -2694,6 +3187,7 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
                 if km > 0 and not clouded(u):
                     body = _disk_mask(q.shape, shape, x, y, km / (z * IFOV[u["key"][2]]), inner=True)
             bodies.setdefault(f, []).append(body)
+            times.setdefault(f, []).append(fr[3])
     if not by:
         return {"blacks": {}, "white": 1.0, "gamma": 3.0, "filled": False}
     scale = calibration.shared_scale(list(by.values()), 99.9, gamma=3.0)
@@ -2712,6 +3206,17 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
     inside = [math.hypot(x, y) < radius / z for *_, x, y, z in frames if z]
     floor = float(np.mean(inside)) if inside else 0.0
     filled = floor > FILLED
+    if filled and max(float(np.percentile(np.concatenate([i.ravel() for i in iofs]), 99.5)) for iofs in by.values()) \
+            < calibration.GLOW_IOF[0]:
+        # the body's disk fills the frames but nothing in them is as bright as a sunlit surface (GLOW_IOF): its night
+        # side (an aurora stare, 182SA AURSTARE001: 4e-5 I/F at its 99.5th percentile). Stretched from its 1st to its
+        # 99.5th percentile as a lit surface, its noise and offset filled the range and every frame came out near white
+        # (median 217 of 255; spot check 11-21). It is drawn as sky is: black at its sky, the aurora and stars over it,
+        # on the filled passes' gentle gamma (NIGHT_GAMMA): on the sky's gamma 3 their whole frame of faint noise came up
+        # gray (176SA AURSTARE002 mean 57 -> 81, 119SU SWAURPTG007 14 -> 23; spot check 11-22)
+        filled, night = False, True
+    else:
+        night = False
     gamma = 3.0
     if filled and calibration.look() == "balanced":
         # The classic gamma 1.5 (a steeper curve lifts the dark end's noise and steps into view). True colour: one black and white for the filters drawn, so the colour is what they saw
@@ -2742,7 +3247,7 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
         # body clipped white. White at least the DISK_WHITE percentile of its disk, as a body against the sky has (a
         # body over most of the frames already sets their 99.5th percentile: left as it is)
         white = max(white, max(float(np.percentile(on[f] - blacks[f], DISK_WHITE)) for f in on))
-    toe = None
+    toe, track = None, None
     if calibration.look() == "balanced":
         # where the pass has dark sky, no band's black below that sky's level plus the noise margin, as a single
         # picture's (calibration.sky_levels): the 1st percentile of a pass that is mostly sky sits in the sky's
@@ -2775,6 +3280,27 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
                     tops[f] = max(margin, top)
             toe = SKY_TOE * max(tops.values())
             blacks = {f: max(blacks[f], level + tops[f]) for f, level in zip(by, levels)}
+            if u.get("movie") and not u.get("mosaic"):
+                track = {f: sky_track(by[f], masks[f], times[f], tops[f]) for f in by}
+                track = {f: v for f, v in track.items() if v}
+    if calibration.look() == "balanced":
+        blacks = undrawn_blacks(blacks, drawn, {f: float(np.percentile(np.concatenate([i.ravel() for i in iofs]), UNDRAWN_TOP))
+                                                for f, iofs in by.items()})
+    # a movie's white at least each of its frames' WHITE_EACH percentile, so no frame clips over (100 - WHITE_EACH)% of
+    # itself: the pass's percentile is over all its frames pooled, and a movie that brightens as it goes (a stare on
+    # Saturn's night side as the ring-shine grows, 289SA AURSTARE001: its median rose tenfold) had its last frames' aurora
+    # clipped flat over 3% of the picture. Not from a frame exposed LONG_EXPOSURE times the pass's median (its runs of long
+    # exposures have their own white, _long_white) or one the camera saturated over OVER_LEAST of it (its own white is
+    # the camera's limit, not the scene's)
+    if u.get("movie") and white > 0:
+        exps = [g[2] for g in read_all if g is not None and g[2]]
+        mid = float(np.median(exps)) if exps else None
+        for fr, g in zip(frames, read_all):
+            if g is None or fr[2] not in blacks or sat_share.get(fr[1], 0.0) >= OVER_LEAST:
+                continue
+            if mid and g[2] and g[2] >= LONG_EXPOSURE * mid:
+                continue
+            white = max(white, float(np.percentile(g[0], WHITE_EACH)) - blacks[fr[2]])
     # a ring pass's white has headroom (RING_HEADROOM): since CISSCAL's hot pixel and cosmic ray repair (#153) its 99.9th
     # percentile is the brightest real ringlet, not a defect over it, and the rings drew ~15% brighter than before (124RI,
     # 239RI, 111RI movies: lit median 175 of 255 before, 202 after; 180 at 1.4). Moons' passes are not brighter than
@@ -2782,18 +3308,63 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
     # mosaic (195RI, 260RI and 269RI HIPHASE) was not brighter, and 1.4x only dimmed its faint rings (lit median 34 to 31)
     if _ring(u) and u.get("movie") and not u.get("mosaic"):
         white *= RING_HEADROOM
+    sat_white = None
+    if saturn_look(u).get("headroom") and calibration.look() == "balanced" and not saturn_clipped(sat_share):
+        # (what the camera saturated stays drawn on the white before the headroom, as bright as it was: a patch one
+        # filter saturated came out a stronger tint once it was no longer at white, 150SA NHEMMOVIE001's lime top)
+        sat_white = white
+        white *= saturn_look(u)["headroom"]
     if calibration.look() == "balanced" and white > 0:
         # a bright subject (a moon's limb, lit rings) sits in the top tenth of the range on the benchmark's gamma 3.0
         # and reads as blown out: the gamma eases toward the single pictures' (calibration.EASE_PASS) by the pass's lit
         # median (its brightest filter's, white = 1), as a single picture's highlights do (calibration.tone)
         lit = max(calibration.lit_median((np.concatenate([i.ravel() for i in iofs]) - blacks[f]) / white)
                   for f, iofs in by.items())
+        pre = gamma
         gamma = calibration.eased_gamma(gamma, lit, calibration.EASE_PASS)
+        if sat_white and saturn_look(u).get("match") and 0 < lit < 1 and not isinstance(gamma, str):
+            # the Saturn look's brightness kept: the gamma that draws the disk's lit median (lit, on the white with
+            # headroom) at the level the pass's own white and gamma drew it, so the headroom spreads the disk's bright
+            # half without darkening it, the rings or the shadows (Sam, 11-16: "the atmosphere looks darker")
+            H = saturn_look(u)["headroom"]
+            old = min(lit * H, 4.0)
+            g0 = calibration.eased_gamma(pre, old, calibration.EASE_PASS)
+            knee = calibration.SHOULDER
+            rolled = old if old <= knee else knee + (1 - knee) * math.tanh((old - knee) / (1 - knee))
+            level = rolled ** (1 / float(g0))
+            if 0 < level < 1:
+                gamma = round(min(max(math.log(lit) / math.log(level), float(gamma)), 4.0), 4)
     # the local contrast (detail) only where the body fills the frames: on a small disk against the sky (Dione 180 px
     # across in 038DI ZEROPHASE001's 1024 px movie, Rhea in 056RH's) the neighbourhood's mean is half sky, so every
     # pixel of the disk was raised by DETAIL times its own brightness and the disk came out flat white
+    sat = saturn_look(u) if calibration.look() == "balanced" else {}
+    if night and not isinstance(gamma, str):
+        gamma = min(float(gamma), NIGHT_GAMMA)
     out = {"blacks": blacks, "white": white, "gamma": gamma, "filled": filled, "floor": round(floor, 3),
            "detail": bool(filled and not small)}
+    if track:
+        out["sky_track"] = track
+        if len(set(drawn or [])) > 1:
+            # a colour movie's drawn filters are raised together, by the least of their raises (track_black): each
+            # following its own sky by its own raise moved the colour, Janus 2010's frames 2-4 drawn pink; with no
+            # track at all a colour movie lost the gains #609 gave Enceladus 2010's plume movie (a yellow frame in its
+            # evened view, spot check 11-22)
+            out["track_set"] = sorted(f for f in set(drawn) if f in track)
+    if sat_white:
+        out["sat_white"] = sat_white
+        out["headroom"] = saturn_look(u)["headroom"]
+    if sat.get("chroma"):
+        out["chroma"] = sat["chroma"]
+    if sat.get("detail") and saturn_clipped(sat_share):
+        # (a pass the camera saturated over much of: its local contrast drew a dark ring round the clipped disk, so it
+        # keeps today's look; 2004 approach N1455663489)
+        sat = {}
+    if sat.get("detail"):
+        # (a pass that had detail() already keeps it off the disk: its rings as they are drawn today, detail_base)
+        out["detail_base"] = out["detail"]
+        out["detail"], out["detail_how"] = True, {"strength": sat.get("on_base", sat["detail"]) if out["detail_base"] and sat.get("nodisk") else sat["detail"], "lit": True,
+                                                  "sigma": sat.get("sigma", 1.0), "grain": sat.get("grain", 0),
+                                                  **({"nodisk": True} if sat.get("nodisk") else {})}
     long = _long_white(each, blacks, white) if u.get("movie") and not filled else None
     if long:
         out["long"] = long
@@ -2825,7 +3396,9 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
             # and the body's typical color after it, so the broad-color flattening holds one color as tiles arrive
             shown = [out["balance"][f] * v for f, v in zip(mine, levels)]
             out["typical"] = {f: float(np.log(v * len(shown) / sum(shown))) for f, v in zip(mine, shown)}
-    elif calibration.false_balanced() and len(mine) == 2:
+    elif calibration.false_balanced() and len(mine) == 2 == len(drawn):
+        # (a pair drawn: three filters drawn, one of them with no frame read, are not a pair. Titan 020TI
+        # 1X1PT40001's CB3, CB2, UV1 got a pair's balance of CB2 and UV1 alone, and its movie stopped on CB3, 11-14)
         # two filters: each band's gain to the pair's mean, which calibration.color_mix balances as three channels
         # (two_bands), and the typical color of those three, a list (the green channel is no one filter's)
         levels = []
@@ -2956,6 +3529,12 @@ def _tile(u, n, cache, scale, there, rec=None):
         return out
 
 
+def _brightest(image):
+    """image[..., :3].max(axis=2): the brightest of an RGBA picture's three colour channels at each pixel, a plane at a
+    time (numpy's max along an axis of three goes pixel by pixel: 72 ms on a tile's 3072 px canvas, 8 this way)."""
+    return np.maximum(np.maximum(image[..., 0], image[..., 1]), image[..., 2])
+
+
 def _tile_made(u, n, cache, scale, base):
     """(_tile, holding the tile's lock) the report in base.json, or the tile made and its report."""
     if os.path.exists(base + ".json"):
@@ -2977,9 +3556,18 @@ def _tile_made(u, n, cache, scale, base):
     exposure = _exposure(label_handler.label(path, as_png=True)) if (scale or {}).get("long") else None
     try:
         with (calibration.hdr_capture() if HDR_ON else contextlib.nullcontext(None)) as sink:
-            image, _, rep = color_image.processed_frame([path], hdr=True, scale=tile_scale(scale, f, bool(u.get("movie") or disk), seen, disk,
-                                                                                           on_disk(u, u["frames"][n]), exposure, t,
-                                                                                           not _ring(u), u["key"][0] in SPECKS),
+            body = on_disk(u, u["frames"][n])
+            sky_tile = mosaic_sky_tile(u, scale, disk, u["frames"][n])
+            drawn = tile_scale(scale, f, bool(u.get("movie") or disk or sky_tile is not None), seen, disk, body, exposure, t,
+                               not _ring(u), u["key"][0] in SPECKS, u["key"][2] == "N",
+                               mosaic_sky_most(scale) if sky_tile else None, sky_tile)
+            if u.get("movie"):
+                # a movie's frame is shown alone, as a one frame picture is: what the camera saturated is white
+                # (calibration's sat_white_all), not eased to the light round it as a mosaic's glow is. A movie's white
+                # is at least each frame's own (WHITE_EACH), so a long exposure's clipped disk drawn at its clipped
+                # value came out a flat gray (061EN FP3HOTSPT001's frame 2: Enceladus at 158)
+                drawn = {**drawn, "sat_white_all": SAT_WHITE_SHARE}
+            image, _, rep = color_image.processed_frame([path], hdr=True, scale=drawn,
                                                         repeat_window=u.get("repeat_gap", mosaic_benchmark.REPEAT_GAP),
                                                         around=_around(u, n) if u.get("movie") else _same_pointing(u, n),
                                                         turn=view_turn(u))
@@ -3011,15 +3599,26 @@ def _tile_made(u, n, cache, scale, base):
         out["saturated"] = share
         if image is not None:
             inside = image[..., 3] > 0
-            lit = inside & (image[..., :3].max(axis=2) >= LIT_LEVEL)
+            lit = inside & (_brightest(image) >= LIT_LEVEL)
             out["lit"] = round(float(lit.sum()) / max(1, int(inside.sum())), 4)
+    if image is not None:
+        # its sky: the median level inside its alpha on the display scale (a speck's frame is nearly all sky). A gray
+        # veil, a frame whose dark current did not calibrate to its neighbours', has its sky tens of levels over
+        # theirs (veiled_frame: Methone 2012's 1 s frames among 10 s and 100 s ones, Pallene 2017's, Mundilfari's
+        # lone RED frame)
+        inside = image[..., 3] > 0
+        if inside.any():
+            lo, mid, hi = (int(x) for x in np.percentile(_brightest(image)[inside], [10, 50, 90], method="lower"))
+            # (and how flat it is: its 10th to 90th percentile. A veil is one gray all over, a ring or a lit body
+            # that fills the frame is not: 124RI's ring close-up between dark UV frames)
+            out["sky"], out["sky_spread"] = mid, hi - lo
     if image is not None and disk is None:
         # what the tile shows, levels on the display scale: its floor (1st percentile) and top (99.99th: a hundred
         # pixels of a frame, a small lit crescent) inside its alpha, what empty() measures (a speck's frame, whose
         # body is under a hundred pixels, is never empty: none written)
         inside = image[..., 3] > 0
         if inside.any():
-            v = image[..., :3].max(axis=2)[inside]
+            v = _brightest(image)[inside]
             out["floor"], out["top"] = (int(x) for x in np.percentile(v, [1, EMPTY_TOP_PCT], method="lower"))
     os.makedirs(os.path.dirname(base), exist_ok=True)
     if image is not None and "frame_offset" in rep:
@@ -3028,11 +3627,29 @@ def _tile_made(u, n, cache, scale, base):
         if lit is not None:
             crop, a, c = lit
             b, d = a + crop.shape[0], c + crop.shape[1]
+            out.update({"native_offset": rep["frame_offset"], "offset": [v * k for v in rep["frame_offset"]],
+                        "box": [int(c) - side / 2, int(a) - side / 2, int(d - c), int(b - a)]})
+            turn = None if rep.get("blown") else _filter_turn(u, n, out, crop, cache, scale)
+            if turn is not None:
+                # (turned back about the frame's middle, the canvas's, and cut again: its recovery map with it; its +x
+                # side turned down by the turn, so turned back up, counter-clockwise as cv2 turns. Kept as it was when
+                # the turned picture has nothing lit)
+                mid = ((image.shape[1] - 1) / 2, (image.shape[0] - 1) / 2)
+                turned = _subpixel(image, 0.0, 0.0, turn["turn"], mid)
+                lit = _lit_crop(turned, side)
+                if lit is not None:
+                    image = turned
+                    if sink and sink[-1] is not None and sink[-1].shape == image.shape[:2]:
+                        m = cv2.getRotationMatrix2D(mid, turn["turn"], 1.0)
+                        sink[-1] = cv2.warpAffine(sink[-1], m, (image.shape[1], image.shape[0]), flags=cv2.INTER_LINEAR,
+                                                  borderMode=cv2.BORDER_REPLICATE)
+                    crop, a, c = lit
+                    b, d = a + crop.shape[0], c + crop.shape[1]
+                    out["box"] = [int(c) - side / 2, int(a) - side / 2, int(d - c), int(b - a)]
+                    out["filter_turn"] = turn
             Image.fromarray(crop).save(base + ".png", compress_level=1)
             _keep_made(base + ".png", crop)
             _keep_tile_map(sink, image, side, crop, base)
-            out.update({"native_offset": rep["frame_offset"], "offset": [v * k for v in rep["frame_offset"]],
-                        "box": [int(c) - side / 2, int(a) - side / 2, int(d - c), int(b - a)]})
             if not rep.get("blown"):
                 _register(u, n, out, crop, cache, scale)
             out["outline"] = _corners(out, crop[..., 3])
@@ -3102,7 +3719,7 @@ REGISTER_FAR = {"W": 32 / 1024}
 REGISTER_SURE = (0.2, 0.1, 0.5)   # least peaks: phase, edges with it, phase alone
 
 
-def _register_to(u, n):
+def _register_to(u, n, lead=True):
     """The tile tile n is registered to (_register): of the frames of the pass in another filter at its pointing
     (SAME_PLACE, by the geometry cache) taken at most REGISTER_GAP before it (only the colour filters' when n is in a
     colour filter and there are some, below), the one nearest it in wavelength (the first of those as near), so each
@@ -3110,14 +3727,30 @@ def _register_to(u, n):
     wavelength, not simply the first: a Titan cycle through many filters (215TI M90R1CLD125: CB3, MT1, MT3, RED, GRN,
     BL1, ...) put RED and GRN each on MT3, where Titan's haze looks nothing like it does in the visible, and the two
     matches (edges, centroid) landed 4 px apart, a magenta and green rim round Titan in the movie; GRN now lands on
-    RED and BL1 on GRN."""
+    RED and BL1 on GRN.
+    Where some of the pass's frames have JPL's own corrected pointing and others not (carried over second-hand, or
+    raw: _carried), the frames with JPL's own pointing lead: they land only on one another, and another frame lands
+    on one of them, before or after it. In the 2004 approach movie 00ASA 2X2MOVIEA001 each pointing's first frame (MT2) was a carried one 4 to
+    9 px off its pointing's JPL frames, and every filter followed it: a step in the limb where pointings met."""
     frames = u["frames"]
     _, _, f, t, nm, x, y, z = frames[n]
     if not z:
         return None
     k = z / u["z"] if u["z"] else 1.0
-    there = [j for j in range(n) if frames[j][2] != f and frames[j][7] and 0 <= t - frames[j][3] <= REGISTER_GAP
-             and math.hypot(x - frames[j][5], y - frames[j][6]) * k <= SAME_PLACE * FRAME]
+    here = lambda j: frames[j][2] != f and frames[j][7] and math.hypot(x - frames[j][5], y - frames[j][6]) * k <= SAME_PLACE * FRAME
+    carried = _carried(u)
+    if lead and frames[n][1] in carried:
+        # a frame without JPL's own corrected pointing (carried over, or raw) lands on one with it at its pointing,
+        # taken before or after it (REGISTER_GAP either way), when there is one: JPL's frames lead the pointing
+        sure = [j for j in range(len(frames)) if j != n and frames[j][1] not in carried and here(j)
+                and abs(t - frames[j][3]) <= REGISTER_GAP]
+        if sure:
+            colour = _colour_filters(u)
+            if f in colour:
+                sure = [j for j in sure if frames[j][2] in colour] or sure
+            return min(sure, key=lambda j: (abs((frames[j][4] or 0) - (nm or 0)), abs(t - frames[j][3])))
+    there = [j for j in range(n) if here(j) and 0 <= t - frames[j][3] <= REGISTER_GAP
+             and (frames[n][1] in carried or frames[j][1] not in carried)]
     if not there:
         return None
     # a colour filter's frame lands on a frame in a colour filter, when there is one: the others
@@ -3131,6 +3764,29 @@ def _register_to(u, n):
     return min(there, key=lambda j: abs((frames[j][4] or 0) - (nm or 0)))
 
 
+def _carried(u):
+    """The frame ids of pass u whose pointing is not JPL's (or USGS's) own correction, when some of its frames have it
+    (bootleg_autonav.own_pointing_frames; or, without that list, the frames the carried-over corrections give,
+    iss_neighbours_frames and usgs_neighbours_frames): the frames that follow JPL's in _register_to. Empty when no frame
+    of the pass has its own correction, or this checkout has neither list. Worked out once, kept in u."""
+    if "_carried" not in u:
+        import bootleg_autonav as ba
+        ids = [fr[1] for fr in u["frames"]]
+        own = getattr(ba, "own_pointing_frames", None)
+        if own is not None:
+            mine = own()
+            out = {i for i in ids if i not in mine} if any(i in mine for i in ids) else set()
+        else:
+            got = set()
+            for name in ("iss_neighbours_frames", "usgs_neighbours_frames"):
+                fn = getattr(ba, name, None)
+                if fn is not None:
+                    got |= fn()
+            out = {i for i in ids if i in got}
+        u["_carried"] = frozenset(out)
+    return u["_carried"]
+
+
 def _colour_filters(u):
     """The pass's colour filters (_filters), worked out once; none when a frame has no wavelength (a test's)."""
     if "_colour_filters" not in u:
@@ -3139,25 +3795,338 @@ def _colour_filters(u):
     return u["_colour_filters"]
 
 
+# a filter's match onto its pointing's other filter (C8, _register_match) checked on the body's lit limb, where the
+# picture shows one: a match that puts the two tiles' limbs further apart than this, across the limb, is a false one,
+# and the tile goes back to SPICE's place moved across the limb onto its reference's (limb_place), or stays at SPICE's
+# place when that does not line the limbs up either. The 2004 approach movie 00ASA 2X2MOVIEA001 (Saturn, 10 filters a
+# pointing, methane bands among them): with JPL's corrected pointing every filter's limb lay within 0.3 px of the
+# others' as taken, but one false match per pointing (CB2 onto the methane MT2, phase correlation on cloud bands that
+# look different in each band) moved it 10 to 25 px, every filter registered after it followed it down the chain, and
+# the movie drew each limb and ring edge two or three times, 13 to 16 px apart, with a step at every seam. A limb's
+# height differs a little with the filter (its haze: Saturn's within about 1 px, the solve's LIMB_HAZE_PRIOR), less
+# than this. Only on a clouded body (SURFACE_CLOUDED: Saturn, Jupiter, Titan), whose bands and haze look different in
+# each filter: an airless moon's craters are the same in every filter, its C8 match is sure, and checked on the limb
+# (which SPICE's shape model puts a pixel or two off on a cratered moon) Dione's 2010 mapping mosaic and Iapetus'
+# drew doubled crater rims (the image benchmark, #506)
+LIMB_REGISTER = 2.0      # px
+LIMB_HAZY = frozenset({"TITAN"})   # bodies whose haze puts each filter's limb at its own height, many px apart
+LIMB_REGISTER_TURN = 0.9  # the least cosine between the two tiles' limb normals for their limbs to be compared
+
+
+FILTER_TURN_LEAST = 0.15   # degrees: a filter's frame turned this much or more against its pointing's frame it is
+# registered to (C8, _register_to) is turned back onto it (_filter_turn); under it, half a frame out moves under a pixel
+FILTER_TURN_MOST = 4.0     # degrees: the most believed (Mimas 167MI: UV3 3.3 degrees against the clear frame 73 s before)
+
+
+def _filter_turn(u, n, out, crop, cache, scale):
+    """How far tile n (its report out, picture crop, at SPICE's place) is turned against the tile of its pointing it is
+    registered to (_register_to, its colour's reference), measured on their pictures (filter_turn_of), when that is
+    FILTER_TURN_LEAST or more: {"to": that frame, "turn": degrees its +x side is turned down, "blocks": matched}, else
+    None. Only an airless body's mosaic: a clouded body's filters show other clouds (its colours are held on the limb,
+    _limb_register), a ring pass's rings move between frames, which a turn fitted to them would take for one, and a
+    movie's frames follow a moving view (Pan's 2017 flyby movie, frames centred on Pan with the rings sliding past
+    behind: turns of 1 to 3.7 degrees fitted on the ringlets, where the raw frames and SPICE agree within 0.2).
+    Each frame is drawn north up by SPICE's twist of the camera, and where JPL's corrected pointing gets the twist wrong
+    the filters of one pointing were drawn turned apart: Mimas 167MI_MIMAS001_CIRS (2012-06-05) has its GRN and UV3
+    frames turned 0.6 and 1.4 degrees clockwise against its clear frame, where SPICE says 0.7 and 1.6 the other way,
+    so they were drawn 1.4 and 3.0 degrees apart, and C8 (translation only) left red, green and blue rims 5 to 10 px
+    wide on every crater. Turned back onto the reference before C8 moves it there."""
+    if not calibration.step("align") or clouded(u) or _ring(u) or u.get("kind") not in ("mosaic", "mosaic_movie"):
+        return None
+    for lead in (True, False):
+        # (onto the frame C8 registers it to, else the frame it lands on without JPL's frames leading: Mimas 167MI's
+        # UV3 is led onto its clear frame, mostly sky where they overlap, and its turn is measured on its GRN)
+        j = _register_to(u, n, lead)
+        if j is None or (not lead and j == _register_to(u, n)):
+            continue
+        q = tile(u, j, cache, scale)
+        path = os.path.join(_tiles(u, cache, scale), f"{j}.png")
+        if "offset" not in q or "box" not in q or not os.path.exists(path):
+            continue
+        with _lock:
+            ref = _made_pictures.get(path)
+        if ref is None:
+            ref = np.asarray(Image.open(path).convert("RGBA"))
+        theta, blocks = filter_turn(q, ref, out, crop)
+        if theta is None:
+            continue
+        if abs(theta) < FILTER_TURN_LEAST:
+            return None
+        return {"to": q["id"], "turn": round(float(theta), 3), "blocks": blocks}
+    return None
+
+
+FILTER_TURN_TRIES = (0.0, 2.0, -2.0, 3.5, -3.5)   # degrees: the turns a frame is first turned back by to measure it
+
+
+def filter_turn(s, ref, t, mine):
+    """filter_turn_of, with t's picture first turned back by each of FILTER_TURN_TRIES until a turn is found (each
+    block of a frame turned 3 degrees is itself turned, and smeared that way its match is off the fit), then measured
+    again turned back by what was found: (degrees, blocks) or (None, why)."""
+    centre = (-t["box"][0] / (t["box"][2] / mine.shape[1]) - 0.5, -t["box"][1] / (t["box"][3] / mine.shape[0]) - 0.5)
+    why = None
+    for first in FILTER_TURN_TRIES:
+        im = _subpixel(mine, 0.0, 0.0, first, centre) if first else mine
+        got, blocks = filter_turn_of(s, ref, t, im)
+        if got is None:
+            why = why or blocks
+            continue
+        total = first + got
+        if abs(total) > FILTER_TURN_MOST:
+            return None, f"turn too large ({total:+.2f} deg)"
+        again, blocks2 = filter_turn_of(s, ref, t, _subpixel(mine, 0.0, 0.0, total, centre))
+        if again is not None:
+            total, blocks = total + again, blocks2
+        return round(total, 4), blocks
+    return None, why
+
+
+FILTER_TURN_BLOCK = 128    # reference px: the blocks the two frames' overlap is cut in (filter_turn_of)
+FILTER_TURN_FIT = 1.5      # px: a block further than this from the fitted turn and shift is left out of the fit
+
+
+FILTER_TURN_TWO_WAY = 0.2   # (_two_way) a block's detail across its weakest direction, of its strongest, at least
+
+
+def _two_way(part):
+    """True when the picture part (RGBA) has detail both ways (its gradients' structure tensor: the smaller eigenvalue
+    at least FILTER_TURN_TWO_WAY of the larger): a block of ringlets or of a limb's arc matches anywhere along them,
+    and its shift says nothing about a turn."""
+    g = cv2.GaussianBlur(part[..., :3].astype(np.float32).mean(axis=2), (0, 0), 1.5)
+    gx, gy = cv2.Sobel(g, cv2.CV_32F, 1, 0), cv2.Sobel(g, cv2.CV_32F, 0, 1)
+    on = part[..., 3] > 0
+    if on.sum() < part.shape[0] * part.shape[1] // 2:
+        return False
+    a, b, c = float((gx[on] ** 2).sum()), float((gx[on] * gy[on]).sum()), float((gy[on] ** 2).sum())
+    root = math.sqrt(max(((a - c) / 2) ** 2 + b * b, 0.0))
+    big, small = (a + c) / 2 + root, (a + c) / 2 - root
+    return big > 0 and small >= FILTER_TURN_TWO_WAY * big
+
+
+def filter_turn_of(s, ref, t, mine):
+    """How far tile t is turned against tile s, two frames of one pointing that cover nearly the same view (each at
+    its place): their overlap cut in FILTER_TURN_BLOCK blocks on a grid, each block matched as panel_shift matches an
+    overlap, and a shift and a turn fitted to the blocks' matches (those off it by more than FILTER_TURN_FIT left out,
+    again). pair_turn measures along one strip of a narrow overlap between pointings; two filters of one pointing
+    overlap whole, and on a moon that half fills the frame a strip through the middle is half sky. (degrees, as
+    pair_turn: t's content turned against s's, positive when its +x side moves down; blocks) or (None, why)."""
+    ax0 = max(s["offset"][0] + s["box"][0], t["offset"][0] + t["box"][0])
+    ax1 = min(s["offset"][0] + s["box"][0] + s["box"][2], t["offset"][0] + t["box"][0] + t["box"][2])
+    ay0 = max(s["offset"][1] + s["box"][1], t["offset"][1] + t["box"][1])
+    ay1 = min(s["offset"][1] + s["box"][1] + s["box"][3], t["offset"][1] + t["box"][1] + t["box"][3])
+    B = FILTER_TURN_BLOCK
+    if ax1 - ax0 < 3 * B or ay1 - ay0 < 3 * B:
+        return None, "overlap too small for a turn"
+    pts = []
+    for cy in np.arange(ay0 + B / 2, ay1 - B / 2 + 1, B * 3 / 4):
+        for cx in np.arange(ax0 + B / 2, ax1 - B / 2 + 1, B * 3 / 4):
+            subs = []
+            for q, im in ((s, ref), (t, mine)):
+                k = q["box"][2] / im.shape[1]
+                x0 = int(round((cx - B / 2 - q["offset"][0] - q["box"][0]) / k))
+                y0 = int(round((cy - B / 2 - q["offset"][1] - q["box"][1]) / k))
+                w_ = int(round(B / k))
+                if x0 < 0 or y0 < 0 or x0 + w_ > im.shape[1] or y0 + w_ > im.shape[0]:
+                    break
+                subs.append((dict(q, box=[x0 * k + q["box"][0], y0 * k + q["box"][1], B, B]), im[y0:y0 + w_, x0:x0 + w_]))
+            if len(subs) < 2 or not _two_way(subs[0][1]):
+                continue
+            sh, _ = panel_shift(subs[0][0], subs[0][1], s["offset"], subs[1][0], subs[1][1], t["offset"],
+                                REGISTER_BODY_MAX * FRAME, least=B ** 2 // 6)
+            if sh is not None:
+                # (about t's middle, where it is turned back)
+                pts.append((cx - t["offset"][0], cy - t["offset"][1], sh[0], sh[1]))
+    if len(pts) < 6:
+        return None, f"{len(pts)} blocks matched"
+    P = np.array(pts, float)
+
+    def fit_of(rows):
+        # (content turned by a, +x side down, about t's middle, moved as a whole by T: block (x, y) matches
+        # shift = T + a (-y, x), panel_shift's shift being how far t's content sits from s's)
+        x, y, dx, dy = P[rows].T
+        A = np.zeros((2 * len(x), 3))
+        A[0::2, 0], A[0::2, 2] = 1, -y
+        A[1::2, 1], A[1::2, 2] = 1, x
+        b = np.empty(2 * len(x))
+        b[0::2], b[1::2] = dx, dy
+        f = np.linalg.lstsq(A, b, rcond=None)[0]
+        return f, np.hypot(P[:, 2] - f[0] + f[2] * P[:, 1], P[:, 3] - f[1] - f[2] * P[:, 0])
+
+    # (the fit most blocks agree with, from pairs of blocks: a block on what the two frames do not share, a cosmic ray,
+    # the limb or the sky's noise, matches tens of px off, and a fit through all of them is off for every block)
+    rng = np.random.default_rng(0)
+    best = None
+    for _ in range(300):
+        pick = rng.choice(len(P), 2, replace=False)
+        if math.hypot(*(P[pick[0], :2] - P[pick[1], :2])) < B:
+            continue
+        f, res = fit_of(pick)
+        use = res <= FILTER_TURN_FIT
+        if best is None or use.sum() > best.sum():
+            best = use
+    if best is None or best.sum() < 6:
+        return None, f"{0 if best is None else int(best.sum())} blocks agree"
+    use = best
+    for _ in range(3):
+        fit, res = fit_of(use)
+        use = res <= FILTER_TURN_FIT
+        if use.sum() < 6:
+            return None, f"{int(use.sum())} blocks agree"
+    x, y = P[use, 0], P[use, 1]
+    if min(np.ptp(x), np.ptp(y)) < 2 * B:
+        return None, f"{int(use.sum())} blocks agree, too close together for a turn"
+    theta = math.degrees(math.atan(fit[2]))
+    if abs(theta) > FILTER_TURN_MOST:
+        return None, f"turn too large ({theta:+.2f} deg)"
+    return round(theta, 4), int(use.sum())
+
+
 def _register(u, n, out, crop, cache, scale):
+    """C8 (_register_match), then checked on the limb (_limb_register)."""
+    got = _register_match(u, n, out, crop, cache, scale)
+    if got is not None:
+        _limb_register(u, got[0], got[1], out, crop)
+
+
+def _limb_register(u, q, ref, out, crop):
+    """Tile out (its picture crop) checked against its reference tile q (picture ref) on the body's lit limb
+    (LIMB_REGISTER): out's offset and "registered" changed when the two limbs disagree. Nothing where either shows no
+    lit limb SPICE can place (limb_place), or the body is none of LIMB_BODIES or not clouded."""
+    if u["key"][0] not in LIMB_BODIES or not clouded(u) or not calibration.step("align"):
+        return
+    disk = _disk_geometry(u)
+    if disk is None:
+        return
+    lq = limb_place(disk, q, ref)
+    if lq is None:
+        return
+    reg = out.get("registered") or {}
+    now = limb_place(disk, out, crop)
+    if now is None or float(np.dot(lq[1], now[1])) < LIMB_REGISTER_TURN:
+        return
+    off = now[0] - lq[0]
+    if abs(off) <= LIMB_REGISTER:
+        return
+    spice = out.get("spice_offset", out["offset"])
+    at_spice = dict(out, offset=spice)
+    was = {k: reg[k] for k in ("how", "shift") if k in reg}
+    l0 = now if "spice_offset" not in out else limb_place(disk, at_spice, crop)
+    place, how = spice, "SPICE's place"
+    if l0 is not None and float(np.dot(lq[1], l0[1])) >= LIMB_REGISTER_TURN:
+        e = l0[0] - lq[0]
+        v = (-e * l0[1][0], -e * l0[1][1])
+        if u["key"][0] in LIMB_HAZY and "spice_offset" in out and abs(e) > abs(off) + LIMB_REGISTER:
+            # (a hazy body's limb (LIMB_HAZY) further off at SPICE's place than at the match: it measures the filter's
+            # own haze height, not its place, and the match stands. Only Titan: on Saturn's ring mosaics the matches
+            # this let stand moved the panels and cut 4% of 2004 RINGMOSAIC's rings off its edges (image bench). 236TI M30R2CLD155's BL1, its limb 5 px out in Titan's blue haze, went
+            # back to SPICE's place 13 px from GRN: a blue rim on one side, yellow on the other)
+            reg = dict(reg, limb_off=round(off, 2), limb_at_spice=round(e, 2))
+            out["registered"] = reg
+            return
+        if abs(e) <= LIMB_REGISTER:
+            # (SPICE's place where the limbs agree there: JPL's corrected pointing, within a filter's haze of the
+            # reference's; moved onto the reference's limb, the filter would take on the reference's haze height)
+            how = "SPICE's place (limbs agree there)"
+        elif math.hypot(*v) <= REGISTER_MAX * FRAME:
+            moved = [spice[0] + v[0], spice[1] + v[1]]
+            check = limb_place(disk, dict(out, offset=moved), crop)
+            if check is not None and abs(check[0] - lq[0]) <= LIMB_REGISTER:
+                place, how = moved, f"limb {-e:+.1f} across"
+    out.pop("spice_offset", None)
+    if place is not spice:
+        out["spice_offset"] = spice
+    out["offset"] = list(place)
+    shift = [round(spice[0] - place[0], 2), round(spice[1] - place[1], 2)]
+    out["registered"] = {"to": q["id"], "how": how, "limb_off": round(off, 2), "match": was}
+    if place is not spice:
+        out["registered"]["shift"] = shift
+    else:
+        # (a tile its match left unaligned stays so named: astray leaves such colour tiles out where they land apart)
+        if was.get("how") == "not aligned":
+            out["registered"]["how"] = "not aligned"
+        out["registered"]["kept"] = "SPICE's place"
+
+
+def _register_match(u, n, out, crop, cache, scale):
     """C8, the filters registered to each other: SPICE places each frame on its own, and the few pixels its pointing
     is off differ from frame to frame, so the filters of one pointing landed a little apart and every limb had a red
     and a cyan rim (Dione). Tile n (its report out, crop its picture as made) is moved onto the tile it is registered
     to (_register_to) by the pipeline's own alignment of a set's channels (image_correction.align_with_masks: phase
     correlation, then on edges, then by the lit area's centroid) over the part of the view both cover; out["offset"]
     is changed by the shift found (out["spice_offset"] keeps SPICE's), out["registered"] says to what and how. A
-    shift past REGISTER_MAX of a frame, or none found, leaves SPICE's place."""
+    shift past REGISTER_MAX of a frame, or none found, leaves SPICE's place.
+    A frame without JPL's own pointing first tries the frame with it its pointing leads with (_register_to); when that
+    match is not believed it tries the frame it lands on without that lead (lead=False, the chain's own order), and
+    keeps whichever is believed: Telesto's raw clear frames (164TE, N1831466361_1) sit 77 px off by SPICE, and led
+    onto the IR1 frame 114 s later their match was not believed and they stayed there, a gray ghost beside the moon in
+    the colour movie, where on the UV3 frame 34 s before it the wide search agrees."""
     j = _register_to(u, n)
     if j is None or not calibration.step("align"):   # Settings > Processing: SPICE's places as they are
-        return
+        return None
+    got = _register_match_to(u, n, j, out, crop, cache, scale)
+    if "shift" in (out.get("registered") or {}) or u["frames"][n][1] not in _carried(u):
+        return got
+    j2 = _register_to(u, n, lead=False)
+    if j2 is None or j2 == j:
+        return got
+    first = out.get("registered")
+    again = _register_match_to(u, n, j2, out, crop, cache, scale)
+    if "shift" in (out.get("registered") or {}):
+        return again
+    out["registered"] = first
+    return got
+
+
+REGISTER_SPIN = 2.0   # px: (_register_match_to) a giant planet's clouds turning further than this between two frames: the
+#                       turn SPICE's spin predicts is taken off their match, the rest is the camera's pointing
+
+
+def spin_px(u, seconds):
+    """How far, in the pass's reference pixels, pass u's body's equator turns in seconds (SPIN: radius km, period h):
+    the most its clouds move between two frames that far apart; 0 for a body SPIN does not know."""
+    spin = SPIN.get(u["key"][0])
+    if not spin or not u.get("z"):
+        return 0.0
+    radius, hours = spin
+    return 2 * math.pi * radius / (hours * 3600) * seconds / (IFOV[u["key"][2]] * u["z"])
+
+
+def _turn_between(u, q, t):
+    """How far SPICE's spin moves tile t's clouds from t's time to tile q's (both placed): the median over t's lit
+    surface of surface_field's shifts, as derotated would redraw t as at q's time; None when SPICE cannot say."""
+    view = _sky_views(u)
+    if view is None or "offset" not in t or "box" not in t:
+        return None
+    epoch, v = view(q["id"]), view(t["id"])
+    if epoch is None or v is None:
+        return None
+    import reproject as rp
+    at = dict(t, offset=t.get("spice_offset", t["offset"]))
+    with _spice_lock:
+        dx, dy, weight = surface_field(rp, epoch, v, (int(t["box"][3]), int(t["box"][2])), at,
+                                       IFOV[u["key"][2]] * u["z"], view_turn(u),
+                                       rp.disk_field if u["key"][0] in RING_BODIES else rp.sky_field)
+    on = weight > 0
+    if not on.any():
+        return None
+    return float(np.median(dx[on])), float(np.median(dy[on]))
+
+
+def _register_match_to(u, n, j, out, crop, cache, scale):
+    """_register_match onto tile j."""
     q = tile(u, j, cache, scale)
     path = os.path.join(_tiles(u, cache, scale), f"{j}.png")
     if "offset" not in q or not os.path.exists(path):
-        return
+        return None
     with _lock:
         ref = _made_pictures.get(path)
     if ref is None:
         ref = np.asarray(Image.open(path).convert("RGBA"))
+    # (a movie's frames only, of the body itself: a mosaic's or a ring pass's C8 places panels and ringlets, drawn as
+    # they were before #625; with the turn taken off, 2004 RINGMOSAIC lost 3% of its rings off its edges and the
+    # PHOTLIT and 2004 Saturn mosaics moved)
+    turn = _turn_between(u, q, out) if derotates(u) and not u.get("mosaic") and not _ring(u) \
+        and spin_px(u, abs(u["frames"][n][3] - u["frames"][j][3])) > REGISTER_SPIN else None
     near = REGISTER_NEAR.get(u["key"][2])
     shift, how = _shift_onto(q, ref, q["offset"], out, crop, out["offset"], within=near * FRAME if near else None)
     far = REGISTER_FAR.get(u["key"][2])
@@ -3170,7 +4139,20 @@ def _register(u, n, out, crop, cache, scale):
             shift, how = wide, said
     if shift is None and how is not None and how.startswith("failed"):
         out["registered"] = {"to": q["id"], "why": how[7:]}
-        return
+        return q, ref
+    if shift is not None and turn is not None and math.hypot(shift[0] - turn[0], shift[1] - turn[1]) < math.hypot(*shift):
+        # (a giant planet whose clouds turn further than REGISTER_SPIN between the two frames, and a match nearer that
+        # turn than none: the match followed the clouds, and is their turn and the camera's pointing together. A match
+        # nearer none followed what does not turn, the limb, the disk's edge or the rings, and stands as it is: 2008's
+        # Saturn wind movie 170SA WIND5HR005, its filters matched 2 to 9 px on their edges, had 35 to 55 px of turn
+        # taken off and hopped 105 px. The turn SPICE's spin predicts (_turn_between) taken off, the
+        # rest is the pointing; derotated draws the turn. Taken whole, Jupiter 2000's C23JU FEATURE004 put its CB1, CB2
+        # and CB3 frames 20 to 80 px from SPICE's place after frames a minute or two before them, and its colour movie
+        # hopped where one CB3 frame gave way to the next)
+        shift = (shift[0] - turn[0], shift[1] - turn[1])
+        how = f"{how} less the turn ({turn[0]:+.1f},{turn[1]:+.1f})"
+    else:
+        turn = None
     if shift is not None and REGISTER_MAX * FRAME < math.hypot(*shift) <= REGISTER_BODY_MAX * FRAME:
         # SPICE's pointing of a moon can jump tens of px between frames seconds apart: Dione's 038DI ZEROPHASE001 20 to
         # 45 px (N1549196942_1 sits 42 px from the frames either side), Hyperion's 153HY 70 to 110 px, Helene's 149HE
@@ -3181,7 +4163,8 @@ def _register(u, n, out, crop, cache, scale):
         # move): the whole overlap's phase correlation with REGISTER_SURE's bars (the WAC's wide search below), or the
         # lit area's centroid when the whole body is in both tiles
         agree = max(REGISTER_AGREE, REGISTER_SHARE * math.hypot(*shift))
-        same = lambda m: m is not None and math.hypot(m[0] - shift[0], m[1] - shift[1]) <= agree
+        tt = turn or (0.0, 0.0)   # (the other measures see the turn too)
+        same = lambda m: m is not None and math.hypot(m[0] - tt[0] - shift[0], m[1] - tt[1] - shift[1]) <= agree
         wide, _ = _shift_onto(q, ref, q["offset"], out, crop, out["offset"], within=REGISTER_BODY_MAX * FRAME, sure=REGISTER_SURE)
         if same(wide):
             how = f"{how}, wide search agrees ({wide[0]:+.1f},{wide[1]:+.1f})"
@@ -3190,17 +4173,20 @@ def _register(u, n, out, crop, cache, scale):
             c = None if how.startswith("centroid") else _centroid_onto(q, ref, q["offset"], out, crop, out["offset"])
             if not same(c):
                 out["registered"] = {"to": q["id"], "how": how, "kept": "SPICE's place"}
-                return
+                return q, ref
             how = f"{how}, centroid agrees ({c[0]:+.1f},{c[1]:+.1f})"
     elif shift is None or math.hypot(*shift) > REGISTER_MAX * FRAME:
         if how is not None:
             out["registered"] = {"to": q["id"], "how": how, "kept": "SPICE's place"}
-        return
+        return q, ref
     # align_with_masks moves the picture by -shift to land on the reference: its place moves the same way
     dx, dy = shift
     out["spice_offset"] = out["offset"]
     out["offset"] = [out["offset"][0] - dx, out["offset"][1] - dy]
     out["registered"] = {"to": q["id"], "how": how, "shift": [round(dx, 2), round(dy, 2)]}
+    if turn is not None:
+        out["registered"]["turn"] = [round(turn[0], 2), round(turn[1], 2)]
+    return q, ref
 
 
 def _tile_overlap(q, ref, at_q, t, crop, at_t, around=None, where=None):
@@ -3287,14 +4273,34 @@ def _shift_onto(q, ref, at_q, t, crop, at_t, within=None, sure=None, around=None
                 out |= disc(hx, hy, r)
         out |= behind & ~disc(*kept) if kept is not None else behind
         if out.any() and where["cut"]:
-            # another body over the square round a small target: what is left is too little of it to match on its own
-            # (on a square mostly sky the alignment takes a star fit), so SPICE alone places the frame
-            return None, "other body"
+            # another body over the target itself on the square round a small target: what is left of it is too little
+            # to match on its own (on a square mostly sky the alignment takes a star fit), so SPICE alone places the
+            # frame. Another body only over the square's sky (Saturn's limb coming up under Enceladus as it sets,
+            # 293EN ENCSET001) is left out and the moon matched as before (STEADY_HIDDEN)
+            own = disc(*kept) if kept is not None else np.zeros((h, w), bool)
+            if not own.any() or (out & own).sum() > STEADY_HIDDEN * own.sum():
+                return None, "other body"
         if out.any():
             imgs = [np.where(out[..., None], 0, i).astype(np.uint8) for i in imgs]
             masks = [m & ~out for m in masks]
             if min(int(m.sum()) for m in masks) < 32 * 32:
                 return None, "other body"
+    if kept is not None and where.get("cut"):
+        # the square round a small target is matched only where both pictures show the target: STEADY_SEEN_LEAST pixels
+        # lit (STEADY_SEEN_LEVEL) within STEADY_SEEN_PAD of its disk. A moon the frames never show (Albiorix in 129OT
+        # OUTERSATS002, a fraction of a pixel and under the sky's noise) left a square of sky and noise, which the
+        # alignment matched anyway, and the stars round it hopped 10 to 40 px from frame to frame. Where it is not seen
+        # the two are matched over the whole of what they share instead (other bodies still left out), the stars that
+        # pointing is reckoned from
+        h, w = masks[0].shape
+        yy, xx = np.mgrid[0:h, 0:w]
+        cx, cy, r = kept
+        near = (xx + 0.5 + where["x0"] - cx) ** 2 + (yy + 0.5 + where["y0"] - cy) ** 2 <= (r + STEADY_SEEN_PAD) ** 2
+        seen = all(int(((i.max(axis=2) if i.ndim == 3 else i)[near & m] >= STEADY_SEEN_LEVEL).sum()) >= STEADY_SEEN_LEAST
+                   for i, m in zip(imgs, masks))
+        if not seen:
+            shift, how = _shift_onto(q, ref, at_q, t, crop, at_t, within, sure, None, holes, None)
+            return shift, (f"target not seen; whole: {how}" if how else how)
     if within is not None:
         # only where both tiles have picture, well inside each: the same ground in both
         k = np.ones((2 * REGISTER_INSET + 1, 2 * REGISTER_INSET + 1), np.uint8)
@@ -3380,7 +4386,8 @@ EDGE_AGREE = 3.0     # px: matches further than this (across their own edges) fr
 EDGE_FILE = "edges4-"  # before PANEL_FILE: a clouded body's registration, kept apart from #169's; renamed when the rule changes
 EDGE_TAG = "-pe4"    # in the name of a layout whose tiles edge registration moved, instead of PANEL_TAG
 RING_EDGE_TAG = "-pr1"   # instead of EDGE_TAG for a ringed body's pass whose tiles ring registration moved (ring_places)
-RING_FILE = "rings1-"    # ring_places' moves, kept with the pass (RING_FILE + PLAN_FILE)
+RING_FILE = "rings1-"    # ring_places' moves, kept with the pass (RING_FILE + PLAN_FILE), and its "too little ring"
+                         # outcome ("short", ring_moves): renamed when ring_places' or _tile_ring_samples' rule changes
 
 # Global panel registration (on unless CASSINI_GLOBAL_PANELS=0): every pair of overlapping pointings is measured once
 # (panel_shift / edge_shift at SPICE's places, as panel_places measures them), and all pointings' moves are solved
@@ -3414,12 +4421,8 @@ def _detail(gray, mask, sigma=6.0):
 
 
 def _even(a):
-    """a padded with 0 to a size cv2.phaseCorrelate measures without bias: it pads to an optimal DFT size itself, and
-    where that is odd its peak comes out half a pixel off (a strip 218 px wide shifted 0 measured +0.5)."""
-    h, w = a.shape
-    H, W = cv2.getOptimalDFTSize(h), cv2.getOptimalDFTSize(w)
-    H, W = H if H % 2 == 0 else cv2.getOptimalDFTSize(H + 1), W if W % 2 == 0 else cv2.getOptimalDFTSize(W + 1)
-    return cv2.copyMakeBorder(a, 0, H - h, 0, W - w, cv2.BORDER_CONSTANT, value=0)
+    """a padded with 0 to a size cv2.phaseCorrelate measures without bias (image_correction.even_dft)."""
+    return image_correction.even_dft(a)
 
 
 def _agree(a, b, mask):
@@ -3647,6 +4650,9 @@ RING_FIT_NCC = 0.6      # the least a tile's profile, moved, must agree with the
 RING_FIT_GAIN = 0.02    # ... and how much better than where it was placed, for a move of over half a pixel
 RING_FIT_LEAST = 3000   # samples on the rings a tile needs
 RING_FIT_ROUNDS = 2     # the reference profile is made again from the tiles as moved this many times
+# (ring_places) each tile's profiles kept from one round for the next, up to this much of them (a profile over the
+# tile's own bins is 12 bytes a bin; a tile's ~1,100 places 0.5 to 9 MB)
+RING_PROFILES_MB = int(os.environ.get("CASSINI_RING_PROFILES_MB", "192"))
 
 
 def _tile_ring_samples(u, t, im, rings, reach):
@@ -3656,7 +4662,7 @@ def _tile_ring_samples(u, t, im, rings, reach):
     x0, y0 = t["offset"][0] + t["box"][0], t["offset"][1] + t["box"][1]
     h, w = im.shape[:2]
     gx, gy = np.meshgrid(np.arange(-reach, w + reach + 1) * k + x0, np.arange(-reach, h + reach + 1) * k + y0)
-    radius, on = rings(gx, gy, t["id"])
+    radius, on = rings(gx, gy, _ring_id(t))
     sy, sx = np.mgrid[reach:reach + h:RING_STEP, reach:reach + w:RING_STEP]
     sy, sx = sy.ravel(), sx.ravel()
     px = im[sy - reach, sx - reach]
@@ -3666,13 +4672,24 @@ def _tile_ring_samples(u, t, im, rings, reach):
     return px[use, :3].astype(np.float32).mean(axis=1), radius, on, sy[use], sx[use]
 
 
-def _ring_profile(values, radius):
-    """(ring_places) values binned by radius (RING_BIN km, from RING_INNER): (sums, counts) over the rings' bins."""
+def _ring_profile(values, radius, bin_km=RING_BIN):
+    """(ring_places) values binned by radius (bin_km, RING_BIN by default, from RING_INNER): (sums, counts) over the rings' bins."""
+    import reproject as rp
+    nb = int((rp.RING_OUTER - rp.RING_INNER) / bin_km) + 1
+    b = ((radius - rp.RING_INNER) / bin_km).astype(int)
+    ok = (b >= 0) & (b < nb)
+    return (np.bincount(b[ok], weights=values[ok], minlength=nb), np.bincount(b[ok], minlength=nb))
+
+
+def _ring_bins(radius):
+    """(ring_places) Each point of a radius grid's bin as _ring_profile bins it (RING_BIN km, from RING_INNER), flat,
+    and the number of bins: a point off the rings' bins takes that number, one past the last (a bin of its own, left
+    out of every profile)."""
     import reproject as rp
     nb = int((rp.RING_OUTER - rp.RING_INNER) / RING_BIN) + 1
     b = ((radius - rp.RING_INNER) / RING_BIN).astype(int)
-    ok = (b >= 0) & (b < nb)
-    return (np.bincount(b[ok], weights=values[ok], minlength=nb), np.bincount(b[ok], minlength=nb))
+    b = np.where((b >= 0) & (b < nb), b, nb)
+    return b.astype(np.int16 if nb < 32767 else np.int64).ravel(), nb
 
 
 def _profile_ncc(tot, n, ref):
@@ -3713,18 +4730,55 @@ def ring_places(u, tiles, picture, fixed=None, ref=None):
         im = picture(t["n"])
         got = _tile_ring_samples(u, t, im, rings, reach) if im is not None else None
         if got is not None:
-            data[t["n"]] = got
+            # (its radius grid, 9.5 MB, let go here for its bins' 2.4, tile by tile: kept until every tile was
+            # sampled, the grids of a whole pass were held at once, 1.3 GB for 132 tiles and 3 GB for 316; the
+            # values as the doubles bincount sums)
+            v, radius, on, sy, sx = got
+            data[t["n"]] = (v.astype(np.float64),) + _ring_bins(radius) + (sy.astype(np.int64) * radius.shape[1] + sx,
+                                                                           radius.shape[1])
+            del got, radius, on
     if ref is None and len(data) < RING_FIT_MIN:
         return {}, None
     moves = {n: tuple(fixed[n][:2]) if n in fixed else (0, 0) for n in data}
+    # each tile's samples binned by radius at every place tried, ~2,200 a tile (the coarse grid of RING_FIT_STEP, the
+    # fine one, the parabola, RING_FIT_ROUNDS times): the bin of every point of its radius grid is worked out once
+    # (_ring_bins, above as each tile is sampled) and a place tried only reads its samples' bins there, where it
+    # worked the bins out again from the radii each time (half of a ring pass's time, 2026-11-16). The same bins,
+    # sums and counts: _ring_profile's.
+    given = ref is not None
+    # A tile's profile at a place does not depend on the reference, only what it is matched to does: the rounds after
+    # the first try the same ~1,100 places of every tile against a new reference, so each profile made is kept (over
+    # the bins the tile's radius grid holds at all, zeros elsewhere as bincount leaves them) and a later round reads
+    # it back instead of binning the tile's samples again: the same sums and counts, a round of two for a whole
+    # pass's fit (2026-11-16: 519 s of a 132 tile toss-up ring pass, 116RI EQXSHADOW018). Up to RING_PROFILES_MB of
+    # them; past that a profile is made again as before
+    keep = not given and RING_FIT_ROUNDS > 1
+    span = {}
+    for n, (_, bins, nb, _, _) in data.items():
+        there = bins[bins < nb]
+        span[n] = (int(there.min()), int(there.max()) + 1) if there.size else (0, 0)
+    kept, room = {}, [RING_PROFILES_MB << 20]
 
     def prof(n, d):
-        v, radius, on, sy, sx = data[n]
+        v, bins, nb, at, width = data[n]
         dx, dy = int(round(d[0])), int(round(d[1]))
-        return _ring_profile(v, radius[sy + dy, sx + dx])
+        # (never past the margin the samples were taken with, reach: there the flat index would read another row's
+        # bins without a word, where the 2-D index it replaces raised or wrapped)
+        assert abs(dx) <= reach and abs(dy) <= reach, (n, dx, dy, reach)
+        lo, hi = span[n]
+        got = kept.get((n, dx, dy))
+        if got is not None:
+            tot, cnt = np.zeros(nb), np.zeros(nb, np.intp)
+            tot[lo:hi], cnt[lo:hi] = got
+            return tot, cnt
+        b = bins.take(at + (dy * width + dx))
+        tot, cnt = np.bincount(b, weights=v, minlength=nb + 1)[:nb], np.bincount(b, minlength=nb + 1)[:nb]
+        if keep and room[0] >= (hi - lo) * 12:
+            kept[(n, dx, dy)] = (tot[lo:hi].copy(), cnt[lo:hi].astype(np.int32))
+            room[0] -= (hi - lo) * 12
+        return tot, cnt
 
     out = {}
-    given = ref is not None
     for _ in range(1 if given else RING_FIT_ROUNDS):
         if not given:
             details = []
@@ -3735,11 +4789,18 @@ def ring_places(u, tiles, picture, fixed=None, ref=None):
                 details.append(dd)
             ref = np.nanmedian(np.vstack(details), axis=0)
         new = dict(moves)
+        # a reference of under 30 bins matches nothing (_profile_ncc: -1 at every place, whatever the tile), so the
+        # search's answer is known without making a profile: no match, found at the first place tried, as the search
+        # leaves it (a scan along one ring radius: 033RI AZSCNLOPH001's 316 tiles were each searched to learn it)
+        thin = np.count_nonzero(~np.isnan(ref)) < 30
         for n in data:
             if n in fixed:
                 continue
+            if thin:
+                out[n] = {"move": [0, 0], "ncc": [-1.0, -1.0], "found": [-reach, -reach], "ok": False}
+                new[n] = (0, 0)
+                continue
             _not_kept("ring fits")
-            v, radius, on, sy, sx = data[n]
             score = lambda d: _profile_ncc(*prof(n, d), ref)
             before = score((0, 0))
             best, at = -2.0, (0, 0)
@@ -3779,31 +4840,54 @@ def ring_moves(u, cache, p, tiles):
     or with Settings > Processing's align or panels step off."""
     if not (calibration.step("align") and calibration.step("panels")) or _ring_geometry(u) is None:
         return {}
-    path = os.path.join(folder(u, cache), RING_FILE + PLAN_FILE)
+    path = os.path.join(folder(u, cache), (RING_REDRAW_DIR + "-" if any("ring_at" in t for t in tiles) else "") + RING_FILE + PLAN_FILE)
     with _ulock(u):
-        kept, ref = {}, None
+        kept, ref, short = {}, None, set()
         if os.path.exists(path):
             with open(path) as fh:
                 rec = json.load(fh)
             kept = {int(n): v for n, v in rec.get("tiles", {}).items()}
             ref = np.array([np.nan if v is None else v for v in rec["ref"]]) if rec.get("ref") else None
+            # (a move kept while the tile was still as taken, its rings' redrawing waiting on SPICE, is fitted again
+            # once it is redrawn: what each was fitted on is kept with it, ring_redraw)
+            drawn = {t["n"]: "ring_at" in t for t in tiles if "offset" in t}
+            kept = {n: v for n, v in kept.items() if n not in drawn or (len(v) > 4 and v[4]) == drawn[n]}
+            short = {json.dumps(k) for k in rec.get("short", [])}
         todo = [t for t in tiles if "offset" in t and t["n"] not in kept]
+        # (too few ring tiles for a reference, found before on these tiles or more: ring_places reads every tile to say
+        # so again, 3 to 6.5 s a layout on 271SA NHEMMAP001's 36 tiles, on every request for one of its mosaics)
+        tried = [_ring_tried(t) for t in tiles if "offset" in t]
+        if todo and ref is None and not kept and short and all(json.dumps(k) in short for k in tried):
+            todo = []
         if todo:
             _not_kept("ring fits")
             there = _tiles(u, cache, p["display_scale"])
+            unread = []
+
+            pics = {t["n"]: t["pic"] for t in tiles if "pic" in t}
+            by_n_ = {t["n"]: t for t in tiles}
 
             def picture(j):
-                fp = os.path.join(there, f"{j}.png")
+                # (a tile redrawn as at the epoch, ring_redraw: its redrawn picture, which its box and ring_at are for)
+                fp = pics.get(j) or os.path.join(there, f"{j}.png")
                 with _lock:
                     got = _made_pictures.get(fp)
                 if got is None and os.path.exists(fp):
                     got = np.asarray(Image.open(fp).convert("RGBA"))
+                if got is None:
+                    unread.append(j)
                 return got
             # (the reference profile is made once, from the first RING_FIT_MIN ring tiles or more; later tiles are fitted
             # to it alone, so a mosaic grown a tile at a time reads each tile once)
             found, made = ring_places(u, [t for t in tiles if "offset" in t], picture, fixed=kept, ref=ref)
             if made is not None:
                 ref = made
+            elif ref is None and not found and not kept and not unread and _ring_geometry(u) is not None \
+                    and all(_ring_geometry(u).knows(_ring_id(t)) for t in tiles if "offset" in t):
+                # too few ring tiles to make a reference from (ring_places' ({}, None)), every tile read and its time
+                # known: kept, with the tiles it was found on, so the same tiles or fewer of them are not read again
+                # (fewer tiles hold no more ring); a pass grown past them is read again, as before
+                _keep_ring_short(path, tried)
             if found:
                 # a pointing's filters move together: each pointing's fitted tiles (with those kept before) give its
                 # move, their median, and a tile of it not fitted, or fitted further than RING_AGREE from it, takes it
@@ -3825,7 +4909,7 @@ def ring_moves(u, cache, p, tiles):
                     if not v["ok"] or math.hypot(v["move"][0] - mid[0], v["move"][1] - mid[1]) > RING_AGREE:
                         v["move"] = [round(mid[0], 2), round(mid[1], 2)]
                 for n, v in found.items():
-                    kept[n] = v["move"] + [v["ncc"][1], bool(v["ok"])]
+                    kept[n] = v["move"] + [v["ncc"][1], bool(v["ok"]), "ring_at" in by_n_[n]]
             if ref is not None:
                 # (too little ring: read once, and moved with its pointing's fitted filters, or kept where it is)
                 roots = {}
@@ -3838,13 +4922,13 @@ def ring_moves(u, cache, p, tiles):
                         by.setdefault(roots.get(n, n), []).append(v[:2])
                 rings = _ring_geometry(u)
                 for t in todo:
-                    if t["n"] not in kept and rings is not None and not rings.knows(t["id"]):
+                    if t["n"] not in kept and rings is not None and not rings.knows(_ring_id(t)):
                         continue   # (no time for its frame in the geometry cache yet: asked again next time, not kept)
                     if t["n"] not in kept:
                         ms = by.get(roots.get(t["n"], t["n"]))
                         mid = [round(float(np.median([m[0] for m in ms])), 2), round(float(np.median([m[1] for m in ms])), 2)] \
                             if ms else [0, 0]
-                        kept[t["n"]] = mid + [None, False]
+                        kept[t["n"]] = mid + [None, False, "ring_at" in t]
             if found or ref is not None:
                 part = f"{path}.{os.getpid()}.{threading.get_ident()}.part"
                 try:
@@ -3860,6 +4944,29 @@ def ring_moves(u, cache, p, tiles):
     return {n: v[:2] for n, v in kept.items() if v[:2] != [0, 0] or (len(v) > 3 and v[3])}
 
 
+def _ring_tried(t):
+    """(ring_moves) What a tile's ring samples depend on beside its picture: the tile, whether its rings were redrawn,
+    and where it sits (_tile_ring_samples), as kept in the pass's ring file's "short"."""
+    return [int(t["n"]), "ring_at" in t, [round(float(v), 3) for v in t["offset"][:2]], [round(float(v), 3) for v in t["box"]]]
+
+
+def _keep_ring_short(path, tried):
+    """(ring_moves) Keeps that the tiles tried hold too little ring between them for a reference: the pass's ring file
+    with no reference, no moves and "short", the tiles (_ring_tried). A file with a reference is never written over."""
+    part = f"{path}.{os.getpid()}.{threading.get_ident()}.part"
+    try:
+        if os.path.exists(path):
+            with open(path) as fh:
+                if json.load(fh).get("ref"):
+                    return
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(part, "w") as fh:
+            json.dump({"ref": None, "tiles": {}, "short": tried}, fh)
+        os.replace(part, path)
+    except (OSError, ValueError) as e:
+        print(f"cannot keep {path} in the cache ({e})", flush=True)
+
+
 _ring_geometries = {}   # pass key -> _ring_geometry's answer
 
 
@@ -3868,10 +4975,14 @@ RING_PAIR_NCC = 0.6     # the least two tiles' ring profiles must agree once lin
 RING_PAIR_RIVAL = 0.85  # ... and no other lag more than 3 bins away this nearly as well
 RING_FILTERS = os.environ.get("CASSINI_RING_FILTERS", "1") != "0"   # a pointing's filters lined up on their ring profiles
 RING_FILTER_MOST = 8.0  # px: the most a filter is moved onto its pointing's first tile that way
+# (RING_FILTER_MOST for a pass whose rings were redrawn, ring_redraw: each filter is redrawn from where C8 put it less the
+# rings' own motion since the filter it was matched to, _ring_motion, and where C8's match had slid along the ringlets
+# that left ISS_00ARI_COMPHIDRK001's last filters of a pointing 9 to 12 px out across the rings)
+RING_FILTER_REDRAWN = 16.0
 RING_PAIR_BINS = 40     # bins of ring both tiles' overlap must cover
 
 
-def ring_pair_shift(u, rings, s, ref, t, mine, check=True):
+def ring_pair_shift(u, rings, s, ref, t, mine, check=True, bin_km=RING_BIN):
     """Ring registration of two overlapping tiles of one filter, each where SPICE puts it: the radial profiles (SPICE's
     ring plane at each tile's own time, _ring_profile, detail only) of the part of the view both cover, and the radial
     lag that lines them up. Unlike a match of the pictures, a profile slides only across the rings, never along them
@@ -3888,7 +4999,7 @@ def ring_pair_shift(u, rings, s, ref, t, mine, check=True):
         sy, sx = np.mgrid[2:h - 2:3, 2:w - 2:3]
         sy, sx = sy.ravel(), sx.ravel()
         gx, gy = sx * k + x0, sy * k + y0
-        radius, on = rings(gx, gy, q["id"])
+        radius, on = rings(gx, gy, _ring_id(q))
         px = im[sy, sx]
         use = on & (px[:, 3] == 255)
         samp.append((gx[use], gy[use], radius[use], px[use, :3].astype(np.float32).mean(axis=1)))
@@ -3902,7 +5013,7 @@ def ring_pair_shift(u, rings, s, ref, t, mine, check=True):
     ins = [(S[0] >= bx0) & (S[0] <= bx1) & (S[1] >= by0) & (S[1] <= by1) for S in (A, B)]
     if min(int(m.sum()) for m in ins) < 300:
         return None, "little ring overlap"
-    pa, pb = (_ring_profile(S[3][m], S[2][m]) for S, m in zip((A, B), ins))
+    pa, pb = (_ring_profile(S[3][m], S[2][m], bin_km) for S, m in zip((A, B), ins))
     both = (pa[1] >= 3) & (pb[1] >= 3)
     if both.sum() < RING_PAIR_BINS:
         return None, "narrow ring overlap"
@@ -3928,7 +5039,7 @@ def ring_pair_shift(u, rings, s, ref, t, mine, check=True):
         lag += 0.5 * (sc[j - 1] - sc[j + 1]) / den
     # the rings' radial direction at the overlap, and km per px along it (SPICE's ring plane at tile s's time)
     cx, cy = (bx0 + bx1) / 2, (by0 + by1) / 2
-    r = rings(np.array([cx, cx + 1, cx]), np.array([cy, cy, cy + 1]), s["id"])[0]
+    r = rings(np.array([cx, cx + 1, cx]), np.array([cy, cy, cy + 1]), _ring_id(s))[0]
     grad = np.array([r[1] - r[0], r[2] - r[0]], float)
     g = float(np.hypot(*grad))
     if g <= 0:
@@ -3938,23 +5049,71 @@ def ring_pair_shift(u, rings, s, ref, t, mine, check=True):
     # middle alone; where the ring plane is seen nearly edge on it changes across the overlap, and the middle's said
     # 118RI's rings were half as far apart as they are, so the solve moved its pointings twice too far)
     gx, gy = A[0][ins[0]], A[1][ins[0]]
-    step = rings(gx + n[0], gy + n[1], s["id"])[0] - A[2][ins[0]]
+    step = rings(gx + n[0], gy + n[1], _ring_id(s))[0] - A[2][ins[0]]
     step = step[np.isfinite(step) & (step > 0)]
     if len(step) >= 100:
         g = float(np.median(step))
     # (t's ringlets sit lag bins in from s's: t moves out by that much, across the rings)
-    move = lag * RING_BIN / g
+    move = lag * bin_km / g
     if check and abs(lag) > 1:
         # believed only when it holds: t moved by it, its profile must then line up with s's at no lag (within a bin
         # and a quarter of the lag). Tiles of one place seen at very different times or lighting can match the wrong
         # ringlets as well as their own (118RI's first and last laps, 1700 km apart that moved to 1000 km the other way)
         moved = dict(t, offset=[t["offset"][0] + float(n[0] * move), t["offset"][1] + float(n[1] * move)])
-        again, how = ring_pair_shift(u, rings, s, ref, moved, mine, check=False)
-        if again is None or abs(how["lag_km"]) > RING_BIN + 0.25 * abs(lag) * RING_BIN:
-            return None, f"ring match does not hold ({lag * RING_BIN:+.0f} km, then {how['lag_km'] if again is not None else how})"
+        again, how = ring_pair_shift(u, rings, s, ref, moved, mine, check=False, bin_km=bin_km)
+        if again is None or abs(how["lag_km"]) > bin_km + 0.25 * abs(lag) * bin_km:
+            return None, f"ring match does not hold ({lag * bin_km:+.0f} km, then {how['lag_km'] if again is not None else how})"
     return (float(n[0] * move), float(n[1] * move)), {"ring": True, "ncc": round(float(sc[j]), 3),
                                                       "normal": [round(float(n[0]), 4), round(float(n[1]), 4)],
-                                                      "lag_km": round(lag * RING_BIN, 1)}
+                                                      "lag_km": round(lag * bin_km, 1)}
+
+
+RING_PAIR_PARTS = 4     # (ring_pair_parts) pieces the overlap of two tiles is cut in along its length
+
+
+def ring_pair_parts(u, rings, s, ref, t, mine):
+    """ring_pair_shift on each of RING_PAIR_PARTS pieces of the two tiles' overlap, cut along its length: [(shift,
+    how)] of the pieces whose rings were matched, when two or more were and their directions across the rings differ
+    (else []). One match over the whole overlap says how far across the rings tile t sits at the overlap's middle
+    only, and leaves it free to slide along them; across a wide mosaic's seam the rings run every way (the near arm,
+    the ansa, the far arm, ISS_00ARI_COMPHIDRK001), so a slide along them at the middle steps them apart elsewhere:
+    the global solve slid that pass's pointings 20 to 30 px along the rings and left 8 to 12 px seams on the arms.
+    Matched piece by piece, each across the rings where it is, the pieces hold both ways."""
+    ax0 = max(s["offset"][0] + s["box"][0], t["offset"][0] + t["box"][0])
+    ax1 = min(s["offset"][0] + s["box"][0] + s["box"][2], t["offset"][0] + t["box"][0] + t["box"][2])
+    ay0 = max(s["offset"][1] + s["box"][1], t["offset"][1] + t["box"][1])
+    ay1 = min(s["offset"][1] + s["box"][1] + s["box"][3], t["offset"][1] + t["box"][1] + t["box"][3])
+    if ax1 - ax0 < PANEL_NARROW or ay1 - ay0 < PANEL_NARROW:
+        return []
+    long_x = (ax1 - ax0) > (ay1 - ay0)
+    lo_, hi_ = (ax0, ax1) if long_x else (ay0, ay1)
+    got = []
+    for i in range(RING_PAIR_PARTS):
+        a_, b_ = lo_ + (hi_ - lo_) * i / RING_PAIR_PARTS, lo_ + (hi_ - lo_) * (i + 1) / RING_PAIR_PARTS
+        cut = []
+        for q, im in ((s, ref), (t, mine)):
+            k = q["box"][2] / im.shape[1]
+            along = (np.arange(im.shape[1]) * k + q["offset"][0] + q["box"][0]) if long_x else \
+                (np.arange(im.shape[0]) * k + q["offset"][1] + q["box"][1])
+            out = (along < a_) | (along >= b_)
+            im = im.copy()
+            if long_x:
+                im[:, out, 3] = 0
+            else:
+                im[out, :, 3] = 0
+            cut.append(im)
+        d, how = ring_pair_shift(u, rings, s, cut[0], t, cut[1])
+        if d is not None:
+            got.append((d, how))
+    if len(got) < 2:
+        return []
+    ns = np.array([h["normal"] for _, h in got])
+    # (directions across the rings that differ by 10 degrees or more somewhere, or the pieces add nothing a whole match
+    # would not say)
+    # (two directions theta apart give a least eigenvalue of sin(theta / 2) ** 2)
+    if float(np.linalg.eigvalsh(ns.T @ ns / len(ns))[0]) < math.sin(math.radians(5)) ** 2:
+        return []
+    return got
 
 
 def _ring_geometry(u):
@@ -3984,6 +5143,12 @@ def _ring_geometry(u):
         with _lock:
             _ring_geometries[key] = got
     return got
+
+
+def _ring_id(t):
+    """The frame whose time SPICE's ring plane is taken at for tile t: its own, or the pass's epoch when its rings were
+    redrawn as at the epoch (ring_redraw, surface_pictures: its "ring_at")."""
+    return t.get("ring_at", t["id"])
 
 
 def pair_turn(s, ref, t, mine, most=None, rounds=3):
@@ -4073,6 +5238,9 @@ def _sky_views(u):
     import reproject as rp
     key = tuple(u["key"])
     t_of = {fr[1]: fr[3] for fr in u["frames"] if fr[7]}
+    # (any frame of the pass can be asked for, not only those SPICE placed: a redrawn ring tile's ring plane is the
+    # pass's middle frame's, ring_at, which may be one SPICE could not place)
+    t_all = {fr[1]: fr[3] for fr in u["frames"]}
     ets = _ets(list(t_of))
 
     def view(fid):
@@ -4084,8 +5252,10 @@ def _sky_views(u):
             ets.update(_ets([fid]))
             if fid not in ets:
                 return None
+        if fid not in t_all:
+            return None
         with _spice_lock:
-            if not _with_kernels(t_of[fid]):
+            if not _with_kernels(t_all[fid]):
                 return None
             try:
                 got = rp.sky_view(u["key"][0], ets[fid])
@@ -4229,6 +5399,17 @@ def _combine(found):
     return move
 
 
+def ring_redraw(u):
+    """True when pass u's tiles have their rings redrawn as at the pass's epoch (RING_REDRAW) rather than a surface
+    (surface_pictures): a clouded body's pass that SPICE places rings for (_ring_geometry)."""
+    return RING_REDRAW and clouded(u) and u["key"][0] in RING_BODIES and _ring_geometry(u) is not None
+
+
+def _redraw_dir(u):
+    """The folder (and the solve files' prefix) of pass u's redrawn tiles: SURFACE_DIR, or RING_REDRAW_DIR for rings."""
+    return RING_REDRAW_DIR if ring_redraw(u) else SURFACE_DIR
+
+
 def clouded(u):
     """True when pass u's body shows clouds or haze that move on their own (SURFACE_CLOUDED; the rings are Saturn's
     passes): its panels are registered on edges only (edge_shift) and its surface is not redrawn."""
@@ -4238,14 +5419,37 @@ def clouded(u):
 def _pointing_root(u, n, roots):
     """The tile whose correction tile n takes: the tile C8 registers it to (_register_to, a frame of its pointing in
     another filter), followed back to the pointing's first; n itself for a pointing's first tile."""
-    j = _register_to(u, n)
-    return roots.get(j, j) if j is not None else n
+    j, seen = _register_to(u, n), {n}
+    if j is None:
+        return n
+    if not _carried(u):
+        return roots.get(j, j)
+    # (where some frames follow JPL's, _carried, followed to the end: such a frame lands on a later frame, which may
+    # itself land on an earlier one; otherwise as before, the frame registered to, or its root when it has one)
+    while j not in roots and j not in seen:
+        seen.add(j)
+        nxt = _register_to(u, j)
+        if nxt is None:
+            return j
+        j = nxt
+    return roots.get(j, j)
 
 
 SURFACE_STEP = 16    # reference px: the grid a tile's surface motion (reproject.sky_field) is worked out on
 # a pass's tiles redrawn as at its epoch (surface_pictures), kept beside its tiles; renamed whenever the rule changes
 SURFACE_DIR = "surface7"
 SURFACE_TAG = "-s7"  # in the name of a layout whose tiles are redrawn so (layout), so its pictures are its own
+# a ringed, clouded body's pass (Saturn's) has its tiles' rings redrawn as at its epoch instead (reproject.ring_field):
+# the disk's clouds move on their own, but the ring plane is where SPICE says, and Cassini's view of it can change a lot
+# in a pass (ISS_00ARI_COMPHIDRK001 near periapsis: the rings' ellipse a quarter flatter by the last pointing; tiles put
+# on the body's centre stepped 10 to 30 px at every seam, and no shift could line up both arms and the ansa at once)
+RING_REDRAW = os.environ.get("CASSINI_RING_REDRAW", "1") != "0"
+RING_REDRAW_DIR = "rings-redrawn16"
+RING_REDRAW_TAG = "-rr1"
+# (SURFACE_REACH for rings: on a ring plane seen at a low angle its places slide along the arcs by hundreds of px between
+# a pass's first frame and its epoch, ISS_00ARI_COMPHIDRK001's up to 360; kept within SURFACE_REACH, its first and last
+# pointings lost an eighth of their pictures and stayed as taken, a step at both seams)
+RING_REDRAW_REACH = 768
 # a tile registered to another filter's (C8, _register) is redrawn from the time of the tile it was registered to,
 # not its own: the registration's shift already took out the surface's motion between the two frames (the body turning
 # and Cassini moving, ~17 px a filter on Rhea's mapping mosaics), so redrawn from its own time it moved that far twice.
@@ -4327,6 +5531,147 @@ def _surface_taken(u, cache, p, out_dir):
     return taken
 
 
+DEROTATE_DIR = "derotate1"   # (under a pass's tiles) colour channels redrawn as at their set's time (derotated)
+DEROTATE_LEAST = 0.5         # px: a channel whose surface moves less than this between its time and the set's is kept
+
+
+# the bodies whose colour sets are derotated: the giant planets, whose clouds turn with them (a Saturn day is 10.7
+# hours, its disk's middle moves tens of px between filters on a close frame). Not Titan: its haze does not turn with
+# its slow surface, and a turn of under a pixel only resampled its pictures (titan17-composite, titancloud264-movie)
+DEROTATE_BODIES = frozenset({"SATURN", "JUPITER"})
+
+
+def derotates(u):
+    """True when pass u's colour sets are derotated: a giant planet (DEROTATE_BODIES) SPICE has a spin and shape for,
+    with Settings > Processing's surface step on."""
+    return u["key"][0] in DEROTATE_BODIES and calibration.step("surface") and _sky_views(u) is not None
+
+
+_cloud_placed_seen = {}
+
+
+def cloud_placed(u, cache, p, t):
+    """True when colour channel t (a tile report) was put where its clouds match another filter's: C8 moved it (a
+    "shift" not from the limb, _register) and its picture shows no lit limb (limb_place) to have checked the move on.
+    Such a match already took in the body's turn between the two frames (a close-up on Saturn's disk), so the set is
+    not derotated as well: its clouds would move twice. Kept per tile."""
+    reg = t.get("registered") or {}
+    if "shift" not in reg or str(reg.get("how", "")).startswith("limb") or "turn" in reg:
+        # (a match with the turn taken off (_register_match_to) placed the camera, not the clouds: derotated still)
+        return False
+    key = (tuple(u["key"]), t.get("n"))
+    with _lock:
+        got = _cloud_placed_seen.get(key)
+    if got is None:
+        disk = _disk_geometry(u)
+        src = os.path.join(_tiles(u, cache, p["display_scale"]), f"{t['n']}.png")
+        got = True
+        if disk is not None and os.path.exists(src):
+            with _lock:
+                image = _made_pictures.get(src)
+            if image is None:
+                image = np.asarray(Image.open(src).convert("RGBA"))
+            got = limb_place(disk, t, image) is None
+        with _lock:
+            _cloud_placed_seen[key] = got
+    return got
+
+
+def stand_in_run(u, p, n, not_shown, tile_of):
+    """How many frames long the run of movie frames round frame n that each show another frame's picture (shown_of
+    shows another than itself) is, counted up to STEP_RUN + 1 each way; 0 when n shows its own."""
+    shows_other = lambda m: shown_of(u, p, m, not_shown, tile_of)[0] != m
+    if not shows_other(n):
+        return 0
+    a = b = n
+    while a > 0 and n - a <= STEP_RUN and shows_other(a - 1):
+        a -= 1
+    while b + 1 < len(u["frames"]) and b - n <= STEP_RUN and shows_other(b + 1):
+        b += 1
+    return b - a + 1
+
+
+def derotated(u, cache, p, t, ref):
+    """Colour channel t (a tile report, placed) redrawn as at the time of frame ref, the set's: a clouded body turns
+    between the filters' exposures, a minute or two apart, and its clouds with it, while its limb stays put on the
+    sky, so channels lined up on the limb drew every cloud with a coloured fringe (Saturn's 2011 storm, 151SA
+    MIRMAP002: 9 to 10 px between BL1 and GRN at the disk's middle). The lit surface is moved as SPICE spins the
+    body between the two times (reproject.sky_field, warp_sky, as surface_pictures redraws a mosaic's panels); the
+    sky, the rings, the night side and the limb's edge stay where they are. t as it is when SPICE cannot say, the
+    move is under DEROTATE_LEAST or the redrawing would distort it (SURFACE_STRETCH); otherwise t with "src" (the
+    redrawn picture, kept under DEROTATE_DIR) and its "box". A tile its layout gave another picture (t["pic"], its
+    rings redrawn as at the pass's epoch, ring_redraw) is derotated from that one, its box t["box"]. Saturn's rings in
+    front of its disk keep their place (reproject.disk_field)."""
+    if "offset" not in t or t.get("id") == ref or not derotates(u):
+        return t
+    there = _tiles(u, cache, p["display_scale"])
+    path = os.path.join(there, DEROTATE_DIR, f"{t['n']}-{ref}{'-r' if t.get('pic') else ''}.png")
+    if os.path.exists(path + SURFACE_BOX):
+        with open(path + SURFACE_BOX) as fh:
+            box = json.load(fh).get("box")
+        return dict(t, src=path, box=box) if box and os.path.exists(path) else t
+    import reproject as rp
+    view = _sky_views(u)
+    epoch, v = view(ref), view(t["id"])
+    src = t.get("pic") or os.path.join(there, f"{t['n']}.png")
+    if epoch is None or v is None or not os.path.exists(src):
+        return t
+    with _lock:
+        image = _made_pictures.get(src)
+    if image is None:
+        image = np.asarray(Image.open(src).convert("RGBA"))
+    km_px = IFOV[u["key"][2]] * u["z"]
+    with _spice_lock:
+        dx, dy, weight = surface_field(rp, epoch, v, image.shape[:2], t, km_px, view_turn(u),
+                                       rp.disk_field if u["key"][0] in RING_BODIES else rp.sky_field)
+    r = SURFACE_REACH // SURFACE_STEP
+    inner = weight[r:-r, r:-r] > 0
+    most = float(max(np.abs(dx[r:-r, r:-r][inner]).max(), np.abs(dy[r:-r, r:-r][inner]).max())) if inner.any() else 0.0
+    box = None
+    if most >= DEROTATE_LEAST and rp.field_stretch(dx[r:-r, r:-r], dy[r:-r, r:-r], weight[r:-r, r:-r],
+                                                   SURFACE_STEP) <= SURFACE_STRETCH:
+        picture, box = surface_redrawn(rp, image, t, dx, dy, weight)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    if box:
+        Image.fromarray(picture).save(path, compress_level=1)
+    with open(path + SURFACE_BOX, "w") as fh:
+        json.dump({"box": box, "most": round(most, 2)}, fh)
+    return dict(t, src=path, box=box) if box else t
+
+
+DEROTATE_SPAN = 600   # s: (derotated_tiles) a tile further than this in time from its pointing's first is not one colour set with it
+
+
+def derotated_tiles(u, cache, p, tiles):
+    """A still's or mosaic's tiles (layout) with each pointing's filters redrawn as at the time of its first tile (the
+    one C8 registers the others to, _pointing_root), as a movie's colour set is as at its newest channel's (derotated):
+    a clouded body's clouds turn between the filters while its limb stays put, and the colour planes made of them drew
+    every cloud fringed. Not a pointing one of whose filters was placed by matching its clouds (cloud_placed), not a
+    ring mosaic (ring_redraw), and not a tile taken more than DEROTATE_SPAN after its pointing's first (a repeat of
+    the pointing, not its colour set)."""
+    if not derotates(u) or ring_redraw(u):
+        # (nor a pass whose rings are redrawn as at its epoch, a ring mosaic: its disk is a corner of it, often
+        # saturated, and redrawn it came out tinted, COMPHIDRK001's white disk pink, its lit limb moved)
+        return tiles
+    roots, by_n = {}, {t["n"]: t for t in tiles}
+    for t in tiles:
+        if "offset" in t:
+            roots[t["n"]] = _pointing_root(u, t["n"], roots)
+    sets = {}
+    for n, r in roots.items():
+        sets.setdefault(r, []).append(by_n[n])
+    out = []
+    for t in tiles:
+        r = by_n.get(roots.get(t["n"]))
+        if r is None or r["n"] == t["n"] or not r.get("id") or abs((t.get("t") or 0) - (r.get("t") or 0)) > DEROTATE_SPAN \
+                or any(cloud_placed(u, cache, p, q) for q in sets[r["n"]]):
+            out.append(t)
+            continue
+        got = derotated(u, cache, p, t, r["id"])
+        out.append(dict(t, pic=got["src"], box=got["box"]) if "src" in got else t)
+    return out
+
+
 def surface_pictures(u, cache, p, tiles):
     """Surface reprojection of a mosaic's panels: {tile n: the path of its picture redrawn as at the pass's epoch}.
     A mosaic's panels are taken minutes apart, and the body turns and Cassini moves in between, so the surface under
@@ -4339,11 +5684,12 @@ def surface_pictures(u, cache, p, tiles):
     when the kernels or the geometry cache cannot say; none for a clouded body (SURFACE_CLOUDED), and not a tile
     the redrawing would distort (SURFACE_STRETCH), which keeps SPICE's place and the panels step's nudge (found
     once and kept too, SURFACE_TAKEN)."""
-    if not calibration.step("surface") or not tiles or clouded(u):
+    rung = ring_redraw(u)
+    if not calibration.step("surface") or not tiles or clouded(u) and not rung:
         return {}
     import reproject as rp
     there = _tiles(u, cache, p["display_scale"])
-    out_dir = os.path.join(there, SURFACE_DIR)
+    out_dir = os.path.join(there, _redraw_dir(u))
     taken = _surface_taken(u, cache, p, out_dir)
     out, todo = {}, []
     for t in tiles:
@@ -4360,6 +5706,7 @@ def surface_pictures(u, cache, p, tiles):
     fr = u["frames"]
     mid = fr[len(fr) // 2]
     by_id = {t["id"]: t for t in tiles}
+    clipped = clipped_pointings(u, tiles) if rung else set()
     ets = _ets([mid[1]] + [t["id"] for t in todo] + [w for w in (_redraw_from(t, by_id) for t in todo) if w])
     if mid[1] not in ets:
         return out
@@ -4393,8 +5740,9 @@ def surface_pictures(u, cache, p, tiles):
                 continue
             if t["id"] not in ets or not _with_kernels(t["t"]):
                 continue
-            # (from the time of the tile it is registered to, when it was moved onto it: REDRAW_AT_REFERENCE)
-            when = _redraw_from(t, by_id) or t["id"]
+            # (from the time of the tile it is registered to, when it was moved onto it: REDRAW_AT_REFERENCE; rings from
+            # their own time: _ring_motion)
+            when = t["id"] if rung else _redraw_from(t, by_id) or t["id"]
             if when not in ets:
                 continue
             try:
@@ -4408,20 +5756,38 @@ def surface_pictures(u, cache, p, tiles):
             if image is None:
                 image = np.asarray(Image.open(src).convert("RGBA"))
             # (the field worked out SURFACE_REACH round the tile too, where its ground may move to: surface_redrawn)
-            dx, dy, weight = surface_field(rp, epoch, view, image.shape[:2], t, km_px, view_turn(u))
+            moved = (0.0, 0.0)
+            if rung:
+                moved = _ring_motion(rp, u, t, by_id, ets, view, image, km_px, there)
+                t = dict(t, offset=[t["offset"][0] + moved[0], t["offset"][1] + moved[1]])
+                if t["n"] in clipped and (root == t["n"] or root not in out) \
+                        and _disk_saturated(rp, epoch, view, t, image, km_px, view_turn(u)):
+                    # (a pointing the camera saturated, drawn under the others (clipped_pointings), whose disk it saturated
+                    # stays as taken, as before #457: its disk is the one bright thing in it, and redrawn, the rings by
+                    # it that the leveling matches its neighbours on moved, and ISS_00ARI_COMPHIDRK001's saturated disk
+                    # came out a step brighter, clipped white, with a diagonal cut where its redrawn rings met it)
+                    print(f"surface: tile {t['n']} kept as taken (a saturated pointing that shows the disk)", flush=True)
+                    found.add(t["n"])
+                    continue
+            reach = RING_REDRAW_REACH if rung else SURFACE_REACH
+            dx, dy, weight = surface_field(rp, epoch, view, image.shape[:2], t, km_px, view_turn(u),
+                                           rp.ring_field if rung else rp.sky_field, reach)
             path = os.path.join(out_dir, f"{t['n']}.png")
-            r = SURFACE_REACH // SURFACE_STEP
-            stretch = rp.field_stretch(dx[r:-r, r:-r], dy[r:-r, r:-r], weight[r:-r, r:-r], SURFACE_STEP)
+            r = reach // SURFACE_STEP
+            stretch = (rp.field_squeeze if rung else rp.field_stretch)(dx[r:-r, r:-r], dy[r:-r, r:-r], weight[r:-r, r:-r], SURFACE_STEP)
             if stretch > SURFACE_STRETCH and (root == t["n"] or root not in out):
                 print(f"surface: tile {t['n']} kept as taken (stretch {stretch:.2f})", flush=True)
                 found.add(t["n"])
                 continue
-            lost = surface_lost(dx[r:-r, r:-r], dy[r:-r, r:-r], weight[r:-r, r:-r])
+            lost = surface_lost(dx[r:-r, r:-r], dy[r:-r, r:-r], weight[r:-r, r:-r], reach)
             if lost > SURFACE_LOST and (root == t["n"] or root not in out):
                 print(f"surface: tile {t['n']} kept as taken ({lost:.0%} of its ground moves past SURFACE_REACH)", flush=True)
                 found.add(t["n"])
                 continue
-            picture, box = surface_redrawn(rp, image, t, dx, dy, weight)
+            picture, box = ring_redrawn(rp, image, t, dx, dy, weight, reach, epoch, view, km_px, view_turn(u)) if rung \
+                else surface_redrawn(rp, image, t, dx, dy, weight, reach)
+            # (about the tile's own place, as surface_box answers it: _ring_motion's move is in the box)
+            box = [box[0] + moved[0], box[1] + moved[1]] + list(box[2:])
             # (the box first, so a picture never sits there without it)
             with open(path + SURFACE_BOX, "w") as fh:
                 json.dump(box, fh)
@@ -4441,13 +5807,60 @@ def surface_pictures(u, cache, p, tiles):
     return out
 
 
-def surface_lost(dx, dy, weight):
+def _ring_motion(rp, u, t, by_id, ets, view, image, km_px, there):
+    """(dx, dy): how far tile t is moved from where C8 put it before its rings are redrawn from its own time
+    (ring_redraw). C8 moved it onto the tile of its pointing it was registered to (_register, followed back to the
+    pointing's first: _redraw_from), taken minutes before: that shift holds the camera's jitter between the two frames
+    and the rings' motion between their times, which the redrawing takes out as well. Two places are tried: C8's less
+    that motion's part common to the whole tile (SPICE's ring field between the two times, its median, so the motion is
+    not taken out twice and the jitter stays), and SPICE's own place (C8's match of two ring pictures can slide along
+    the ringlets: ISS_00ARI_COMPHIDRK001's last filters of a pointing sat 9 to 12 px out across the rings that way,
+    where SPICE had them within a pixel). The one whose rings, at the tile's own time, lie nearer across the rings to
+    the pointing's first tile's is kept (ring_pair_shift; ISS_00ARI_RADCOLOR001's NAC filters kept C8's, SPICE was up
+    to 10 px off between them)."""
+    base = _redraw_from(t, by_id)
+    if not base or base == t["id"] or base not in ets or base not in by_id:
+        return (0.0, 0.0)
+    try:
+        then = rp.sky_view(u["key"][0], ets[base])
+    except Exception:
+        return (0.0, 0.0)
+    dx, dy, w = surface_field(rp, then, view, image.shape[:2], t, km_px, view_turn(u), rp.ring_field, 0)
+    on = w > 0.5
+    tries = [(float(np.median(dx[on])), float(np.median(dy[on])))] if on.any() else []
+    if t.get("spice_offset"):
+        tries.append((t["spice_offset"][0] - t["offset"][0], t["spice_offset"][1] - t["offset"][1]))
+    if len(tries) < 2:
+        return tries[0] if tries else (0.0, 0.0)
+    rings = _ring_geometry(u)
+    r = by_id[base]
+    fp = os.path.join(there, f"{r['n']}.png")
+    # (a pointing's first tile left out of the mosaic, unfit, has no place to measure against: 209SA_STORMW004's
+    # saturated clear frame, which its MT2 was registered to, stopped the movie, KeyError 'box', 11-14)
+    if rings is None or "box" not in r or not os.path.exists(fp):
+        return tries[0]
+    with _lock:
+        ref = _made_pictures.get(fp)
+    if ref is None:
+        ref = np.asarray(Image.open(fp).convert("RGBA"))
+        _keep_made(fp, ref)   # (read once for every filter of its pointing)
+    best = None
+    for k, d in enumerate(tries):
+        got, how = ring_pair_shift(u, rings, r, ref, dict(t, offset=[t["offset"][0] + d[0], t["offset"][1] + d[1]]), image,
+                                   check=False)
+        score = (0 if got is not None else 1, math.hypot(*got) if got is not None else 0.0, k)
+        if best is None or score < best[0]:
+            best = (score, d)
+    return best[1]
+
+
+def surface_lost(dx, dy, weight, reach=SURFACE_REACH):
     """The share of a tile's ground (sky_field's grid over its box, on the body) that its redrawing moves further than
     SURFACE_REACH: surface_redrawn keeps no more than that round the box, so that much of its picture would be cut."""
     on = weight > 0.5
     if not on.any():
         return 0.0
-    return float((np.hypot(dx, dy)[on] > SURFACE_REACH).mean())
+    return float((np.hypot(dx, dy)[on] > reach).mean())
 
 
 def _redraw_from(t, by_id=None):
@@ -4469,33 +5882,34 @@ def _redraw_from(t, by_id=None):
             return when
 
 
-def surface_field(rp, epoch, view, shape, t, km_px, turn=0.0):
+def surface_field(rp, epoch, view, shape, t, km_px, turn=0.0, field=None, reach=SURFACE_REACH):
     """reproject.sky_field for tile t (its picture shape, h x w) on SURFACE_STEP's grid over its box grown by
     SURFACE_REACH each way: the grid's point (SURFACE_REACH // SURFACE_STEP, the same) is the tile's pixel (0, 0), at
     the tile's corner on the sky, so the grid's inner part is the field over the tile's own box. turn: the pass's axes
     (view_turn), turn degrees short of the sky's north up that sky_field works on: places are turned onto the sky
     and the shifts back."""
+    field = field or rp.sky_field
     h, w = shape
-    m = SURFACE_REACH
+    m = reach
     gy, gx = np.mgrid[-m:h + m + SURFACE_STEP:SURFACE_STEP, -m:w + m + SURFACE_STEP:SURFACE_STEP].astype(np.float64)
     x0, y0 = t["offset"][0] + t["box"][0], t["offset"][1] + t["box"][1]
     if not turn:
-        return rp.sky_field(epoch, view, gx + x0, gy + y0, km_px)
+        return field(epoch, view, gx + x0, gy + y0, km_px)
     # a place p on the pass's canvas is R(turn) p on the north-up sky (R as cv2.getRotationMatrix2D turns), and a
     # shift on the sky R(-turn) d on the canvas
     a = math.radians(turn)
     c, sn = math.cos(a), math.sin(a)
     x, y = gx + x0, gy + y0
-    dx, dy, w = rp.sky_field(epoch, view, c * x + sn * y, c * y - sn * x, km_px)
+    dx, dy, w = field(epoch, view, c * x + sn * y, c * y - sn * x, km_px)
     return (c * dx - sn * dy).astype(np.float32), (sn * dx + c * dy).astype(np.float32), w
 
 
-def surface_redrawn(rp, image, t, dx, dy, weight):
+def surface_redrawn(rp, image, t, dx, dy, weight, reach_most=SURFACE_REACH):
     """Tile t's picture (image, RGBA, on its box t["box"] about t["offset"]) redrawn as at the epoch: (picture, box),
     the picture on the box grown by the furthest its surface moves (up to SURFACE_REACH) and cut to its drawn
     pixels, and that box (reference px about the tile's offset, as t["box"]). dx, dy, weight: surface_field's."""
     h, w = image.shape[:2]
-    r = SURFACE_REACH // SURFACE_STEP
+    r = reach_most // SURFACE_STEP
     inner = weight[r:-r, r:-r] > 0
     reach = float(max(np.abs(dx[r:-r, r:-r][inner]).max(), np.abs(dy[r:-r, r:-r][inner]).max())) if inner.any() else 0.0
     # the grown box: a whole number of grid steps out, up to SURFACE_REACH
@@ -4503,6 +5917,73 @@ def surface_redrawn(rp, image, t, dx, dy, weight):
     pad = steps * SURFACE_STEP
     cut = slice(r - steps, dx.shape[0] - (r - steps)), slice(r - steps, dx.shape[1] - (r - steps))
     picture = rp.warp_sky(np.pad(image, ((pad, pad), (pad, pad), (0, 0))), dx[cut], dy[cut], weight[cut], SURFACE_STEP)
+    found = Image.fromarray(picture).getbbox(alpha_only=True)
+    if found is None:
+        return np.ascontiguousarray(image), list(t["box"])
+    c0, r0, c1, r1 = found
+    return (np.ascontiguousarray(picture[r0:r1, c0:c1]),
+            [t["box"][0] - pad + c0, t["box"][1] - pad + r0, c1 - c0, r1 - r0])
+
+
+RING_KEEP_PAD = 4    # px: (ring_redrawn) how much wider the places kept as taken by the disk are kept
+DISK_SATURATED = 0.5   # (_disk_saturated) the least share of a tile's disk, as SPICE has it, drawn white ...
+DISK_OWN = 0.75        # ... and the least share of the tile's white that is on the disk
+
+
+def _disk_saturated(rp, epoch, view, t, image, km_px, turn=0.0):
+    """True when tile t's picture (image, RGBA on its box) shows the body's disk at its own time over some of its
+    grid (SURFACE_STEP) and draws DISK_SATURATED of that disk white: a lit disk in a long ring exposure (ISS_00ARI_
+    COMPHIDRK001's last pointing). A backlit, dark disk (the Grand Finale's high-phase rings, Day the Earth Smiled) is
+    not."""
+    h, w = image.shape[:2]
+    gy, gx = np.mgrid[SURFACE_STEP // 2:h:SURFACE_STEP, SURFACE_STEP // 2:w:SURFACE_STEP]
+    x, y = gx + t["offset"][0] + t["box"][0], gy + t["offset"][1] + t["box"][1]
+    a = math.radians(turn)
+    c, sn = math.cos(a), math.sin(a)
+    hit = rp.sky_to_surface(view, c * x + sn * y, c * y - sn * x, km_px)[1]
+    px = image[gy, gx]
+    drawn = px[..., 3] == 255
+    hit &= drawn
+    if hit.sum() < 16:
+        return False
+    white = drawn & (px[..., :3].min(axis=-1) >= 250)
+    # (and the white is the disk's: a frame blown over its rings too, 260RI HIPHASEFA001's pointing at 2017-02-07
+    # 21:16, is the blown-tile rules' to draw, and as taken it brought back a pink patch on the rings)
+    return float(white[hit].mean()) >= DISK_SATURATED and float((white & hit).sum()) >= DISK_OWN * float(white.sum())
+
+
+RING_MASK_STEP = 2   # px: (ring_redrawn) the grid the disk's edge is worked out on, each way
+
+
+def ring_redrawn(rp, image, t, dx, dy, weight, reach_most, epoch, view, km_px, turn=0.0):
+    """surface_redrawn for a tile's rings (ring_field): its picture redrawn as at the epoch on its box grown by the
+    furthest its rings move, with the disk's edge worked out pixel by pixel (ring_masks, on RING_MASK_STEP's grid):
+    the disk where the epoch sees it in front of the rings stays as taken, and a place of the rings the frame saw
+    behind the disk is left empty. (picture, box)."""
+    h, w = image.shape[:2]
+    r = reach_most // SURFACE_STEP
+    inner = weight[r:-r, r:-r] > 0
+    reach = float(max(np.abs(dx[r:-r, r:-r][inner]).max(), np.abs(dy[r:-r, r:-r][inner]).max())) if inner.any() else 0.0
+    steps = min(r, math.ceil(reach / SURFACE_STEP))
+    pad = steps * SURFACE_STEP
+    cut = slice(r - steps, dx.shape[0] - (r - steps)), slice(r - steps, dx.shape[1] - (r - steps))
+    big = np.pad(image, ((pad, pad), (pad, pad), (0, 0)))
+    H, W = big.shape[:2]
+    # (the disk's edge: at the epoch, and in the frame where each place is drawn from, on a grid of RING_MASK_STEP px)
+    gy, gx = np.mgrid[0:H:RING_MASK_STEP, 0:W:RING_MASK_STEP].astype(np.float32)
+    sdx = cv2.remap(dx[cut], gx / SURFACE_STEP, gy / SURFACE_STEP, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    sdy = cv2.remap(dy[cut], gx / SURFACE_STEP, gy / SURFACE_STEP, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    x = gx.astype(np.float64) + t["offset"][0] + t["box"][0] - pad
+    y = gy.astype(np.float64) + t["offset"][1] + t["box"][1] - pad
+    a = math.radians(turn)
+    c, sn = math.cos(a), math.sin(a)
+    sky = lambda px_, py_: (c * px_ + sn * py_, c * py_ - sn * px_)
+    keep, hole = rp.ring_masks(epoch, view, *sky(x, y), *sky(x + sdx, y + sdy), km_px)
+    grow = lambda m: np.repeat(np.repeat(m, RING_MASK_STEP, 0), RING_MASK_STEP, 1)[:H, :W]
+    # (kept a few px wider: the redrawn picture's lookups by the disk's edge reach the saturated disk between pixels,
+    # a bright line along it otherwise)
+    keep = cv2.dilate(grow(keep).astype(np.uint8), np.ones((2 * RING_KEEP_PAD + 1,) * 2, np.uint8)) > 0
+    picture = rp.warp_rings(big, dx[cut], dy[cut], weight[cut], SURFACE_STEP, keep, grow(hole))
     found = Image.fromarray(picture).getbbox(alpha_only=True)
     if found is None:
         return np.ascontiguousarray(image), list(t["box"])
@@ -4551,7 +6032,7 @@ def panel_places(u, cache, p, tiles, pic=None, report=None, anchors=None):
     # (measured on the tiles as drawn: their surface redrawn as at the epoch, or not, each kept apart)
     surfaced = any("pic" in t for t in tiles)
     edges = clouded(u)
-    path = os.path.join(folder(u, cache), (SURFACE_DIR + "-" if surfaced else "") + (EDGE_FILE if edges else "") + PANEL_FILE)
+    path = os.path.join(folder(u, cache), (_redraw_dir(u) + "-" if surfaced else "") + (EDGE_FILE if edges else "") + PANEL_FILE)
     rec = _kept_tiles(u, cache, p["display_scale"])
     with _ulock(u):
         name = "panels" + SURFACE_TAG * surfaced + EDGE_TAG * edges
@@ -4759,7 +6240,7 @@ def global_places(u, cache, p, tiles, pic=None, report=None, anchors=None):
     of fewer tiles is not kept over one of more. Kept in the pass's folder."""
     surfaced = any("pic" in t for t in tiles)
     edges = clouded(u)
-    path = os.path.join(folder(u, cache), (SURFACE_DIR + "-" if surfaced else "") + (EDGE_FILE if edges else "") + ("ringed-" if anchors else "") + PANEL_FILE)
+    path = os.path.join(folder(u, cache), (_redraw_dir(u) + "-" if surfaced else "") + (EDGE_FILE if edges else "") + ("ringed-" if anchors else "") + PANEL_FILE)
     by_n = {t["n"]: t for t in tiles if "offset" in t}
     rec = _kept_tiles(u, cache, p["display_scale"])
     name = "global" + SURFACE_TAG * surfaced + EDGE_TAG * edges + "-ringed" * bool(anchors)
@@ -4857,7 +6338,7 @@ def global_places(u, cache, p, tiles, pic=None, report=None, anchors=None):
             # (SPICE's view at each tile's time worked out here, one at a time: SPICE is not safe to call from several
             # threads, and the matches below run side by side; once worked out, a ring plane is plain arithmetic)
             for t in by_n.values():
-                rings(np.zeros(1), np.zeros(1), t["id"])
+                rings(np.zeros(1), np.zeros(1), _ring_id(t))
 
         def measure(pr):
             j, n = pr
@@ -4866,6 +6347,10 @@ def global_places(u, cache, p, tiles, pic=None, report=None, anchors=None):
             if ref is None or mine is None:
                 return pr, None, "no picture"
             if rings is not None and s["filter"] == t["filter"]:
+                parts = ring_pair_parts(u, rings, s, ref, t, mine)
+                if parts:
+                    return pr, parts[0][0], {"ring": True, "parts": [dict(h, shift=[round(v, 2) for v in d]) for d, h in parts],
+                                             "ncc": round(float(np.mean([h["ncc"] for _, h in parts])), 3)}
                 got = ring_pair_shift(u, rings, s, ref, t, mine)
                 if got[0] is not None:
                     return (pr,) + got
@@ -4904,6 +6389,16 @@ def global_places(u, cache, p, tiles, pic=None, report=None, anchors=None):
             if shift is None:
                 continue
             nrm = how.get("normal") if isinstance(how, dict) else None
+            if isinstance(how, dict) and how.get("parts"):
+                # (ring matches part by part along the overlap: each across the rings where it is, so together they say
+                # both ways how far tile n sits from tile j: ring_pair_parts)
+                # (each piece at its own weight: each says how far apart the two sit across the rings in its own
+                # direction, which no other piece says; weighted by its share of the pair, the weak ring fits anchoring
+                # the pointings, ring_moves, outweighed them, and ISS_00ARI_COMPHIDRK001's seams went back to 32 px p90)
+                for h in how["parts"]:
+                    meas.append((rootmap[j], rootmap[n], np.array(h["shift"], float), np.outer(h["normal"], h["normal"]),
+                                 float(h["ncc"])))
+                continue
             if isinstance(how, dict) and how.get("ring"):
                 # (a ring match: how far tile n's ringlets sit out from tile j's, across the rings only)
                 meas.append((rootmap[j], rootmap[n], np.array(shift, float), np.outer(nrm, nrm), float(how["ncc"])))
@@ -4945,7 +6440,7 @@ def global_places(u, cache, p, tiles, pic=None, report=None, anchors=None):
                 if rings is not None:
                     t = by_n[r]
                     cx, cy = t["offset"][0] + t["box"][0] + t["box"][2] / 2, t["offset"][1] + t["box"][1] + t["box"][3] / 2
-                    rr = rings(np.array([cx, cx + 1, cx]), np.array([cy, cy, cy + 1]), t["id"])[0]
+                    rr = rings(np.array([cx, cx + 1, cx]), np.array([cy, cy, cy + 1]), _ring_id(t))[0]
                     grad = np.array([rr[1] - rr[0], rr[2] - rr[0]], float)
                     if np.hypot(*grad) > 0:
                         nn = grad / np.hypot(*grad)
@@ -4962,8 +6457,10 @@ def global_places(u, cache, p, tiles, pic=None, report=None, anchors=None):
                 def limb(n):
                     im = picture(n)
                     return n, (limb_place(disk, by_n[n], im) if im is not None else None)
+                # (only tiles of the pointings solved, as every other match: a tile whose pointing's root is not among
+                # the tiles drawn has no place in the solve; 041RI_PHOTDRK004 W stopped on one, KeyError 13, 11-14)
                 with concurrent.futures.ThreadPoolExecutor(max(1, min(16, os.cpu_count() or 1))) as ex:
-                    for n, got_l in ex.map(limb, sorted(by_n)):
+                    for n, got_l in ex.map(limb, sorted(n for n in by_n if rootmap.get(n) in by_n)):
                         if got_l is not None:
                             o, nv, count = got_l
                             meas.append(("limb", rootmap[n], by_n[n]["filter"], nv, o, LIMB_WEIGHT))
@@ -5012,6 +6509,7 @@ def global_places(u, cache, p, tiles, pic=None, report=None, anchors=None):
             turn = haze.get(("turn", r), 0.0) if r in linked else 0.0
             if abs(turn) >= 0.01:
                 out[n].append(round(turn, 4))
+        misfit = _solve_misfit(meas, keep, {r: out[r] for r in roots if r in out})
         if rings is not None and RING_FILTERS:
             # a pointing's filters on the rings, each lined up across the rings on its pointing's first tile by their
             # radial profiles (the filters' detail: the ringlets and gaps are where they are in every filter), where C8's
@@ -5029,7 +6527,7 @@ def global_places(u, cache, p, tiles, pic=None, report=None, anchors=None):
                 if ra is None or rb is None:
                     return n, None
                 got_r, how_r = ring_pair_shift(u, rings, sa, ra, sb, rb)
-                if got_r is None or math.hypot(*got_r) > RING_FILTER_MOST:
+                if got_r is None or math.hypot(*got_r) > (RING_FILTER_REDRAWN if "ring_at" in b else RING_FILTER_MOST):
                     return n, None
                 return n, (got_r, how_r)
             with concurrent.futures.ThreadPoolExecutor(max(1, min(16, os.cpu_count() or 1))) as ex:
@@ -5038,7 +6536,7 @@ def global_places(u, cache, p, tiles, pic=None, report=None, anchors=None):
                         out[n] = [round(out[n][0] + got_r[0][0], 2), round(out[n][1] + got_r[0][1], 2)] + out[n][2:]
                         seen[f"filter-{n}"] = {"shift": [round(v, 2) for v in got_r[0]], "ncc": got_r[1]["ncc"]}
         if report is not None:
-            report.update({"pairs": seen, "kept": len(keep), "measured": len(meas), "roots": len(roots)})
+            report.update({"pairs": seen, "kept": len(keep), "measured": len(meas), "roots": len(roots), "misfit": misfit})
         # (a solve of tiles another solve does not hold is used, not kept over the one kept: the one in memory, or the one
         # on disk, read again here in case another process, the pre-build, wrote a larger one meanwhile)
         latest = _read_solve(path) if os.path.exists(path) else {}
@@ -5048,7 +6546,7 @@ def global_places(u, cache, p, tiles, pic=None, report=None, anchors=None):
             return {n: v for n, v in out.items() if v != [0, 0]}
         part = f"{path}.{os.getpid()}.{threading.get_ident()}.part"
         new = {"tiles": sorted(by_n), "moves": {str(n): v for n, v in sorted(out.items())}, "pairs": seen,
-               "kept": len(keep), "measured": len(meas)}
+               "kept": len(keep), "measured": len(meas), "misfit": misfit}
         if rec is not None:
             rec[name] = new
         try:
@@ -5059,6 +6557,35 @@ def global_places(u, cache, p, tiles, pic=None, report=None, anchors=None):
         except OSError as e:
             print(f"cannot keep {path} in the cache ({e})", flush=True)
         return {n: v for n, v in out.items() if v != [0, 0]}
+
+
+# a pass's solve (global_places) checked against the matches it kept, as the pointings are drawn: each match's
+# residual across what it measures (both ways for a panel match, across the edge or the rings for an edge or ring
+# match), and the pass flagged when more than SOLVE_MISFIT_SHARE of them (and at least SOLVE_MISFIT_LEAST) are off by
+# over SOLVE_MISFIT px: tiles drawn where their own matches say they are not, a seam the eye sees. Kept in the solve's
+# file ("misfit") and listed by solve_check.py, which the cache rebuild's checks run (finding 14 of the 2026-11-16
+# pipeline audit: the 2004 approach movies' seams)
+SOLVE_MISFIT = 2.0        # px
+SOLVE_MISFIT_SHARE = 0.1
+SOLVE_MISFIT_LEAST = 5
+
+
+def _solve_misfit(meas, keep, moves):
+    """{"kept", "over", "share", "worst", "flag"}: the kept matches (meas[k] for k in keep, as _solve_moves takes them;
+    limb and turn rows left out) against the pointings' moves as drawn ({root: [dx, dy, ...]})."""
+    res = []
+    for k in keep:
+        m = meas[k]
+        if m[0] in ("limb", "turn") or m[1] not in moves or (m[0] is not None and m[0] not in moves):
+            continue
+        a_, b_, d, P = m[:4]
+        mb = np.array(moves[b_][:2], float)
+        ma = np.array(moves[a_][:2], float) if a_ is not None else np.zeros(2)
+        res.append(float(np.linalg.norm(P @ (mb - ma) - P @ np.asarray(d, float))))
+    over = sum(r > SOLVE_MISFIT for r in res)
+    share = over / len(res) if res else 0.0
+    return {"kept": len(res), "over": over, "share": round(share, 3), "worst": round(max(res), 2) if res else 0.0,
+            "flag": bool(over >= SOLVE_MISFIT_LEAST and share > SOLVE_MISFIT_SHARE)}
 
 
 def _read_solve(path):
@@ -5073,9 +6600,21 @@ def _read_solve(path):
 def solve_places(u, cache):
     """The pass's pointings registered on all its tiles at once (global_places, through layout as a request draws it),
     for the pre-build to call once every tile is made and before any mosaic so far is drawn: those then take their
-    places from the whole pass's solve. Nothing with GLOBAL_PANELS off."""
-    if GLOBAL_PANELS and u["frames"]:
-        layout(u, len(u["frames"]) - 1, cache)
+    places from the whole pass's solve. Nothing with GLOBAL_PANELS off.
+    A pass whose surface reprojection redraws its tiles from some tile on (surface_pictures: a moon's mapping mosaic,
+    whose first tiles are sky or limb) is solved twice, as layout draws it: on all its tiles (with the redrawn ones, a
+    solve of its own, SURFACE_DIR) and on the tiles before the first redrawn one (the mosaics so far up to there, which
+    have none). Solved on the last tile only, those early mosaics were each solved on the tiles up to them as they were
+    drawn, a solve of fewer tiles every frame, so a server or the public site (resolve.py) asking for them later, with the
+    pass's solve kept, named other pictures than the ones made (Dione 221DI's first 52 frames, 2026-11-13)."""
+    if not (GLOBAL_PANELS and u["frames"]):
+        return
+    made = layout(u, len(u["frames"]) - 1, cache)
+    if not made:
+        return
+    first = min((t["n"] for t in made[1] if "pic" in t), default=0)
+    if first > 0:
+        layout(u, first - 1, cache)
 
 
 def view_rect(p, tiles=None):
@@ -5270,11 +6809,35 @@ def seams(u, p, tiles, rect, ref, cache):
 
 
 GROW_FROM = 16   # tiles of one filter: a mosaic with more is the one before it with the new tile drawn over it
+WHOLE_MOST = 120   # ... in the balanced look, up to this many: every tile's seams solved together (held_level). Grown, each
+                   # new tile was matched only to the picture under it, at most 6 levels and its gain's limit, so wherever
+                   # the tiles drawn after the first 16 met them a step stayed: Dione 139DI REGMAP001 (27 tiles a filter),
+                   # a step halfway down the moon and a darker green band in its lower third, gone when solved whole
 
 
 def _filter_path(u, f, count, rect, cache, solved_on=""):
     name = f"{f.replace('/', '_')}-{count}{solved_on}-{'_'.join(str(round(v)) for v in rect)}.png"
     return os.path.join(drawn(u, cache), "filters-level", name)
+
+
+def _places_tag(mine):
+    """(filter_mosaic, _grown) What a solve moved of these tiles, for the name of the filter's mosaic drawn of them:
+    "-m<hash>" of the moves (and turns) of those moved off SPICE's places (panel registration, the global solve, ring
+    registration: layout's "spice_place"), "" when none is. A filter's mosaic was kept under its count of tiles
+    alone, so one drawn where an earlier solve had the tiles was taken for the same tiles moved since. A mosaic grown
+    a frame at a time before its pass was solved whole (a toss-up's mosaic view in the pre-build, a cold pass on a
+    server, a stretch ending in the middle of a pass) so kept every tile where the solve on the tiles so far had put
+    it, under the picture name of the last solve (layout's _m, which says the moves are the last one's): on Enceladus
+    088EN SECLNX001, 14 of 22 tiles up to 5 px of the 1,024 px view from where its kept solve has them (2026-11-16)."""
+    moved = []
+    for t in mine:
+        if "spice_place" in t and "offset" in t:
+            m = [round(t["offset"][0] - t["spice_place"][0], 2), round(t["offset"][1] - t["spice_place"][1], 2)]
+            if t.get("turn"):
+                m.append(round(float(t["turn"]), 5))
+            if any(m):
+                moved.append((t["n"], m))
+    return "-m" + hashlib.sha1(json.dumps(sorted(moved)).encode()).hexdigest()[:8] if moved else ""
 
 
 def _png(rgba):
@@ -5287,8 +6850,14 @@ def held_level(frames):
     """The seams' (gains, offsets) of frames on one calibrated scale, none pinned (mosaic.seams' pin None), for
     mosaic.compose's corrections. Pinned to none, the gains all sink together toward their limit as overlaps come
     in (the data asks only that they agree), so a mosaic dimmed about 9% while it filled: their mean log is held
-    at 0 instead, so the pass keeps the level its scale gave it from the first tile to the last."""
-    gains = mosaic.match_gains(frames, mosaic.calibrated_gain, None, mosaic.calibrated_overlap)
+    at 0 instead, so the pass keeps the level its scale gave it from the first tile to the last.
+    The gains are the log solve (mosaic.match_gains anchored: each pair's ratio, every log gain pulled gently toward
+    0). The plain solve's pull toward 1 is too weak for a whole mosaic: every gain sank to the limit (1 / 1.1) and
+    stopped there, all the same, so once their mean was taken out every tile kept a gain of 1, nothing was matched,
+    and the offsets alone (at most 6 levels each) took the steps: Dione 139DI REGMAP001's 27 tiles a filter, all
+    at 0.909 before their mean was taken out, half of their offsets at +6 and half at -6, a step of 12 levels across
+    the moon and a green band where one filter's step was not another's."""
+    gains = mosaic.match_gains(frames, mosaic.calibrated_gain, None, mosaic.calibrated_overlap, anchored=True)
     gains = gains / np.exp(np.log(gains).mean(axis=0))
     return gains, mosaic.match_offsets(frames, gains, None, mosaic.calibrated_overlap)
 
@@ -5376,7 +6945,8 @@ def grows(mine):
     Smiled, 195RI HIPHASEC001, kept its GRN repeat's clipped rings on top, a lime patch by Saturn's limb). The
     high-phase ring passes that take such repeats compose their filter mosaics whole instead (2 passes of 1,313 in
     2004 and early 2005)."""
-    return len(mine) > GROW_FROM and not any(t.get("fill") or t.get("long") for t in mine)
+    return (len(mine) > (GROW_FROM if calibration.look() != "balanced" else WHOLE_MOST)
+            and not any(t.get("fill") or t.get("long") for t in mine))
 
 
 def _grown(u, p, f, mine, rect, cache, tag=""):
@@ -5385,8 +6955,10 @@ def _grown(u, p, f, mine, rect, cache, tag=""):
     each new tile costs one tile's compose, not all of them again, and what is drawn stays as it was drawn.
     Only the newest tile's part of the canvas (and a margin for its soft edge) is composed, since nothing
     outside it changes. Starts from the largest of those mosaics already made (the first GROW_FROM tiles
-    solved together otherwise) and keeps each one it makes on the way."""
-    named = lambda m: _filter_path(u, f, m, rect, cache)[:-len(".png")] + tag + ".png"
+    solved together otherwise) and keeps each one it makes on the way. "Already made" of the same tiles at the
+    same places (_places_tag in each one's name): when a solve has moved a tile since a smaller mosaic was drawn,
+    that one is not grown from, and the tile is drawn where it is now."""
+    named = lambda m: _filter_path(u, f, m, rect, cache)[:-len(".png")] + tag + _places_tag(mine[:m]) + ".png"
     m = len(mine) - 1
     while m > GROW_FROM and named(m) not in _grown_last and not os.path.exists(named(m)):
         m -= 1
@@ -5484,11 +7056,19 @@ def filter_mosaic(u, p, f, tiles, rect, cache, ref=None, tag="", every=None):
     ref = the filter the seams are solved on (balanced look, seams). Past GROW_FROM tiles it grows from the
     one before (_grown) instead of composing every tile again. tag names a set of tiles that is not every tile
     up to the newest (a mosaic movie's lap, rolling_layout): it has a name of its own and is not grown, since
-    growing takes the tiles as the pass's first ones in time order. f = LUM: the pass's luminance base (_mine)."""
+    growing takes the tiles as the pass's first ones in time order. f = LUM: the pass's luminance base (_mine).
+    Kept under a name that says where a solve moved its tiles too (_places_tag), so it is only found again for the
+    same tiles at the same places."""
     mine = _mine(u, p, tiles, f)
+    if f != LUM and f not in (p.get("colour") or []) and not _rolling.get():
+        # a grey filter's exposure bracket: its short frames go under its long ones (bracket_shorts)
+        shorts = bracket_shorts(mine, u)
+        if shorts:
+            mine = [dict(t, long=True) if t["n"] in shorts else t for t in mine]
     # every tile up to the newest (less a colour filter's partial visits, VISIT_TAG: those are left out from the start)
     plain = tag[:-len(VISIT_TAG)] if tag.endswith(VISIT_TAG) else tag
-    whole = plain in ("", PANEL_TAG, EDGE_TAG, RING_EDGE_TAG, SURFACE_TAG, SURFACE_TAG + PANEL_TAG)
+    whole = plain in ("", PANEL_TAG, EDGE_TAG, RING_EDGE_TAG, SURFACE_TAG, SURFACE_TAG + PANEL_TAG, RING_REDRAW_TAG,
+                      RING_REDRAW_TAG + RING_EDGE_TAG, RING_REDRAW_TAG + EDGE_TAG)
     if whole and not _rolling.get() and calibration.step("level") and not all("under" in t for t in mine):
         # a pass's mosaic (not a mosaic movie's lap): a tile far darker than the picture before it goes under it
         # (decided here on all the pass's tiles; the mosaic of fewer tiles _grown starts from keeps the decisions)
@@ -5501,7 +7081,7 @@ def filter_mosaic(u, p, f, tiles, rect, cache, ref=None, tag="", every=None):
     path = _filter_path(u, f, len(mine), rect, cache, solved_on)
     # (the base's saturated fills in its name: one can come and go as tiles arrive, at the same count, blown_fills)
     filled = "".join(f"-B{t['n']}" for t in mine if t.get("blown_fill"))
-    path = path[:-len(".png")] + tag + filled + ".png"
+    path = path[:-len(".png")] + tag + filled + _places_tag(mine) + ".png"
     k = p["k"]
     W, H = math.ceil(rect[2] * k), math.ceil(rect[3] * k)
 
@@ -5607,13 +7187,204 @@ def _part(path, w, h):
     return part
 
 
+RING_SOFT = 0.06   # ring_white: the disk's edge eased over this share of its radius each way
+RING_DISK = 1.0    # ... round a circle this share of the disk's (equatorial) radius (0.9, the polar radius, left a bright
+                   # rim inside the equatorial limb: 235SA SATSTARE001)
+
+
+def clipped_white(rgba):
+    """A colour picture (RGBA) white where it comes out clipped: at white in one band and within WHITE_SLACK of it in
+    the others. A mosaic's per-filter gains a little apart leave a block every filter saturated a few levels off
+    white in one band, and the mix and ring_white take it past white in the others: ringsFA's block came out
+    255/255/247, cream, when the solved blue gain was 0.97 (PR 611 review)."""
+    rgb = rgba[..., :3]
+    white = (rgb.max(axis=2) >= 255) & (rgb.min(axis=2) >= 255 - WHITE_SLACK)
+    if not white.any():
+        return rgba
+    rgba = np.array(rgba)
+    rgba[..., :3][white] = 255
+    return rgba
+
+
+def ring_white(rgba, scale):
+    """A picture on a Saturn look scale (its "headroom": white that many times the pass's own) with everything off the
+    body's disk ("disk": x, y, radius px; movie_disk) back on the pass's own white, as it was drawn before the look:
+    the rings, the sky and moons keep today's brightness, the headroom is the disk's only (eased over RING_SOFT of its
+    radius at the limb). Each channel decoded at the scale's gamma, the shoulder's roll-off undone, brightened, rolled
+    off again; nothing without a disk (a frame drawn as Cassini took it)"""
+    H, disk = scale.get("headroom"), scale.get("disk")
+    if not H or not disk or isinstance(scale.get("gamma", 2.2), str):
+        return rgba
+    g = np.float32(scale.get("gamma", 2.2))
+    knee = np.float32(scale.get("shoulder") or calibration.SHOULDER)
+    room = np.float32(1) - knee
+    cx, cy, r = disk
+    r = r * RING_DISK
+    ys = np.arange(rgba.shape[0], dtype=np.float32)[:, None] - np.float32(cy)
+    xs = np.arange(rgba.shape[1], dtype=np.float32)[None, :] - np.float32(cx)
+    t = np.clip((np.sqrt(ys * ys + xs * xs) - np.float32(r * (1 - RING_SOFT))) / np.float32(2 * RING_SOFT * r), 0, 1)
+    off = (t * t * (3 - 2 * t)).astype(np.float32)
+    if not off.any():
+        return rgba
+    x = np.power(rgba[..., :3].astype(np.float32) / np.float32(255), g)
+    past = x > knee
+    x[past] = knee + room * np.arctanh(np.minimum((x[past] - knee) / room, np.float32(0.999999)))
+    x *= np.float32(H)
+    past = x > knee
+    x[past] = knee + room * np.tanh((x[past] - knee) / room)
+    y = np.power(np.clip(x, 0, 1), np.float32(1) / g) * np.float32(255)
+    rgb = rgba[..., :3].astype(np.float32)
+    rgb = rgb + (y - rgb) * off[..., None]
+    return np.dstack([np.clip(rgb + 0.5, 0, 255).astype(np.uint8), rgba[..., 3]])
+
+
+def movie_disk(scale, rect, k, radius, unturn=None):
+    """The display scale with the body's disk on a movie frame drawn at k px a reference pixel over rect (whose origin is
+    the body's centre): {"disk": (x, y, radius) px} for a scale whose detail is Saturn's lit one (detail_how), as is
+    otherwise; not on a frame drawn as Cassini took it (unturn: follow_view's own axes)"""
+    how = scale.get("detail_how") or {}
+    if not how.get("lit") or unturn or not radius or how.get("nodisk"):
+        return scale
+    return dict(scale, disk=(-rect[0] * k, -rect[1] * k, radius * k))
+
+
 def sharpens(scale):
     """True when pictures on the display scale end in detail(): a pass whose body fills its frames (pass_scale's
     "detail"; a scale made before it had one, its "filled")."""
     return bool(scale.get("detail", scale.get("filled")))
 
 
-def detail(rgba, sigma):
+SATURN_LOOK = {"detail": 2.0, "on_base": 0.6, "sigma": 0.6, "nodisk": True}
+                    # TO TURN THE LOOK OFF (Sam, 11-17: kept, "might want to revert this later, it's a trade-off"): set
+                    # SATURN_LOOK = {}. Saturn's passes and pictures then lose the SATURN_TAG suffix and the cache serves
+                    # the pictures made without the look (still kept under their old names); nothing else changes
+                    # Saturn's atmosphere (saturn_look): local contrast this strong (detail) on its lit pixels, over sigma
+                    # times DETAIL_SIGMA, so belts, storms and vortices show at today's brightness (option L, 11-16). The
+                    # first pick, option C, also gave the white 1.25x "headroom" (the disk's bright half had been rolled
+                    # off by the shoulder into a few levels); Sam found it darkened the disk, its shadows and the rings,
+                    # and its disk-only form showed a seam, so the look has no headroom (SATDEF_OPTIONS keeps C and M).
+                    # nodisk: on every lit pixel, the rings too, never limited to the disk (a disk limit left a box on the
+                    # ring crossing the disk, 2004 approach composite). on_base: on a pass that had detail() before, the
+                    # look's local contrast this strong on top of today's (detail), so its brightness stays today's
+SATURN_TAG = "_sl3"   # (_sl1: option C; _sl2: L before the terminator fix) the folder suffix (after the others) of a pass with the Saturn look, and the name suffix of a
+                      # single picture with it, so only Saturn's own pictures are made again
+SATDEF_OPTIONS = {   # evidence only (CASSINI_SATDEF=<name>): the options shown on 11-16; "off" none
+    "off": {},
+    "A": {"headroom": 1.25},
+    "B": {"headroom": 1.25, "detail": 1.0, "sigma": 0.6},
+    "C": {"headroom": 1.25, "detail": 2.0, "sigma": 0.6},
+    "D": {"headroom": 1.3, "detail": 3.0, "sigma": 0.6},
+    "F": {"headroom": 1.25, "detail": 2.0, "sigma": 0.6, "chroma": 1.4},
+    "L": SATURN_LOOK,
+    "L3": {"detail": 3.0, "sigma": 0.6},
+    "M": {"headroom": 1.25, "match": True, "detail": 2.0, "sigma": 0.6, "nodisk": True},
+}
+SATDEF = os.environ.get("CASSINI_SATDEF", "")
+DETAIL_LIT_MEAN = (0.02, 0.06)   # detail_how["lit"]: the pixels the neighbourhood's mean is taken over, eased in from
+                                 # this share of white to the second (all but the sky)
+DETAIL_TERMINATOR = 0.1   # ... and the change eased off where the picture's brightness, smoothed over half the patch, falls
+                          # by more than this share of its bright level (the 90th percentile of the lit pixels) across one
+                          # patch, as 1 / (1 + (g / it)^2): a terminator's and a limb's smooth fall keep their shape (the
+                          # moons' detail_on_disk eases the same way, #530)
+DETAIL_TOP = 250   # detail_how["lit"]: a pixel is raised by the local contrast at most to this level (what is brighter stays)
+DETAIL_LIT = (0.15, 0.35)   # detail_how["lit"]: a pixel's weight in the neighbourhood's mean (and its change) eased in
+                            # from this share of white to the second (its luminance), so the sky round a planet neither
+                            # pulls its limb up into a bright rim nor gets texture of its own, and the glow round a bright
+                            # disk (a fifth to a quarter of white) is not pulled down into a dark ring beside it (2004
+                            # approach N1455663489: at 0.04-0.12 its halo went black)
+
+
+def saturn_look(u):
+    """The Saturn look (SATURN_LOOK: "headroom", "detail", "sigma") for a pass u (or {"key": (target, observation)})
+    of Saturn's atmosphere: Saturn its target and not a ring observation (_ring: the rings keep their own scale); {}"""
+    if u["key"][0] != "SATURN" or _ring(u):
+        return {}
+    return dict(SATDEF_OPTIONS.get(SATDEF, SATURN_LOOK) if SATDEF else SATURN_LOOK)
+
+
+SATURN_CLIPPED = (0.002, 0.2)   # saturn_clipped: a pass with more than SATURN_CLIPPED[1] of its frames saturated over
+                                # SATURN_CLIPPED[0] of them keeps today's white (no headroom): its clipped bands, under
+                                # the headroom's white no longer at white beside the bands round them, drew a lime or white
+                                # cap with a hard edge (150SA NHEMMOVIE001: RED and GRN saturated over the north)
+
+
+def saturn_clipped(shares):
+    """Whether a pass's frames, {frame id: share the camera saturated}, saturated too much for the Saturn look's
+    headroom (SATURN_CLIPPED)"""
+    v = list(shares.values())
+    return bool(v) and float(np.mean([x > SATURN_CLIPPED[0] for x in v])) > SATURN_CLIPPED[1]
+
+
+def saturn_frames(ids):
+    """saturn_look of a single picture of frames ids (a frame, a colour set), by the index's target and observation of
+    its last frame (the reference color_image.load_aligned centres on); {}"""
+    idx, row = _row_of()
+    q = row.get(ids[-1]) if ids else None
+    if q is None:
+        return {}
+    r = idx.iloc[q]
+    return saturn_look({"key": (str(r["TARGET_NAME"]), str(r["OBSERVATION_ID"]))})
+
+
+DISK_SOFT = 0.03   # disk_weight: the disk's edge eased over this share of its radius each way
+
+
+def disk_weight(shape, cx, cy, r):
+    """(float32, shape) 1 on the disk of radius r px round (cx, cy), 0 off it, eased (smoothstep) over DISK_SOFT of r"""
+    ys = np.arange(shape[0], dtype=np.float32)[:, None] - np.float32(cy)
+    xs = np.arange(shape[1], dtype=np.float32)[None, :] - np.float32(cx)
+    d = np.sqrt(ys * ys + xs * xs)
+    t = np.clip((np.float32(r * (1 + DISK_SOFT)) - d) / np.float32(2 * DISK_SOFT * r), 0, 1)
+    return (t * t * (3 - 2 * t)).astype(np.float32)
+
+
+def chroma(rgb, k):
+    """A colour picture's (uint8 RGB) colour differences raised k times about each pixel's own grey (the channels'
+    mean), its brightness kept: a channel pushed past 0 or 255 brings the pixel's change down until none is, so the
+    hue holds and nothing clips into a new tint"""
+    x = rgb.astype(np.float32)
+    lum = x.mean(axis=2, keepdims=True)
+    d = x - lum
+    # (the most of k each pixel takes before a channel reaches 0 or 255)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        up = np.where(d > 0, (255 - lum) / d, np.where(d < 0, -lum / d, np.inf)).min(axis=2, keepdims=True)
+    g = np.minimum(np.float32(k), np.maximum(up, 1))
+    return np.clip(lum + d * g, 0, 255)
+
+
+def detail(rgba, sigma, scale=None):
+    """detail_core, and for a Saturn look scale on a pass that had detail() before (detail_base) with the body's disk
+    known: today's detail off the disk (the rings as they are drawn today), the Saturn look's on it, eased over the
+    disk's edge (disk_weight)"""
+    if scale and scale.get("detail_base") and (scale.get("detail_how") or {}).get("nodisk"):
+        # (no disk limit: today's detail on the whole picture, as before, then the look's lit local contrast on top,
+        # so the picture keeps today's brightness, rings and rim and gains the cloud detail; 235SA SATSTARE001 lost 19
+        # levels on its disk and 22 on its rings when the look's detail replaced today's)
+        return detail_core(detail_core(rgba, sigma, None), sigma, scale)
+    if scale and scale.get("detail_base") and scale.get("disk") and (scale.get("detail_how") or {}).get("lit"):
+        before = detail_core(rgba, sigma, None).astype(np.float32)
+        after = detail_core(rgba, sigma, scale).astype(np.float32)
+        w = disk_weight(rgba.shape[:2], *scale["disk"])[..., None]
+        return np.clip(before + (after - before) * w + 0.5, 0, 255).astype(np.uint8)
+    return detail_core(rgba, sigma, scale)
+
+
+def terminator_ease(rgb, lit, sigma):
+    """(float32, H x W) DETAIL_TERMINATOR's easing of a lit look's change on a picture rgb (float32 H x W x 3, 8-bit
+    values) whose change weight is lit, its patch sigma px: 1 where the brightness is flat, less on a steep smooth fall.
+    The bright level is the 90th percentile (the lower value) of the channels' sum over the pixels lit over half"""
+    import cv2
+    total = rgb[..., 0] + rgb[..., 1] + rgb[..., 2]
+    on = total[lit > 0.5]
+    ref = max(float(np.percentile(on, 90, method="lower")) / 3, 1.0) if on.size else 255.0
+    s2 = max(1.5, sigma / 2)
+    big = cv2.GaussianBlur((total / 3).astype(np.float32), (0, 0), s2)
+    g = np.hypot(cv2.Sobel(big, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(big, cv2.CV_32F, 0, 1, ksize=3)) / np.float32(8) \
+        * np.float32(sigma / ref)
+    return (1 / (1 + (g / np.float32(DETAIL_TERMINATOR)) ** 2)).astype(np.float32)
+
+
+def detail_core(rgba, sigma, scale=None):
     """Raises the local contrast of a mosaic of a body that fills the frames (Titan's surface is a few per cent
     against its haze): each pixel moved away from its neighbourhood's mean (a Gaussian of sigma canvas pixels,
     over the mosaic's own pixels only, so the empty canvas does not darken its edges) by DETAIL times the
@@ -5621,19 +7392,48 @@ def detail(rgba, sigma):
     (the mean of the channels), the same change added to every channel, so the small misregistration between
     filters does not turn into rainbow texture."""
     import cv2
+    how = (scale or {}).get("detail_how") or {}
+    strength = np.float32(how.get("strength", DETAIL))
+    sigma = sigma * how.get("sigma", 1.0)
     a = rgba[..., 3].astype(np.float32) / 255
     rgb = rgba[..., :3].astype(np.float32)
+    lit = None
+    if how.get("lit"):
+        lum0 = (rgb[..., 0] + rgb[..., 1] + rgb[..., 2]) / 3 / 255
+        t = np.clip((lum0 - DETAIL_LIT[0]) / (DETAIL_LIT[1] - DETAIL_LIT[0]), 0, 1)
+        lit = (t * t * (3 - 2 * t)).astype(np.float32)
+        # (and only the picture's whole pixels: its feathered edge, drawn darker as it fades out, pulled the mean
+        # down and left a light line along a tile's edge, 193SA NPOLMOV001)
+        whole = (a >= np.float32(250 / 255)).astype(np.float32)
+        if scale and scale.get("disk"):
+            # and only on the body's disk where SPICE puts it (x, y, radius in this picture's pixels): the rings
+            # beside it keep their own look (235SA SATSTARE001's rings showed their tile seams sharpened)
+            whole = whole * disk_weight(a.shape, *scale["disk"])
+        lit = whole * lit
+        # the neighbourhood's mean over everything but the sky (DETAIL_LIT_MEAN): taken over the lit pixels only, it
+        # sat on a terminator's bright side, so the whole fall from light to dark was pulled darker into a gray band
+        # with a lighter edge inside it (Sam, 11-17; 048SA APOMOVIEC001's terminator 24 levels darker)
+        t = np.clip((lum0 - DETAIL_LIT_MEAN[0]) / (DETAIL_LIT_MEAN[1] - DETAIL_LIT_MEAN[0]), 0, 1)
+        a = whole * (t * t * (3 - 2 * t)).astype(np.float32)
     weight = cv2.GaussianBlur(a, (0, 0), sigma)
     if calibration.look() == "balanced":
         # the channels' mean: 8-bit values, so the sum is exact and this is numpy's mean(axis=2) to the bit (all
         # 2^24 colours), without its slow reduce over three
         lum = (rgb[..., 0] + rgb[..., 1] + rgb[..., 2]) / 3
         mean = cv2.GaussianBlur(lum * a, (0, 0), sigma) / np.maximum(weight, 1e-3)
-        x = lum - mean
-        d = DETAIL * x / (1 + np.abs(x) / np.float32(DETAIL_EDGE))
+        # (grain: the difference taken on the luminance blurred over that many px, so the pixel noise and the
+        # camera's 8-bit steps are not raised with the clouds)
+        x = (cv2.GaussianBlur(lum, (0, 0), how["grain"]) if how.get("grain") else lum) - mean
+        d = strength * x / (1 + np.abs(x) / np.float32(DETAIL_EDGE))
+        if lit is not None:
+            d = d * lit
+            if DETAIL_TERMINATOR:
+                d = d * terminator_ease(rgb, lit, sigma)
         # (the room a pixel has: up to its brightest channel's 255, down to its darkest's 0, so one change for all
         # three keeps its color)
-        room = np.where(d > 0, 255 - rgb.max(axis=2), rgb.min(axis=2))
+        # (a Saturn lit look's change toward white stops at DETAIL_TOP: it never clips the cloud bands it brings out)
+        top = np.float32(DETAIL_TOP if lit is not None else 255)
+        room = np.where(d > 0, np.maximum(top - rgb.max(axis=2), 0), rgb.min(axis=2))
         out = np.clip(rgb + _soft_detail(d, room)[..., None], 0, 255)
         return np.dstack([out.round().astype(np.uint8), rgba[..., 3]])
     mean = cv2.GaussianBlur(rgb * a[..., None], (0, 0), sigma) / np.maximum(weight, 1e-3)[..., None]
@@ -5641,6 +7441,110 @@ def detail(rgba, sigma):
     d = DETAIL * x / (1 + np.abs(x) / np.float32(DETAIL_EDGE))
     out = np.clip(rgb + _soft_detail(d, np.where(d > 0, 255 - rgb, rgb)), 0, 255)
     return np.dstack([out.round().astype(np.uint8), rgba[..., 3]])
+
+
+DISK_DETAIL_REACH = ((1.15, 1.4), (1.5, 1.85))   # stills (detail_on_disk): x the SPICE radius, the body's reach and
+                            # the edge where backdrop is told from it (round, or irregular, DISK_DETAIL_IRREGULAR:
+                            # Hyperion's long axis is 1.33 x its mean radius) ...
+DISK_DETAIL_SLACK = 12.0    # ... each at least this many px further (SPICE's place is off by up to 10 px) ...
+DISK_DETAIL_TERMINATOR = 0.2  # ... and eased off where its brightness falls by this share of its bright level per patch
+DISK_DETAIL_TOP = 251.0     # ... and raised toward white only up to this level ...
+DISK_DETAIL_LIT = 0.25      # ... over pixels lit more than this share of the way from the sky to the disk's bright end
+DISK_DETAIL_SIGMA = 0.35    # ... over a patch of at most this times the radius (a small moon's own neighbourhood)
+DISK_DETAIL_SKIP = ("SATURN",)   # bodies left as they are: Saturn's rings cross its disk and their mean darkens a band
+DISK_DETAIL_HAZE = ("TITAN",)    # ... and hazy ones unless a frame is in their surface window (calibration.SURFACE_WINDOW,
+                                 # Titan's CB3): the haze has no detail to raise (Sam, 11-16), the surface does ...
+DISK_DETAIL_HAZE_INNER = (0.7, 0.85)   # ... and there only inside the haze ring: faded out from 0.7 to 0.85 x the radius
+DISK_DETAIL_IRREGULAR = set(SMALL_RADIUS) | {"HYPERION", "PHOEBE"}   # bodies whose ends lie past their mean radius
+
+
+def detail_on_disk(rgba, cx, cy, radius, sigma=None, target=None, haze=False):
+    """detail() on a still or composite whose body SPICE places (frame_server.centred): the same raise of the local
+    contrast (DETAIL, DETAIL_EDGE, DETAIL_KNEE), its neighbourhood mean taken over the body's lit pixels only (inside
+    DISK_DETAIL_REACH and DISK_DETAIL_SLACK of (cx, cy), DISK_DETAIL_LIT over the sky, apart from any lit backdrop)
+    and its change only on those lit pixels,
+    faded in from their edge, so a moon smaller than the filter's patch is not raised to flat white against the black sky (why #304
+    kept small centred moons out of it) and no dark ring is drawn round it. rgba: H x W x 2 (LA) or 4, uint8."""
+    import cv2
+    h, w = rgba.shape[:2]
+    if not radius or radius < 4:
+        return rgba
+    sigma = sigma or min(DETAIL_SIGMA * FRAME, DISK_DETAIL_SIGMA * radius)
+    colors = rgba.shape[2] - 1
+    rgb = rgba[..., :colors].astype(np.float32)
+    lum = rgb.mean(axis=2)
+    alpha = rgba[..., colors] > 0
+    yy, xx = np.mgrid[:h, :w]
+    rr = np.hypot(xx - cx, yy - cy).astype(np.float32)
+    irregular = str(target or "").upper() in DISK_DETAIL_IRREGULAR
+    # the body: its lit pixels within reach of SPICE's centre, reach = the radius times DISK_DETAIL_REACH (an
+    # irregular moon's far ends lie past its mean radius) plus DISK_DETAIL_SLACK px for SPICE's own error
+    k_in, k_out = DISK_DETAIL_REACH[1] if irregular else DISK_DETAIL_REACH[0]
+    r_in = max(k_in * radius, radius + DISK_DETAIL_SLACK)
+    r_out = max(k_out * radius, r_in + DISK_DETAIL_SLACK)
+    circle = rr <= r_in
+    body = lum[circle & alpha]
+    if body.size < 50:
+        return rgba
+    sky = float(np.percentile(lum[alpha], 5))
+    floor = sky + max(6.0, DISK_DETAIL_LIT * (float(np.percentile(body, 90)) - sky))
+    bright = ((cv2.GaussianBlur(lum, (0, 0), 2) > floor) & alpha & (rr <= r_out)).astype(np.uint8)
+    # a lit region that runs out to r_out is backdrop, not body (Saturn's disk or limb behind a moon, a ring arc): it
+    # is left out; when the body's own largest lit region is one of them, the body joins its backdrop and is left as
+    # it is (it still takes the fine sharpening). SPICE's limb is 5 to 10 px off the body's on some frames (Dione at
+    # Saturn's limb, N1493949963_1), so the change is bounded by the lit body itself, never by SPICE's circle: a
+    # mean or change bounded by it drew a dark arc under Rhea before Saturn (N1648105861_1) and a second limb inside
+    # Dione (review of #495)
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(bright, connectivity=8)
+    if n < 2:
+        return rgba
+    edge = (rr > r_out - 2.5) & (rr <= r_out) & alpha
+    touching = np.unique(labels[edge & (bright > 0)])
+    touching = set(int(t) for t in touching if t > 0)
+    inner = np.unique(labels[circle & (bright > 0)])
+    inner = [int(t) for t in inner if t > 0]
+    if not inner:
+        return rgba
+    biggest = max(inner, key=lambda t: stats[t, cv2.CC_STAT_AREA])
+    if biggest in touching:
+        return rgba
+    lit = (np.isin(labels, [t for t in inner if t not in touching]) & circle).astype(np.uint8)
+    if haze:
+        # a hazy body seen in its surface window (Titan in CB3): the surface inside is raised, the haze ring round the
+        # limb is not, so no dark band is drawn between the two (133TI CLOUD002, N1655966005_1: a dark halo inside
+        # Titan's blue haze ring). The mean and the change keep inside DISK_DETAIL_HAZE_INNER x the radius
+        lit = lit & (rr <= DISK_DETAIL_HAZE_INNER[1] * radius).astype(np.uint8)
+    lit = cv2.erode(lit, np.ones((5, 5), np.uint8)).astype(np.float32)   # (back inside the limb: bright was blurred 2 px out)
+    if lit.sum() < 50:
+        return rgba
+    # (the change follows the lit body itself, faded in from its edge; SPICE's circle, reach x the radius, only bounds
+    # it, so SPICE's few px of error draw no second limb inside the body's own; review of #495)
+    fade = np.clip((cv2.GaussianBlur(lit, (0, 0), max(1.5, sigma / 8)) - 0.5) * 2, 0, 1) * lit
+    if haze:
+        # (faded out from DISK_DETAIL_HAZE_INNER[0] to [1] x the radius: no line where the raised surface stops)
+        a0, a1 = DISK_DETAIL_HAZE_INNER
+        t = np.clip((a1 * radius - rr) / ((a1 - a0) * radius), 0, 1)
+        fade = fade * t * t * (3 - 2 * t)
+    weight = cv2.GaussianBlur(lit, (0, 0), sigma)
+    mean = cv2.GaussianBlur(lum * lit, (0, 0), sigma) / np.maximum(weight, 1e-3)
+    x = lum - mean
+    d = DETAIL * x / (1 + np.abs(x) / np.float32(DETAIL_EDGE)) * fade
+    if DISK_DETAIL_TERMINATOR:
+        # eased off across the terminator (Sam, 11-16: the light-to-dark transition looked overprocessed while the rest
+        # of the body looked good): where the body's brightness, smoothed over half the filter's patch, falls by more
+        # than DISK_DETAIL_TERMINATOR of its bright level across one patch, the change shrinks as 1 / (1 + g^2)
+        ref = max(float(np.percentile(lum[lit > 0], 90)), 1.0)
+        # (over SPICE's disk only, night side included: the fall from the disk to the sky at the limb is no terminator)
+        disk = (rr <= radius).astype(np.float32)
+        s2 = max(1.5, sigma / 2)
+        big = cv2.GaussianBlur(lum * disk, (0, 0), s2) / np.maximum(cv2.GaussianBlur(disk, (0, 0), s2), 1e-3)
+        g = np.hypot(cv2.Sobel(big, cv2.CV_32F, 1, 0, ksize=3), cv2.Sobel(big, cv2.CV_32F, 0, 1, ksize=3)) / 8 * sigma / ref
+        d = d / (1 + (g / np.float32(DISK_DETAIL_TERMINATOR)) ** 2)
+    # (up only to DISK_DETAIL_TOP: the roll-off toward white never lands a raised pixel on 254-255, which read as
+    # clipped on the brightest crater rims; the image benchmark's clip measure, review of #495)
+    room = np.where(d > 0, np.maximum(DISK_DETAIL_TOP - rgb.max(axis=2), 0), rgb.min(axis=2))
+    out = np.clip(rgb + _soft_detail(d.astype(np.float32), room)[..., None], 0, 255).round().astype(np.uint8)
+    return np.concatenate([out, rgba[..., colors:]], axis=2)
 
 
 def _soft_detail(d, room):
@@ -5681,7 +7585,10 @@ def layout(u, n, cache):
         if kept:
             tiles = [dict(t, as_taken=True) if t["n"] in kept and "offset" in t else t for t in tiles]
     if surfaced:
-        tiles = [dict(t, pic=surfaced[t["n"]], box=surface_box(surfaced[t["n"]], t)) if t["n"] in surfaced else t
+        # (rings redrawn as at the epoch are on SPICE's ring plane at the epoch's time: ring_at, _ring_id)
+        rung = ring_redraw(u)
+        at = {"ring_at": u["frames"][len(u["frames"]) // 2][1]} if rung else {}
+        tiles = [dict(t, pic=surfaced[t["n"]], box=surface_box(surfaced[t["n"]], t), **at) if t["n"] in surfaced else t
                  for t in tiles]
     # a ringed body's tiles registered on their rings each (ring_places), before panel registration: those it moved
     # keep that place, and their pointings' panel moves are not added
@@ -5697,6 +7604,9 @@ def layout(u, n, cache):
         tiles = [dict(t, offset=[t["offset"][0] + moved[t["n"]][0], t["offset"][1] + moved[t["n"]][1]], spice_place=t["offset"],
                       **({"turn": moved[t["n"]][2]} if len(moved[t["n"]]) > 2 else {}))
                  if t["n"] in moved and "offset" in t else t for t in tiles]
+    # a giant planet's filters of one pointing as at one time (derotated_tiles), once every tile is placed: redrawn
+    # before, their pictures took part in the panels' registration, which moved the whole 2004 ring mosaic COMPHIDRK001
+    tiles = derotated_tiles(u, cache, p, tiles)
     count = {}
     for t in tiles:
         if "offset" in t:
@@ -5730,7 +7640,7 @@ def layout(u, n, cache):
         # (the global solve can move a pointing drawn before when it is solved again on more tiles, a cold pass grown on
         # demand: the moves used are in the name, so a picture kept from fewer tiles' places is never served for these)
         name += "_m" + hashlib.sha1(json.dumps(sorted((n, v[:3]) for n, v in moved.items())).encode()).hexdigest()[:8]
-    return p, tiles, rect, count, used, name + "_" + "_".join(str(round(v)) for v in rect) + (SURFACE_TAG if surfaced else "") + ((RING_EDGE_TAG if rung else EDGE_TAG if clouded(u) else PANEL_TAG) if moved else "")
+    return p, tiles, rect, count, used, name + "_" + "_".join(str(round(v)) for v in rect) + ((RING_REDRAW_TAG if ring_redraw(u) else SURFACE_TAG) if surfaced else "") + ((RING_EDGE_TAG if rung else EDGE_TAG if clouded(u) else PANEL_TAG) if moved else "")
 
 
 TUNE_MAX = 0.5   # furthest a pointing can be moved, as a fraction of the picture
@@ -5803,10 +7713,15 @@ def _despiked(planes, gamma):
 
 
 CLIP_FROM = 240   # (colour_picture) a band this bright and up is taken as clipped, wholly so at 255
+WHITE_SLACK = 10   # (clipped_white) a pixel at white in one band and within this of it in every other is white
 CLIP_REACH = 1 / 16   # (colour_picture) of the picture's side: how far round a clipped band its colour is read from
 
 
 TINT_LIT = 0.1      # of the bright end: lit pixels, where a tinted frame's brightness match and mean hue are measured
+TINT_LIT_LEVEL = 16  # display levels (LIT_LEVEL): the bright end above is measured over pixels this bright in the frame or
+#                      the set, not over the overlap's sky
+TINT_TOP_PCT = 99.5  # (tinted_frame) a brightness match takes the frame's lit pixels up to this percentile no further than white
+TINT_HUE_LEAST = 16  # lit pixels: fewer than LUM_MATCH_MIN give no brightness match; this many still give the set's hue
 TINT_CLIP = 200     # display levels: from here up to CLIP_FROM a tinted frame eases over to the set's own picture (the
 #                     shoulder squeezes a frame's last levels before it clips: Saturn behind the 2012 Titan transit)
 TINT_HUE = (0.6, 1.6)   # how far a pixel's hue strays from the set's mean, per channel: a set's colour fringes (a body
@@ -5906,7 +7821,7 @@ def _onto_frame(colour, grey):
                           borderMode=cv2.BORDER_CONSTANT, borderValue=0)
 
 
-def tinted_frame(colour, grey, gamma=2.2, same=False):
+def tinted_frame(colour, grey, gamma=2.2, same=False, body=None, speck=False):
     """A movie frame's own picture (grey: RGBA, its first channel the frame on the pass's display scale) drawn in the
     colour of a colour set (colour: colour_picture's RGBA on the same canvas): in linear light, the set's hue (each
     channel over its luminance) times the frame's brightness, brought to the set's over the lit part both cover. Where
@@ -5927,20 +7842,54 @@ def tinted_frame(colour, grey, gamma=2.2, same=False):
     g = lin(grey[..., 0])
     # (a clipped pixel of the frame says nothing of its brightness: left out of the match, and drawn from the set)
     near = np.clip((grey[..., 0].astype(np.float32) - TINT_CLIP) / max(1.0, CLIP_FROM - TINT_CLIP), 0, 1)
-    clipped = near > 0
+    # (clipped: at CLIP_FROM, where the fill is wholly the set's. From TINT_CLIP the frame only starts easing over to
+    # the set and its pixels are still its own brightness: left out of the match as well, a bright body lost the
+    # brightest of its disk from it (Jupiter's approach movie, its disk at 185 to 225: a third of it at its own
+    # exposure and more with every step of gain), and what was matched was its limb and haze against the set's. The
+    # frame's brightness then did not follow its exposure gain: 187 at gain 1.055, 208 at 1.06, 240 at 1.08, 242 at 1.4
+    # (C23RI RMOV001 frame 59, 2026-11-16))
+    clipped = near >= 1
     both = (ca > 0.99) & (ga > 0.99) & ~clipped
-    top_y = float(np.percentile(y[both], 99)) if both.any() else 0.0
-    top_g = float(np.percentile(g[both], 99)) if both.any() else 0.0
-    lit = both & (y > TINT_LIT * top_y) & (g > TINT_LIT * top_g)
+    # the bright end of what is lit in either picture (TINT_LIT_LEVEL and up), not of the whole overlap: where the body
+    # is under 1% of the picture (Jupiter 80 px across a cruise WAC movie, a moon a few px across) the overlap's 99th
+    # percentile is sky, 0 once black is taken off, so every pixel over 0 counted as lit and the brightness match was
+    # the sky's noise against the set's, at LUM_MATCH's end: C23JU 6ATM2X2B037 W_10 went blown white, gray and yellow
+    # from frame to frame on the same set and the same gray frame
+    up = both & ((grey[..., 0] >= TINT_LIT_LEVEL) | (colour[..., :3].max(axis=2) >= TINT_LIT_LEVEL))
+    top_y = float(np.percentile(y[up], 99)) if up.any() else 0.0
+    top_g = float(np.percentile(g[up], 99)) if up.any() else 0.0
+    lit = both & (y > TINT_LIT * top_y) & (g > TINT_LIT * top_g) if top_y > 0 and top_g > 0 else np.zeros_like(both)
     if lit.sum() >= LUM_MATCH_MIN and np.median(g[lit]) > 0:
         match = float(np.median(y[lit]) / np.median(g[lit]))
         hue = np.median(rgb[lit] / np.maximum(y[lit], 1e-6)[:, None], axis=0)
     else:
-        match = float(np.median(y[both]) / max(np.median(g[both]), 1e-6)) if both.sum() >= LUM_MATCH_MIN else 1.0
-        hue = np.ones(3, np.float32)
+        # (too little lit to measure a match on, a speck: the frame's own brightness on the pass's one scale, in the
+        # set's hue where it has a few lit pixels; never a match of the two pictures' sky)
+        match = 1.0
+        hue = (np.median(rgb[lit] / np.maximum(y[lit], 1e-6)[:, None], axis=0) if lit.sum() >= TINT_HUE_LEAST
+               else np.ones(3, np.float32))
+    if body is not None and not speck:
+        # body: the target's disk on the picture (movie_frame). The set's mean hue is the body's, measured on it, not on
+        # the glare or stray light round it: each channel's own sky black takes a different share of a veil off (Mimas
+        # 2004, 000OT TIMIIA001: the glare drew red 27, green 1, blue 5), so its hue is no colour of anything. (The
+        # brightness match stays on all that is lit: on the body alone Methone's 166ME frames were brought up to clip.)
+        on = lit & body
+        if on.sum() >= TINT_HUE_LEAST:
+            hue = np.median(rgb[on] / np.maximum(y[on], 1e-6)[:, None], axis=0)
     # (same: the frame was taken with the set, the same moment, so its brightness is brought to the set's whole; a frame
     # further off only within TINT_MATCH)
     match = float(np.clip(match, *((1 / LUM_MATCH[1], LUM_MATCH[1]) if same else TINT_MATCH)))
+    if match > 1.0 and up.any():
+        # (and never past where the frame's own lit top, TINT_TOP_PCT of it, reaches white: on a small body the set's
+        # brightness is its few lit pixels, and Methone's 166ME clear frames were brought up 1.4 times, the moon's core
+        # flat white over 3% of the picture)
+        top = float(np.percentile(g[up], TINT_TOP_PCT))
+        if top > 0:
+            match = max(1.0, min(match, 1.0 / top))
+    # speck: a target under LUM_MATCH_MIN pixels of the picture (its channels a few px apart, each a dot) gives the frame
+    # no hue at all: drawn in gray, its brightness matched as any other
+    if speck:
+        hue = np.ones(3, np.float32)
     own = rgb / np.maximum(y, 1e-6)[..., None]
     # how far a pixel's hue strays from the set's mean, its largest per channel: past TINT_TRUST it fades to the mean,
     # gone at TINT_HUE (a channel lit where the others are not, the set's channels apart on a limb against the frame's
@@ -5958,6 +7907,8 @@ def tinted_frame(colour, grey, gamma=2.2, same=False):
     frame_lit = np.clip(g / max(TINT_DARK * top_g, 1e-6), 0, 1)[..., None]
     # (and only where the frame itself is lit: its dark sky takes no hue from the set's cosmic rays and hot pixels)
     w = (seen * trust)[..., None] * frame_lit
+    if speck:
+        w = np.zeros_like(w)   # (a speck: gray, no hue of the set's at any pixel)
     rest = hue[None, None, :] * frame_lit + (1 - frame_lit)
     h = own * w + rest * (1 - w)
     out = np.clip(h * (g * match)[..., None], 0, 1)
@@ -5972,18 +7923,32 @@ def tinted_frame(colour, grey, gamma=2.2, same=False):
         sigma = TINT_LOCAL * side
         # (normalized convolution: the ratio of the blurred frame to the blurred set over where both are measured, at
         # two reaches, the wide one where the near one has nothing to go on deep inside the clipped part)
-        local = np.ones(g.shape, np.float32)
-        for reach in (4 * sigma, sigma):
+        def reached(reach):
             num = cv2.GaussianBlur(g * match * valid, (0, 0), reach)
             den = cv2.GaussianBlur(y * valid, (0, 0), reach)
             cover = cv2.GaussianBlur(valid, (0, 0), reach)
-            known = np.clip(cover / 0.05, 0, 1)
-            local = local * (1 - known) + np.where(den > 1e-9, num / np.maximum(den, 1e-9), 1.0) * known
+            return np.where(den > 1e-9, num / np.maximum(den, 1e-9), 1.0), np.clip(cover / 0.05, 0, 1)
+        # (the near reach first: wherever it has something to go on (known 1) the wide reach's ratio is multiplied
+        # by 0, and the wide one's three blurs are 4 times as wide, 1,969 taps on a 1024 px picture, most of this
+        # fill's time. So when the near reach knows everywhere the fill is drawn (clip over 0: clipped spots with lit
+        # picture round them) the wide one is not worked out: local is the same there to the bit, and anywhere else
+        # the fill made of it is multiplied by clip's 0. On the color movie frames of eight days of the mission
+        # that left it out of 310 of the 630 frames with anything clipped, 32% of tinted_frame's time, each frame the
+        # same bytes as with both reaches (2026-11-14; web/test_tint_reach.py holds the form this replaced))
+        ratio, known = reached(sigma)
+        local = np.ones(g.shape, np.float32)
+        if (known[clip > 0] < 1).any():
+            wide, far = reached(4 * sigma)
+            local = local * (1 - far) + wide * far
+        local = local * (1 - known) + ratio * known
         local = np.clip(local, *TINT_MATCH).astype(np.float32)
         # (the set's brightness there in the trusted hue, h: its own colors as they are carried the set's limb
         # misregistration in, a lime rim round Epimetheus' clipped clear frames, 259EP EPIMETHEU001)
         fill = np.clip(h * (y * local)[..., None], 0, 1)
         out = out * (1 - clip[..., None]) + fill * clip[..., None]
+    if speck:
+        # (gray: the clipped fill above took the set's colours, a speck's channels apart)
+        out = np.repeat((out @ np.asarray([0.2126, 0.7152, 0.0722], np.float32))[..., None], 3, axis=2)
     rgb8 = (calibration.encode(out, gamma) * 255 + 0.5).astype(np.uint8)
     return np.dstack([rgb8, grey[..., 3]])
 
@@ -6063,7 +8028,10 @@ def _per_body_planes(u, js, places, planes, rect, k, radius, s):
     # (the bodies in front of it left out; one behind it, Saturn behind Titan in 165TI, is what its limb is seen on)
     ex = [(tr[0] + x * k, tr[1] + y * k, r * k * 1.2 + PER_BODY_GROW) for x, y, r, behind in named[ref].values() if not behind]
     for i in range(len(planes)):
-        if i == ref:
+        # (not Saturn: the ring 0.8 to 1.3 of its radius round its limb is its rings' edges, which matched 57 px off the
+        # limb in one plane of the 2005 Saturn movie, a double Saturn, 003SA 3X3MOVIEA002 frame 14; its planes are held
+        # on it by SPICE and the hold, as a bigger Saturn's are)
+        if i == ref or u["key"][0] == "SATURN":
             continue
         off = _target_off(gray[ref], gray[i], tr, radius * k, exclude=ex, wide=True)
         if off is None or math.hypot(*off) < 1.0:
@@ -6205,15 +8173,9 @@ def _limb_centre(g, at, r, exclude=()):
         yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32)
         for ex, ey, er in exclude:
             e[(xx - ex) ** 2 + (yy - ey) ** 2 <= er * er] = 0
-    th = np.linspace(0, 2 * np.pi, max(64, int(2 * np.pi * r)), endpoint=False).astype(np.float32)
-    cx, cy = np.cos(th) * r, np.sin(th) * r
 
     def score(dx, dy):
-        mx = (at[0] - x0 + dx + cx).astype(np.float32)
-        my = (at[1] - y0 + dy + cy).astype(np.float32)
-        v = cv2.remap(e, mx[None], my[None], cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)[0]
-        v = np.sort(v)
-        return float(v[len(v) // 2:].mean())
+        return color_image.circle_edges(e, at[0] - x0 + dx, at[1] - y0 + dy, r)
     base = score(0.0, 0.0)
     best = (base, 0.0, 0.0)
     n = int(reach)
@@ -6393,6 +8355,8 @@ def colour_picture(u, p, colour, planes, away=None):
         rgb = np.moveaxis((calibration.encode(np.clip(x, 0, 1), g) * 255 + 0.5).astype(np.uint8), 0, -1)
     elif mix is not None:
         rgb = calibration.mix_display(rgb, mix, scale["gamma"])
+    if scale.get("chroma"):
+        rgb = chroma(rgb, scale["chroma"])
     # only where every filter has the picture: past one filter's edge the others alone are a coloured rim
     rgb = (rgb * (alpha[..., None] / np.float32(255)) + 0.5).astype(np.uint8)
     return np.dstack([rgb, alpha])
@@ -6426,11 +8390,17 @@ def so_far(u, n, cache, made=None, out=OUT):
     if not made:
         return None, None
     p, tiles, rect, count, used, name = made
+    # the canvas this thread composed last, asked again at another size (the pre-build's 1024, then its full view):
+    # the same canvas, only shrunk anew
+    key = (drawn(u, cache), name, n, bool(_rolling.get()))
+    last = getattr(_last_canvas, "made", None)
+    if last is not None and last[0] == key:
+        return _sized(u, n, p, count, *last[1:], out)
     # a set of tiles other than every tile up to n has a name of its own (tag): a mosaic movie's lap, a tuned layout
     plain, _, tuned = name.partition("-tune")
     # (and a layout whose tiles panel registration moved: its tiles are not where the pre-built pictures have them)
     tag = ("-" + plain.rsplit("-", 1)[1] if plain.startswith("lap-") else "") + \
-        "".join(x for x in (SURFACE_TAG, PANEL_TAG, EDGE_TAG, RING_EDGE_TAG) if x in plain) + ("-tune" + tuned if tuned else "")
+        "".join(x for x in (SURFACE_TAG, RING_REDRAW_TAG, PANEL_TAG, EDGE_TAG, RING_EDGE_TAG) if x in plain) + ("-tune" + tuned if tuned else "")
     # the seams are solved on the best covered filter drawn and shared by all (balanced look)
     ref = max(used, key=lambda f: count[f])
     # the luminance base under the picture, where it holds tiles the picture would not show (a mosaic movie's
@@ -6445,15 +8415,33 @@ def so_far(u, n, cache, made=None, out=OUT):
             if mixes(u, p, tiles, colour):
                 shape = rgba.shape[:2]
                 rgba = unmixed(rgba, set_mask([set_times(shape, placed_tiles(u, p, _mine(u, p, visit_tiles(u, tiles, colour), f), rect, cache))
-                                               for f in colour], p["k"]), grey)
+                                               for f in colour], p["k"], mix_span(u)), grey)
             rgba = over_grey(rgba, grey, p["k"], p["display_scale"]["gamma"])
     elif base:
         rgba = filter_mosaic(u, p, LUM, tiles, rect, cache, None, tag)
     else:
         rgba = filter_mosaic(u, p, used[0], tiles, rect, cache, ref, tag)
     hdr = _mosaic_map(u, p, tiles, rect, used, base, rgba.shape, cache) if HDR_ON else None
+    on_disk = movie_disk(p["display_scale"], rect, p["k"], RADIUS.get(u["key"][0], 0) / (u["z"] * IFOV[u["key"][2]]))
+    rgba = ring_white(rgba, on_disk)
+    if len(used) > 1:
+        rgba = clipped_white(rgba)
     if sharpens(p["display_scale"]):
-        rgba = detail(rgba, DETAIL_SIGMA * FRAME * p["k"])
+        rgba = detail(rgba, DETAIL_SIGMA * FRAME * p["k"], on_disk)
+    _last_canvas.made = (key, rgba, hdr, used, bool(base))
+    return _sized(u, n, p, count, rgba, hdr, used, bool(base), out)
+
+
+# the canvas so_far composed last on this thread (its key, the picture on the canvas after detail(), its recovery map,
+# the filters drawn, whether on the luminance base), for the same mosaic asked at another size: the pre-build draws a
+# mosaic pass's 1024 px picture, its 512 and its full view (up to 2048) one after another, and composing is all of the
+# cost (the full view composed again from the pass's filter mosaics took 1.4 to 3.3 core-seconds a picture,
+# 2026-11-16). One canvas a thread (up to CANVAS x CANVAS: 16 MB and its map's 4)
+_last_canvas = threading.local()
+
+
+def _sized(u, n, p, count, rgba, hdr, used, base, out):
+    """so_far's picture and report from its canvas rgba (and recovery map hdr): out px on its longest side."""
     im = Image.fromarray(rgba, "RGBA")
     s = min(out, CANVAS) / max(im.size)
     im = im.resize((max(1, round(im.width * s)), max(1, round(im.height * s))), Image.LANCZOS)
@@ -6639,7 +8627,48 @@ STEADY_LINK_PRIOR = 30.0  # px: a weak pull of each frame to where it starts (SP
 #                           slow hold to SPICE is steady_places' (held_to_spice), as for the chain
 
 
-def _chain_links(made, pic, there, believed, guide=None, links=STEADY_LINKS):
+STEADY_BREAK = 0.05      # of a frame: a step of SPICE's places further than this from the pass's own step there (the
+                         # median of the steps round it) is the camera moving on (a retarget, the next pointing of a
+                         # scan), not its pointing scatter (3 to 26 px): the smoothed path is not smoothed across it
+STEADY_BREAK_AROUND = 3  # steps each side the pass's own step is the median of (_smoothed_path)
+
+
+def _smoothed_path(x0):
+    """SPICE's places of a pass's tiles (rows, in order) smoothed over STEADY_SMOOTH frames (_gaussian_line), each run of
+    frames between two re-aims on its own: the pass's own motion without SPICE's frame-to-frame pointing scatter. A
+    re-aim is a step further than STEADY_BREAK of a frame from the median of the steps round it, so a fast steady drift
+    (45 px a frame with 8 px of scatter) is one run, while 287RI PROPRETRG001's 20,000 px retargets between propellers
+    split it (smoothed across them, the path cut the corner by thousands of px)."""
+    x0 = np.asarray(x0, float)
+    if len(x0) < 3:
+        return x0.copy()
+    steps = np.diff(x0, axis=0)
+    jumps = np.zeros(len(steps), bool)
+    for i in range(len(steps)):
+        lo, hi = max(0, i - STEADY_BREAK_AROUND), min(len(steps), i + STEADY_BREAK_AROUND + 1)
+        others = np.delete(steps[lo:hi], i - lo, axis=0)
+        if len(others):
+            jumps[i] = float(np.hypot(*(steps[i] - np.median(others, axis=0)))) > STEADY_BREAK * FRAME
+    out, start = x0.copy(), 0
+    for end in list(np.nonzero(jumps)[0] + 1) + [len(x0)]:
+        if end - start >= 3:
+            out[start:end] = _gaussian_line(x0[start:end], STEADY_SMOOTH)
+        start = end
+    return out
+
+
+STEADY_ACROSS = 0.1   # weight of a clouded body's picture link across two filters (no lit edge matched), against its
+#                       own filter's links: two filters show two layers, haze or cloud tops, a few px apart. Weighted
+#                       as one, 003SA 3X3MOVIEA002's Saturn stepped 2 to 3 px at each colour set and 125TI EUVFUV001's
+#                       Titan 98 px on one frame; left out, Titan 2004's haze movies (TA) and the 2004 Saturn approach
+#                       movie lost the links that tie their filters together and hopped 3 to 23 px
+ACROSS = "(across filters)"
+
+
+# (stats: a dict the caller passes to _chain_links to be filled with that solve's link statistics; per call, so server
+# threads solving different passes never share it)
+def _chain_links(made, pic, there, believed, guide=None, links=STEADY_LINKS, ring=None, edges=False, stats=None,
+                 across=True):
     """_chain solved over more links: each placed tile matched (as _chain matches it, on its target, _shift_onto) to
     each of the links placed tiles before it, and to the newest earlier tile of its own filter, every match a link
     "tile n sits d from tile j"; then all the tiles' places solved together (least squares, Huber, links that disagree
@@ -6649,7 +8678,11 @@ def _chain_links(made, pic, there, believed, guide=None, links=STEADY_LINKS):
     are held by several paths. As _chain, no place ends further than the guide's reach from the tile's own SPICE place:
     a tile the solve put past it (a run of frames another moon pulled along together) keeps SPICE's place and its links
     are left out. The pictures are read a window at a time (STEADY_WINDOW tiles and the links before them), so a movie
-    of hundreds of tiles never holds them all. ({n: [x, y]}, how)."""
+    of hundreds of tiles never holds them all. edges: a clouded body's (SURFACE_CLOUDED) tiles are matched on the
+    edges between its lit and dark only (edge_shift: its limb, terminator, ring edges), which stay put on the sky,
+    and never on its clouds, which turn and drift with the planet (Jupiter's 11 px a frame in C24JU 1X2NITE008: the
+    chain followed them and the movie slid, snapping back to SPICE where the chain broke); a pair with no such edge
+    in common is no link. ({n: [x, y]}, how)."""
     import scipy.sparse as sps
     import scipy.sparse.linalg as spla
     tiles = [t for t in made if "offset" in t and os.path.exists(os.path.join(there, f"{t['n']}.png"))]
@@ -6659,6 +8692,18 @@ def _chain_links(made, pic, there, believed, guide=None, links=STEADY_LINKS):
     at = {n: i for i, n in enumerate(order)}
     by = {t["n"]: t for t in tiles}
     spice = {n: list(by[n]["offset"]) for n in order}
+    # (SPICE's smoothed path, _smoothed_path: where the pictures place a tile only across the rings, a ring profile
+    # match, it goes along them by this path's step, not SPICE's raw step and its scatter)
+    path = dict(zip(order, _smoothed_path([spice[n] for n in order])))
+
+    def along_path(d, rel, j, n, rhow):
+        nx, ny = (rhow or {}).get("normal") or (0.0, 0.0)
+        if not (nx or ny):
+            return d
+        ax, ay = -ny, nx
+        sx, sy = path[n][0] - path[j][0] - rel[0], path[n][1] - path[j][1] - rel[1]
+        k = ax * sx + ay * sy
+        return (d[0] + k * ax, d[1] + k * ay)
     pairs = []
     newest = {}
     for i, n in enumerate(order):
@@ -6677,11 +8722,42 @@ def _chain_links(made, pic, there, believed, guide=None, links=STEADY_LINKS):
         rel = (t["offset"][0] - by[j]["offset"][0], t["offset"][1] - by[j]["offset"][1])
         g = guide(spice, j, n, None) if guide else {}
         reach = g.get("reach", reach)
-        shift, how = _shift_onto(by[j], own[j], (0.0, 0.0), t, own[n], rel,
-                                 around=g.get("around"), holes=g.get("holes", ()), kept=g.get("kept"))
-        if shift is None or math.hypot(*shift) > believed:
+        if ring is not None and getattr(ring, "first", False):
+            # (a pass of the rings themselves: their profiles first, the picture match sliding along the ringlets)
+            move, rhow = ring(by[j], own[j], t, own[n])
+            if move is not None and math.hypot(*move) <= believed:
+                d = along_path((rel[0] + move[0], rel[1] + move[1]), rel, j, n, rhow)
+                if g.get("reach") is not None and math.hypot(*move) > g["reach"]:
+                    return pr, None, "past reach"
+                return pr, d, f"rings {rhow['lag_km']:+.0f} km"
+        shift, seen = edge_shift(by[j], own[j], (0.0, 0.0), t, own[n], rel) if edges else (None, None)
+        if shift is not None:
+            how = f"edges {shift[0]:+.1f},{shift[1]:+.1f}" + (" (one line)" if (seen or {}).get("normal") else "")
+        else:
+            # (where a clouded body's lit edges say nothing, the pictures: with edges alone, every link of Titan's
+            # haze movies and Saturn's ring movies failed and their frames rode SPICE's smoothed path, 4 to 21 px hops)
+            seen = None
+            shift, how = _shift_onto(by[j], own[j], (0.0, 0.0), t, own[n], rel,
+                                     around=g.get("around"), holes=g.get("holes", ()), kept=g.get("kept"))
+            if edges and across and by[j].get("filter") != t.get("filter"):
+                # (not on a pass of the rings themselves (across False): their filters show the same ringlets, and
+                # weighed down, Saturn 2016's UV2 ring movie hopped 4 to 10 px)
+                how = f"{how} {ACROSS}"
+        if shift is not None and math.hypot(*shift) <= believed:
+            d = (rel[0] - shift[0], rel[1] - shift[1])
+            if edges and (seen or {}).get("normal"):
+                # (one straight edge says only how far across it: along it, the smoothed path's step)
+                d = along_path(d, rel, j, n, seen)
+        elif ring is not None and not getattr(ring, "first", False):
+            # (frames of the rings the pictures cannot be matched on, the ringlets repeating along the ring: their
+            # radial profiles on SPICE's ring plane, matched across the rings only (ring_pair_shift), and along the
+            # rings SPICE's step, under which the picture hardly changes)
+            move, rhow = ring(by[j], own[j], t, own[n])
+            if move is None or math.hypot(*move) > believed:
+                return pr, None, f"{how}; rings: {rhow}"
+            d, how = along_path((rel[0] + move[0], rel[1] + move[1]), rel, j, n, rhow), f"rings {rhow['lag_km']:+.0f} km"
+        else:
             return pr, None, how
-        d = (rel[0] - shift[0], rel[1] - shift[1])
         if g.get("reach") is not None and math.hypot(d[0] - rel[0], d[1] - rel[1]) > g["reach"]:
             return pr, None, "past reach"
         return pr, d, how
@@ -6700,13 +8776,25 @@ def _chain_links(made, pic, there, believed, guide=None, links=STEADY_LINKS):
     robust = np.ones(len(got))
     x0 = np.array([spice[n] for n in order], float)
     held = set()   # tiles past the reach: placed by SPICE's step from the tile before them, as _chain holds one
+    # (and a tile with no match at all, its target hidden behind another body or the frame blank: SPICE's place on its
+    # own would put it where SPICE's pointing puts it, 10 to 26 px from the frames either side that the pictures place,
+    # two sources of pointing in one movie (Sam 2026-11-18). It goes on from the tile before it by SPICE's smoothed
+    # step instead (steady_smooth_steps), the movie's own motion without SPICE's frame-to-frame pointing scatter)
+    lone = set()   # of those, the tiles with no match left at all (the rest went past the reach)
+    xs = _smoothed_path(x0)
     px, py = x0[:, 0].copy(), x0[:, 1].copy()
     for rnd in range(len(got) + 10):
+        # (tiles with a link of their own filter kept: only between two such is a link across filters weighed down,
+        # STEADY_ACROSS; a tile whose own filter's frames are out of reach is tied by its links across filters as before
+        # (Saturn 2016's UV2 ring movie, saturn16-uv2-movie: weighed down there, it hopped 5 to 10 px))
+        own_filter = {m for k in keep if not str(got[k][2]).endswith(ACROSS) for m in got[k][0]}
         rows, cols, vals, rhs_x, rhs_y = [], [], [], [], []
         r = 0
         for k in keep:
             (j, n), d, _ = got[k]
             w = math.sqrt(robust[k]) / STEADY_LINK_NOISE
+            if str(got[k][2]).endswith(ACROSS) and j in own_filter and n in own_filter:
+                w *= STEADY_ACROSS
             rows += [r, r]; cols += [at[n], at[j]]; vals += [w, -w]
             rhs_x.append(w * d[0]); rhs_y.append(w * d[1])
             r += 1
@@ -6714,12 +8802,12 @@ def _chain_links(made, pic, there, believed, guide=None, links=STEADY_LINKS):
         # where held at SPICE's own place it jumped there and back on a badly placed body: Hyperion 153HY)
         for n in held:
             i = at[n]
-            if i == 0:
+            if N < 2:
                 continue
-            j = order[i - 1]
+            o = i - 1 if i > 0 else 1   # (the first tile: by its step to the second)
             w = 1.0 / STEADY_LINK_NOISE
-            rows += [r, r]; cols += [i, i - 1]; vals += [w, -w]
-            rhs_x.append(w * (x0[i, 0] - x0[i - 1, 0])); rhs_y.append(w * (x0[i, 1] - x0[i - 1, 1]))
+            rows += [r, r]; cols += [i, o]; vals += [w, -w]
+            rhs_x.append(w * (xs[i, 0] - xs[o, 0])); rhs_y.append(w * (xs[i, 1] - xs[o, 1]))
             r += 1
         pw = [1.0 / STEADY_LINK_PRIOR] * N
         rows += list(range(r, r + N)); cols += list(range(N)); vals += pw
@@ -6735,7 +8823,10 @@ def _chain_links(made, pic, there, believed, guide=None, links=STEADY_LINKS):
         changed = any(abs(new[k] - robust[k]) > 1e-3 for k in keep)
         for k in keep:
             robust[k] = new[k]
-        out_ = sorted((k for k in keep if res[k] > STEADY_AGREE), key=lambda k: -res[k])
+        # (a link across filters weighed down (STEADY_ACROSS) is not left out for disagreeing: it barely pulls, and two
+        # layers disagree by design. Left out, Saturn 2016's UV2 ring movie kept 96 of its 223 links, not 190, and hopped)
+        out_ = sorted((k for k in keep if res[k] > STEADY_AGREE and not (str(got[k][2]).endswith(ACROSS)
+                       and got[k][0][0] in own_filter and got[k][0][1] in own_filter)), key=lambda k: -res[k])
         if out_:
             # (the worst left out, and with it up to a twentieth of the links that disagree by more than half as much)
             for k in [k for k in out_[:max(1, len(keep) // 20)] if res[k] >= res[out_[0]] / 2]:
@@ -6750,15 +8841,40 @@ def _chain_links(made, pic, there, believed, guide=None, links=STEADY_LINKS):
                 held |= set(far)
                 keep = [k for k in keep if got[k][0][0] not in held and got[k][0][1] not in held]
                 continue
+        # (a tile left with no match, from the start or once its links were left out: on the smoothed path from its
+        # neighbour, never at SPICE's own place, which only the solve's weak prior holds it to)
+        tied = {m for k in keep for m in got[k][0]} | held
+        lone_now = [n for n in order if n not in tied] if N > 1 else []
+        if lone_now:
+            held |= set(lone_now)
+            lone |= set(lone_now)
+            continue
         if not changed:
             break
     places = {n: [float(px[at[n]]), float(py[at[n]])] for n in order}
-    linked = {}
+    # (how well the pictures agree with themselves: every link's disagreement with the solved places, px)
+    # (a clouded body's links across two filters (ACROSS) left out: two layers a few px apart, they disagree by design;
+    # counted, Saturn 2016's ring-calibration movie (saturn16-uv2-movie, 232RI) read 9 px and left its pictures for
+    # SPICE's path, hopping 5 to 7 px where main held it still)
+    allres = [math.hypot(px[at[n]] - px[at[j]] - d[0], py[at[n]] - py[at[j]] - d[1]) for (j, n), d, how in got
+              if not str(how).endswith(ACROSS)]
+    (stats if stats is not None else {}).update(links=len(got), kept=len(keep), lone=len(lone), held=len(held), tiles=N,
+                        res_med=round(float(np.median(allres)), 2) if allres else None,
+                        res_p90=round(float(np.percentile(allres, 90)), 2) if allres else None)
+    linked, by_picture = {}, set()
     for k in keep:
         (j, n), _, how = got[k]
         linked.setdefault(n, []).append(j)
-    hows = {n: ("held from the tile before (past reach)" if n in held else f"linked to {sorted(linked[n])}" if n in linked
-                else "first" if n == order[0] else "SPICE (no link)") for n in order}
+        if not str(how).startswith("rings") and not str(how).endswith("(one line)"):
+            by_picture |= {j, n}
+    # (a tile whose every link is a ring profile's, across the rings only, or one straight edge's (a ring's edge, a
+    # limb's arc too short to bend), its place along them SPICE's smoothed step: "along the rings", so a colour set
+    # does not take that place as the pictures' own, movie_frame. Taken as the channel's own, 2015's ring scan
+    # (rx-saturn15-movie2) drew its A ring's outer edge with a stronger magenta rim, blue 1.4 px off green)
+    hows = {n: ("held from the tile before (no match)" if n in lone else "held from the tile before (past reach)" if n in held
+                else (f"linked to {sorted(linked[n])}" + ("" if n in by_picture else " along the rings")) if n in linked
+                else "first" if n == order[0] else "linked from later tiles")
+            for n in order}
     return places, hows
 
 
@@ -6813,9 +8929,23 @@ STEADY_REACH = image_correction.FIT_REACH   # px: the furthest a stabilized tile
                       # is 3 to 5 px off, 27 to 30 at worst between a set's filters); a match further off followed
                       # something else that moves, another moon crossing the frame (Sam 2026-11-04)
 STEADY_PAD = 4        # px round another body's disk left out of a stabilization match (steady_chain)
+STEADY_SEEN_PAD = 24   # px round a small target's disk where a stabilization match looks for it in both pictures (_shift_onto)
+STEADY_SEEN_LEVEL = 16   # display levels (LIT_LEVEL): ... and what is lit there
+STEADY_SEEN_LEAST = 3    # px: ... this many of them (a hot pixel is one); fewer in either picture, the whole of both is matched
+STEADY_HIDDEN = 0.1   # of the target's disk: more of it under another body (STEADY_PAD round it) and a small target's
+                      # stabilization match is not made (_shift_onto); less, and only that body is left out of the match
 STEADY_AROUND = 32    # px: half the least square round a small target a stabilization match is made on, and twice what
                       # is added round its disk (CENTRE_MARGIN): SPICE's few px off, the disk most of the square, so the
                       # match is the disk's own (on a square mostly sky the alignment takes it for a star field)
+STEADY_SET_NEAR = 2     # frames: (from_pictures) how far a colour set's placed frames are taken from an unplaced one; a
+#                         run of a dozen filters, none twice (Jupiter 2000 C23JU FEATURE004), is no set to be held to
+STEADY_EDGE_STEPS = 3   # (from_pictures) placed frames' steps whose median carries the pictures' places past the ends
+STEADY_DISAGREE = 0.2   # of a chain's links: more than this left out for disagreeing with the solve (STEADY_AGREE) and
+#                         the whole sequence plays on SPICE's smoothed path (one_source). Measured as the links' p90
+#                         disagreement (5 px), Dione 2017's HIPHASE001 (19% left out, the rest within 0.7 px) left its
+#                         pictures and hopped 9 px; Enceladus 2013 (23%), Albiorix (31%), Skathi (58%) are SPICE's
+STEADY_MIXED = 0.5    # of a movie's frames: more than this left unmatched by the pictures, and the whole sequence plays on
+#                       SPICE's smoothed path (steady_chain): never two pointing sources taking turns in one sequence
 STEADY_SMOOTH = 12    # frames: Settings > Movie's stabilization smoothing by default (0: SPICE's places)
 STEADY_MOST = 60      # frames: the most smoothing asked for
 # a movie's stabilization chain (steady_chain), kept with the pass; renamed (with the movie frames drawn on it,
@@ -6824,7 +8954,22 @@ STEADY_FILE = "steady4-" + PLAN_FILE   # steady2: held on the target (steady_gui
 if int(os.environ.get("CASSINI_STEADY_LINKS", "4")) > 1:
     # steady5: solved over links several frames back (_chain_links), their count in the name (k4: four frames back);
     # the chain alone keeps steady4's name
-    STEADY_FILE = f"steady5k{int(os.environ.get('CASSINI_STEADY_LINKS', '4'))}-" + PLAN_FILE
+    # steady6: a ring pass's frames the pictures cannot be matched on linked by their ring profiles (steady_rings)
+    # steady7: a moon is found in the pictures only where its outline is (color_image.FIND_OUTLINE): a backlit
+    # Enceladus' plume was taken for the moon (279EN PLUME001)
+    # steady8: another body's disk drawn by its shape toward the target (other_bodies, _limb_toward), and one only
+    # over the square's sky round a small target left out of the match, not the match (STEADY_HIDDEN): Enceladus
+    # setting behind Saturn (293EN ENCSET001) kept SPICE's jumps on 34 of its 48 frames
+    # steady9: a clouded body's frames (SURFACE_CLOUDED) matched on the edges between its lit and dark only
+    # (edge_shift, as its mosaics' pointings are), not on its clouds, which turn and drift: Jupiter's clouds moved
+    # 11 px a frame in C24JU 1X2NITE008 and the chain followed them, the movie snapping back where it broke
+    # steady11 (past #610's steady9): a small target's square matched only where both pictures show the target, else the whole of both, its
+    # stars (_shift_onto): Albiorix 129OT OUTERSATS002, never seen in its frames, was matched on its square's noise
+    # steady13 (12 was edges off at 2fd6a506): steady9's lit-edge matching where the edges find a match, the pictures where they do not: with edges
+    # alone, Titan's haze, Saturn's ring movies and Jupiter found no edge on any link and the frames rode SPICE's
+    # smoothed path, hopping 4 to 21 px (final spot check 11-22)
+    # steady14: a sequence the pictures match under half of goes whole on SPICE's smoothed path (STEADY_MIXED)
+    STEADY_FILE = f"steady15k{int(os.environ.get('CASSINI_STEADY_LINKS', '4'))}-" + PLAN_FILE
                                        # steady4: seen_places not where another body touches the moon
 # a small moon that SPICE places badly (Sam 2026-11-04: "see variance between frames that are close together and then
 # if it's a certain amount ... just use visual frame alignment"): where the pictures show the moon
@@ -6835,6 +8980,32 @@ STEADY_JUMPY = 8.0    # px
 STEADY_JUMPS = 0.1    # of the neighbouring pairs
 STEADY_EDGE = 16     # px: a blob found nearer the tile's edge than its radius and this is not the moon (seen_places)
 STEADY_SEEN = 0.5     # of the placed tiles: the least share the moon must be found on for the pictures to be believed
+
+
+def steady_rings(u, made):
+    """steady_chain's ring match for a pass that shows Saturn's rings (_ring_geometry): (tile s, its picture, tile t,
+    its picture) -> ring_pair_shift's (move of t across the rings, how) or (None, why); None for any other pass. A ring
+    movie's frames slide along ringlets that repeat along the ring, so a match of the pictures fails or finds the
+    wrong ringlet (rings 2004 HIPHLFMOV001: 33 of its 43 links failed, and the movie kept SPICE's ~9 px shake); their
+    radial profiles say how far across the rings each frame sits, and SPICE's reach still bounds it."""
+    rings = _ring_geometry(u)
+    if rings is None:
+        return None
+    # (SPICE's view at each tile's time worked out here, one at a time: SPICE is not safe from several threads, and the
+    # chain's matches run side by side; once worked out, a ring plane is plain arithmetic)
+    for t in made:
+        if "offset" in t:
+            rings(np.zeros(1), np.zeros(1), _ring_id(t))
+    # (profiles binned at a pixel's width at the pass's range, not the mosaics' RING_BIN of 100 km: a close ring movie's
+    # frame spans a few thousand km of ring, and a movie is steadied to a pixel)
+    km_px = IFOV[u["key"][2]] * u["z"]
+
+    def match(s, ref, t, mine):
+        return ring_pair_shift(u, rings, s, ref, t, mine, bin_km=min(RING_BIN, km_px))
+    # (a pass of the rings themselves, _ring: matched on the rings first, the pictures where the profiles say nothing; a
+    # moon's pass with rings behind it, Daphnis in the Keeler gap: on the pictures first, as before)
+    match.first = _ring(u)
+    return match
 
 
 def steady_chain(u, cache, p=None):
@@ -6867,13 +9038,112 @@ def steady_chain(u, cache, p=None):
             # SPICE's step from tile j to tile n, from where tile j was put
             return [places[j][0] + made[n]["offset"][0] - made[j]["offset"][0],
                     places[j][1] + made[n]["offset"][1] - made[j]["offset"][1]]
+        stats = {}
         if STEADY_LINKS > 1:
-            places, hows = _chain_links(made, pic, there, STEADY_MAX * FRAME, steady_guide(u), STEADY_LINKS)
+            places, hows = _chain_links(made, pic, there, STEADY_MAX * FRAME, steady_guide(u), STEADY_LINKS,
+                                        steady_rings(u, made), edges=clouded(u), stats=stats, across=not _ring(u))
+            places, hows = one_source(places, hows, made, stats)
         else:
             places, hows = _chain(made, pic, there, STEADY_MAX * FRAME, step, steady_guide(u))
-        return places, hows, {"held": {str(n): [round(v, 2) for v in xy] for n, xy in held.items()}, "seen": why}
+        return places, hows, {"held": {str(n): [round(v, 2) for v in xy] for n, xy in held.items()}, "seen": why,
+                              "links": stats}
     return _chained(u, cache, p, STEADY_FILE, "steady", work)
 
+
+def one_source(places, hows, made, stats=None):
+    """(places, hows) of a stabilization chain as one source of pointing for the whole sequence (Sam 2026-11-18): where
+    the pictures place under STEADY_MIXED of the frames, the rest riding SPICE's smoothed path between them, the two
+    sources took turns and the movie hopped where they met (2004's ring movie HIPHLFMOV001, 29 of 44 frames unmatched:
+    14.8 px; Titan 213TI FIRLMBINT002, 7 of 10: 5.0 px), so every frame goes on SPICE's smoothed path
+    (_smoothed_path of made's places). Where they place the rest, the frames they do not place take their places from
+    the pictures' own places around them, not SPICE's step (from_pictures): the pictures are the sequence's one source."""
+    unlinked = [n for n, h in hows.items() if str(h).startswith("held")]
+    # (pictures that disagree with themselves (stats: more than STEADY_DISAGREE of _chain_links' links left out) cannot
+    # place the sequence either: Enceladus 2013's PLMMPMR001, a quarter of its links left out, hopped 21 to 28 px on them)
+    left = 1 - (stats or {}).get("kept", 0) / stats["links"] if (stats or {}).get("links") else 0.0
+    unsure = left > STEADY_DISAGREE
+    if not places or (not unlinked and not unsure):
+        return places, hows
+    if not unsure and len(unlinked) <= STEADY_MIXED * len(places):
+        when = {t["n"]: t.get("t") for t in made}
+        return from_pictures(places, hows, set(unlinked), when if all(isinstance(when.get(n), (int, float))
+                                                                       for n in places) else None,
+                             {t["n"]: t.get("filter") for t in made})
+    ns = sorted(places)
+    by_n = {t["n"]: t for t in made if "offset" in t}
+    xs = _smoothed_path([by_n[n]["offset"] for n in ns])
+    return ({n: [float(x), float(y)] for n, (x, y) in zip(ns, xs)},
+            {n: f"held on SPICE's smoothed path (the whole sequence: the pictures matched {len(ns) - len(unlinked)} of "
+                f"{len(ns)} frames" + (f", {round(100 * left)}% of their links disagreeing" if unsure else "") + ")" for n in ns})
+
+
+def from_pictures(places, hows, unlinked, when=None, filters=None):
+    """(places, hows) with each frame the pictures did not place (unlinked: held on SPICE's step from the tile before,
+    _chain_links) put where the pictures' own places around it say. The pictures stay the sequence's one source of
+    pointing (Sam 2026-11-18): a held frame on SPICE's step put SPICE's pointing scatter into a picture-steadied movie,
+    a hop of its scatter where the two met (titan08-movie2's 3.6 px).
+
+    A frame of a colour set (filters: {n: filter}; sets, _colour_sets_of, a run of frames with no filter twice) with
+    placed frames of its set within STEADY_SET_NEAR frames takes the median of their places: its set's channels are drawn together. Between two
+    sets the pictures may not agree (2010's Janus pass, m-janus10-pass: frames 0-20 and 22-26 placed by two separate
+    runs of links 80 px apart; frame 21, its set's red, put half way between them drew its set cyan and doubled the
+    hop to the next set; put on its green alone, 10 px from its blue, the set stayed teal). Otherwise between two placed frames, on the straight line between their places
+    by the time each was taken (when: {n: seconds}; by frame number without times); before the first or after the
+    last, on from it by the median of the placed frames' steps nearest it (STEADY_EDGE_STEPS of them), no further
+    than those steps span in time: past that, where the last of them is."""
+    ns = sorted(places)
+    good = [n for n in ns if n not in unlinked]
+    if not good:
+        return places, hows
+    at = (lambda n: float(when[n])) if when else (lambda n: float(n))
+    sets = _colour_sets_of(ns, filters) if filters else {n: None for n in ns}
+
+    def edge_step(side):
+        run = good[:STEADY_EDGE_STEPS + 1] if side < 0 else good[-STEADY_EDGE_STEPS - 1:]
+        if len(run) < 2:
+            return (0.0, 0.0), 0.0
+        steps = [((places[b][0] - places[a][0]) / (at(b) - at(a)), (places[b][1] - places[a][1]) / (at(b) - at(a)))
+                 for a, b in zip(run, run[1:]) if at(b) != at(a)]
+        if not steps:
+            return (0.0, 0.0), 0.0
+        return (float(np.median([s[0] for s in steps])), float(np.median([s[1] for s in steps]))), \
+            abs(at(run[-1]) - at(run[0]))
+    out, why = dict(places), dict(hows)
+    for n in unlinked:
+        before = max((g for g in good if g < n), default=None)
+        after = min((g for g in good if g > n), default=None)
+        mine = [g for g in good if sets[n] is not None and sets[g] == sets[n] and abs(g - n) <= STEADY_SET_NEAR]
+        if mine:
+            out[n] = [float(np.median([places[g][0] for g in mine])), float(np.median([places[g][1] for g in mine]))]
+            why[n] = f"with its colour set's places of {mine} (no match of its own)"
+        elif before is not None and after is not None:
+            f = (at(n) - at(before)) / (at(after) - at(before)) if at(after) != at(before) else 0.5
+            out[n] = [places[before][0] + f * (places[after][0] - places[before][0]),
+                      places[before][1] + f * (places[after][1] - places[before][1])]
+            why[n] = f"between the pictures' places of {before} and {after} (no match of its own)"
+        else:
+            g = before if before is not None else after
+            st, span = edge_step(1 if before is not None else -1)
+            dt = max(-span, min(span, at(n) - at(g)))
+            out[n] = [places[g][0] + dt * st[0], places[g][1] + dt * st[1]]
+            why[n] = f"on from the pictures' place of {g} by their step (no match of its own)"
+    return out, why
+
+
+def _colour_sets_of(ns, filters):
+    """{n: set number}: frames ns (in order) cut into runs with no filter twice, a new run where a filter repeats (a
+    colour movie's sets, RED GRN BL1 RED GRN BL1 ...); a frame with no filter known, None."""
+    out, k, seen = {}, 0, set()
+    for n in ns:
+        f = filters.get(n)
+        if f is None:
+            out[n] = None
+            continue
+        if f in seen:
+            k, seen = k + 1, set()
+        seen.add(f)
+        out[n] = k
+    return out
 
 def steady_held(u, cache, p=None):
     """{tile n: [x, y]}: what steady_places holds pass u's chain to, SPICE's place of each tile (its offset) or, where
@@ -6886,6 +9156,23 @@ def steady_held(u, cache, p=None):
         with open(path) as fh:
             held = {int(n): xy for n, xy in (json.load(fh).get("held") or {}).items()}
     return held
+
+
+def steady_hows(u, cache, p=None):
+    """{tile n: how}: how pass u's stabilization chain placed each tile (steady_chain's kept "how")."""
+    p = p or plan(u, cache)
+    steady_chain(u, cache, p)
+    path = os.path.join(folder(u, cache), STEADY_FILE)
+    if not os.path.exists(path):
+        return {}
+    with open(path) as fh:
+        return {int(n): str(h) for n, h in (json.load(fh).get("how") or {}).items()}
+
+
+def by_pictures(how):
+    """Whether a tile's stabilized place is the pictures' own: matched to other tiles on the pictures (not only by ring
+    profiles across the rings, and not held on SPICE's smoothed path for want of a match)."""
+    return how is not None and (how == "first" or how.startswith("linked")) and not how.endswith("along the rings")
 
 
 def seen_places(u, made, pic, there):
@@ -6955,6 +9242,42 @@ def seen_places(u, made, pic, there):
             for i, n in enumerate(order)}, why
 
 
+SHAPE_LEAST = 20   # px: another body this big or bigger on a tile is drawn by its triaxial shape toward the target
+                   # (other_bodies, _limb_toward); smaller, its oblateness is under a pixel
+_limb_ratios = {}   # (frame id, body, target) -> _limb_toward's answer
+
+
+def _limb_toward(body, target, et):
+    """How far body's limb is from its centre toward target, as seen from Cassini at et, over the radius bodies_of draws
+    its disk with (bootleg_autonav.bodies_in_frame: its mean radius): SPICE's triaxial shape (reproject.sky_view, sky_to_surface), its edge
+    found by halving along the line from its centre to the target on the sky. Saturn's disk drawn as a circle of its
+    equatorial radius covers 8 % more than Saturn toward its poles: as Enceladus set behind it (293EN ENCSET001) the
+    circle covered the moon 500 px before the limb did, and the movie's stabilization left out every frame from there.
+    None when SPICE cannot say (call it under _spice_lock with the frame's kernels loaded)."""
+    import reproject as rp
+    import spiceypy as sp
+    import bootleg_autonav as ba
+    try:
+        km = ba._mean_radius(sp.bodn2c(body))
+        v = rp.sky_view(body, et)
+        d = np.array(sp.spkpos(target, et, "J2000", "LT+S", "CASSINI")[0]) - v["c"]
+    except Exception:   # noqa: BLE001  (no shape or position for it: drawn as before)
+        return None
+    if not km:
+        return None
+    e, n = float(d @ v["east"]), float(d @ v["north"])
+    far = math.hypot(e, n)
+    if far <= 0:
+        return None
+    e, n = e / far, n / far
+    lo, hi = 0.0, 1.5 * float(max(v["radii"]))
+    for _ in range(40):
+        mid = (lo + hi) / 2
+        _, hit = rp.sky_to_surface(v, np.array([-mid * e]), np.array([-mid * n]), 1.0)
+        lo, hi = (mid, hi) if hit[0] else (lo, mid)
+    return lo / km
+
+
 def other_bodies(u, names=False):
     """{tile n: [(x, y, r, behind)]} ([(name, x, y, r, behind)] with names): every body but its target that SPICE puts on tile n of pass u
     (bootleg_autonav.bodies_of, the geometry cache's bodies table), its centre from the target's centre and its radius,
@@ -6968,6 +9291,8 @@ def other_bodies(u, names=False):
         return {}
     angles = reel.north_angles([fr[1] for fr in frames if fr[1] in got])
     turn = view_turn(u)
+    big = [fr[1] for fr in frames if fr[7] and any(r >= SHAPE_LEAST for _, _, _, r, _ in got.get(fr[1], ()))]
+    ets = _ets(big) if big else {}
     out = {}
     for n, fr in enumerate(frames):
         if not got.get(fr[1]) or not fr[7]:
@@ -6975,9 +9300,24 @@ def other_bodies(u, names=False):
         x, y, fz = fr[5], fr[6], fr[7]
         a = math.radians(angles.get(fr[1], 0.0) - turn)
         c, sn, k = math.cos(a), math.sin(a), fz / u["z"]
+
+        def shaped(name, r):
+            # (a big body's disk drawn by its shape toward the target, _limb_toward, not as a circle of its radius)
+            if r < SHAPE_LEAST or fr[1] not in ets:
+                return r
+            key = (fr[1], name, u["key"][0])
+            with _lock:
+                ratio = _limb_ratios.get(key, False)
+            if ratio is False:
+                with _spice_lock:
+                    ratio = _limb_toward(name, u["key"][0], ets[fr[1]]) if _with_kernels(fr[3]) else None
+                with _lock:
+                    _limb_ratios[key] = ratio
+            return r * ratio if ratio else r
         # (the body from the target on the camera's axes: the target is at -x, -y from the frame's middle)
         out[n] = [((name,) if names else ()) +
-                  ((c * (bx + x) + sn * (by + y)) * k, (c * (by + y) - sn * (bx + x)) * k, r * k, bool(km and km > fz))
+                  ((c * (bx + x) + sn * (by + y)) * k, (c * (by + y) - sn * (bx + x)) * k, shaped(name, r) * k,
+                   bool(km and km > fz))
                   for name, bx, by, r, km in got[fr[1]]]
     return out
 
@@ -7068,10 +9408,10 @@ EXPOSURE_LIT = 0.04      # of the brightest: the pixels a brightness is measured
 EXPOSURE_SIDE = 160      # px: the movie pictures a pass's brightness is measured on (exposure_chain) are this big
 # a movie's brightness chain (exposure_chain), kept with the pass for each way of drawing it; renamed (with the movie
 # frames drawn with it, movie_webp) whenever the rule changes
-EXPOSURE_FILE = "exposure6-{}-" + PLAN_FILE   # exposure6: measured on movie-3's views (movie_footprint2, follow_view)
+EXPOSURE_FILE = "exposure7-{}-" + PLAN_FILE   # exposure7: a tinted frame measured on the windows' picture made small; exposure6: measured on movie-3's views (movie_footprint2, follow_view)
 EXPOSURE_ROLL = 0.75     # of a stretch's slow drift past EXPOSURE_FREE: how much the rolling scale takes out (evened_gains)
 EXPOSURE_FREE = 0.26     # log brightness (about 30% either way of the stretch's middle): slow drift kept as it is
-EXPOSURE_RULE = 8        # the way the gains are worked out from the chain: in the movie frames' names (movie_webp)
+EXPOSURE_RULE = 10       # the way the gains are worked out from the chain: in the movie frames' names (movie_webp); 10: one gain for a held picture (held_gains); 9: from exposure7's chains
 EXPOSURE_GREY_RUN = 6    # frames: a colour pass's grey frames (its filters coming in) evened only in a run this long
 EXPOSURE_SAME = 0.5      # of the larger lit area: two pictures sharing less lit view than this show different scenes
 
@@ -7119,6 +9459,18 @@ def exposure_chain(u, cache, p=None, colour=True, centre=True, steady=0):
             im, rep = movie_frame(u, n, cache, 0, colour, out=EXPOSURE_SIDE, centre=centre, steady=steady, per_body=False)
             if im is None:
                 continue
+            if rep.get("tint"):
+                # a frame drawn in its set's colour (tinted_frame) is measured on the picture the windows show, made
+                # small: drawn EXPOSURE_SIDE px a side it is another picture. The tint matches the frame to its set over
+                # LUM_MATCH_MIN lit pixels, a count, and a body that fills 7,600 px of the windows' picture fills 180 of
+                # this one: without the match the frame fell to its floor, 0.25 for a set's own frame and 0.67 for the
+                # frames between, and the chain took that for the movie. Every set's own frame of a Jupiter approach
+                # movie read 2.3 times brighter than the frames between, all as bright in the windows, and was drawn at
+                # 0.43; the pass's last frames at 1.41 (C23RI RMOV001, 2026-11-16)
+                im, rep = movie_frame(u, n, cache, 0, colour, out=OUT, centre=centre, steady=steady, per_body=False)
+                if im is None:
+                    continue
+                im = im.resize((max(1, round(im.width * EXPOSURE_SIDE / max(im.size))), max(1, round(im.height * EXPOSURE_SIDE / max(im.size)))), Image.BOX)
             a, kind = np.asarray(im), tuple(rep.get("color") or ())
             if last is None:
                 logs[n], hows[n] = [0.0, stretch, bool(kind)], "first"
@@ -7188,7 +9540,7 @@ def exposure_gains(u, cache, p=None, smooth=EXPOSURE_SMOOTH, colour=True, centre
             gains.update((n, 1.0) for n in ns)
             del stretches[key]
     for ns in stretches.values():
-        gains.update(zip(ns, evened_gains([logs[n][0] for n in ns], smooth) if len(ns) >= EXPOSURE_FLASH else [1.0] * len(ns)))
+        gains.update(zip(ns, held_gains([logs[n][0] for n in ns], smooth) if len(ns) >= EXPOSURE_FLASH else [1.0] * len(ns)))
     return gains
 
 
@@ -7198,15 +9550,46 @@ def evened_gains(logs, smooth):
     EXPOSURE_FLASH frames taken out by a running median, the rest smoothed with a Gaussian over smooth frames and put
     through the rolling scale (rolled), the gain the smoothed brightness over the frame's own, within EXPOSURE_GAIN either way, to 1/200 (the movie frame's lookup
     table is made once per gain)."""
+    L, target = _evened_targets(logs, smooth)
+    return [_evened_gain(own, want) for own, want in zip(L, target)]
+
+
+def _evened_targets(logs, smooth):
+    """(evened_gains, held_gains) The frames' log brightnesses as an array, and the log brightness each is brought to."""
     L = np.asarray(logs, float)
     h = EXPOSURE_FLASH // 2
     pad = np.concatenate([np.repeat(L[:1], h), L, np.repeat(L[-1:], h)])
     steady = np.array([np.median(pad[k:k + EXPOSURE_FLASH]) for k in range(len(L))])
     # (a line through the frames round each, so a pass brightening all through keeps its brightening at its ends)
     target = _gaussian_line(steady, smooth)
-    target = rolled(target)
-    return [round(float(np.clip(math.exp(want - own), 1 / EXPOSURE_GAIN, EXPOSURE_GAIN)) * 200) / 200
-            for own, want in zip(L, target)]
+    return L, rolled(target)
+
+
+def _evened_gain(own, want):
+    """(evened_gains, held_gains) The gain that takes a log brightness to the one wanted: within EXPOSURE_GAIN, to 1/200."""
+    return round(float(np.clip(math.exp(want - own), 1 / EXPOSURE_GAIN, EXPOSURE_GAIN)) * 200) / 200
+
+
+def held_gains(logs, smooth):
+    """evened_gains for a movie pass's stretch (exposure_gains), with one gain for each picture: frames in a row that
+    show the same picture (a colour set held until the next is complete: the chain gives them the same log brightness,
+    exposure_chain's "1.000 x") take the mean of what evened_gains wants for them, so a held picture does not change
+    under the eye. Frame by frame, each step between two held pictures was spread over smooth frames either side: the
+    picture brightened towards the step while it was held, then dropped after it (149HE HELENCLOS001, whose sets are
+    held five or six frames while Helene nears: gains 1.015, 1.02, 1.025, 1.03, 1.04, then 0.97, 2026-11-16). The
+    flashes and the smoothing are still counted in frames, the movie's own time: a picture shown once among held ones
+    (a set's own frame) is still brought to them. A pass that holds nothing is evened as before, to the same gains."""
+    L, target = _evened_targets(logs, smooth)
+    out, k = [], 0
+    while k < len(L):
+        j = k
+        while j + 1 < len(L) and L[j + 1] == L[k]:
+            j += 1
+        # (summed in order, as the page does)
+        want = sum(float(v) for v in target[k:j + 1]) / (j + 1 - k)
+        out += [_evened_gain(L[k], want)] * (j + 1 - k)
+        k = j + 1
+    return out
 
 
 def rolled(target):
@@ -7255,7 +9638,7 @@ def _steady_table(u, n, cache, centre=True, colour=False):
     fp = movie_footprint(u, cache, p)
     seen = pass_seen(u) if centre else None
     ns = sorted(chain)
-    if follows(fp, movie_rect(fp, {"offset": (0.0, 0.0)}, radius, centre, seen)):
+    if follows(fp, movie_rect(fp, {"offset": (0.0, 0.0)}, radius, centre, seen), _inside_body(u)):
         return {"local": False}   # (a view following the frame: the server draws it, follow_view)
     held = steady_held(u, cache, p)
     tiles = {n: tile(u, n, cache, p["display_scale"]) for n in ns}
@@ -7267,38 +9650,64 @@ def _steady_table(u, n, cache, centre=True, colour=False):
         exposure = {"local": all(tiles[m].get("gain", 1.0) == 1.0 for m in ns),
                     "logs": {str(m): v for m, v in logs.items()}, "gamma": p["display_scale"].get("gamma", 2.2),
                     "flash": EXPOSURE_FLASH, "gain": EXPOSURE_GAIN, "greyRun": EXPOSURE_GREY_RUN, "most": EXPOSURE_MOST,
-                    "roll": EXPOSURE_ROLL, "free": EXPOSURE_FREE}
+                    "roll": EXPOSURE_ROLL, "free": EXPOSURE_FREE, "held": True}   # (held: one gain for a held picture, held_gains)
     else:
         warm_movie(u, n, 6, cache, exposure=how)
     tile_of = lambda j: tiles.get(j) or {}
     not_shown = lambda j: unfit(u["frames"], j, tile_of)
     # (colour on: the frames a pass playing its grey filter shows another frame of that filter for, step_frame)
-    step, tint = {}, []
+    step, tint, server = {}, [], []
+    others = other_bodies(u, names=True) if colour and p.get("colour") else {}
     for m in ns if colour else ():
         s, got, tinted = shown_of(u, p, m, not_shown, tile_of)
-        if tinted:
+        if held_back(u, p, m, not_shown, tile_of):
+            server.append(m)   # (a held band's frame showing a neighbour's picture, shown_of: the server's picture)
+        elif tinted:
             tint.append(m)   # (a frame drawn in its set's colour, set_shown: the server draws it, steady-local.html want)
+        elif got and _set_drawn_apart(u, list(got.values()), others, OUT / max(rect[2], rect[3])):
+            server.append(m)
+        elif got and derotates(u) and all(_sky_views(u).knows(tile_of(j).get("id")) for j in got.values()):
+            # (a giant planet's set SPICE can follow, its channels redrawn as at one time: derotated, the server's; a set
+            # the geometry cache has no times for is drawn as taken, so the page draws it as before: test_eye_local)
+            server.append(m)
         if not got and s != held_of([fr[2] for fr in u["frames"]], m, not_shown, holds(tile_of, not_shown)):
             step[str(m)] = s
-    return {"local": True, "fixed": True, "ids": [fr[1] for fr in u["frames"]], "n": ns, "exposure": exposure,
+    dhow = p["display_scale"].get("detail_how") or {}
+    # (a pass stabilized by default, auto_steady: its frames are served, and pre-built, at STEADY_SMOOTH, and the page
+    # moves them from there for any other smoothing, never asking the server to draw one)
+    return {"local": True, "fixed": True, "auto": STEADY_SMOOTH if auto_steady(u, cache) else 0,
+            "ids": [fr[1] for fr in u["frames"]], "n": ns, "exposure": exposure,
             "partial": [m for m in ns if not_shown(m)], "over": [m for m in ns if over_exposed(tiles[m])], "step": step, "tint": tint,
-            "sets": _colour_recipes(u, p, cache, ns, tiles) if colour and p.get("colour") else None,
+            "server": server, "sets": _colour_recipes(u, p, cache, ns, tiles) if colour and p.get("colour") else None,
             "eye": _eye_recipes(u, p, ns, tiles) if colour and p.get("colour") else None,
             "filters": [fr[2] for fr in u["frames"]], "trail_most": TRAIL,
             "chain": [chain[n] for n in ns], "spice": [held.get(n) or tiles[n]["offset"] for n in ns],
+            "apart": SET_APART, "own": [by_pictures(hows.get(n)) and not _ring(u) for n in ns]
+            if (hows := steady_hows(u, cache, p)) is not None else None,
             "box": [tiles[n]["box"] for n in ns], "view": list(rect), "out": OUT, "k": OUT / max(rect[2], rect[3]),
             "colour": bool(p.get("colour")), "most": STEADY_MOST, "detail": sharpens(p["display_scale"]),
-            "sigma": DETAIL_SIGMA * FRAME * OUT / max(rect[2], rect[3]), "amount": DETAIL, "knee": DETAIL_KNEE, "edge": DETAIL_EDGE}
+            "sigma": DETAIL_SIGMA * FRAME * OUT / max(rect[2], rect[3]) * dhow.get("sigma", 1.0),
+            "amount": dhow.get("strength", DETAIL), "knee": DETAIL_KNEE, "edge": DETAIL_EDGE,
+            **({"lit": list(DETAIL_LIT), "top": DETAIL_TOP, "litMean": list(DETAIL_LIT_MEAN), "terminator": DETAIL_TERMINATOR}
+               if dhow.get("lit") else {}),
+            **({"base": {"sigma": DETAIL_SIGMA * FRAME * OUT / max(rect[2], rect[3]), "amount": DETAIL}}
+               if dhow.get("lit") and p["display_scale"].get("detail_base") else {}),
+            **({"disk": [-rect[0] / rect[2], -rect[1] / rect[3], radius / rect[2]]}
+               if dhow.get("lit") and radius and not follows(fp, rect, _inside_body(u)) else {}),
+            **({"headroom": p["display_scale"]["headroom"], "hgamma": p["display_scale"].get("gamma", 2.2), "ringDisk": RING_DISK,
+                "shoulder": p["display_scale"].get("shoulder") or calibration.SHOULDER}
+               if p["display_scale"].get("headroom") and isinstance(p["display_scale"].get("gamma", 2.2), (int, float)) else {})}
 
 
 def page_evens(u, cache, colour=True, centre=True):
     """True when a browser evens the exposure of pass u's movie by itself (steady-local.html want(), with Exposure
     normalization on, its default): the pass's steady table is local, its brightness chain is on frames with no gain of
     their own, and a colour pass mixes in natural colour (a false colour set is drawn by the server) and draws no frame
-    in its set's colour (the table's "tint", which want() leaves to the server: a Jupiter WAC movie, C23RI RMOV001,
-    has all 71 frames tinted, and none was published or prebuilt evened, 2026-11-12). Otherwise the
-    window asks the server for its frames with exposure= (the pre-build makes them, prebuild.make_evened). Works the
-    pass's chains out first when they are not made (steady_chain, exposure_chain)."""
+    in its set's colour (the table's "tint": want() leaves such a frame to the server, which evens it: a Jupiter WAC
+    movie, C23RI RMOV001, has all 71 frames tinted, and the pre-build made none of them evened, so the window and a
+    Pre-process drew every one on demand, 2026-11-12). Otherwise the window asks the server for its frames with
+    exposure= (the pre-build makes them, prebuild.make_evened). Works the pass's chains out first when they are not
+    made (steady_chain, exposure_chain)."""
     if u.get("track") or not calibration.step("align"):
         return False
     p = plan(u, cache)
@@ -7307,7 +9716,23 @@ def page_evens(u, cache, colour=True, centre=True):
     t = _steady_table(u, 0, cache, centre, colour)
     return bool(t.get("local") and (t.get("exposure") or {}).get("local")
                 and not (colour and t.get("colour") and not t.get("sets"))
-                and not (colour and t.get("tint")))
+                and not (colour and (t.get("tint") or t.get("server"))))
+
+
+def _set_drawn_apart(u, js, others, k):
+    """Whether movie_frame draws colour set js (its tiles) with more than the page's mix (steady-local.html): another
+    body SPICE puts on every one of its tiles drawn big enough to be moved per filter (PER_BODY_LEAST canvas px of
+    radius at the table's scale k: _per_body_planes, which also keeps the clipped-band fill off it, colour_picture's
+    away), or a filter the pass takes once, cleaned of cosmic rays (_despiked). The steady table lists such frames
+    ("server"), which the page leaves to the server as it does a tinted one. (Not a set with only specks on every tile,
+    the ring moons on nearly every Saturn movie: none is moved, and the page keeps evening those passes; there
+    _per_body_planes may still line a plane's target limb up by a pixel or two, which the page does not.)"""
+    if any(_around(u, j) == [None, None] for j in js):
+        return True
+    if len(js) < 2 or not all(others.get(j) for j in js):
+        return False
+    big = [{b[0] for b in others[j] if b[3] * k >= PER_BODY_LEAST} for j in js]
+    return bool(set.intersection(*big))
 
 
 def one_white(tiles, scale):
@@ -7336,7 +9761,14 @@ def _colour_recipes(u, p, cache, ns, tiles):
     if isinstance(mix, calibration.FalseMix) or len(want) != 3:
         return None   # (two filters: the green of their mean, colour_picture's, is the server's too)
     return {"filters": list(want), "mix": None if mix is None else np.asarray(mix, float).tolist(),
-            "gamma": scale.get("gamma", 2.2), "shoulder": calibration.SHOULDER, "by": _colour_by(u, want, ns, tiles, p["grey"])}
+            "gamma": scale.get("gamma", 2.2), "shoulder": calibration.SHOULDER, "clip": _clip_fill(),
+            "by": _colour_by(u, want, ns, tiles, p["grey"])}
+
+
+def _clip_fill():
+    """colour_picture's clipped-band fill, as the page does it (steady-local.html fillClipped): [CLIP_FROM, CLIP_REACH,
+    calibration.FILL_NEAR, FILL_FLOOR, FILL_MOST]"""
+    return [CLIP_FROM, CLIP_REACH, calibration.FILL_NEAR, calibration.FILL_FLOOR, calibration.FILL_MOST]
 
 
 def _colour_by(u, want, ns, tiles, grey):
@@ -7374,7 +9806,7 @@ def _eye_recipes(u, p, ns, tiles):
     if len(want) == 2:
         by = {n: [a, a, b] for n, (a, b) in by.items()}
     return {"filters": list(want), "mix": np.asarray(mix, float).tolist(),
-            "gamma": p["display_scale"].get("gamma", 2.2), "shoulder": calibration.SHOULDER, "by": by}
+            "gamma": p["display_scale"].get("gamma", 2.2), "shoulder": calibration.SHOULDER, "clip": _clip_fill(), "by": by}
 
 
 def movie_rect(fp, t, radius=0.0, centre=False, seen=None):
@@ -7401,7 +9833,7 @@ def movie_rect(fp, t, radius=0.0, centre=False, seen=None):
     return min(max(cx - w / 2, x0), x1 - w), min(max(cy - h / 2, y0), y1 - h), w, h
 
 
-def centre_half(fp, radius, seen):
+def centre_half(fp, radius, seen, fill=True):
     """Half the side of the square view centred on the body that movie_rect uses (reference pixels), or None when
     the body is not centred. It is centred when all three hold: its disk (radius) fits MOVIE_FIT frames with
     CENTRE_MARGIN round it; the body's centre is on at least one of the pass's frames (seen, pass_seen: the frames
@@ -7419,7 +9851,15 @@ def centre_half(fp, radius, seen):
     inside = kept(seen, wide)
     if not (inside.mean() >= CENTRE_KEEP and inside.any(1).all()):
         return None
-    return fitted_half(seen, around / 2, wide)
+    half = fitted_half(seen, around / 2, wide)
+    # (a body the frames cut, at their edge: the square round it that keeps the frames is mostly empty, the pictures
+    # in one corner of it (127HE ROTCOLR003's best Helene, 28% of the view). Under CENTRE_FILL of the square holding
+    # pictures (covered), the view is the footprint's, the body where the frames show it. A body wholly on a frame,
+    # with CENTRE_MARGIN round its disk, stays centred however little of the square the frames fill: the 1999 Moon near
+    # its frame's edge; SPICE's mean radius of Helene fits its frame's corner bare, the moon itself does not)
+    if fill and covered(seen, half) < CENTRE_FILL and not disk_inside(seen, radius * (1 + CENTRE_MARGIN)):
+        return None
+    return half
 
 
 def fitted_half(seen, least, most):
@@ -7444,6 +9884,49 @@ def fitted_half(seen, least, most):
 _g = (np.arange(SEEN_GRID) + 0.5) / SEEN_GRID - 0.5
 SEEN_DISK = (np.add.outer(_g ** 2, _g ** 2) <= 0.25).ravel()   # a frame's seen points within the circle across it
 del _g
+
+
+def covered(seen, half, grid=64):
+    """The share of the square of half side half round the body's centre that the frames (seen, pass_seen: each
+    frame's points, its outline their hull) cover, on a grid x grid raster of it."""
+    cover = np.zeros((grid, grid), np.uint8)
+    k = grid / (2 * half)
+    for pts in seen[1].reshape(-1, SEEN_GRID * SEEN_GRID, 2):
+        hull = cv2.convexHull(np.round((pts + half) * k * 16).astype(np.int32))
+        cv2.fillConvexPoly(cover, hull, 1, shift=4)
+    return float(cover.mean())
+
+
+STILL_DISK_ON = 0.5   # of the body's disk: a still with less of it on its picture keeps the picture as taken (centre_view)
+
+
+def disk_share(seen, radius, grid=24):
+    """How much of the body's disk (radius, about its centre) a picture of the pass shows: the share of the disk on
+    each frame (seen, pass_seen: each frame's points, its outline their hull), on a grid x grid raster of the disk,
+    the median over the pass's frames (centre_view decides once for the pass; 214EN PLMHPMR001's plume frames each
+    show under a fifth of Enceladus, together most of it); 1.0 without frames to say."""
+    if seen is None or not len(seen[1]) or radius <= 0:
+        return 1.0
+    u = (np.arange(grid) + 0.5) / grid * 2 - 1
+    xx, yy = np.meshgrid(u, u)
+    inner = xx * xx + yy * yy <= 1
+    pts = np.stack([xx[inner] * radius, yy[inner] * radius], 1).astype(np.float32)
+    shares = []
+    for f in seen[1].reshape(-1, SEEN_GRID * SEEN_GRID, 2):
+        hull = cv2.convexHull(f.astype(np.float32))
+        shares.append(float(np.mean([cv2.pointPolygonTest(hull, (float(x), float(y)), False) >= 0 for x, y in pts])))
+    return float(np.median(shares))
+
+
+def disk_inside(seen, radius):
+    """Whether the body's whole disk (radius, about its centre) is on one of the frames (seen, pass_seen: each
+    frame's points, its outline their hull)."""
+    rim = [(radius * math.cos(a), radius * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 16, endpoint=False)]
+    for pts in seen[1].reshape(-1, SEEN_GRID * SEEN_GRID, 2):
+        hull = cv2.convexHull(pts.astype(np.float32))
+        if all(cv2.pointPolygonTest(hull, (float(x), float(y)), False) >= 0 for x, y in rim):
+            return True
+    return False
 
 
 def kept(seen, half):
@@ -7539,11 +10022,34 @@ def pass_boxes(u):
     return got
 
 
-def follows(fp, rect):
-    """True when a movie's view rect (movie_rect) follows the frame: its footprint fp is wider than MOVIE_FIT frames
-    and the view is not centred on the body."""
+def follows(fp, rect, filled=False):
+    """True when a movie's view rect (movie_rect) follows the frame: the view is not centred on the body, and its
+    footprint fp is wider than MOVIE_FIT frames, or its frames drift over more than FOLLOW_FILLED of a frame (past the
+    footprint's room round them, HALF each side) in a pass whose frames the body fills (filled:
+    the plan's display scale's), where no limb or ring edge holds a still view in place: 289SA AURSTARE001's night-side
+    stare drifts half a frame over Saturn's disk and played as a half-size frame sliding over a black canvas."""
     x0, y0, x1, y1 = fp
-    return max(x1 - x0, y1 - y0) > MOVIE_FIT * FRAME and not (rect[0] == -rect[2] / 2 and rect[1] == -rect[3] / 2)
+    wide = max(x1 - x0, y1 - y0)
+    return (wide > MOVIE_FIT * FRAME or (filled and wide > 2 * HALF + FOLLOW_FILLED * FRAME)) and \
+        not (rect[0] == -rect[2] / 2 and rect[1] == -rect[3] / 2)
+
+
+FOLLOW_FILLED = 0.25   # of a frame (follows)
+
+
+def _inside_body(u):
+    """(follows' filled) Whether every placed frame of pass u lies wholly inside its body's disk (its middle's
+    distance from the body's centre, plus half its diagonal, under the body's radius, all on the frame's own scale):
+    no limb or ring edge in any frame to hold a still view against. 289SA AURSTARE001 stares at Saturn's night side
+    21,000 px from its centre, 27,000 px its radius; a Titan cloud movie (264TI) shows the limb, and keeps its view."""
+    km = RADIUS.get(str(u["key"][0]).upper(), 0)
+    placed = [fr for fr in u["frames"] if fr[7]]
+    if not km or not placed:
+        return False
+    for fr in placed:
+        if math.hypot(fr[5], fr[6]) + HALF >= km / (fr[7] * IFOV[u["key"][2]]):
+            return False
+    return True
 
 
 FOLLOW_SLACK = 2   # px: a following frame is drawn this much bigger than the picture and its middle cut out, so its
@@ -7803,7 +10309,9 @@ def centre_view(frame_id):
         turn = view_turn(u) if found else pass_turn(frame_id=frame_id, target=target, cam=cam)
         seen = (pass_seen(u) if found else frames_seen([(None, frame_id, None, None, None, *g)], z, turn)) \
             if fp and radius else None
-        half = centre_half(fp, radius, seen) if fp and radius else None
+        # (a single picture keeps its body centred however little of the square it fills: a movie's CENTRE_FILL is
+        # not the rule for stills; a picture with most of the body's disk off it is, below)
+        half = centre_half(fp, radius, seen, fill=False) if fp and radius else None
         hit = {"centre": bool(half), "pass": [str(v) for v in key]}
         if not half:
             hit["why"] = "no disk of a known body that fits the view" if not radius else \
@@ -7833,9 +10341,24 @@ def centre_view(frame_id):
         with _lock:
             _centre_views[key] = hit
     # the frame's own disk of the body (full resolution pixels), so centred knows whether the frame cuts it
-    if hit["centre"]:
-        hit = dict(hit, side=FRAME, radius=RADIUS.get(target, 0) / (g[2] * IFOV[cam]))
-    else:
+    own_r = RADIUS.get(target, 0) / (g[2] * IFOV[cam])
+    if hit["centre"] and disk_share(frames_seen([(None, frame_id, None, None, None, *g)], g[2], hit.get("turn") or 0.0),
+                                    own_r) < STILL_DISK_ON:
+        # (a picture with most of the body's disk off it is a picture of what is beside the body, a plume or a limb: it
+        # keeps the picture as taken, the pass's other stills centred as they are. 214EN PLMHPMR001's plume frames,
+        # Enceladus mostly above the top edge, centred showed the top half of the view black and the moon cut on a
+        # seam; taste call 36, 11-23. Decided on the frame itself: 125TI EUVFUV001's crescent, mostly on its picture
+        # in a pass of frames beside the disk, stays centred)
+        hit = dict(hit, centre=False, why="most of the body's disk is off this picture")
+        if hit.get("axes") is not None:
+            # (turned by the pass's quarter, as its other stills face: Fable saw a 125TI limb and a Saturn picture
+            # a quarter turn from the pass's centred stills)
+            hit["quarter"] = quarter_of(hit["turn"], hit["axes"])
+        else:
+            hit["frame"] = True
+    elif hit["centre"]:
+        hit = dict(hit, side=FRAME, radius=own_r)
+    if not hit["centre"]:
         hit = dict(hit, side=FRAME) if hit.get("north") else dict(hit)
         if hit.get("quarter") is not None:
             # turned by a whole quarter alone, so its roll stays as the camera had it. A frame that needs no turn (it
@@ -7960,17 +10483,21 @@ def hdr_map(placed, W, H):
         x0, y0, x1, y1 = max(left, 0), max(top, 0), min(left + sw, W), min(top + sh, H)
         if not (x0 < x1 and y0 < y1):
             continue
-        part = _part(path, sw, sh)
         m = _map_part(path, sw, sh)
         fx, fy = frac[0] if frac else (0.0, 0.0)
+        # (the tile's alpha as _place drew it, when it gave it: the tile moved by the part of a pixel)
+        alpha = frac[1] if len(frac) > 1 else None
         if abs(fx) > 0.01 or abs(fy) > 0.01:
             # (where _place drew the tile: moved by the part of a pixel its rounding left out, the map with it)
-            part = _subpixel(part, fx, fy)
+            if alpha is None:
+                alpha = _subpixel(_part(path, sw, sh), fx, fy)[..., 3]
             if m is not None:
                 m = cv2.warpAffine(m, np.float32([[1, 0, fx], [0, 1, fy]]), (m.shape[1], m.shape[0]), flags=cv2.INTER_LINEAR,
                                    borderMode=cv2.BORDER_REPLICATE)
+        else:
+            alpha = _part(path, sw, sh)[..., 3]
         canvas = by.setdefault(f, np.full((H, W), zero, np.uint8))
-        a = part[y0 - top:y1 - top, x0 - left:x1 - left, 3] > 0
+        a = alpha[y0 - top:y1 - top, x0 - left:x1 - left] > 0
         v = m[y0 - top:y1 - top, x0 - left:x1 - left] if m is not None else np.full(a.shape, zero, np.uint8)
         found = found or m is not None
         region = canvas[y0:y1, x0:x1]
@@ -8020,15 +10547,22 @@ def _place(u, t, rect, k, W, H, cache, scale):
     sw, sh = max(1, round(bw * k)), max(1, round(bh * k))
     frame = np.zeros((H, W, 4), np.uint8)
     x0, y0, x1, y1 = max(left, 0), max(top, 0), min(left + sw, W), min(top + sh, H)
+    moved, drew = None, _hdr_drawn.get()
     if x0 < x1 and y0 < y1:
-        part = _shade(_part(os.path.join(_tiles(u, cache, scale), f"{t['n']}.png"), sw, sh), t)
+        part = _shade(_part(t.get("src") or os.path.join(_tiles(u, cache, scale), f"{t['n']}.png"), sw, sh), t)
         if SUBPIXEL:
+            whole = part
             part = _subpixel_at(part, t, rect, k, left, top)
+            if drew is not None and part is not whole and not t.get("turn"):
+                moved = np.ascontiguousarray(part[..., 3])   # (the tile's alpha as moved by the part of a pixel, for hdr_map)
         frame[y0:y1, x0:x1] = part[y0 - top:y1 - top, x0 - left:x1 - left]
-    drew = _hdr_drawn.get()
     if drew is not None:
         frac = ((t["offset"][0] + bx - rect[0]) * k - left, (t["offset"][1] + by - rect[1]) * k - top) if SUBPIXEL else (0.0, 0.0)
-        drew.append((t.get("filter"), os.path.join(_tiles(u, cache, scale), f"{t['n']}.png"), left, top, sw, sh, frac))
+        # (with the alpha drawn here when the tile was moved by that part of a pixel and nothing else: hdr_map moved the
+        # whole tile again by it, a cubic resampling of four float planes, only to read where its alpha is over 0. A
+        # plane is resampled on its own, so the alpha is the same whatever the tile's shade)
+        drew.append((t.get("filter"), t.get("src") or os.path.join(_tiles(u, cache, scale), f"{t['n']}.png"), left, top, sw, sh,
+                     frac, moved))
     return frame
 
 
@@ -8214,6 +10748,93 @@ def blank_frame(frames, n, tile_of):
     return all(me < BLANK_SHARE * v for v in near)
 
 
+VEIL_LIT = 0.5     # of a frame: (veiled_frame) a frame lit (LIT_LEVEL and up) over this much ...
+VEIL_CLEAR = 0.05  # ... among its filter's nearest frames on both sides lit over this much or less is a lone veiled frame
+VEIL_SKY = 20      # levels: (veiled_frame) a frame whose sky (median, display scale) is this ...
+VEIL_SKY_MAX = 90  # ... to this, a mid gray (a ring or a planet filling the frame is brighter) ...
+VEIL_DARK = 3      # ... between frames whose sky is this or less is a veiled frame too (a speck's: no lit share kept)
+VEIL_RUN = 4       # frames: the longest run of such frames veiled_frame takes as veils (longer: what the camera saw)
+
+
+def veiled_frame(frames, n, tile_of):
+    """True when frame n of a movie is a gray veil: lit nearly all over (its tile's "lit" share VEIL_LIT or more) or its
+    sky a mid gray (VEIL_SKY to VEIL_SKY_MAX), between frames measured dark (lit VEIL_CLEAR or less, or sky VEIL_DARK or
+    less) at the same view: a frame of another kind among them, whose sky did not calibrate to the others' (Skathi 2011:
+    one 460 s full-resolution frame among 220 s summed ones, its dark current a gray veil 64 levels over a black sky, a
+    flash every few dozen frames; Methone 2012 and Pallene 2017's 1 s frames among 10 s ones; Mundilfari 2007's lone RED
+    frame between BL1 and IR2). Its neighbours are its filter's frames each side, else, with none of its filter on that
+    side, the nearest frame of any filter but a held band (a UV or methane frame is dark by nature: 124RI's ring close-up
+    lit all over beside its UV3). A run of up to VEIL_RUN of its filter's such frames is veiled as one, and the movie's
+    first or last frames when the frames on their one side are dark; a filter whose frames are veiled over a third of
+    the time is what the camera saw (the 2002 Sun scattered-light series, gray in four clear frames of five). A pass
+    that brightens steadily has a lit frame on one side, so its frames are never veiled by this rule, nor is a frame at
+    another view than those frames (its box's middle a quarter of its size or more from theirs): 101SA AURORA003 W's
+    clear frame at the movie's next, wider view takes in the lit planet the frames before it did not, and is that
+    view's first picture."""
+    def veil(t):
+        return (t.get("lit") or 0.0) >= VEIL_LIT or VEIL_SKY <= (t.get("sky") or 0) <= VEIL_SKY_MAX
+
+    def dark(t):
+        # (a neighbour neither of whose measures was taken is not known to be dark: tile() keeps lit only for frames
+        # with saturated pixels; 101SA AURORA003's clear frames before its wider view)
+        lit, sky = t.get("lit"), t.get("sky")
+        return (lit is not None and lit <= VEIL_CLEAR) or (sky is not None and sky <= VEIL_DARK)
+
+    if not veil(tile_of(n)):
+        return False
+    f = frames[n][2]
+    placed = lambda t: (t["offset"][0] + t["box"][0], t["offset"][1] + t["box"][1], t["box"][2], t["box"][3]) \
+        if "box" in t and "offset" in t else None
+    box = placed(tile_of(n))
+    if box is None:
+        return False
+    # (a frame lost in part, held itself, is no neighbour: Methone 2012's frame 18, 85% lost, beside its veiled 17)
+    usable = lambda j: "offset" in tile_of(j) and not partial(tile_of(j))
+    mine = [j for j in range(len(frames)) if frames[j][2] == f and usable(j)]
+    by_sky = (tile_of(n).get("lit") or 0.0) < VEIL_LIT
+    if by_sky and len(mine) >= 3 and 3 * sum(veil(tile_of(j)) for j in mine) > len(mine):
+        # (a veil told by its sky alone, in a filter gray over a third of the time: what the camera saw. A frame lit
+        # all over by its lit share is held as before: Io 2000's eclipse frames with a gray-green halo, frames 1 and 12)
+        return False
+    run, sides = 1, 0
+    for js in (range(n - 1, -1, -1), range(n + 1, len(frames))):
+        js = [j for j in js if usable(j)]
+        same = [j for j in js if frames[j][2] == f]
+        j, k = None, 0
+        while k < len(same) and veil(tile_of(same[k])) and run < VEIL_RUN:
+            other = placed(tile_of(same[k]))
+            if other is None or _box_apart(box, other):
+                return False
+            run, k = run + 1, k + 1
+        if k < len(same):
+            j = same[k]
+        else:
+            # (none of its filter past the run on that side: the nearest frame of any filter but a held band)
+            last = same[k - 1] if k else n
+            past = [m for m in js if abs(m - n) > abs(last - n) and not held_band(frames[m][2])]
+            if not past and all(abs(m - n) <= abs(last - n) for m in js):
+                # (the movie's first or last frames: veiled when the frames on their one side are dark, Himalia
+                # 2000's first BL1 frame, Mundilfari 2007's last two clear frames after its dark IR2)
+                continue
+            j = past[0] if past else None
+        if j is None or not dark(tile_of(j)):
+            return False
+        other = placed(tile_of(j))
+        if other is None or _box_apart(box, other):
+            return False
+        sides += 1
+    return sides > 0
+
+
+def _box_apart(a, b):
+    """(veiled_frame) Whether boxes a and b ([x, y, w, h]) show other views: their middles a quarter of their size or
+    more apart (101SA AURORA003's wider view, 400 px from its first; a veil is at its neighbours' place, within a few
+    px), or one over 1.5 times the other's size."""
+    size = max(a[2], a[3], b[2], b[3])
+    ca, cb = (a[0] + a[2] / 2, a[1] + a[3] / 2), (b[0] + b[2] / 2, b[1] + b[3] / 2)
+    return math.hypot(ca[0] - cb[0], ca[1] - cb[1]) >= size / 4 or max(a[2], b[2]) > 1.5 * min(a[2], b[2])
+
+
 def unfit(frames, n, tile_of):
     """True when frame n of a movie (frames: the pass's, tile_of(j): tile j's report) is not shown, its filter's
     whole frame before it held in its place (held_of): a partial frame (partial), a frame that can't be calibrated
@@ -8228,7 +10849,8 @@ def unfit(frames, n, tile_of):
     t = tile_of(n)
     if "offset" not in t:
         return False
-    if partial(t) or lost_held(t) or (t.get("calibrated") is False and calibration.step("calibrate")) or blank_frame(frames, n, tile_of):
+    if partial(t) or lost_held(t) or (t.get("calibrated") is False and calibration.step("calibrate")) or blank_frame(frames, n, tile_of) \
+            or veiled_frame(frames, n, tile_of):
         return True
     s = t.get("saturated", 0.0)
     if s < OVER_LEAST:
@@ -8346,13 +10968,32 @@ def _pass_sets(u):
     return u["_sets"]
 
 
-def plays_colour(u, want, grey):
+_lost_lines = None
+FRAME_LINES = 1024   # a full frame's lines (a summed frame has fewer, so its share is taken low: kept, as before)
+
+
+def lost_share(frame_id):
+    """The share of frame frame_id's lines lost in downlink, as the archive's index has it (MISSING_LINES of
+    FRAME_LINES), before any tile is made; 0.0 for a frame the index does not have."""
+    global _lost_lines
+    if _lost_lines is None:
+        import pandas as pd
+        idx = pd.read_csv(os.path.join(reel.REPO, "Image_index.csv"), usecols=["path", "MISSING_LINES"], low_memory=False)
+        idx = idx[idx["path"].notna()]
+        _lost_lines = {p.rsplit("/", 1)[-1].replace(".png", ""): float(m) for p, m in
+                       zip(idx["path"].tolist(), pd.to_numeric(idx["MISSING_LINES"], errors="coerce").fillna(0).tolist())}
+    return _lost_lines.get(frame_id, 0.0) / FRAME_LINES
+
+
+def plays_colour(u, want, grey, shown=None):
     """True when a movie of pass u with colour filters want plays in colour (movie_frame, colour on): it takes
     COLOUR_STEPS sets of them, or one and under STEP_FRAMES frames of its grey filter. A set is one of the camera
-    windows' (colour_sets) holding every filter of want."""
+    windows' (colour_sets) holding every filter of want; shown(j): whether frame j can be shown, when given, so a
+    set counts only with a frame of each filter of want that can."""
     if not want:
         return False
-    sets = sum(1 for run in _pass_sets(u) if set(want) <= {f for f, _ in run})
+    sets = sum(1 for run in _pass_sets(u)
+               if set(want) <= {f for f, j in run if shown is None or shown(j)})
     return sets >= COLOUR_STEPS or (sets >= 1 and sum(fr[2] == grey for fr in u["frames"]) < STEP_FRAMES)
 
 
@@ -8468,7 +11109,7 @@ def _set_shown(u, n, want, not_shown, placed, covers=None):
     return got, True
 
 
-def step_frame(filters, s, grey, whole, near, times=None):
+def step_frame(filters, s, grey, whole, near, times=None, reach=None, same=None):
     """The frame shown for frame s (held_of's) in a movie playing its grey filter (pure, ported to the page through
     the steady table's "step"): s when it is the grey filter's; else, in a run of at most STEP_RUN frames of other
     filters, the grey filter's last whole frame before the run (whole(j): placed, shown), else its first after it,
@@ -8485,9 +11126,25 @@ def step_frame(filters, s, grey, whole, near, times=None):
         return s
     before = (j for j in range(a - 1, -1, -1) if filters[j] == grey and whole(j))
     after = (j for j in range(b + 1, len(filters)) if filters[j] == grey and whole(j))
-    for j in (next(before, None), next(after, None)):
+    pick = [next(before, None), next(after, None)]
+    if reach is not None and same is not None:
+        # (reaching further, HOLD_REACH: only across frames that all take that gray frame too, same(i); a frame between
+        # that plays its own picture, later than the gray frame before or earlier than the one after, is kept in order)
+        # (a frame between that takes it within HOLD_AGE itself counts: Saturn 2006's RED and BL1 frames show the
+        # clear frame before them, so its UV3 frame after them takes it too, not its own washed gray)
+        takes = lambda i, j: same(i) or times is None or abs(times[i] - times[j]) <= HOLD_AGE
+        if pick[0] is not None and not all(takes(i, pick[0]) for i in range(a, s)):
+            pick[0] = None
+        if pick[1] is not None and not all(takes(i, pick[1]) for i in range(s + 1, b + 1)):
+            pick[1] = None
+    if reach is not None and times is not None:
+        # (a held band reaching further, HOLD_REACH: the gray frame nearest it in time, before or after; Titan 2016's
+        # UV1 and UV2 frames took the CB3 frame 1,700-2,200 s before them over the one 70-600 s after, and the moon
+        # jumped back to where it was half an hour earlier)
+        pick.sort(key=lambda j: float("inf") if j is None else abs(times[j] - times[s]))
+    for j in pick:
         # (times: the frames' times; a gray frame taken over HOLD_AGE from s is not s's moment, s plays itself)
-        if j is not None and near(j) and (times is None or abs(times[j] - times[s]) <= HOLD_AGE):
+        if j is not None and near(j) and (times is None or abs(times[j] - times[s]) <= (HOLD_AGE if reach is None else reach)):
             return j
     return s
 
@@ -8559,7 +11216,50 @@ def shown_of(u, p, n, not_shown, tile_of):
     """(the frame whose picture frame n of a movie shows, the colour set it shows or None, True when the set is drawn
     as the colour of that frame's picture), as movie_frame draws it with colour on: the set (set_shown) when the pass
     plays in colour (plays_colour); else the frame held_of holds, put through step_frame when the pass plays its grey
-    filter."""
+    filter. In a pass playing in colour, a frame drawn in its set's colour that has no frame of the pass's gray filter
+    near it to draw its moment through (lum_of: none within HOLD_AGE) shows what the frame before its run of such
+    frames shows (the one after, at the pass's start; either only when taken within HOLD_REACH of it), never its own
+    look: 127TI CLOUD001's P60 frame, 8 minutes from
+    any CB3, flashed gray, and its lone GRN frame flashed the haze between CB3 surface frames (another filter than the
+    gray one counts only where the gray filter is the body's surface window: elsewhere it is its own moment, and plays;
+    a held band's frame counts everywhere: Methone's polarized MT2, Enceladus' UV1). A run of more than
+    STEP_RUN such frames plays on its own (a pass that takes its pictures that way)."""
+    got = _shown_of(u, p, n, not_shown, tile_of)
+    if not got[3]:
+        return got[:3]
+    # the run of such frames n is in: the frame before it shows for all of them (the one after it at the pass's
+    # start); a run longer than STEP_RUN is the pass's own way of taking pictures and plays on its own
+    a, b = n, n
+    while a > 0 and n - a <= STEP_RUN and _shown_of(u, p, a - 1, not_shown, tile_of)[3]:
+        a -= 1
+    while b + 1 < len(u["frames"]) and b - a < STEP_RUN and _shown_of(u, p, b + 1, not_shown, tile_of)[3]:
+        b += 1
+    if b - a + 1 > STEP_RUN:
+        return got[:3]
+    frames = u["frames"]
+    for m in (a - 1, b + 1):
+        # (and only from a frame taken within HOLD_REACH of n: an older picture is not n's moment, n plays on its own)
+        if 0 <= m < len(frames) and abs(frames[m][3] - frames[n][3]) <= HOLD_REACH:
+            return _shown_of(u, p, m, not_shown, tile_of)[:3]
+    return got[:3]
+
+
+HOLD_REACH = 3600    # s: the furthest from a lone frame (shown_of) the picture it shows instead may have been taken: 127TI
+#                      CLOUD001's P60 and GRN frames are 32 and 36 minutes from the CB3 frame before them
+
+
+def held_back(u, p, n, not_shown, tile_of):
+    """True when frame n of a pass playing in colour shows another frame's picture because its own band has nothing
+    near to draw it through (shown_of): the page leaves such a frame to the server (the steady table's "server")."""
+    if not p.get("colour"):
+        return False
+    own = _shown_of(u, p, n, not_shown, tile_of)
+    return own[3] and shown_of(u, p, n, not_shown, tile_of) != own[:3]
+
+
+def _shown_of(u, p, n, not_shown, tile_of):
+    """shown_of's answer for frame n alone, and True when it is a frame with no gray-filter frame near to draw it
+    through in a pass playing in colour (shown_of then shows a neighbour's picture instead)."""
     frames, want = u["frames"], p.get("colour")
     placed = lambda j: "offset" in tile_of(j)
     colours = bool(want) and plays_colour(u, want, p["grey"])
@@ -8568,6 +11268,22 @@ def shown_of(u, p, n, not_shown, tile_of):
     hidden = (lambda j: not_shown(j) or over_exposed(tile_of(j))) if colours else not_shown
     whole = holds(tile_of, hidden)
     s = held_of([fr[2] for fr in frames], n, hidden, whole)
+    if colours and s != n and abs(frames[n][3] - frames[s][3]) > HOLD_AGE:
+        # a frame not fit to show whose own filter's last whole frame was taken more than HOLD_AGE before it, a cycle
+        # or more back, holds the newest whole frame before it of any filter instead, when that one is its moment
+        # (within HOLD_AGE): 101SA AURORA003 W's unfit MT3 frame held one 22 minutes back and Saturn jumped to that
+        # frame's size and place for one frame, then back. Not a frame of a held band (held_band: UV, methane), another
+        # layer's soft look that is itself only shown when nothing else is: 209RI RDCOLSCNM001's UV2 and UV1 frames held
+        # the blurred UV3 frame before them, so it played three times in place of the sharp frames
+        last = next((j for j in range(n - 1, -1, -1) if whole(j) and not held_band(frames[j][2])), None)
+        if last is not None and frames[n][3] - frames[last][3] <= HOLD_AGE:
+            s = last
+        else:
+            # with none of its moment to hold, it never holds a picture from further back (Io 2000's eclipse: RED/GRN
+            # frames held one 25 to 58 frames back, Io lit in the shadow; a Jupiter 2001 CB2 frame held one 85 minutes
+            # off, another scene): it shows what the frame before it shows (shown_of). (A movie playing its gray
+            # filter takes the gray frame by step_frame instead: Saturn 2009's BL1 frames between clear ones)
+            return n, None, False, True
     if colours:
         covers = lambda got: set_cover(tile_of(n), [tile_of(j) for j in got.values()]) >= HELD_COVER
         got, tint = set_shown(u, n, want, not_shown, placed, covers)
@@ -8579,20 +11295,68 @@ def shown_of(u, p, n, not_shown, tile_of):
             # Not from a gray frame over-exposed in part (TINT_SATURATED: the transit's clear frames on Saturn)
             j = lum_of(frames, s, p["grey"], whole, lambda j: box_cover(tile_of(s), tile_of(j)) >= HELD_COVER, LUM_REACH)
             if j is not None and frames[j][2] == p["grey"] and tile_of(j).get("saturated", 0.0) < TINT_SATURATED:
-                return j, got, "near"   # (the set's own moment: its brightness taken whole, tinted_frame's near)
+                return j, got, "near", False   # (the set's own moment: its brightness taken whole, tinted_frame's near)
+            if held_band(frames[s][2]):
+                # (a held band's frame with no gray frame near to draw it through is another layer's soft look, not the
+                # movie's: it shows its neighbour's picture, as one with no set does. 209RI RDCOLSCNM001's UV3 frame
+                # played its own blurred picture in the set's colours between tinted frames)
+                return s, got, False, True
         if got and tint:
             # its own moment in the set's colour, its picture from lum_of (one look for the movie; a frame held_of
             # holds another in place of is tinted as that one is: 153HY's unfit P120 frames flashed gray)
             j = lum_of(frames, s, p["grey"], whole, lambda j: box_cover(tile_of(s), tile_of(j)) >= HELD_COVER)
             if j is not None:
-                return j, got, True
-            got = None   # (a held band with no other filter near: on its own, in gray, below)
+                # (a frame of another filter than the pass's gray one with none of the gray filter near, in a pass whose
+                # gray filter is the body's surface window (calibration.SURFACE_WINDOW, Titan's CB3): any other filter
+                # sees another layer, the haze, so its own picture is another look, not another moment: 127TI
+                # CLOUD001's lone GRN between CB3 surface frames; shown_of shows a neighbour's picture. On any other
+                # body such a frame is its own moment and plays (Telesto's GRN and IR3, 2015 PIE movie))
+                window = calibration.SURFACE_WINDOW.get(str(u["key"][0]).upper()) == p["grey"]
+                lone = window and j == s and frames[s][2] != p["grey"] and any(fr[2] == p["grey"] for fr in frames)
+                return j, got, True, lone
+            # (a held band with no other filter near: on its own, in gray, below; shown_of shows a neighbour's picture)
+            return s, None, False, held_band(frames[s][2])
         if got:
-            return s, got, False
+            return s, got, False, False
     if placed(s) and len({fr[2] for fr in frames}) > 1:
+        held = s != n
+        # (a held band's frame, a methane or UV band whose own gray is not the body's look, takes the gray frame within
+        # HOLD_REACH, as shown_of holds such a frame in a colour movie: Titan 2016's MT3 and UV1 frames, 5 and 11
+        # minutes from its CB3 frames, played their own dark haze)
+        # On a body whose surface window is the pass's gray filter (calibration.SURFACE_WINDOW, Titan's CB3) any other
+        # filter sees another layer, the haze, so its frame takes the gray frame as a held band's does: Titan 2016's
+        # RED, GRN and BL1 frames dipped 45, 40, 29 between CB3 frames at 45. A frame takes a gray frame only over a
+        # run whose frames all take it too (same): one that played its own picture between them would have the movie
+        # step back in time (Titan 2016's UV3 took the CB3 frame half an hour before it, after three frames of their
+        # own, and Titan hopped 20 px back and forth)
+        window = calibration.SURFACE_WINDOW.get(str(u.get("key", ("",))[0]).upper()) == p["grey"]
+        reaches = lambda i: held_band(frames[i][2]) or (window and frames[i][2] != p["grey"])
         s = step_frame([fr[2] for fr in frames], s, p["grey"], whole,
-                       lambda j: box_cover(tile_of(s), tile_of(j)) >= HELD_COVER, [fr[3] for fr in frames])
-    return s, None, False
+                       lambda j: box_cover(tile_of(s), tile_of(j)) >= HELD_COVER, [fr[3] for fr in frames],
+                       HOLD_REACH if reaches(s) else None, reaches)
+        # (and a frame taken at another pointing than the colour sets beside it, which cover under HELD_COVER of its
+        # place: C44SA APPRMOVM001's clear frames 670 px either side of Saturn, each drawn as a clipped white sliver of
+        # the planet at the frame's edge between colour frames)
+        # (only between frames the set does cover: a run of frames the sets never take in plays as it is)
+        near_set = set_of(u, n, want, not_shown, placed) if colours and got is None and s == n else None
+        cover_of = lambda m, got: placed(m) and set_cover(tile_of(m), [tile_of(j) for j in got.values()]) >= HELD_COVER
+
+        # (the same set covering a fit frame on each side of it within STEP_RUN: the movie goes on at that set's view
+        # after it. A frame that starts a new view, whose frames after it the set no longer covers, plays as it is:
+        # 257DA DAPHNIS001's GRN frame at its next view, which drew the set before it, pink and teal, over the new view)
+        side = lambda ms: any(not not_shown(m) and cover_of(m, near_set) for m in ms)
+        covered_before = lambda: side(range(n - 1, max(-1, n - 1 - STEP_RUN), -1))
+        covered_after = lambda: side(range(n + 1, min(len(frames), n + 1 + STEP_RUN)))
+        apart = bool(near_set) and covered_before() and covered_after()
+        if colours and (held or apart or held_band(frames[n][2])):
+            # in a pass playing in colour, with no colour set over its place: a frame not fit to show, whose own filter's
+            # last whole frame is a cycle or more back (and step_frame's gray frame beside that one older still), and a
+            # held band's frame with no gray frame near, whose own gray is not the body's look, show what the frame
+            # before them shows (shown_of's run rule), never a picture from cycles back. 170SA WIND5HR005 N_1's last
+            # cycle: its MT2 frame came down with 254 lines lost and jumped back two cycles, 85 px, to that cycle's
+            # BL1, and its MT3 frame after it played its own methane gray, near black
+            return s, None, False, True
+    return s, None, False, False
 
 
 def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=0, exposure=0, sharpen=True, per_body=True):
@@ -8663,6 +11427,17 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
         return q
     spice, raw = t["offset"], t
     t = at(t)
+    if s != n and derotates(u) and t.get("id") and not cloud_placed(u, cache, p, t) \
+            and colour and stand_in_run(u, p, n, not_shown, tile_of) > STEP_RUN:
+        # (a frame that shows another frame's picture (held, or a set's gray frame for its brightness, lum_of) on a
+        # giant planet: that picture redrawn as at frame n's own time, as a colour set's channels are. Jupiter 2000's
+        # C23JU FEATURE004 showed its CB3 frame 41 for frames 43-49 and frame 61, taken 578 s later, for 50-60: the
+        # clouds jumped a tenth of a frame where one gave way to the other). Only in a run of more than STEP_RUN frames
+        # that all show other frames' pictures (stand_in_run), where one stand-in gives way to another: a set's few
+        # frames between two of its own pictures turned the stand-in forward and the next own picture took it back,
+        # every held frame sliding and snapping back (2008's Saturn wind movie 170SA WIND5HR005 40 to 110 px, Saturn
+        # 2017's 35 and 46 px, Saturn 2011 and 2013 sets, #625)
+        t = derotated(u, cache, p, t, frames[n][1])
     if track:
         rep["steady"] = "track"
     elif places:
@@ -8680,9 +11455,10 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
     # a movie following the frame: the frame drawn as Cassini took it, filling the picture (follow_view); with a
     # rolling trail asked for, the window MOVIE_FIT frames across as before, so the frames before it show round it
     unturn = None
-    if not track and not trail and follows(fp, rect):
+    if not track and not trail and follows(fp, rect, _inside_body(u)):
         rect, k, turn = follow_view(u, s, t, out, _pic(u, cache, p["display_scale"], t))
-        unturn = (turn, follow_middle(t, rect, k), out, out)
+        mx, my = follow_middle(t, rect, k)
+        unturn = (turn, (mx, my), out, out)
         rep["follow"] = {"turn": round(turn, 2)}
     W, H = max(1, math.ceil(rect[2] * k)), max(1, math.ceil(rect[3] * k))
     # only the frames this picture needs are made: the colour set's, the trail
@@ -8696,6 +11472,32 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
         own_gain = {}
         bases = {f: own if j == n else tile(u, j, cache, p["display_scale"]) for f, j in got.items()}
         to_white = one_white(list(bases.values()), p["display_scale"])
+        # (a channel the pictures placed keeps that place: each filter's frame on the target where it was taken, the
+        # camera's drift between the exposures out (003SA 3X3MOVIEA003's ring edges doubled 2 to 3 px when the set
+        # moved as one block). A channel they did not place (held on the smoothed path, or along the rings by their
+        # profiles) moves with the ones they did, by the median of their moves, keeping its place against them as
+        # SPICE has it: on its own it came apart from them, 257DA DAPHNIS001's blue-violet fringe, #602/#606)
+        # (from each channel's place as steady_places holds it: SPICE's after the channels' registration (C8), or the
+        # pictures' where seen_places took them; the page's table has those as its "spice")
+        sheld = steady_held(u, cache, p) if places and not track else {}
+        anchor = lambda q: sheld.get(q.get("n")) or q["offset"]
+        hows = steady_hows(u, cache, p) if places and not track else {}
+        # (none in a pass of the rings themselves (_ring): its frames slide along ringlets that repeat, and a match
+        # there is no channel's own place. 2015's ring scan, rx-saturn15-movie2, its channels each at its own match:
+        # a stronger magenta rim on the A ring's outer edge, blue 1.4 px off green)
+        mine = {q["n"] for q in bases.values() if "offset" in q and q.get("n") in (places or {})
+                and by_pictures(hows.get(q["n"]))} if not _ring(u) else set()
+        move = {q["n"]: (places[q["n"]][0] - anchor(q)[0], places[q["n"]][1] - anchor(q)[1])
+                for q in bases.values() if "offset" in q and q.get("n") in (places or {})}
+        if mine:
+            # (a channel whose own match moved it further from the others' than the camera drifts between exposures
+            # (SET_APART) slid along the scene, not with the camera: it follows the set. 257DA DAPHNIS001's UV3
+            # matched 12 px along the Keeler gap from GRN and IR1, a blue-violet fringe on its edge)
+            mid = np.median(np.array([move[m] for m in mine]), axis=0)
+            mine = {m for m in mine if math.hypot(move[m][0] - mid[0], move[m][1] - mid[1]) <= SET_APART}
+        moves = [move[m] for m in (mine or move)]
+        set_shift = (float(np.median([m[0] for m in moves])), float(np.median([m[1] for m in moves]))) \
+            if places and not track and len(bases) > 1 and moves else None
         for f, j in got.items():
             # (frame n's own tile as made: at() is applied once, below, so its gain is not taken twice)
             base = bases[f]
@@ -8703,7 +11505,18 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
                 base = dict(base, gain=round((base.get("gain") or 1.0) * to_white[id(base)], 4),
                             gamma=base.get("gamma", gamma))
             newest[f] = at(base)
+            if set_shift is not None and "offset" in base:
+                # (a channel the pictures did not place moved with the channels they did, keeping its place against
+                # them as the channels' registration has it: on the smoothed path alone it came apart from them,
+                # 257DA DAPHNIS001's blue-violet fringe along the Keeler gap's edge, #602)
+                if base.get("n") not in mine:
+                    newest[f] = dict(newest[f], offset=[anchor(base)[0] + set_shift[0], anchor(base)[1] + set_shift[1]])
             own_gain[f] = base.get("gain")
+        if derotates(u) and len(newest) > 1:
+            # (the set's channels redrawn as at its newest channel's time: one time for the set, whichever frame shows it)
+            ref = max((q for q in newest.values() if q.get("id")), key=lambda q: q.get("t") or 0, default={}).get("id")
+            if ref and not any(cloud_placed(u, cache, p, q) for q in newest.values() if "offset" in q):
+                newest = {f: derotated(u, cache, p, q, ref) for f, q in newest.items()}
         used = want
     if used:
         # (drawn without the frame's exposure gain, which is applied to the colour picture made of them: on each
@@ -8754,8 +11567,18 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
             rep["ids"] = [newest[f]["id"] for f in used]
             if tint:
                 # frame n's own picture in the set's colour (set_shown): its brightness and detail, the set's hue
+                body, speck = None, False
+                if unturn is None and radius > 0:
+                    # (the target's disk on the picture, DISK_MARGIN wider for the pointing: where the set's hue is read)
+                    yy, xx = np.ogrid[:H, :W]
+                    rr = radius * k * (1 + DISK_MARGIN[0]) + DISK_MARGIN[1] * k
+                    body = (xx + 0.5 + rect[0] * k) ** 2 + (yy + 0.5 + rect[1] * k) ** 2 <= rr * rr
+                    # (a disk off the picture, a ring movie of Saturn's rings: the hue as before, from all that is lit)
+                    speck = math.pi * rr * rr < LUM_MATCH_MIN
+                    if not speck and not body.any():
+                        body = None
                 rgba = tinted_frame(rgba, shown if shown is not None else _place(u, t, rect, k, W, H, cache, p["display_scale"]),
-                                    gamma, tint == "near")
+                                    gamma, tint == "near", body, speck)
                 rep["tint"] = True
         else:
             used = None
@@ -8782,8 +11605,11 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
         drawn = (W, H)
         rgba = _unturn(rgba, *unturn)
         H, W = rgba.shape[:2]
-    if sharpens(p["display_scale"]) and sharpen:
-        rgba = detail(rgba, DETAIL_SIGMA * FRAME * k)
+    if sharpen:
+        on_disk = movie_disk(p["display_scale"], rect, k, radius, unturn)
+        rgba = ring_white(rgba, on_disk)
+        if sharpens(p["display_scale"]):
+            rgba = detail(rgba, DETAIL_SIGMA * FRAME * k, on_disk)
     rep.update({"view": [round(v, 1) for v in rect], "width": W, "height": H})
     im = Image.fromarray(rgba, "RGBA")
     if unturn:
@@ -8850,13 +11676,65 @@ MOVIE_DIR = "movie-3"   # movie-3: views sized to the frames' own boxes (movie_f
 MOVIE_SIZES = (512, 1024)   # the sizes the windows play a movie at, smallest first (a smaller one is shrunk from them)
 
 
-def steady_of(u, steady):
+STEADY_AUTO_JUMP = 10.0   # px (on the pass's canvas): a pass whose SPICE places jump frame to frame against what its
+#                           pictures show (the median of |d - d before|, d = SPICE's place - the stabilization chain's)
+#                           by more than this is stabilized even with stabilization off (steady_of): 133TI CLOUD002's
+#                           SPICE places jumped 24 to 54 px between frames 40 s apart while Titan held still in the
+#                           pictures (median 12.9 px), and the movie jolted (Sam 11-16); 215 movie passes of the mission
+STEADY_AUTO_LINKED = 0.8  # of a pass's tiles after its first: and a pass holding a frame without the camera's own
+#                           measured pointing (bootleg_autonav.own_pointing_frames) is stabilized whenever its chain
+#                           follows the pictures on at least this share (linked, not held at SPICE's step or past the
+#                           reach): the spacecraft's reconstructed attitude shakes about 5 NAC px from one frame to the
+#                           next (audit finding 4: median 4.9, p90 9.5 against moons in the pictures; JPL's per-image
+#                           pointing 0.26), under STEADY_AUTO_JUMP, and no pointing kernel removes a per-frame shake.
+#                           The chain stays within STEADY_REACH of SPICE (the guard against a match on something else)
+_auto_steady = {}         # folder -> True/False, once the pass's chain is kept
+
+
+def _raw_pointing(u):
+    """True when pass u holds a frame whose pointing was not measured on a picture (bootleg_autonav.own_pointing_frames)."""
+    import bootleg_autonav as ba
+    own = ba.own_pointing_frames()
+    return any(fr[1] not in own for fr in u["frames"])
+
+
+def auto_steady(u, cache):
+    """True when pass u's movie is drawn stabilized even with stabilization off (steady_of): every movie pass whose
+    stabilization chain is kept (never worked out here: a pass whose chain is not made yet is drawn at SPICE's places,
+    as before). Feature tracks are steady anyway.
+
+    Until 2026-11-18 only a pass whose SPICE places jumped by more than STEADY_AUTO_JUMP against its chain, or one on the
+    reconstructed attitude whose chain followed the pictures (STEADY_AUTO_LINKED), was: every other movie played at
+    SPICE's places, with SPICE's frame-to-frame pointing scatter (3 to 26 px on 293EN ENCSET001, Enceladus setting
+    behind Saturn), and a pass auto_steady took played some frames at the pictures' places and others at SPICE's. Sam:
+    one source of pointing for a whole sequence. Every frame the pictures can place is placed by them; a frame they
+    cannot goes on from its neighbours along SPICE's smoothed path (_chain_links), so nothing plays at SPICE's raw
+    place but a pass with no chain."""
+    if cache is None or u.get("track") or not calibration.step("align"):
+        return False
+    key = folder(u, cache)
+    if key in _auto_steady:
+        return _auto_steady[key]
+    path = os.path.join(key, STEADY_FILE)
+    p = _plan_if_made(u, cache)
+    if p is None or not os.path.exists(path):
+        return False
+    with open(path) as fh:
+        kept = json.load(fh)
+    got = len(kept.get("places") or {}) >= 2
+    _auto_steady[key] = got
+    return got
+
+
+def steady_of(u, steady, cache=None):
     """The stabilization smoothing a movie of pass u is drawn with: steady (Settings > Movie, frames) within
     0..STEADY_MOST, 0 for a feature track (always steady, track_places) and with Settings > Processing's alignment
-    off (SPICE's places)."""
+    off (SPICE's places); with steady 0, STEADY_SMOOTH for a pass whose SPICE places jump against its pictures
+    (auto_steady)."""
     if u.get("track") or not calibration.step("align"):
         return 0
-    return max(0, min(STEADY_MOST, int(steady or 0)))
+    steady = max(0, min(STEADY_MOST, int(steady or 0)))
+    return STEADY_SMOOTH if steady == 0 and auto_steady(u, cache) else steady
 
 
 def exposure_of(exposure):
@@ -8906,13 +11784,212 @@ def movie_ready(u, cache, rec, colour, centre, steady, exposure):
                 or (steady and not _steady_ready(u, cache, rec)) or (exposure and not _exposure_ready(u, cache, rec, (bool(colour), bool(centre), 0))))
 
 
-def movie_path(u, n, size, cache, trail, colour, centre, steady, exposure, sharpen):
-    """Where movie_webp keeps frame n of pass u played as a movie (its report is the .json beside it); steady and
-    exposure as movie_webp has them (steady_of, exposure_of). Read-only: reads the pass's plan (resolve.py)."""
+TWIN_NO = ("color", "ids", "tint", "per_body")   # in a colour frame's report: it was drawn of a colour set (_movie_twin)
+
+
+def _movie_twin(u, n, cache, colour, centre, steady, exposure, named):
+    """A movie picture the cache holds that frame n drawn this way is, to the bit: (its path, this picture's report),
+    or None. named(colour, exposure): movie_webp's name of the frame drawn alike but for those two.
+    - Evened (exposure on) at an exposure gain of exactly 1 (exposure_gains: a flat stretch, one too short to even, a
+      speck's pass): movie_frame draws what it draws with no exposure asked, since the gain is all the exposure changes
+      in it; its report is that picture's with the gain noted, where movie_frame notes it (before "centred").
+    - A plane (colour off) whose colour frame was drawn grey (its report names no colour set: TWIN_NO) of the frame
+      this one shows (held_of, as movie_frame holds it): both are that frame's tile placed alone, and the reports are
+      the same.
+    Of nine movie passes' pictures, 100 of 276 evened ones and 192 of 365 planes were such copies, each drawn and
+    saved again, a tenth of a movie pass's time (2026-11-16: bytes, reports and recovery maps compared)."""
+    if not exposure and colour:
+        return None
+    twin = named(True, 0) if not exposure else named(colour, 0)
+    if not os.path.exists(twin):
+        return None
+    rep = reel.report_of(twin[:-4] + "json", None)
+    if rep is None or "centred" not in rep:
+        return None
+    p = plan(u, cache)
+    if exposure:
+        if exposure_gains(u, cache, p, exposure, colour, centre, steady).get(n, 1.0) != 1.0:
+            return None
+        out = {}
+        for k, v in rep.items():
+            if k == "centred":
+                out["exposure"] = {"smooth": exposure, "gain": 1.0}
+            out[k] = v
+        return twin, out
+    if any(k in rep for k in TWIN_NO):
+        return None
+    frames, held = u["frames"], {}
+    tile_of = lambda j: tile(u, j, cache, p["display_scale"])
+
+    def not_shown(j):
+        if j not in held:
+            held[j] = unfit(frames, j, tile_of)
+        return held[j]
+    if "offset" not in tile_of(n):
+        return None
+    s = held_of([fr[2] for fr in frames], n, not_shown, holds(tile_of, not_shown))
+    return (twin, rep) if rep.get("held") == (frames[s][1] if s != n else None) else None
+
+
+def _movie_name(u, n, size, cache, trail, colour, centre, steady, exposure, sharpen):
+    """Where movie_webp keeps frame n of pass u drawn so (steady and exposure as steady_of and exposure_of give them)."""
+    # (a feature track's frames, at their steady places, are named apart from the frames it played before, and so
+    # are a stabilized movie's, by its smoothing; a filled pass's frame before detail() by _d0)
     filled = not sharpen and sharpens(plan(u, cache)["display_scale"])
     return os.path.join(folder(u, cache), MOVIE_DIR, str(size),
                         f"{n}_{trail}_{int(bool(colour))}{'_c2' if centre else ''}{'_k2' if u.get('track') else ''}"
                         f"{f'_s{steady}' if steady else ''}{f'_e{exposure}r{EXPOSURE_RULE}' if exposure else ''}{'_d0' if not sharpen and filled else ''}.webp")
+
+
+movie_path = _movie_name   # (its public name, read-only: reads the pass's plan; resolve.py)
+
+
+def movie_shown(frame_id, size, cache, trail=0, colour=True, centre=True, steady=0, exposure=0):
+    """What picture frame_id plays as in its pass's movie (movie_webp), as a key two frames share when they play as
+    the same picture: in a pass playing in colour, a colour set's composite (its report's "ids") at every frame until
+    the next set is complete, whichever filter the frame took; a frame tinted in its set's colour, or one not fit to
+    show (its report's "held": the frame before it of its filter), that frame; else the frame itself. Read from the
+    report kept beside the picture; None while that picture is not made (nothing is drawn or worked out here)."""
+    found = unit_of(frame_id)
+    if not found or found[1] < 0:
+        return None
+    u, n = found
+    if _plan_if_made(u, cache) is None:
+        return None
+    path = _movie_name(u, n, size, cache, trail, colour, centre, steady_of(u, steady, cache), exposure_of(exposure), True)
+    return _shown_key(u, reel.report_of(path[:-len("webp")] + "json", None), frame_id)
+
+
+def _shown_key(u, rep, frame_id):
+    """movie_shown's key from a movie picture's report (None for none)."""
+    if not rep or not rep.get("movie"):
+        return None
+    shown = rep.get("held") or rep.get("id") or frame_id
+    ids = tuple(rep.get("ids") or ())
+    return (tuple(u["key"]), "set", ids) if ids and not rep.get("tint") else (tuple(u["key"]), shown, ids)
+
+
+def rolling_runs(u, cache, laps=1, fade=(0, 0)):
+    """{frame id: the first frame id of its run} for mosaic movie u's runs of frames in a row whose picture is one:
+    the same layout (rolling_layout's name: the same tiles drawn at the same gains, so the same picture, kept under
+    the same name). A tile that changes nothing on screen (a colour filter's copy before its place's set is whole, a
+    polarizer, a filter the picture does not draw) is such a frame; movie mode and an export show one frame of a run
+    (kind_of "rolling_same", export.shown_once). Laid out from the tiles the cache keeps, as a window's cached
+    picture is: a frame whose own tile is not made, or whose picture would need a tile not made, is a picture of its
+    own (nothing is drawn or made here)."""
+    if cache is None or u.get("kind") != "mosaic_movie" or not u["frames"]:
+        return {}
+    if _plan_if_made(u, cache) is None:
+        return {}
+    there = _tiles(u, cache, plan(u, cache)["display_scale"])   # (the plan is made: only read)
+    fade = fade_style(*fade)
+    # worked out once while the pass's tiles are the same (seconds for a long movie: every frame laid out)
+    try:
+        made = sum(1 for f in os.listdir(there) if f.endswith(".json"))
+    except OSError:
+        made = 0
+    memo = (there, laps, fade, made)
+    with _lock:
+        if memo in _rolling_runs:
+            _rolling_runs.move_to_end(memo)
+            return dict(_rolling_runs[memo])
+    kept = kept_rolling_runs(u, cache, laps, fade)
+    out = kept if kept is not None else _rolling_runs_of(u, cache, laps, fade, there)
+    with _lock:
+        _rolling_runs[memo] = out
+        while len(_rolling_runs) > ROLLING_RUNS_KEEP:
+            _rolling_runs.popitem(last=False)
+    return dict(out)
+
+
+_rolling_runs = collections.OrderedDict()   # (tiles folder, laps, fade, tiles made) -> rolling_runs' answer
+ROLLING_RUNS_KEEP = 64
+
+
+def _runs_path(u, cache, laps, fade):
+    fade = fade_style(*fade)
+    return os.path.join(folder(u, cache), f"rolling-runs-{LAP_RULE}-l{laps}-f{fade[0]}p{fade[1]}.json")
+
+
+def keep_rolling_runs(u, cache, laps=1, fade=(0, 0)):
+    """The pre-build's step, once a mosaic movie's pictures in a style are made (prebuild.make_pass): its runs
+    (rolling_runs) written beside its plan, which the window's note reads (kind_of) instead of laying out every frame
+    on request. Its runs."""
+    # (worked out afresh from the tiles just made, never an older file's or the memo's: a pass made again in the same
+    # tiles folder keeps no runs of its tiles before)
+    if cache is None or u.get("kind") != "mosaic_movie" or _plan_if_made(u, cache) is None:
+        return {}
+    there = _tiles(u, cache, plan(u, cache)["display_scale"])
+    out = _rolling_runs_of(u, cache, laps, fade_style(*fade), there)
+    path = _runs_path(u, cache, laps, fade)
+    tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.part"
+    with open(tmp, "w") as fh:
+        json.dump(out, fh)
+    os.replace(tmp, path)
+    return out
+
+
+def kept_rolling_runs(u, cache, laps=1, fade=(0, 0)):
+    """A mosaic movie's runs in a style as the pre-build kept them (keep_rolling_runs); None when it has not (a cold
+    pass, a style it did not draw). Only read: nothing is laid out."""
+    if cache is None or u.get("kind") != "mosaic_movie":
+        return None
+    try:
+        with open(_runs_path(u, cache, laps, fade)) as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return None
+
+
+def _rolling_runs_of(u, cache, laps, fade, there):
+    out, last, first = {}, None, None
+    for n, fr in enumerate(u["frames"]):
+        key = None
+        if os.path.exists(os.path.join(there, f"{n}.json")):
+            skipped = []
+            made = rolling_layout(u, n, cache, laps, made_only=True, skipped=skipped, fade=fade)
+            key = made[5] if made and not skipped else None
+        if key is not None and key == last:
+            out[first] = out[fr[1]] = first
+        else:
+            first = fr[1]
+        last = key
+    return out
+
+
+def movie_runs(u, cache, colour):
+    """{frame id: the first frame id of its run} for movie pass u's runs of frames in a row that play as one picture
+    (movie_shown's key: a colour set's composite shown again at its other filters' frames, a frame not fit to show
+    showing the one before it), colour or not; movie mode shows one frame of a run (kind_of "movie_same"). Which
+    picture a frame plays as does not depend on the size, trail, centring, stabilization or exposure it is drawn
+    with, so any report the cache keeps for it answers; a frame with none is a picture of its own (nothing is drawn
+    or worked out here)."""
+    if cache is None or not u.get("movie") or _plan_if_made(u, cache) is None:
+        return {}
+    root, c, kept = os.path.join(folder(u, cache), MOVIE_DIR), str(int(bool(colour))), {}
+    try:
+        sizes = sorted(os.listdir(root))
+    except OSError:
+        return {}
+    for d in sizes:
+        try:
+            names = os.listdir(os.path.join(root, d))
+        except OSError:
+            continue
+        for f in names:
+            parts = f[:-len(".json")].split("_") if f.endswith(".json") else []
+            # (n_trail_colour[...].json, as _movie_name names a picture)
+            if len(parts) >= 3 and parts[0].isdigit() and parts[2] == c:
+                kept.setdefault(int(parts[0]), os.path.join(root, d, f))
+    out, last, first = {}, None, None
+    for n, fr in enumerate(u["frames"]):
+        key = _shown_key(u, reel.report_of(kept[n], None), fr[1]) if n in kept else None
+        if key is not None and key == last:
+            out[first] = out[fr[1]] = first
+        else:
+            first = fr[1]
+        last = key
+    return out
 
 
 def movie_webp(frame_id, size, cache, trail=0, colour=True, wait=False, ahead=6, centre=True, steady=0, exposure=0, sharpen=True):
@@ -8929,7 +12006,7 @@ def movie_webp(frame_id, size, cache, trail=0, colour=True, wait=False, ahead=6,
     if not found or found[1] < 0:
         return None
     u, n = found
-    steady, exposure = steady_of(u, steady), exposure_of(exposure)
+    steady, exposure = steady_of(u, steady, cache), exposure_of(exposure)
     rec = _record(u, cache)
     if not wait and not movie_ready(u, cache, rec, colour, centre, steady, exposure):
         # (footprint: a mosaic movie played as a movie, the Mosaic / Movie switch on Movie, needs the footprint its
@@ -8938,12 +12015,33 @@ def movie_webp(frame_id, size, cache, trail=0, colour=True, wait=False, ahead=6,
                    footprint=True)
         return None, {"why": "working out the pass", "observation": u["key"][1], "pass": u["key"][3],
                       **_progress(u, cache, rec)}
-    # (a feature track's frames, at their steady places, are named apart from the frames it played before, and so
-    # are a stabilized movie's, by its smoothing; a filled pass's frame before detail() by _d0)
-    path = movie_path(u, n, size, cache, trail, colour, centre, steady, exposure, sharpen)
+    def named(colour, exposure):
+        return _movie_name(u, n, size, cache, trail, colour, centre, steady, exposure, sharpen)
+    path = named(colour, exposure)
     report, meta = {}, path[:-4] + "json"
 
     def make():
+        # a picture the cache already holds under another name (_movie_twin: an evened frame whose gain is 1, a plane
+        # of a frame drawn grey) is read from it, not drawn again
+        twin = _movie_twin(u, n, cache, colour, centre, steady, exposure, named) if size >= MOVIE_SIZES[0] else None
+        if twin is not None:
+            try:
+                with open(twin[0], "rb") as fh:
+                    data = fh.read()
+            except OSError:
+                twin = None   # (gone meanwhile: drawn, as before)
+        if twin is not None:
+            rep = twin[1]
+            report.update(rep)
+            reel._cached(meta, lambda: json.dumps(rep).encode())
+            reel.keep_report(meta, rep)
+            its_map = twin[0][:-len(".webp")] + ".hdr.webp"
+            if os.path.exists(its_map):
+                def read_map():
+                    with open(its_map, "rb") as fh:
+                        return fh.read()
+                reel._cached(path[:-len(".webp")] + ".hdr.webp", read_map)
+            return data
         # a strip (smaller than the sizes a window plays) of a frame already kept at one of them is that picture
         # shrunk (both are movie_frame at OUT, shrunk): the pass's tiles are not read again
         for big in MOVIE_SIZES:
@@ -9074,7 +12172,7 @@ def warm_movie(u, n, ahead, cache, steady=False, exposure=None, footprint=False)
 def slots(u):
     """The place of each frame of pass u (places), with the camera's drift over a long mosaic movie taken out:
     places closer than half the pass's step (the median jump from one place to the next in one filter) are one
-    slot. The Jupiter approach's 2x2s drift over nine laps by more than mosaic.min_step, so the classifier gives
+    slot, unless the camera steps straight from one to the other lap after lap (two tiles of the raster, not a drift). The Jupiter approach's 2x2s drift over nine laps by more than mosaic.min_step, so the classifier gives
     their last laps places of their own (8 for 4 tiles), and without this a lap over the drifted places would run
     on into the next (lap_of) and a drifted tile would stay up beside its own older copy (rolling_layout). None
     for a frame with no place."""
@@ -9082,6 +12180,14 @@ def slots(u):
         return u["slots"]
     u["slots"] = _slot_of(u, places(u))
     return u["slots"]
+
+
+# two places a mosaic movie steps between lap after lap are two tiles (not a drifted copy) when at least this far apart,
+# of a frame: a storm movie's places drifting 0.13-0.19 of a frame a lap (052SA STRMOVIA003) waver across the
+# classifier's line lap after lap too, and kept apart they left gaps between its tiles; a raster's tiles overlap by
+# three quarters at most (the 2017-09-08 north pole map's columns are 0.3 and 0.43 of a frame apart)
+RASTER_STEP = 0.25
+PLACES_A_SLOT = 2   # a raster's tile drifts over this many places at most; more is a scan (_slot_of)
 
 
 def _slot_of(u, where):
@@ -9098,18 +12204,51 @@ def _slot_of(u, where):
         last[fr[2]] = (i, p)
     near = 0.5 * float(np.median(steps)) if steps else 0.0
     centre = {i: np.mean(v, 0) for i, v in at.items()}
-    parent = {i: i for i in centre}
 
-    def root(i):
-        while parent[i] != i:
-            i = parent[i]
-        return i
-    if near > mosaic.min_step * FRAME:
-        for a in sorted(centre):
-            for b in sorted(centre):
-                if b > a and np.abs(centre[a] - centre[b]).max() < near and root(a) != root(b):
-                    parent[max(root(a), root(b))] = min(root(a), root(b))
-    return [root(i) if i in parent else i for i in where]
+    # places the camera goes straight between lap after lap (one frame at one, the next placed frame at the other,
+    # and again after it has been somewhere else), RASTER_STEP of a frame or more apart, are two tiles of the
+    # raster, however near: the camera drifts onto a drifted place once and stays, or wavers between the two in a row
+    # where the drift crosses the classifier's line, but does not step to it and back every lap. A raster whose steps
+    # differ by axis (the 2017-09-08 north pole map's columns half a frame apart, its rows a whole frame) has a column
+    # step under half the median step, and its columns were one slot: each lap's second column took the first one's
+    # place, and the movie showed one tile fewer than the lap took (a panel missing most of the time)
+    visits = [i for i in where if i is not None]
+    visits = [i for k, i in enumerate(visits) if k == 0 or i != visits[k - 1]]
+    steps_at = {}
+    for k in range(1, len(visits)):
+        steps_at.setdefault((min(visits[k - 1], visits[k]), max(visits[k - 1], visits[k])), []).append(k)
+    beside = set()
+    for (a, b), ks in steps_at.items():
+        if len(ks) < 2 or a not in centre or b not in centre or np.abs(centre[a] - centre[b]).max() < RASTER_STEP * FRAME:
+            continue
+        # two of its steps with a third place taken between them: a lap went round in between
+        if any(v not in (a, b) for v in visits[ks[0]:ks[-1]]):
+            beside.add((a, b))
+    def merged(apart):
+        parent = {i: i for i in centre}
+        members = {i: {i} for i in centre}
+
+        def root(i):
+            while parent[i] != i:
+                i = parent[i]
+            return i
+        if near > mosaic.min_step * FRAME:
+            for a in sorted(centre):
+                for b in sorted(centre):
+                    ra, rb = root(a), root(b)
+                    if b > a and np.abs(centre[a] - centre[b]).max() < near and ra != rb and not any(
+                            (min(x, y), max(x, y)) in apart for x in members[ra] for y in members[rb]):
+                        lo, hi = min(ra, rb), max(ra, rb)
+                        parent[hi] = lo
+                        members[lo] |= members.pop(hi)
+        return [root(i) if i in parent else i for i in where]
+    out = merged(beside)
+    # ... in a raster that comes back to a stable spot lap after lap, where a drifting tile is a place or two; a pass
+    # whose pointing creeps like a scan (217SA AURSTARE001: 54 places, every frame a little further along) makes
+    # many places a slot, and keeping its near pairs apart drew a staircase of tiles a few px apart: merged as before
+    if beside and len(centre) > PLACES_A_SLOT * len({i for i in out if i is not None}):
+        out = merged(set())
+    return out
 
 
 def lap_of(u):
@@ -9697,10 +12836,61 @@ def fade_table(frame_id, cache, laps=1, W=0, H=0):
             "ids": [fr[1] for fr in u["frames"]], "fade_max": FADE_MAX}
 
 
-def rolling_path(u, made, size, cache, fmt="webp", out=OUT):
-    """Where _rolling_picture keeps the mosaic movie picture of rolling_layout made (its report is the .json beside it),
-    read-only (resolve.py)."""
-    return os.path.join(drawn(u, cache), "rolling-level", f"full{out}" if size == "full" else str(size), f"{made[5]}.{fmt}")
+def _rolling_path(u, made, size, cache, fmt="webp", out=OUT):
+    """Where a mosaic movie's picture of this layout (rolling_layout's) is kept (its report is the .json beside it)."""
+    full = size == "full"
+    return os.path.join(drawn(u, cache), "rolling-level", f"full{out}" if full else str(size), f"{made[5]}.{fmt}")
+
+
+rolling_path = _rolling_path   # (its public name, read-only: resolve.py)
+
+
+def rolling_restart(u, size, cache, laps=1, fade=(0, 0), last=None, fmt="webp", out=OUT):
+    """Before a build makes a mosaic movie's pictures in frame order: when some of them are kept and others are not
+    (a build stopped part way through the pass) and this process holds none of the pass's pictures in memory, the
+    kept ones are removed so that all are made again from the first frame; the number removed.
+    A mosaic movie's picture is grown from the one before it in memory (_roll), and drawn whole when there is none
+    to grow from; grown and whole differ by a few levels in places (_over composes the new tile over the 8-bit picture,
+    _compose all tiles at once). A process that found the first pictures kept had no picture in memory to grow the
+    next from, drew it whole, and grew the rest from that: the pass's pictures then depended on where the build had
+    been stopped (jupiter-atmos-mosaic's last picture came out three different ways after three stopped benchmark
+    builds, 2026-11-16, and the same at every uninterrupted one). Made again in order, they are the pictures an
+    uninterrupted build makes. Tiles, plan and solve are kept: only the pictures are made again. last: the frames
+    up to it only (prebuild's stretch; its tiles are made)."""
+    fade = fade_style(*fade)
+    with _lock:
+        if any(k[0] == u["key"] for k in _rolled):
+            return 0   # (this process is growing the pass already: a later stretch of it continues the chain)
+    count = len(u["frames"]) if last is None else last + 1
+
+    def path(n):
+        made = rolling_layout(u, n, cache, laps, fade=fade)   # (as _rolling_picture lays it out for prebuild: wait)
+        return _rolling_path(u, made, size, cache, fmt, out) if made else None
+    # (pictures are made in frame order: the last one kept means all are, the first one missing means none are; only a
+    # part-made pass has every frame laid out)
+    if count == 0:
+        return 0
+    end = path(count - 1)
+    if end is not None and os.path.exists(end):
+        return 0
+    start = next((x for x in map(path, range(count)) if x is not None), None)
+    if start is None or not os.path.exists(start):
+        return 0
+    paths = [x for x in map(path, range(count)) if x is not None]
+    have = [os.path.exists(x) for x in paths]
+    if not any(have) or all(have):
+        return 0
+    gone = 0
+    for x, kept in zip(paths, have):
+        if kept:
+            stem = x[:-len("." + fmt)]
+            for f in (x, stem + ".hdr.webp", stem + ".json"):
+                try:
+                    os.remove(f)
+                    gone += f == x
+                except FileNotFoundError:
+                    pass
+    return gone
 
 
 def _rolling_picture(u, n, size, cache, laps, slots, fmt, out, made_only, read=True, skipped=None, fade=(0, 0)):
@@ -9712,7 +12902,7 @@ def _rolling_picture(u, n, size, cache, laps, slots, fmt, out, made_only, read=T
     if not made:
         return None
     post = _faded(u, made, cache) if fade[0] else None
-    path = rolling_path(u, made, size, cache, fmt, out)
+    path = _rolling_path(u, made, size, cache, fmt, out)
     if os.path.exists(path):
         return _make_mosaic(u, n, size, path, cache, slots, made, fmt, out, post) if read else True
     with _lock:
@@ -9964,6 +13154,33 @@ def tile_map(frame_id, cache):
     return found
 
 
+def newest_tile(u, n, made, cache):
+    """Where frame n's tile lies in the picture layout() or rolling_layout() made, for the camera windows' mark on
+    the picture Cassini just took: {n, id, poly [[x, y] x4]} with x, y fractions (0-1) of the picture, as tile_map's
+    outlines; the newest tile the picture draws when frame n has no place in it (SPICE could not place it, or a
+    mosaic shown behind the clock, made with the tiles so far). None when nothing is placed or its outline is not
+    there. A tile moved onto its neighbours (panel registration: spice_place is where SPICE put it) has its outline
+    moved with it."""
+    _, tiles, rect, _, used, _ = made
+    placed = [t for t in tiles if "offset" in t]
+    t = next((t for t in placed if t["n"] == n), None)
+    if t is None:
+        drawn = [t for t in placed if t["filter"] in used or t.get("drawn")]
+        if not drawn:
+            return None
+        t = max(drawn, key=lambda t: t["n"])
+    try:
+        corners = outline(u, t, cache)
+    except Exception:   # (a mark that cannot be worked out never costs the picture)
+        return None
+    # (a stored outline is at SPICE's place; one measured now from the tile's picture is at t's offset already)
+    dx, dy = (t["offset"][0] - t["spice_place"][0], t["offset"][1] - t["spice_place"][1]) \
+        if "spice_place" in t and "outline" in t else (0, 0)
+    x0, y0, w, h = rect
+    return {"n": t["n"], "id": t.get("id") or u["frames"][t["n"]][1],
+            "poly": [[round((x + dx - x0) / w, 5), round((y + dy - y0) / h, 5)] for x, y in corners]}
+
+
 MAPS_DIR = "maps-1"   # the kept manifests (under the pass's versioned folder), renamed whenever tile_map's answer changes
 _maps = {}   # (pass folder, layout name) -> its tile map: a mosaic's map is asked for on every hover of a new picture
 MAPS_KEEP = 512   # a few passes' every mosaic (a map is ~100 bytes a pointing), so a pass played again maps none again
@@ -10084,7 +13301,7 @@ def _pointing(u, p, tiles, rect, count, used, layers, cache, channel=None, tint=
     else:
         rgba = planes[0]
     if sharpens(p["display_scale"]):
-        rgba = detail(rgba, DETAIL_SIGMA * FRAME * k)
+        rgba = detail(rgba, DETAIL_SIGMA * FRAME * k, p["display_scale"])
     # (not cut to its picture: the tiles are cut to theirs, and the canvas is where pointing_box says it is)
     return np.ascontiguousarray(rgba), (x0, y0, k)
 
@@ -10242,6 +13459,58 @@ def tiles_made_through(u, n, cache, j=-1):
     return min(j, n)
 
 
+def planned(u, cache):
+    """Whether the pass has its plan in this cache (in memory, or its plan file): it was built, or a window asked
+    for it, under this code's versions. Without one, plan() reads the pass's frames and draws a tile."""
+    return _record(u, cache) is not None or os.path.exists(_plan_path(u, cache))
+
+
+KEPT_SIZES = (512, 1024)   # the sizes the pre-build keeps a pass's pictures at, the smaller first
+
+
+def kept_webp(frame_id, size, cache):
+    """(WebP, report) of the picture a camera window shows of frame_id's pass at that frame, taken from a picture
+    the cache ALREADY holds and shrunk to size: a mosaic pass's mosaic so far, a mosaic movie's picture
+    (rolling_layout, the time-lapse a window opens on). None when the pass is neither, has no plan in the cache
+    (planned), has a tile up to that frame that is not made, or holds the picture at none of size and KEPT_SIZES.
+
+    Nothing is drawn here: no frame is processed, no tile made, no mosaic composed, nothing started in the
+    background. For a caller no window waits on, the Highlights thumbnails the server makes as it starts
+    (frame_server.warm_thumbs). mosaic_webp at a thumbnail's size composed the pass's whole mosaic from its tiles
+    (so_far), a picture no build keeps at that size, and for a mosaic movie none at any: the 728-frame north
+    polar movie (193SA NPOLMOV001) took 10 GB in 50 s that way and never finished, in a server nobody had asked
+    for anything, again at every start (2026-11-17, the full build's preview: 42 to 61 GB on a 24 GB Mac)."""
+    found = unit_of(frame_id)
+    if not found or not found[0]["mosaic"] or found[1] < 0:
+        return None
+    u, n = found
+    if not planned(u, cache):
+        return None
+    p = plan(u, cache)
+    if not all(_has_tile(u, j, cache, p) for j in range(n + 1)):
+        return None   # (a layout would make the tiles it lacks)
+    movie = u.get("kind") == "mosaic_movie"
+    with _asking():
+        made = rolling_layout(u, n, cache, 1, made_only=True) if movie else layout(u, n, cache)
+    if not made:
+        return None
+    where = _rolling_path if movie else _mosaic_path
+    for kept in dict.fromkeys((size, *(z for z in KEPT_SIZES if z > size))):
+        path = where(u, made, kept, cache)
+        if not os.path.exists(path):
+            continue
+        with open(path, "rb") as fh:
+            data = fh.read()
+        if kept != size:
+            im = Image.open(io.BytesIO(data))
+            im.thumbnail((size, size), Image.LANCZOS)
+            buf = io.BytesIO()
+            reel.save_webp(im, buf, quality=QUALITY, method=4)
+            data = buf.getvalue()
+        return data, reel.report_of(path[:-len("webp")] + "json", {})
+    return None
+
+
 _asked = [0]   # mosaics a window is waiting for right now: work made ahead waits while there are any
 
 
@@ -10275,7 +13544,7 @@ def _mosaic_made(u, n, size, cache):
     if not made:
         return True
     path = _mosaic_path(u, made, size, cache)
-    return path in _blank or os.path.exists(path)
+    return os.path.exists(path) or is_blank(path)
 
 
 def _mosaic_at(u, n, size, cache, slots=None, fmt="webp", out=OUT, made=None):
@@ -10300,6 +13569,16 @@ def _mosaic_at(u, n, size, cache, slots=None, fmt="webp", out=OUT, made=None):
 
 BLANK_LEVEL = 2   # a mosaic whose 99th percentile over its tiles is at most this many levels holds nothing yet
 _blank = set()    # mosaics found blank (paths): asked again, they are blank again
+BLANK_MARK = ".blank"   # beside a mosaic's path less its extension: an empty file saying it was found blank (is_blank)
+
+
+def is_blank(path):
+    """Whether the mosaic at path (a picture's path in the cache) was found blank: by this process (_blank) or by the
+    one that made the pass, which kept an empty <name>.blank beside where the picture would be. Read-only (resolve.py):
+    the server answers such a mosaic with its 404 (the window keeps its frame), so the public site knows that 404 is
+    the answer, not a picture the pre-build missed. Callers look for the picture first: a picture at path wins over a
+    mark beside it. A change to the blank rule (blank, BLANK_LEVEL) needs a version bump, since its marks are kept."""
+    return path in _blank or os.path.exists(path[:path.rindex(".")] + BLANK_MARK)
 
 
 def blank(im):
@@ -10315,7 +13594,9 @@ def _make_mosaic(u, n, size, path, cache, slots, made, fmt="webp", out=OUT, post
     """(picture, report) of the mosaic so_far draws from made, kept at path; None before anything is above black.
     post: a step applied to so_far's picture before it is kept (a mosaic movie's fade, _faded)."""
     report, full, meta = {}, size == "full", path[:-len(fmt)] + "json"
-    if path in _blank:
+    # (a picture kept wins over a blank mark beside it: a cache copied together from two machines can hold both for a
+    # mosaic near the blank line)
+    if not os.path.exists(path) and is_blank(path):
         return None
 
     def make():
@@ -10326,6 +13607,12 @@ def _make_mosaic(u, n, size, path, cache, slots, made, fmt="webp", out=OUT, post
         if blank(im):
             with _lock:
                 _blank.add(path)
+            # (kept, so a later process, the server or the public site's resolve.py, knows it without drawing it again)
+            try:
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                open(path[:-len(fmt) - 1] + BLANK_MARK, "a").close()
+            except OSError as e:
+                print(f"cannot keep {path}'s blank mark in the cache ({e})", flush=True)
             raise LookupError("nothing above black yet")
         report.update(rep)
         if post:
@@ -10353,7 +13640,10 @@ def _make_mosaic(u, n, size, path, cache, slots, made, fmt="webp", out=OUT, post
         calibration.hdr_note_served(path, path[:-len(".webp")] + ".hdr.webp")
     if not report:
         report = reel.report_of(meta)
-    return data, report
+    # where the picture's newest tile is (the camera windows mark it while a mosaic builds): worked out on every
+    # answer, never kept with the picture, so pictures made before it have it too
+    newest = newest_tile(u, n, made, cache)
+    return data, (dict(report, newest=newest) if newest else report)
 
 
 def warm(u, upto, cache, size=None, slots=None, start=0, force=False):

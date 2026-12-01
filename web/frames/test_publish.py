@@ -280,6 +280,12 @@ def test_one():
                           tags=tags, cache="/nowhere", resolve_fn=lambda *a: NONE, target=None, ledger=None)
     check(missing[0]["outcome"] == "missing" and missing[0]["key"] == "frame/t000000000000/frames/N1500000000_1.webp~size=1024"
           and missing[0]["reason"], "a URL the cache cannot answer is listed missing, with its key and a reason")
+    led = publish.Ledger(os.path.join(tempfile.mkdtemp(), "ledger.sqlite"))
+    led.note("frame/t000000000000/frames/N1500000000_1.webp~size=1024", "m", "image/webp", {})
+    kept = publish.one({"family": "frame", "year": 2004, "urls": ["/frames/N1500000000_1.webp?size=1024"]},
+                       tags=tags, cache="/nowhere", resolve_fn=lambda *a: NONE, target=None, ledger=led)
+    check(kept[0]["outcome"] == "held" and "earlier" in kept[0]["reason"],
+          "--add from a cache that lacks a picture an earlier publish put in the target: held, not missing")
     view = {"centre": False, "why": "sky"}
     asked = []
 
@@ -456,8 +462,11 @@ def test_pass_units(tmp):
           "a filled pass the page cannot even is read as such: planes before detail and evened frames listed")
     got = urls(FakeOM(False, True))
     check(got["unsure"] == {"detail=0": False, "exposure": False}
-          and not any("detail=0" in x or "exposure=" in x for x in got["urls"]),
+          and not any("detail=0" in x or ("exposure=" in x and "color=0" not in x) for x in got["urls"]),
           "a plain pass the page evens itself lists neither planes before detail nor evened frames")
+    check(sum("color=0" in x and "exposure=8" in x for x in got["urls"]) == 2
+          and any(x.endswith("size=512&color=0") for x in got["urls"]),
+          "a movie pass lists its colours-off frames (color=0 at 512, evened at 1024 and 512: prebuild make_grey)")
     got = urls(FakeOM(True, True, error=FakeOM.NotKept("no plan")))
     check(got["unsure"] == {"detail=0": True, "exposure": True}, "a pass whose plan is not kept is unsure (both listed)")
     try:
@@ -486,6 +495,26 @@ def test_manifest():
               "the manifest's id and family tags have the schema's shapes (jsonschema not installed)")
     check(keys.KEYS["manifest"]["key_format"].format(publish_id=m["publish_id"]) == "manifest/20261111T120000Z-abcdef1.json",
           "the manifest's key is manifest/<publish_id>.json")
+
+
+def test_stretches(tmp):
+    """--add: the manifest's timeline is every stretch finished runs to the target published under the same tags."""
+    state = os.path.join(tmp, "stretch-state")
+    os.makedirs(state, exist_ok=True)
+    a, b = {"frame": "t000000000001"}, {"frame": "t000000000002"}
+    y2013 = [("2013-01-01T00:00:00", "2014-01-01T00:00:00")]
+    y2008a = [("2008-01-01T00:00:00", "2008-07-01T00:00:00")]
+    check(publish.stretches_with(state, y2013, a) == y2013, "a first --add run's timeline is its own stretch")
+    publish.keep_stretches(state, y2013, a)
+    check(publish.stretches_with(state, y2008a, a) == y2008a + y2013,
+          "a second chunk's timeline holds the first one's year too, in time order")
+    publish.keep_stretches(state, y2008a, a)
+    publish.keep_stretches(state, [("2014-01-01T00:00:00", "2014-07-01T00:00:00")], a)
+    check(publish.published_stretches(state, a) == y2008a + [("2013-01-01T00:00:00", "2014-07-01T00:00:00")],
+          "touching stretches are joined")
+    check(publish.stretches_with(state, y2013, b) == y2013,
+          "stretches published under other picture versions are left off (their pictures have other keys)")
+    check(publish.stretches_with(state, None, a) is None, "a whole-mission run's timeline is the whole mission")
 
 
 # ---------- on a real cache and mirror ----------
@@ -616,6 +645,7 @@ def main():
         test_retry_as_is()
         test_pass_units(tmp)
         test_manifest()
+        test_stretches(tmp)
         cache, mirror = os.environ.get("CASSINI_PUBLISH_CACHE"), os.environ.get("CASSINI_PUBLISH_MIRROR")
         if cache and mirror:
             test_mirror_of_cache(os.path.abspath(cache), os.path.abspath(mirror), os.environ.get("CASSINI_PUBLISH_SERVER"))

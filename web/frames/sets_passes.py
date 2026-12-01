@@ -76,11 +76,128 @@ def is_polarizer(f1, f2):
     return f1.startswith("P") and f1[1:2].isdigit() or f1.startswith("IRP") or f2.startswith("IRP")
 
 
+def as_text(column):
+    """A column's values as text, as pandas 1 and 2's astype(str) gives them ("nan" for a missing one): pandas 3's
+    astype(str) keeps a missing value as NaN, a float, which colour_filter cannot read."""
+    return [v if isinstance(v, str) else str(v) for v in column.tolist()]
+
+
 def colour_filter(f1, f2):
     """The frame's colour filter ("RED", "CB2", "BL1/GRN"...), or None for clear and polarizer frames."""
     if is_polarizer(f1, f2):
         return None
     return "/".join(f for f in (f1, f2) if not f.startswith("CL")) or None
+
+
+# Polarized colour. The narrow-angle camera's visible polarizers (P0, P60, P120, in its first filter wheel) sit in front
+# of a colour filter in its second; a frame through one is that colour seen through a polarizer, calibrated as its
+# clear filter (calibration.calibrate, as CISSCAL). An observation that takes its colours only through them (the 2004
+# and 2005 Saturn polarimetry mosaics, 2X2PLRNC and 1X2PLRNC: every frame P0, P60 or P120 with BL2, GRN, CB1, CB2) had
+# no colour frame at all by the rule that a polarizer frame is none, and played grey (Sam 2026-11-16). There each
+# polarizer frame of a filter of POLARIZED_SHARE is that filter's frame (polarized_as_colour), so its sets form by the
+# one rule, and the three angles of a filter, taken seconds apart at one pointing, are repeat exposures stacked into
+# one channel (stacking): their mean is the light without its polarization. An observation that also takes plain
+# visible colour frames keeps its polarizer frames out of colour, as before, so its colour stays its plain frames' (a polarized
+# frame calibrates to about a third of its plain frame's I/F: POLARIZED_SHARE).
+VISIBLE_POLARIZERS = ("P0", "P60", "P120")
+# the mean of a P0, P60, P120 frame of a filter over a plain (CL1) frame of it taken minutes from them, the body whole
+# in frame, both calibrated by the repo (web/frames/polarized_share.py measures it): calibration.calibrate divides a
+# polarized colour frame by it, so its channel has its plain frame's I/F and a set its plain set's colour balance.
+# BL2 and CB1: medians of 7 and 15 pairs, interquartile range 0.330-0.333 and 0.348-0.349. GRN: the icy moons' 20
+# pairs give 0.355 (0.351-0.356 without the dots and Phoebe's turning face); Titan's and Saturn's 7 observations
+# taking all three both ways (evidence/polarized_colour/tint_check.txt) put it at 0.350, which leaves their corrected
+# polarized sets within 1% of their plain sets' colour. Only these three (true colour) count; other polarizer frames
+# stay out of colour
+POLARIZED_SHARE = {"BL2": 0.332, "GRN": 0.350, "CB1": 0.349}
+VISIBLE_COLOURS = ("RED", "GRN", "BL1", "BL2", "VIO", "CB1")   # an observation taking one of these plainly keeps its polarizers grey
+# The wide-angle camera's infrared polarizers (IRP0, IRP90, in its second wheel) behind a near-infrared band in its first
+# (CB2, CB3, MT2, MT3, IR4): an observation taking its bands only through them (about 170 Saturn, moon, Titan and
+# Jupiter sequences: 00ASA COMPSITB013, the 2006 1X2PLRNC Saturn WACs, the moons' photometry) has no visible band, so it
+# is false colour (calibration.color_mix: balanced on the body's measured colour), and played grey. Sam 2026-11-17 (taste
+# call 9, "it looks fine"): those play in it. A frame through one is its band's frame there, IRP0 and IRP90 stacked
+# (their mean is the unpolarized light), in an observation whose every non-clear frame is IR-polarized and that takes
+# two bands or more (ir_polarized_ok). IR_POLARIZED_SHARE: the IRP0 and IRP90 mean over a plain (CL2) frame of the band,
+# measured as POLARIZED_SHARE is (polarized_share.py CAM=W, 2026-11-17): CB2 0.477 (IQR 0.475-0.478, 15 pairs), CB3
+# 0.492 (0.489-0.493, 15), MT2 0.468 (Saturn's 007SA 1X2WPH pairs 0.468-0.473; 017SA 1X2WPH140's 0.11, Saturn cut at
+# the frame's edge and the plain frame at another pointing, left out), MT3 0.485 (Titan's nine whole-disk pairs,
+# 0.430-0.508; 017SA's 0.17-0.19 left out as for MT2), IR4 0.500 (Rhea, Enceladus 0.497, 0.503)
+IR_POLARIZERS = ("IRP0", "IRP90")
+IR_POLARIZED_SHARE = {"CB2": 0.477, "CB3": 0.492, "MT2": 0.468, "MT3": 0.485, "IR4": 0.500}
+
+
+def polarized_filter(cam, f1, f2):
+    """The band a polarizer frame of camera cam stands for, or None: a visible polarizer frame of the NAC ("ISSNA" or
+    "N": P0, P60, P120 with a POLARIZED_SHARE filter, the filter), or an infrared polarizer frame of the WAC ("ISSWA" or
+    "W": an IR_POLARIZED_SHARE band with IRP0 or IRP90, the band)."""
+    if cam in ("ISSNA", "N"):
+        return f2 if f1 in VISIBLE_POLARIZERS and f2 in POLARIZED_SHARE else None
+    if cam in ("ISSWA", "W"):
+        return f1 if f2 in IR_POLARIZERS and f1 in IR_POLARIZED_SHARE else None
+    return None
+
+
+def polarized_share(cam, f1, f2):
+    """The share of its plain frame's I/F a polarized colour frame calibrates to (calibration.polarized_share)."""
+    band = polarized_filter(cam, f1, f2)
+    return None if band is None else (POLARIZED_SHARE if cam in ("ISSNA", "N") else IR_POLARIZED_SHARE)[band]
+
+
+def polarized_as_colour(cams, targets, obs, f1s, f2s, ts=None):
+    """For each frame (columns, as filter_sets takes them), whether it is a polarizer frame that counts as its colour
+    filter: a visible polarizer frame of a POLARIZED_SHARE filter in an observation (camera, target, observation)
+    that takes every filter of POLARIZED_SHARE through the visible polarizers (true colour) and no visible colour
+    (VISIBLE_COLOURS) without one. Its plain frames of other bands (a methane, ultraviolet or near-infrared band:
+    018SA 1X2PLRNCJ's CL1 MT2) are its own, as before.
+    WAC frames: an IR_POLARIZED_SHARE band through IRP0 or IRP90 in an observation whose every non-clear frame is
+    such a frame and that takes at least two of those bands (a false colour or two-band set).
+    ts (the frames' times, seconds), when given: only an observation where its polarized frames, read as their bands,
+    make a colour set (runs: two bands or more within SET_GAP) counts, so a sequence that gains no colour is not
+    changed at all (C24JU 2X2ATM043, its WAC bands minutes apart, stayed grey and its sky came out lifted, its two
+    angles stacked)."""
+    keys = list(zip(cams, targets, obs))
+    pol = [polarized_filter(c, str(a), str(b)) for c, a, b in zip(cams, f1s, f2s)]
+    took, plain = {}, set()
+    for k, c, p, a, b in zip(keys, cams, pol, f1s, f2s):
+        if p:
+            took.setdefault(k, set()).add(p)
+        elif c in ("ISSWA", "W"):
+            if colour_filter(str(a), str(b)) or str(b) in IR_POLARIZERS:
+                plain.add(k)   # (a plain band, or another band through an IR polarizer: not all of its colour is ours)
+        elif any(x in VISIBLE_COLOURS for x in str(colour_filter(str(a), str(b)) or "").split("/")):
+            plain.add(k)
+    ok = {k for k, fs in took.items() if k not in plain
+          and (fs >= set(POLARIZED_SHARE) if k[0] in ("ISSNA", "N") else len(fs) >= 2)}
+    if ts is not None and ok:
+        rows = [(k[0], k[1], k[2], p, float(t)) for k, p, t in zip(keys, pol, ts) if p and k in ok]
+        rows.sort(key=lambda r: r[4])
+        formed = {(rows[run[0]][0], rows[run[0]][1], rows[run[0]][2]) for run in runs(rows)}
+        ok &= formed
+    return [p is not None and k in ok for k, p in zip(keys, pol)]
+
+
+def polarized_index(idx, filter_cols=True):
+    """idx (Image_index rows with INSTRUMENT_ID, TARGET_NAME, OBSERVATION_ID, FILTER_NAME, and filter1 and filter2 when
+    filter_cols) with its polarized colour frames (polarized_as_colour) read as their band, in place: a NAC frame CL1
+    and its filter (FILTER_NAME "(CL1,GRN)", filter1 "CL1"), a WAC frame its band and CL2 ("(MT2,CL2)", filter2 "CL2"),
+    and a column "polarized" marking them. The index loaders (reel.load_index, stacking.load_index) read it so, so
+    sets, passes, plans and repeat stacking all take the frame as its colour. Returns idx."""
+    # (each value as text, a missing one as "": pandas 3's astype(str) keeps a missing value as NaN, a float)
+    text = lambda col: [v if isinstance(v, str) else "" for v in idx[col].tolist()]
+    names = text("FILTER_NAME")
+    parts = [n.strip("()").split(",") + [""] for n in names]
+    f1s = text("filter1") if filter_cols else [p[0] for p in parts]
+    f2s = text("filter2") if filter_cols else [p[1] for p in parts]
+    use = polarized_as_colour(idx["INSTRUMENT_ID"].tolist(), idx["TARGET_NAME"].tolist(), idx["OBSERVATION_ID"].tolist(),
+                              f1s, f2s, idx["seconds_1970"].tolist() if "seconds_1970" in idx else None)
+    idx["polarized"] = use
+    if any(use):
+        wac = [c in ("ISSWA", "W") for c in idx["INSTRUMENT_ID"].tolist()]
+        idx["FILTER_NAME"] = [(f"({a},CL2)" if w else f"(CL1,{b})") if u else n
+                              for u, w, n, a, b in zip(use, wac, idx["FILTER_NAME"].tolist(), f1s, f2s)]
+        if filter_cols:
+            idx["filter1"] = ["CL1" if u and not w else a for u, w, a in zip(use, wac, idx["filter1"].tolist())]
+            idx["filter2"] = ["CL2" if u and w else b for u, w, b in zip(use, wac, idx["filter2"].tolist())]
+    return idx
 
 
 def runs(frames):
@@ -216,9 +333,7 @@ def pass_table():
 def groups():
     """{frame id: (set id, pass id)} for every frame of the index, and the tables the page reads with them:
     sets {set id: [kind, [channel frame ids]]} and passes {pass id: [kind or "", observation, pass number in it,
-    last frame id, frames, tossup (1 when obs_mosaic calls the pass a toss-up between a movie and a mosaic, else 0:
-    the film plan's Mosaics Off reads it, export._tossup)]}. Set ids are reel.load_index's set numbers, pass ids
-    pass_table's."""
+    last frame id, frames, tossup (1: the build stores both its mosaic and its movie, kind_of's tossup)]}. Set ids are reel.load_index's set numbers, pass ids pass_table's."""
     import reel
     idx, sets = reel.load_index()
     ids = idx["id"].tolist()
@@ -232,7 +347,7 @@ def groups():
 
 def _old_reel_sets(idx):
     """The filter sets reel.load_index made before this module (RED only as a true red), for --moved."""
-    cams, f1s, f2s = idx["INSTRUMENT_ID"].tolist(), idx["filter1"].astype(str).tolist(), idx["filter2"].astype(str).tolist()
+    cams, f1s, f2s = idx["INSTRUMENT_ID"].tolist(), as_text(idx["filter1"]), as_text(idx["filter2"])
     import reel
     out = []
     fs = [colour_filter(a, b) for a, b in zip(f1s, f2s)]
@@ -270,7 +385,7 @@ def main():
     globals()["REPEAT_MAX"] = 0
     try:
         _, before = filter_sets(idx["INSTRUMENT_ID"].tolist(), idx["TARGET_NAME"].tolist(), idx["OBSERVATION_ID"].tolist(),
-                                idx["filter1"].astype(str).tolist(), idx["filter2"].astype(str).tolist(),
+                                as_text(idx["filter1"]), as_text(idx["filter2"]),
                                 idx["seconds_1970"].tolist(), lambda q: reel.wavelength(idx["INSTRUMENT_ID"].iat[q],
                                                                                       idx["filter1"].iat[q] + idx["filter2"].iat[q]))
     finally:

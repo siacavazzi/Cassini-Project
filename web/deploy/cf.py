@@ -385,11 +385,19 @@ def access(env, apply):
                       "include": [{"email": {"email": e}} for e in emails]}],
     }
     print(f"Access app over {', '.join(domains)}; {len(emails)} allowed email(s)")
-    if not apply:
-        print("(dry run: nothing changed; --apply to make it)")
-        return want
+    # (read even on a dry run: preflight says whether the lock exists, and fails early when the account cannot hold
+    # one, Zero Trust not set up, rather than reporting a lock that is not there: 12-01, "ok" with zero apps)
     apps = _api("GET", "/accounts/{acct}/access/apps")
     have = [a for a in apps if set(a.get("self_hosted_domains") or [a.get("domain")]) & set(domains)]
+    if not apply:
+        if have:
+            missing = set(domains) - set(have[0].get("self_hosted_domains") or [have[0].get("domain")])
+            print(f"Access app {have[0]['id']} is in place" + (f", but not over {', '.join(sorted(missing))}: "
+                                                                 "--apply updates it" if missing else ""))
+        else:
+            print("NO Access app yet: deploy.sh pages makes it (--apply) before anything is uploaded")
+        print("(dry run: nothing changed)")
+        return want
     if have:
         res = _api("PUT", f"/accounts/{{acct}}/access/apps/{have[0]['id']}", want)
         print(f"updated Access app {res['id']}")

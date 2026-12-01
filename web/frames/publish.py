@@ -27,11 +27,12 @@ What it publishes, family by family (keys.json families; policy.json routes and 
   composite   /frames/color.webp for every filter set the page makes (prebuild page_sets) at 512, 1024 and full, with
               Auto center (center=1, decision D4); where Auto center answers 404 with X-Center (a pass it leaves as it
               is) that answer becomes a marker and the set is published as it is (no center), which the page asks next
-  processed   /frames/processed/<ID>.webp at 256, 512 and 1024, center=1, markers as for composites
+  processed   /frames/processed/<ID>.webp at 256, 512 and 1024, center=1, markers as for composites; and the same with
+              off=all (Processing level Raw with Auto center, prebuild rawplaced)
   pass        a pass's pictures as prebuild makes them (make_pass, make_planes, make_evened): a mosaic movie's rolling
-              picture (mode=rolling) at 512 and 1024; a mosaic's mosaic so far at 512 and 1024, its last frame at full
-              (D3, WP2's fullview phase); a movie's frames at 128, 512 and 1024, its planes (color=0 at 1024, and
-              detail=0 for a filled pass), its evened frames (exposure=8) where the page cannot even it; a toss-up's
+              picture (mode=rolling) at 512, 1024 and full; a mosaic's mosaic so far at 512, 1024 and full (every frame's
+              full view, D3); a movie's frames at 128, 512 and 1024, its planes (color=0 at 1024, and detail=0 for a
+              filled pass), its colours-off frames (color=0 at 512, and evened at 1024 and 512), its evened frames (exposure=8) where the page cannot even it; a toss-up's
               other kind (a mosaic's movie frames, a movie's force=1 mosaics)
   thumb       /frames/thumb.webp at 256 for each highlight (<site>/data/highlights.json) in the stretch
   table       WP2's tables and alias shards as they are, under table/<tag>/ (keys.json tables)
@@ -328,6 +329,11 @@ class Ledger:
             row = self.db.execute("SELECT md5, ctype, meta FROM held WHERE key=?", (key,)).fetchone()
         return row == (md5, ctype, self.digest(custom))
 
+    def has(self, key):
+        """Whether an earlier publish to this target put key there (under the same tag: keys carry it)."""
+        with self.lock:
+            return self.db.execute("SELECT 1 FROM held WHERE key=?", (key,)).fetchone() is not None
+
     def note(self, key, md5, ctype, custom):
         with self.lock:
             self.db.execute("INSERT OR REPLACE INTO held VALUES (?,?,?,?)", (key, md5, ctype, self.digest(custom)))
@@ -428,6 +434,10 @@ def units(cache, spans, site=None, families=FAMILIES, log=print):
                 out.append({"family": "processed", "year": y,
                             "urls": [url(f"/frames/processed/{i}.webp", size=s, center=1) for s in PROCESSED_SIZES],
                             "as_is": [url(f"/frames/processed/{i}.webp", size=s) for s in PROCESSED_SIZES]})
+                # Processing level Raw with Auto center (off=all, prebuild rawplaced); a frame Auto center leaves as
+                # it is answers its marker, and the page shows the frame route's picture
+                out.append({"family": "processed", "year": y,
+                            "urls": [url(f"/frames/processed/{i}.webp", size=s, off="all", center=1) for s in PROCESSED_SIZES]})
     if "composite" in families:
         sets = cut("composites", [("_".join(s), s) for s in prebuild.page_sets()])
         log(f"filter sets in the stretch: {len(sets)}")
@@ -481,7 +491,6 @@ def pass_units(u, cache, movie_pass, om):
                 evens = om.page_evens(u, cache, True, True)
     except not_kept(resolve, om):
         pass   # (the pass's plan or chains are not kept: unsure, the pictures are listed and resolve() decides)
-    last = len(frames) - 1
     for j, f in enumerate(frames):
         fid, urls = f[1], []
         sizes = PASS_SIZES + ((STRIP_SIZE,) if movie_pass else ())
@@ -489,6 +498,8 @@ def pass_units(u, cache, movie_pass, om):
             if kind == "mosaic_movie":
                 if size != STRIP_SIZE:
                     urls.append(url(f"/frames/movie/{fid}.webp", mode="rolling", size=size))
+                if size == PASS_SIZES[-1]:   # (and its full view at every frame, D3: prebuild fullview)
+                    urls.append(url(f"/frames/movie/{fid}.webp", mode="rolling", size="full"))
             elif u["mosaic"]:
                 if size != STRIP_SIZE:
                     urls.append(url(f"/frames/mosaic/{fid}.webp", size=size))
@@ -498,10 +509,15 @@ def pass_units(u, cache, movie_pass, om):
                 urls.append(url(f"/frames/movie/{fid}.webp", size=size))
             elif size != STRIP_SIZE and u.get("tossup") and kind == "movie":
                 urls.append(url(f"/frames/mosaic/{fid}.webp", size=size, force=1))
-        if u["mosaic"] and kind != "mosaic_movie" and j == last:
+        if u["mosaic"] and kind != "mosaic_movie":
+            # the full view at every frame (D3, every frame since 2026-11-16: prebuild's mosaics and fullview phases)
             urls.append(url(f"/frames/mosaic/{fid}.webp", size="full"))
         if movie_pass:
             urls.append(url(f"/frames/movie/{fid}.webp", size=PLANE_SIZE, color=0))
+            # Settings > colours off (cameras.composites): each frame alone at 512, and evened at 1024 and 512
+            # (prebuild make_grey)
+            urls.append(url(f"/frames/movie/{fid}.webp", size=PASS_SIZES[0], color=0))
+            urls += [url(f"/frames/movie/{fid}.webp", size=s, color=0, exposure=EVENED) for s in PASS_SIZES]
             if filled is not False:
                 urls.append(url(f"/frames/movie/{fid}.webp", size=PLANE_SIZE, color=0, detail=0))
             if evens is not True:
@@ -599,7 +615,8 @@ def read_answer(answer):
 def one(u, tags=None, cache=None, resolve_fn=None, target=None, ledger=None, verify=False, dry=False, read_fn=None,
         gave_up=None):
     """Publishes one unit; returns its records: {url, key, family, year, outcome, bytes, objects, role, reason}.
-    outcome: published (written now), held (already there), marker, missing, refused.
+    outcome: published (written now), held (already there), marker, expected (the server's own 404 on a finished
+    cache: a blank mosaic, no tile placed, a frame SPICE could not place; nothing written), missing, refused.
     gave_up: {route: why} shared by the units of one pass: a route whose resolve() took longer than SLOW and found
     nothing (work the server does on a first view and the cache does not keep, such as a ring pass's fits) is not
     asked again for the pass's later frames; they are listed missing with that reason."""
@@ -637,6 +654,18 @@ def one(u, tags=None, cache=None, resolve_fn=None, target=None, ledger=None, ver
         if answer.kind == "busy":
             # (resolve() ran out of its work budget: not known yet, never "not there"; asked again with a larger one)
             rec.update(outcome="busy", reason=f"resolve() busy after {took:.0f} s (its work budget)")
+            recs.append(rec)
+            continue
+        if answer.kind == "none" and answer.why:
+            # (the server answers 404 here too, and so does the Worker for a key it does not have: nothing to publish)
+            rec.update(outcome="expected", reason=f"the server's 404: {answer.why}")
+            recs.append(rec)
+            continue
+        if answer.kind == "none" and ledger is not None and rec["key"] and ledger.has(rec["key"]):
+            # (--add from a cache that lacks a picture an earlier publish put there, made by a phase this cache has
+            # not run: the target still holds it under the same tag, so the manifest's page still finds it. 12-01:
+            # 70,341 raw-placed and thumb pictures reported missing on a fresh clone)
+            rec.update(outcome="held", objects=1, role="whole", reason="kept from an earlier publish")
             recs.append(rec)
             continue
         if answer.kind == "none":
@@ -720,7 +749,7 @@ def summary(recs):
     counts = collections.defaultdict(lambda: collections.defaultdict(lambda: {"objects": 0, "bytes": 0}))
     outcomes = collections.Counter()
     roles = collections.Counter()
-    missing, refused, busy = [], [], []
+    missing, refused, busy, expected = [], [], [], collections.Counter()
     meta = collections.defaultdict(list)
     for r in recs:
         outcomes[r["outcome"]] += 1
@@ -731,6 +760,8 @@ def summary(recs):
             roles[r.get("role", "whole")] += 1
             if r.get("route"):
                 meta[(r["route"], r.get("role", "whole"))].append(r.get("meta", 0))
+        elif r["outcome"] == "expected":
+            expected[r["reason"]] += 1
         elif r["outcome"] == "missing":
             missing.append({k: r.get(k) for k in ("url", "key", "family", "year", "reason")})
         elif r["outcome"] == "busy":
@@ -743,7 +774,7 @@ def summary(recs):
                   for f, ys in counts.items()}
     return {"total": total, "families": per_family, "by_year": {f: dict(sorted(ys.items())) for f, ys in sorted(counts.items())},
             "outcomes": dict(outcomes), "storage": dict(roles), "metadata": metadata_sizes(meta),
-            "missing": missing, "refused": refused, "busy": busy}
+            "missing": missing, "refused": refused, "busy": busy, "expected": dict(expected)}
 
 
 def metadata_sizes(meta):
@@ -792,6 +823,9 @@ def main(argv=None):
                     "writes the manifest from the state's published.json)")
     ap.add_argument("--manifest-only", action="store_true", help="write only the manifest, from the last finished "
                     "run's published.json in --state")
+    ap.add_argument("--add", action="store_true", help="a chunk added to what this target holds: the manifest's "
+                    "timeline covers this stretch and every stretch earlier finished runs to the target published "
+                    "(<state>/stretches.json), so a year published before stays on the timeline")
     ap.add_argument("--verify", action="store_true", help="ask the target for every object, past the ledger")
     ap.add_argument("--fresh", action="store_true", help="the target holds only what the ledger in --state records (a "
                     "first upload to an empty bucket): put what the ledger lacks without a HEAD first")
@@ -860,7 +894,8 @@ def main(argv=None):
 
     s = summary(recs)
     site = os.path.abspath(args.site) if args.site else None
-    man = manifest(publish_id, commit, versions, tags, published_slices(cache, versions, spans),
+    on_timeline = stretches_with(state, spans, tags) if args.add else spans
+    man = manifest(publish_id, commit, versions, tags, published_slices(cache, versions, on_timeline),
                    json.loads(json.dumps(frame_server.site_version(site), default=str)),
                    {"total": s["total"], "families": s["families"], "by_year": s["by_year"]})
     man_key = keys.KEYS["manifest"]["key_format"].format(publish_id=publish_id)
@@ -871,6 +906,8 @@ def main(argv=None):
         report["manifest_key"] = None
     elif not args.dry_run:
         store(target, None, [(man_key, json.dumps(man, indent=1).encode(), "application/json", {}, "manifest")])
+    if not args.dry_run:
+        keep_stretches(state, spans, tags)
     write_json(os.path.join(state, "published.json"), report)
     print(f"done in {time.monotonic() - started:.0f} s: {s['total']['objects']} objects, {s['total']['bytes'] / 1e9:.2f} GB; "
           f"outcomes {s['outcomes']}; storage {s['storage']}; {len(s['missing'])} missing, {len(s['refused'])} refused, "
@@ -885,6 +922,39 @@ def main(argv=None):
         return 0
     print(man_key)   # the last line: the manifest's key, which WP8 points MANIFEST_KEY at
     return 0
+
+
+STRETCHES = "stretches.json"   # in the state folder: the stretches finished runs published to its target
+
+
+def published_stretches(state, tags):
+    """[(from, until)] every finished run to this target published under these family tags (None ends: the
+    mission's), or [] when there is none (another version's stretches are pictures the manifest's tags do not name)."""
+    try:
+        with open(os.path.join(state, STRETCHES)) as fh:
+            got = json.load(fh)
+    except (OSError, ValueError):
+        return []
+    if got.get("tags") != tags:
+        return []
+    return [tuple(x) for x in got.get("spans", [])]
+
+
+def keep_stretches(state, spans, tags):
+    """Adds a finished run's stretch (spans; None: the whole mission) to the state's record of them."""
+    import slices
+    had = published_stretches(state, tags)
+    write_json(os.path.join(state, STRETCHES),
+               {"tags": tags, "spans": [list(x) for x in slices.merge(had + list(spans or [(None, None)]))]})
+
+
+def stretches_with(state, spans, tags):
+    """The timeline of an --add run: this run's stretch and every earlier one published under the same family tags
+    (None: the whole mission). A stretch published under other versions is left off: its pictures have other keys."""
+    import slices
+    had = published_stretches(state, tags)
+    merged = slices.merge(had + list(spans or [(None, None)]))
+    return None if merged == [(None, None)] else merged
 
 
 def manifest_only(args, cache, state, target_spec, publish_id, commit, versions, tags):

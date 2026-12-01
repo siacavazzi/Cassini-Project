@@ -79,6 +79,13 @@ body.phone .srow input[type=range] { width: 96px; }
 </section>
 
 <script>
+// First in line for keys. This is the page's first script, and listeners on the window run in the order they were
+// added, so this one runs ahead of every shortcut on the page (several of them listen in the capture phase too). A
+// part that has to keep the page's shortcuts off for a while (a cutscene playing, cutscene.html) sets
+// window.cassiniKeyGate(e) and stops the event there
+window.cassiniKeyGateWired = true;
+window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cassiniKeyGate(e); }, true);
+
 // ---------- settings: one registry for every option on the page, and the Settings window that shows it ----------
 (function () {
   const $ = id => document.getElementById(id);
@@ -271,6 +278,9 @@ body.phone .srow input[type=range] { width: 96px; }
   // server as off=, calibration.STEPS, which keeps pictures made with a step off in caches of their own)
   D({ key: "cameras.processedFrames", section: "Processing", label: "Processed single frames", type: "toggle", value: true,
       hint: "A frame shown on its own goes through the pipeline like a color picture's channels: repeat exposures stacked, calibrated, lost lines filled, on the same display stretch. Off shows the frame as it is in the archive." });
+  D({ key: "cameras.level", section: "Processing", label: "Processing level", type: "choice", value: "full",
+      options: [["raw", "Raw"], ["processed", "Processed"], ["color", "Color"], ["full", "Full"]],
+      hint: "How much of the pipeline the camera windows show, also set for each window on the bar under its picture. Raw: each frame as Cassini sent it, nothing done to it (with Auto center, only moved and turned into place by SPICE). Processed: each frame on its own, repeat exposures stacked, calibrated, cleaned and on the display stretch. Color: a filter set's frames put together as one color picture, but no mosaics or movies. Full: everything, with mosaics and steadied movies." });
   window.cassiniSteps = [
     { key: "processing.stack", step: "stack", label: "Stack repeat exposures",
       hint: "Frames Cassini took again of the same thing, with the same filter and exposure, are averaged into one picture, which cuts the noise (a plain stack). Off shows each frame alone." },
@@ -379,7 +389,7 @@ body.phone .srow input[type=range] { width: 96px; }
     ((o.fade ?? S.get("movies.fade")) && S.get("movies.mosaicFrames") !== "whole" ? `&fade=${o.fade ?? S.get("movies.fade")}&persist=${S.get("movies.persist") ?? 35}` : "") +
     ((o.steady ?? window.cassiniStabilize()) ? `&steady=${o.steady ?? window.cassiniStabilize()}` : "") +
     ((o.exposure ?? window.cassiniExposure()) ? `&exposure=${o.exposure ?? window.cassiniExposure()}` : "");
-  // Cameras (the camera windows read cameras.steady, cameras.passes, cameras.fullRes, cameras.fullDelay, cameras.drill, cameras.pointingLook, cameras.stale and cameras.lingerColor / lingerMosaic)
+  // Cameras (the camera windows read cameras.steady, cameras.passes, cameras.fullRes, cameras.fullDelay, cameras.drill, cameras.pointingLook, cameras.newestTile, cameras.stale and cameras.lingerColor / lingerMosaic)
   D({ key: "cameras.channels", section: "Cameras", label: "Filter channels", type: "toggle", value: true,
       hint: "The frames that make up a color picture, in a strip under it." });
   cls("cameras.channels", "s-nochans", false);
@@ -399,6 +409,8 @@ body.phone .srow input[type=range] { width: 96px; }
   D({ key: "cameras.pointingLook", section: "Cameras", label: "Frames opened from a mosaic", type: "choice", value: "mosaic",
       options: [["mosaic", "As in the mosaic"], ["own", "On its own"]],
       hint: "Hover a mosaic to outline a frame (arrow keys step to the others) and click to open it. As in the mosaic shows that spot of the mosaic, larger: the same levels, seams and colors. On its own shows the frames as a picture of their own, on their own scale. The switch by a held frame's breadcrumb changes it." });
+  D({ key: "cameras.newestTile", section: "Cameras", label: "Mark the newest tile", type: "toggle", value: true,
+      hint: "While a mosaic or a mosaic movie builds, a faint line goes round the tile Cassini just took. It moves with each new tile and fades when none follows. On screen only: saved pictures and films never have it." });
   D({ key: "cameras.stale", section: "Cameras", label: "Clear a quiet camera after", type: "range", value: 6, min: 1, max: 48, step: 1, unit: "h",
       hint: "A camera that has taken nothing for this long shows Idle instead of its last picture (an important picture stays longer, below)." });
   D({ key: "cameras.lingerColor", section: "Cameras", label: "Color pictures stay longer", type: "range", value: 1.5, min: 1, max: 4, step: 0.25, format: v => `${v}×`,
@@ -494,7 +506,10 @@ body.phone .srow input[type=range] { width: 96px; }
     label: v => `${+(+v).toFixed(v < 10 && v % 1 ? 1 : 0)} fps`
   };
   D({ key: "playback.speed", section: "Playback", label: "Starting speed", type: "range", log: true, value: 600, min: SP.min, max: SP.max, stops: SP.stops, format: SP.label,
-      hint: "Mission time per second of playback when the page opens; the speed slider in the replay window changes it while you watch. Jumping to a moment still picks its own speed." });
+      hint: "Mission time per second of playback when the page opens; the time warp arrows (or the speed slider) in the replay window change it while you watch. Jumping to a moment still picks its own speed." });
+  D({ key: "playback.speedControl", section: "Playback", label: "Speed control", type: "choice", value: "warp",
+      options: [["warp", "Warp steps"], ["slider", "Slider"], ["both", "Both"]],
+      hint: "Warp steps: a row of arrows by the clock, one for each fixed speed from real time to a month a second; click one, or press period (.) to speed up a step and comma (,) to slow down. Slider: any speed in between. Both shows the two side by side. The keys work with either." });
   D({ key: "playback.span", section: "Playback", label: "Timeline shows", type: "choice", value: 432000,
       options: [[86400, "Day"], [432000, "5 days"], [604800, "Week"], [2592000, "Month"]],
       hint: "How much of the mission the timeline covers when the page opens." });
@@ -555,7 +570,7 @@ body.phone .srow input[type=range] { width: 96px; }
   // movie mode (movie.html) is a rule for the clock, so its speed sits with the playback settings
   // Sam 2026-10-28: movie mode is about watching the pictures, so it starts slow (5) and the dock slider sets it
   D({ key: "movie.fps", section: "Playback", label: "Movie mode speed", type: "range", log: true, value: 5, was: [8], min: MF.min, max: MF.max, stops: MF.stops, format: MF.label,
-      hint: "Movie mode (M) skips the time between pictures and steps from one picture to the next this many times a second. While movie mode is on, the speed slider in the replay window sets this instead of mission time per second. The camera windows show every picture as they always do." });
+      hint: "Movie mode (M) skips the time between pictures and steps from one picture to the next this many times a second. While movie mode is on, the time warp arrows (or the speed slider) in the replay window set this instead of mission time per second. The camera windows show every picture as they always do." });
   // what counts as a picture (head-quiet.html complete, cameraFeed)
   D({ key: "movie.completeFrames", section: "Playback", label: "Complete color pictures only", type: "toggle", value: true,
       hint: "Movie mode steps from one finished picture to the next: a color set shows once, as its color picture when its last filter is taken, never the black-and-white frames on the way. Off steps through every frame." });

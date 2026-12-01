@@ -448,6 +448,15 @@ body:not(.idle):not(.s-noinfo):not(.phone) .camwin .well:not(.mosaic) .shottag a
 /* colour sets: the channels that went into the composite, under the main picture */
 /* small square tiles in one row, each named inside its corner; a set's other filters beside them, so the strip is one
    tile tall */
+/* the processing level under each camera window's picture (Raw, Processed, Color, Full): how much of the pipeline
+   the picture shows; the shaded part of the bar is the steps the picture on screen has been through */
+.levels { position: relative; display: grid; grid-template-columns: repeat(var(--lvn, 4), minmax(0, 1fr)); height: 18px; border: 1px solid var(--q-line); border-radius: 9px; background: rgba(0,0,0,.35); overflow: hidden; font-size: 9.5px; letter-spacing: .05em; }
+.levels::before { content: ""; position: absolute; inset: 0 auto 0 0; width: calc((var(--lv, 3) + 1) / var(--lvn, 4) * 100%); background: rgba(138,182,255,.15); border-right: 1px solid rgba(138,182,255,.6); transition: width .18s ease; pointer-events: none; }
+.levels button { position: relative; appearance: none; -webkit-appearance: none; border: 0; margin: 0; background: none; color: var(--q-dim); font: inherit; text-transform: uppercase; cursor: pointer; padding: 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.levels button.under { color: rgba(232,236,242,.68); }
+.levels button[aria-checked="true"] { color: var(--q-text); font-weight: 600; }
+.levels button:hover { color: var(--q-text); }
+.levels button:focus-visible { outline: 1px solid var(--q-accent); outline-offset: -2px; border-radius: 8px; }
 .chans { display: none; grid-template-columns: repeat(var(--n, 3), minmax(0, 56px)) minmax(0, 1fr); gap: 5px; align-items: end; }
 .camwin.zoomed .chans { grid-template-columns: repeat(var(--n, 3), minmax(0, 72px)) minmax(0, 1fr); }
 .chans figure { position: relative; }
@@ -584,6 +593,25 @@ body.s-steady .info dd { white-space: nowrap; overflow: hidden; text-overflow: e
 .speedtool.nopics #speedv { color: var(--q-dim); }
 /* movie mode: the slider sets pictures a second (movie.fps); its read-out takes the Movie button's accent */
 .speedtool.movie #speedeff { color: var(--q-accent, #8ab6ff); }
+/* time warp: a fixed ladder of speeds as a row of arrows, filled up to the current step (, and . step down and up, a
+   click jumps to a step). Settings > Playback > Speed control picks the arrows, the slider, or both. Steps past the
+   speed where pictures stop loading are dimmer, as the slider's track is; in movie mode the filled arrows take the
+   Movie button's accent */
+.warp { display: none; align-items: center; gap: 2px; height: 22px; }
+body.warp-steps .warp { display: flex; }
+body.warp-only .speedtool input[type=range] { display: none; }
+body.warp-only .speedtool > svg { display: none; }
+.warp button { all: unset; display: grid; place-items: center; width: 11px; height: 20px; border-radius: 3px; cursor: default; }
+.warp button svg { width: 9px; height: 12px; display: block; }
+.warp button svg path { fill: transparent; stroke: rgba(255,255,255,.34); stroke-width: 1.2; stroke-linejoin: round; transition: fill .12s, stroke .12s; }
+.warp button.on svg path { fill: #e3e7ee; stroke: #e3e7ee; }
+.warp button.nopic svg path { stroke: rgba(255,255,255,.16); }
+.warp button.nopic.on svg path { fill: rgba(227,231,238,.5); stroke: rgba(227,231,238,.5); }
+.warp button:hover svg path { stroke: #fff; }
+.warp button:focus-visible { outline: 1px solid var(--q-accent); outline-offset: 1px; }
+.speedtool.movie .warp button.on svg path { fill: var(--q-accent, #8ab6ff); stroke: var(--q-accent, #8ab6ff); }
+.warp.bump button.cur svg path { animation: warpbump .35s ease-out; }
+@keyframes warpbump { 0% { filter: drop-shadow(0 0 4px rgba(255,255,255,.9)); } 100% { filter: none; } }
 /* too fast for pictures: a camera window keeps its last picture, dimmed, and says why */
 .well.toofast .shot { opacity: .3; }
 .well.toofast:not(.has-frame)::before { display: none; }
@@ -670,6 +698,7 @@ body.idle.pinned #app .camwin { opacity: 1; pointer-events: auto; }
 .wmopt span { color: var(--q-dim); font-size: 10px; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wmopt i { font-style: normal; color: var(--q-accent); } .wmopt[aria-checked="true"] i::before { content: "✓"; }
 .wmopt[aria-checked="true"] { color: #fff; }
+.wmopt:disabled { opacity: .38; } .wmopt:disabled:hover { background: none; color: inherit; }
 .wmopt:hover, .wmset:hover, .wmopt:focus-visible, .wmset:focus-visible { background: rgba(138,182,255,.16); color: #fff; outline: none; }
 .wmfoot { border-top: 1px solid var(--q-line); margin-top: 4px; padding-top: 4px; }
 .wmset { display: block; color: var(--q-dim); }
@@ -745,6 +774,14 @@ body.phone .savemenu a { padding: 11px 14px; }
 .tilemap .other { stroke: rgba(232,236,242,.28); stroke-width: 1; }
 .tilemap .hot { stroke: #fff; stroke-width: 1.6; filter: drop-shadow(0 0 2px rgba(0,0,0,.9)); }
 .well.tilehover, .win.full .well.tilehover { cursor: pointer; }
+/* the tile Cassini just took, while a mosaic builds (cameras.newestTile): a thin soft line round it that moves to each
+   new tile and fades out when no new one follows (cameraFeed newest); on screen only, never in a saved picture or film */
+.newesttile { position: absolute; pointer-events: none; overflow: visible; z-index: 2; opacity: 0; transition: opacity .9s ease-out; }
+.newesttile.on { opacity: 1; transition: opacity .15s ease-out; }
+.newesttile polygon { fill: none; stroke: rgba(226,236,255,.62); stroke-width: 1.2; stroke-linejoin: round;
+  filter: drop-shadow(0 0 2.5px rgba(138,182,255,.75)) drop-shadow(0 0 1px rgba(0,0,0,.6)); }
+.tilemap.on ~ .newesttile, .well.tilehover .newesttile { opacity: 0; transition: none; }
+@media (prefers-reduced-motion: reduce) { .newesttile, .newesttile.on { transition: none; } }
 .tiletip { position: absolute; z-index: 3; pointer-events: none; padding: 5px 8px; border-radius: 5px; max-width: 220px; font: 10.5px/1.35 var(--ui); text-transform: none; letter-spacing: normal; text-align: left;
   color: var(--q-text); background: rgba(16,17,21,.92); border: 1px solid var(--q-line); white-space: nowrap; }
 .tiletip[hidden] { display: none; }
@@ -773,7 +810,7 @@ body.idle .win.full .titlebar { opacity: 0; }
 
   <nav id="menubar" aria-label="Menu bar">
     <div class="menu app"><button aria-haspopup="true"><svg viewBox="0 0 40 28" aria-hidden="true"><circle cx="20" cy="14" r="8" fill="#222"/><ellipse cx="20" cy="14" rx="18" ry="5" fill="none" stroke="#222" stroke-width="2.4" transform="rotate(-16 20 14)"/></svg>Cassini OS</button>
-      <ul><li><button data-act="about">About Cassini OS</button></li><li><button data-act="tour">Tour of Cassini OS</button></li><li class="sep"></li><li><button data-act="settings">Settings…<span class="kbd">⌘,</span></button></li><li class="sep"></li><li><button data-act="hud" role="menuitemcheckbox" aria-checked="true">Neon HUD</button></li><li><button data-act="autohide" role="menuitemcheckbox" aria-checked="true">Hide Interface When Idle</button></li></ul></div>
+      <ul><li><button data-act="about">About Cassini OS</button></li><li><button data-act="welcome">Welcome</button></li><li><button data-act="tour">Tour of Cassini OS</button></li><li class="sep"></li><li><button data-act="settings">Settings…<span class="kbd">⌘,</span></button></li><li class="sep"></li><li><button data-act="hud" role="menuitemcheckbox" aria-checked="true">Neon HUD</button></li><li><button data-act="autohide" role="menuitemcheckbox" aria-checked="true">Hide Interface When Idle</button></li></ul></div>
     <div class="menu"><button aria-haspopup="true">View</button>
       <ul>
         <li><button data-act="orbits" role="menuitemcheckbox" aria-checked="false">All Moons<span class="kbd">⌘M</span></button></li>
@@ -867,6 +904,7 @@ body.idle .win.full .titlebar { opacity: 0; }
           <div class="speedtool" id="speedtool" title="Playback speed: how much mission time passes each second">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.6 12a6 6 0 1 1 10.8 0"/><path d="M8 10l3.2-3.6"/></svg>
             <input type="range" id="speed" min="0" max="1000" step="1" value="500" aria-label="Playback speed">
+            <div class="warp" id="warp" role="group" aria-label="Time warp: comma slows down, period speeds up"></div>
             <div class="speedval"><span id="speedv">—</span><span id="speedeff" hidden></span></div>
           </div>
           <div class="clockbox">
@@ -1219,6 +1257,7 @@ function targetLabel(k) {
   const spAt = (p, K = spScale()) => { const v = K.min * Math.pow(K.max / K.min, p / 1000); return K.stops.reduce((a, b) => Math.abs(Math.log(b / v)) < Math.abs(Math.log(a / v)) ? b : a); };
   let spShown = "", spHeld = false;
   function syncSpeedTool() {
+    syncWarp();
     if (inMovie()) return syncMovieSpeed();
     const v = state.speed, cap = picturesCap(), fast = tooFast();
     const rate = window.cassiniPlayRate ? cassiniPlayRate() : v, slowed = state.playing && !fast && rate < v * 0.9;
@@ -1270,6 +1309,64 @@ function targetLabel(k) {
     const v = n < 0 ? down[Math.max(0, down.length + n)] : up[Math.min(up.length, n) - 1];
     e.preventDefault();
     if (v !== undefined) spSet(v);
+  });
+  // ---------- time warp ----------
+  // A fixed ladder of speeds, one arrow each, filled up to the step the clock runs at: period (.) goes one step up,
+  // comma (,) one down, a click on an arrow jumps there. A speed between steps (a ?speed= link, a moment's own speed,
+  // the slider) fills up to the step below it and the read-out shows the speed itself; the next step either way is
+  // the next on the ladder. In movie mode the ladder is pictures a second instead. Not while typing in a text field,
+  // with a modifier held (⌘, opens Settings), in a cutscene or in ambient mode.
+  const WARP = [1, 10, 60, 600, 3600, 21600, 86400, 604800, 2592000];
+  const WARP_MOVIE = [1, 2, 3, 5, 8, 12, 15, 24, 30];
+  const warpLadder = () => inMovie() ? WARP_MOVIE : WARP;
+  const warpLevel = (v, L = warpLadder()) => L.reduce((n, s, i) => v >= s * 0.999 ? i : n, -1);
+  const warpLabel = v => (inMovie() ? MF : SP).label(v);
+  let warpShown = "", warpBumpT = 0;
+  function syncWarp() {
+    const L = warpLadder(), v = spNow(), lvl = warpLevel(v, L), cap = inMovie() ? Infinity : picturesCap();
+    const key = `${inMovie()}|${v}|${cap}`;
+    if (key === warpShown) return;
+    warpShown = key;
+    const box = $("warp");
+    if (box.children.length !== L.length || box.dataset.movie !== String(inMovie())) {
+      box.dataset.movie = String(inMovie());
+      box.innerHTML = L.map((s, i) => `<button type="button" data-i="${i}"><svg viewBox="0 0 9 12" aria-hidden="true"><path d="M1.2 1.2 L7.8 6 L1.2 10.8 Z"/></svg></button>`).join("");
+    }
+    [...box.children].forEach((b, i) => {
+      b.classList.toggle("on", i <= lvl);
+      b.classList.toggle("cur", i === lvl);
+      b.classList.toggle("nopic", L[i] > cap);
+      b.setAttribute("aria-pressed", String(i === lvl));
+      b.setAttribute("aria-label", `Warp ${i + 1}: ${warpLabel(L[i])}`);
+      b.title = `${warpLabel(L[i])}${L[i] > cap ? " (too fast for pictures)" : ""}  ·  , slower  . faster`;
+    });
+  }
+  function warpTo(v) {
+    spSet(v);
+    const box = $("warp");
+    box.classList.remove("bump"); void box.offsetWidth; box.classList.add("bump");
+    clearTimeout(warpBumpT); warpBumpT = setTimeout(() => box.classList.remove("bump"), 400);
+  }
+  function warpStep(n) {
+    const L = warpLadder(), v = spNow();
+    const to = n > 0 ? L.find(s => s > v * 1.001) : [...L].reverse().find(s => s < v * 0.999);
+    if (to !== undefined) warpTo(to);
+  }
+  window.cassiniWarp = { step: warpStep, ladder: warpLadder, level: () => warpLevel(spNow()) };   // -1 below the first step (a movie under 1 fps)
+  $("warp").addEventListener("click", e => { const b = e.target.closest("button[data-i]"); if (b) { warpTo(warpLadder()[+b.dataset.i]); b.blur(); } });
+  const typing = el => !!el && el.closest && !!el.closest('textarea, select, [contenteditable]:not([contenteditable="false"]), input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=color])');
+  window.addEventListener("keydown", e => {
+    if (e.key !== "," && e.key !== "." || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (typing(e.target) || typing(document.activeElement)) return;
+    if (window.cassiniCutscene && cassiniCutscene.active) return;
+    if (window.cassiniAmbient && cassiniAmbient.on) return;
+    if (typeof $ === "function" && !$("loading").hidden) return;
+    e.preventDefault();
+    warpStep(e.key === "." ? 1 : -1);
+  });
+  window.cassiniSettings.on("playback.speedControl", v => {
+    document.body.classList.toggle("warp-steps", v !== "slider");
+    document.body.classList.toggle("warp-only", v === "warp");
   });
   $("tlout").addEventListener("click", () => zoomTimeline((state.view[1] - state.view[0]) * 2));
   $("tlin").addEventListener("click", () => zoomTimeline((state.view[1] - state.view[0]) / 2));
@@ -1895,6 +1992,15 @@ function targetLabel(k) {
   // Overrides of the Settings defaults for one window, kept on this device with the layout: the NAC and WAC windows
   // by their ids, a body window by its body and camera, so "Titan · NAC" keeps its choice when it opens again
   const WINOPTS = "cassini-os-window-options-v1";
+  // Processing level (Sam 2026-11-17): how much of the pipeline a camera window's picture shows, in the pipeline's
+  // order, from the frame as Cassini sent it to the whole picture. Every stop is a picture the cache already holds
+  // (raw: /frames/<ID>, the frames phase; processed: /frames/processed/<ID>, the processed phase; color:
+  // /frames/color.webp, the composites phase; full: what the window shows with every step, mosaics and movies). A
+  // new stop is a row here, in its place in the pipeline, and its picture in the feed's viewOf
+  const LEVELS = [["raw", "Raw", "the frame as Cassini sent it, nothing done to it; with Auto center, placed by SPICE"],
+    ["processed", "Processed", "each frame on its own: repeats stacked, calibrated, cleaned, on the display stretch"],
+    ["color", "Color", "a filter set's frames put together as one color picture; no mosaics or movies"],
+    ["full", "Full", "everything: color, mosaics, steadied movies"]];
   function winOpts(win, card) {
     const key = win.id || `body:${card.dataset.body}|${card.dataset.cam}`;
     const all = () => { try { return JSON.parse(localStorage.getItem(WINOPTS)) || {}; } catch (e) { return {}; } };
@@ -1972,9 +2078,11 @@ function targetLabel(k) {
       el.querySelector(".wmrow").hidden = PUB;
       for (const b of pass.querySelectorAll(".wmopt")) {
         const m = b.dataset.mode, on = m === st.mode;
+        // (a view the pass has no stored picture for is not offered: it would be drawn on request)
+        b.disabled = m !== "auto" && !!st.allowed && !st.allowed.includes(m);
         b.setAttribute("aria-checked", String(on));
         b.querySelector("span").textContent = m === "auto" && st.playing ? `now ${st.playing}${st.building ? ", building" : ""}`
-          : PASS_MODES.find(x => x[0] === m)[2];
+          : b.disabled ? "not stored for this pass" : PASS_MODES.find(x => x[0] === m)[2];
       }
       // the button says when this window differs from the Settings defaults
       btn.classList.toggle("chosen", st.centre !== def || (st.inPass && st.mode !== "auto"));
@@ -1997,6 +2105,15 @@ function targetLabel(k) {
   // before its colour), so a step of the movie is one new place of the mosaic, finished; stepsKnown: cam|pass the
   // note has listed them for (until then every frame that is a picture of its own counts, as before)
   const mosaicSteps = new Set(), stepsKnown = new Set();
+  // the runs of frames in a row of a movie pass that play as one picture, as the server's note lists them (kind_of
+  // movie_same, with colour "1" and without "0": each frame to its run's first frame): a pass playing in colour shows
+  // each colour set at every frame until the next set is complete, so its other filters' frames between are that set
+  // again, and a frame not fit to show shows the one before it. Movie mode stops on one frame of a run, so it never
+  // shows a picture twice in a row (Sam, 2026-11-17: "We should never, ever, ever, ever, ever be repeating frames like that")
+  const movieSame = { 0: new Map(), 1: new Map() };
+  // the same for a mosaic movie's pictures (kind_of rolling_same: frames whose tile changes nothing on screen, a colour
+  // filter's copy before its place's set is whole), at the laps and fade they were worked out for (rollStyle)
+  const rollingSame = new Map(), rollStyle = () => `${S.get("movies.laps") || 1}|${S.get("movies.mosaicFrames") !== "whole" && S.get("movies.fade") || 0}|${S.get("movies.persist") ?? 35}`;
   // a frame's pass: the pass id the data gives it (build_data.py --groups: the frame server's passes, obs_mosaic.units,
   // which split an observation where the camera pauses or the distance changes), else its target and observation
   const passKey = k => catalog.pass && catalog.pass[k] >= 0 ? `p${catalog.pass[k]}` : `${catalog.target[k]}|${catalog.obs[k]}`;
@@ -2070,6 +2187,42 @@ function targetLabel(k) {
     // centred on its body by the frame server (the pipeline's processed frame, placed north up by SPICE) unless the
     // server said its pass is not centred (rings, sky, a body too big) or could not place the frame: then as it is
     const opts = winOpts(win, card);
+    // the processing level (LEVELS): this window's own, else Settings > Processing > Processing level
+    const rankOf = v => LEVELS.findIndex(l => l[0] === v);
+    const levelOf = () => { const v = opts.get("level") ?? S.get("cameras.level") ?? "full"; return rankOf(v) >= 0 ? v : "full"; };
+    const fullLevel = () => levelOf() === "full";
+    let lvBar = card.querySelector(".levels"), lvShown;
+    if (!lvBar) {
+      lvBar = document.createElement("div"); lvBar.className = "levels"; lvBar.setAttribute("role", "radiogroup"); lvBar.setAttribute("aria-label", "Processing level");
+      well.after(lvBar);
+    }
+    lvBar.innerHTML = LEVELS.map(([v, l, n]) => `<button type="button" role="radio" data-v="${v}" aria-checked="false" title="${l}: ${n}">${l}</button>`).join("");
+    lvBar.style.setProperty("--lvn", LEVELS.length);
+    for (const t of ["dblclick", "pointerdown"]) lvBar.addEventListener(t, e => e.stopPropagation());
+    const setWinLevel = v => { opts.set("level", v === (S.get("cameras.level") ?? "full") ? null : v); update(true); };
+    lvBar.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; e.stopPropagation(); setWinLevel(b.dataset.v); if (e.detail) b.blur(); });
+    lvBar.addEventListener("keydown", e => {
+      const d = e.key === "ArrowRight" || e.key === "ArrowUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" ? -1 : 0;
+      if (!d) return;
+      e.preventDefault(); e.stopPropagation();
+      const i = Math.min(LEVELS.length - 1, Math.max(0, rankOf(levelOf()) + d));
+      setWinLevel(LEVELS[i][0]); lvBar.children[i].focus();
+    });
+    // the level changed (here or in Settings): the bar says so, and what was up is let go of (a pass's mosaic, its
+    // movie), so the picture of this moment at the new level goes up
+    function levelSync() {
+      const cur = levelOf();
+      if (cur === lvShown) return;
+      const was = lvShown, r = rankOf(cur);
+      lvShown = cur;
+      lvBar.style.setProperty("--lv", r);
+      for (const b of lvBar.children) { const i = rankOf(b.dataset.v); b.setAttribute("aria-checked", String(i === r)); b.tabIndex = i === r ? 0 : -1; b.classList.toggle("under", i < r); }
+      if (was === undefined) return;
+      mosaicStop(); obsShown = null; obsK = -1; mosaicId = null; well.classList.remove("mosaic"); freshOff(); draw(null);
+      shapeOf = null; well.style.aspectRatio = "";
+      for (const L of Object.values(mLane)) { L.last = ""; L.next = null; if (L.ctl) L.ctl.abort(); }
+      shownKey = null; shown = null; lastK = -2;
+    }
     // the (i) button under the picture: the rest of the picture's details, remembered for each window
     const infoBtn = card.querySelector(".infobtn");
     if (infoBtn) {
@@ -2118,9 +2271,10 @@ function targetLabel(k) {
     // cannot make that way shows as archived
     const processedFailed = new Set();
     const processes = k => S.get("cameras.processedFrames") !== false && !processedFailed.has(catalog.id[k]);
-    const shownFrameUrl = (k, sz) => centres(k)
+    const rawPlacedUrl = (k, sz) => P(`${FRAMES}/frames/processed/${catalog.id[k]}.webp?size=${sz || size()}&off=all&center=1`);
+    const shownFrameUrl = (k, sz, force) => centres(k)
       ? P(`${FRAMES}/frames/processed/${catalog.id[k]}.webp?size=${sz || size()}${window.cassiniLook({ center: true })}${window.cassiniHdr ? window.cassiniHdr(sz || size()) : ""}`)
-      : processes(k) ? P(`${FRAMES}/frames/processed/${catalog.id[k]}.webp?size=${sz || size()}${window.cassiniLook()}${window.cassiniHdr ? window.cassiniHdr(sz || size()) : ""}`) : frameUrl(catalog.id[k], sz);
+      : (force ? !processedFailed.has(catalog.id[k]) : processes(k)) ? P(`${FRAMES}/frames/processed/${catalog.id[k]}.webp?size=${sz || size()}${window.cassiniLook()}${window.cassiniHdr ? window.cassiniHdr(sz || size()) : ""}`) : frameUrl(catalog.id[k], sz);
     // a picture at full resolution as a PNG to save (the frame server names the file)
     const saveUrl = url => (/size=/.test(url) ? url.replace(/size=[^&]*/, "size=full") : url + (url.includes("?") ? "&" : "?") + "size=full") + "&format=png&download=1";
     // the save menu: the picture shown and the levels under and around it (savesFor below), each at full resolution
@@ -2392,9 +2546,17 @@ function targetLabel(k) {
       csAgain = setTimeout(() => { if (!state.playing && want && shown && shownKey === want.key && colourPic(shown)) { shownKey = null; pump(); } }, 400);
     };
     function viewOf(k, et, sz) {
+      // the processing level: Raw, the archive frame; Processed, the frame through the pipeline on its own; Color,
+      // the frame's color set when it is taken, else the processed frame; Full, all that follows
+      const lv = levelOf();
+      // (Raw with Auto center: the frame as sent, every pipeline step off, placed by SPICE like the processed frame,
+      // the rawplaced phase; where the pass is not centred, or SPICE cannot place the frame, the frame as taken)
+      if (lv === "raw") return { key: centres(k) ? rawPlacedUrl(k, sz) : frameUrl(catalog.id[k], sz), set: -1, k, level: lv };
+      if (lv === "processed") return { key: shownFrameUrl(k, sz, true), set: -1, k, level: lv };
+      const full = lv === "full";
       // a pass played as a movie: the frame steadied by the server (SPICE-centered on the pass's one scale and view,
       // its color set drawn together), unless the server could not make that frame
-      if (playsMovie(k) && !movieFailed.has(catalog.id[k]) && !passCold(k)) {
+      if (full && playsMovie(k) && !movieFailed.has(catalog.id[k]) && !passCold(k)) {
         // stabilized on this computer (steady-local.html): the server's frame at SPICE's places, at the 1024 px it is
         // drawn at, moved here; the key names the smoothing, so a new one is a new picture (the request is the same)
         const here = hereWant(k);
@@ -2402,7 +2564,7 @@ function targetLabel(k) {
         return { key: movieUrl(catalog.id[k], sz), set: -1, k, movie: true };
       }
       // a mosaic movie (a raster repeated over the same places): its rolling mosaic, every place's newest tile
-      if (playsRolling(k) && !movieFailed.has(catalog.id[k]) && !passCold(k)) {
+      if (full && playsRolling(k) && !movieFailed.has(catalog.id[k]) && !passCold(k)) {
         // its older tiles faded on this computer (steady-local.html): the time-lapse picture the server has, at the
         // 1024 px it is made at, dimmed here; the server's faded picture when the page cannot
         const fh = window.cassiniFadeLocal ? window.cassiniFadeLocal.want(FRAMES, catalog.id[k]) : null;
@@ -2410,7 +2572,7 @@ function targetLabel(k) {
         return { key: rollingUrl(catalog.id[k], sz), set: -1, k, movie: true, rolling: true };
       }
       const si = catalog.setOf[k], s = si >= 0 ? catalog.sets[si] : null;
-      if (s && S.get("cameras.composites")) {
+      if (s && (!full || S.get("cameras.composites"))) {
         // any frame of a set whose channels are all taken shows the set's composite
         if (s.ready <= et && !failed.has(si)) return { key: colorUrl(s, sz), set: si, k };
         // while the next set of a colour movie is being taken (the camera cycling through its filters), the
@@ -2422,7 +2584,7 @@ function targetLabel(k) {
           break;
         }
       }
-      return { key: shownFrameUrl(k, sz), set: -1, k };
+      return full ? { key: shownFrameUrl(k, sz), set: -1, k } : { key: shownFrameUrl(k, sz, true), set: -1, k, level: "processed" };
     }
     // a quiet camera: a short strip saying when this camera takes its next picture, of what, with a button that goes
     // there. Kept up to date while the clock runs (a few
@@ -2477,15 +2639,16 @@ function targetLabel(k) {
       if (!keep) {
         shot.src = im.src; shot.dataset.src = v.key; shot.dataset.report = ""; obsShown = null; obsK = -1; well.classList.remove("mosaic"); saving(v.key);
         mosaicId = null; draw(null);
+        if (!v.rolling) freshOff();
         kind = { color: v.set >= 0, mosaic: false };
         if (!steady() || shapeOf !== passOf(v.k)) { well.style.aspectRatio = ""; shapeOf = null; }
       }
       well.classList.add("has-frame"); well.classList.remove("kept"); heldBody = body; well.classList.toggle("composite", v.set >= 0); well.classList.toggle("movie", !!v.movie);
       // a frame of a movie pass shown as it is: the server is still working the pass out (a pass nobody has
       // watched takes seconds), so the window shows today's frame and says the steady one is coming
-      const steadying = !v.movie && v.set < 0 && (playsMovie(v.k) || playsRolling(v.k));
+      const steadying = fullLevel() && !v.movie && v.set < 0 && (playsMovie(v.k) || playsRolling(v.k));
       well.classList.toggle("steadying", steadying);
-      if (!keep) card.querySelector(".kindtag").textContent = v.set >= 0 ? KIND[catalog.sets[v.set].kind].toUpperCase() : v.rolling ? "MOSAIC MOVIE" : v.movie ? "MOVIE" : steadying ? (playsRolling(v.k) ? "BUILDING MOSAIC MOVIE…" : preparing.has(passOf(v.k)) ? `PREPARING MOVIE · ${preparing.get(passOf(v.k))}` : "STEADYING MOVIE…") : "";
+      if (!keep) card.querySelector(".kindtag").textContent = v.level === "raw" ? "RAW" : v.level === "processed" ? "PROCESSED" : v.set >= 0 ? KIND[catalog.sets[v.set].kind].toUpperCase() : v.rolling ? "MOSAIC MOVIE" : v.movie ? "MOVIE" : steadying ? (playsRolling(v.k) ? "BUILDING MOSAIC MOVIE…" : preparing.has(passOf(v.k)) ? `PREPARING MOVIE · ${preparing.get(passOf(v.k))}` : "STEADYING MOVIE…") : "";
       // a movie frame names itself and its place in the filmstrip when it goes up: at high speed the server can make
       // fewer frames a second than the clock passes, and the caption should say which frame is on screen (also a
       // frame shown as it is while its pass is steadied, which went up in place of the movie frame asked for)
@@ -2503,6 +2666,7 @@ function targetLabel(k) {
         // request is answered from the browser cache), which a color pass holds over its clear and other frames
         fetch(v.key).then(r => JSON.parse(r.headers.get("X-Movie") || "null"), () => null).then(rep => {
           if (!rep || shown !== v) return;
+          if (rep.rolling && rep.newest) newest(shot.src, rep.newest);
           if (rep.rolling && rep.lap) card.querySelector(".kindtag").textContent = `${rep.filters >= 2 ? ((rep.filter_names || []).includes("GRN") ? "COLOR " : "FALSE COLOR ") : ""}MOSAIC MOVIE · LAP ${rep.lap} OF ${Math.max(rep.lap, rep.laps || 0)} · ${rep.places} PLACES`;
           if (rep.color) field("colour").textContent = field("colour").title = `${rep.ids && rep.ids.includes(catalog.id[v.k]) ? "Color" : "Color held"}: ${rep.color.join(" · ")}`;
           else if (rep.filter_names && rep.filter_names.length >= 2) field("colour").textContent = field("colour").title = `Mosaic movie: ${rep.filter_names.join(" · ")}`;
@@ -2649,6 +2813,7 @@ function targetLabel(k) {
     const mosaicPasses = new Set();   // passes (passOf) the server said is a mosaic pass
     const moviePasses = new Set();    // passes the server said is a movie or a stare: never a mosaic, never asked
     const lapPasses = new Set();
+    const tossPasses = new Set();     // passes the server said are a toss-up (kind_of tossup): the build stores both views
     // what the data says (passInfo, the server's own rule worked out ahead) counts as the server's answer
     const dataKind = k => { const p = passInfo(k); return p ? p[0] : null; };
     const mosaicPass = k => mosaicPasses.has(passOf(k)) || dataKind(k) === "mosaic" || dataKind(k) === "mosaic_movie";
@@ -2660,9 +2825,19 @@ function targetLabel(k) {
     // window), else the cameras.passes default; "auto" follows the server (a mosaic pass builds, a movie or a stare
     // plays its frames, a mosaic movie rolls: each place shows its newest tile)
     const passChoice = new Map();
-    // (public: every pass plays as the pre-build made it, Auto: a movie route frame of a mosaic pass, a rolling mosaic of
-    // a movie pass or a mosaic of a movie pass is not published, so a forced kind would only ask for what is not there)
-    const modeOf = k => PUB ? "auto" : passChoice.get(passOf(k)) || S.get("cameras.passes") || "auto";
+    // the views the build stores for the pass (prebuild.make_pass): a mosaic movie rolls, a mosaic builds, a movie plays its
+    // frames, and a toss-up has both a mosaic and a movie. A Mosaic, Movie or Mosaic movie asked for that the pass has
+    // no stored picture for plays Auto instead: it would be drawn on request (a movie pass laid out as a mosaic took the
+    // server 4-5 minutes a picture and up to ~15 GB, cache completeness check 2026-11-16)
+    const storedModes = k => {
+      // (a toss-up: the replay data says so from the start (passInfo's 6th field), else the server's warm answer)
+      const info = passInfo(k), toss = tossPasses.has(passOf(k)) || !!(info && info[5]);
+      if (lapPass(k)) return ["mosaic_movie"];
+      if (mosaicPass(k)) return toss ? ["mosaic", "movie"] : ["mosaic"];
+      if (moviePass(k)) return toss ? ["movie", "mosaic"] : ["movie"];
+      return [];
+    };
+    const modeOf = k => { const m = passChoice.get(passOf(k)) || S.get("cameras.passes") || "auto"; return m === "auto" || storedModes(k).includes(m) ? m : "auto"; };
     const playsAs = k => { const m = modeOf(k); return m !== "auto" ? m : lapPass(k) ? "mosaic_movie" : mosaicPass(k) ? "mosaic" : moviePass(k) ? "movie" : ""; };
     const NAMES = { auto: "AUTO", mosaic: "MOSAIC", movie: "MOVIE", mosaic_movie: "MOSAIC MOVIE" };
     // the window's settings menu (winMenu: the slider button in its title bar) holds Auto center and, while the
@@ -2676,7 +2851,7 @@ function targetLabel(k) {
       // a pass asked for as a mosaic whose mosaic is not up yet is being built (a long movie's first mosaic deep in
       // the pass makes every tile before it: minutes when nothing of it is in the cache)
       const building = on && p === "mosaic" && obsShown !== catalog.obs[k] && mLane.pass.busy;
-      menu.sync({ inPass: !!on, mode: m, playing: p ? NAMES[p].toLowerCase() : "", building, centre: centreOn(),
+      menu.sync({ inPass: !!on, mode: m, allowed: on ? storedModes(k) : [], playing: p ? NAMES[p].toLowerCase() : "", building, centre: centreOn(),
                   centred: k >= 0 && centreOn() && /[?&]center=1/.test(shownKey || "") });
     }
     menu.onMode = mode => {
@@ -2858,7 +3033,7 @@ function targetLabel(k) {
       if (v && shown === v && v.cat === catalog && !mosaicPass(v.k) && modeOf(v.k) !== "mosaic") mosaicOf(v);
     }
     function mosaicOf(w, pass) {
-      if (hold || window.cassiniMosaics === false || !S.get("cameras.mosaics")) return;
+      if (hold || window.cassiniMosaics === false || !S.get("cameras.mosaics") || !fullLevel()) return;
       const mode = modeOf(w.k), plays = playsAs(w.k);
       if (mode === "movie" || (mode === "auto" && moviePass(w.k))) return;   // a movie plays as frames
       if (plays === "mosaic_movie" && rolls()) return;   // a mosaic movie rolls (the movie route), never the pass mosaic
@@ -2930,6 +3105,7 @@ function targetLabel(k) {
         saving(r.url);
         well.classList.add("mosaic"); drillable();
         mosaicId = rep && rep.observation ? id : null; redraw();
+        if (rep && rep.newest) newest(shot.src, rep.newest);
         if (rep && rep.observation) {
           if (mode !== "mosaic") mosaicPasses.add(passOf(k));   // the server's call, not one the person asked for
           chipText();
@@ -2999,7 +3175,16 @@ function targetLabel(k) {
       chans.querySelectorAll("figure").forEach((fig, j) => {
         const q = s.use[j], taken = catalog.et[q] <= et, tile = fig.querySelector(".tile");
         fig.classList.toggle("now", q === k); fig.classList.toggle("waiting", !taken);
-        if (taken && !tile.firstChild) tile.innerHTML = `<img alt="" src="${shownFrameUrl(q, 256)}" data-raw="${frameUrl(catalog.id[q], 256)}" onerror="if (this.src !== this.dataset.raw) this.src = this.dataset.raw; else this.style.visibility='hidden'">`;
+        // the picture as the window shows it, then (a frame the server does not centre: 404) the processed frame as
+        // it is, then the raw frame at 128 (the strip size the build stores for every frame; raw 256 is stored for
+        // none, so it was drawn on request: zero-render check 2017, 11-17)
+        if (taken && !tile.firstChild) {
+          // (processed frames off in Settings: the raw frame at 512, stored for every frame, first)
+          const tries = [...new Set([processes(q) ? shownFrameUrl(q, 256) : frameUrl(catalog.id[q], 512),
+            ...(processes(q) ? [`${FRAMES}/frames/processed/${catalog.id[q]}.webp?size=256${window.cassiniLook()}${window.cassiniHdr ? window.cassiniHdr(256) : ""}`] : []),
+            frameUrl(catalog.id[q], 128)])];
+          tile.innerHTML = `<img alt="" src="${tries[0]}" data-tries="${tries.slice(1).join(" ")}" onerror="const t = this.dataset.tries.split(' ').filter(Boolean); if (t.length) { this.dataset.tries = t.slice(1).join(' '); this.src = t[0]; } else this.style.visibility='hidden'">`;
+        }
         if (!taken && tile.firstChild) tile.replaceChildren();   // scrubbed back before this channel
       });
     }
@@ -3283,6 +3468,49 @@ function targetLabel(k) {
     // a new picture of the mosaic (another tile came): the outline under the pointer is drawn again on it
     const redraw = () => (pointer && mosaicId ? (rested && draw(hitAt(pointer))) : draw(null));
     shot.addEventListener("load", () => { if (pointer && mosaicId && rested) draw(hitAt(pointer)); });
+
+    // ---- the tile Cassini just took: a quiet line round it while a mosaic builds ----
+    // Each mosaic picture (a pass's mosaic, X-Reel, or a mosaic movie's rolling one, X-Movie) names where its newest
+    // tile lies (obs_mosaic.newest_tile: an outline as fractions of the picture, like the tile map's). The line goes
+    // round it when the picture is up, moves with the next tile, and fades once no new tile has come for NEWEST_HOLD
+    // ms. Drawn over the picture in the page only, so nothing saved or exported has it. Settings > Cameras > "Mark
+    // the newest tile" (cameras.newestTile) turns it off.
+    const NEWEST_HOLD = 1400;
+    const fresh = document.createElementNS(NS, "svg");
+    fresh.setAttribute("class", "newesttile"); fresh.setAttribute("viewBox", "0 0 1 1"); fresh.setAttribute("preserveAspectRatio", "none");
+    fresh.setAttribute("aria-hidden", "true");
+    const freshLine = document.createElementNS(NS, "polygon");
+    freshLine.setAttribute("vector-effect", "non-scaling-stroke");
+    fresh.appendChild(freshLine);
+    well.appendChild(fresh);
+    let freshFor = null, freshT = 0, freshId = null;   // the picture (its src) the line is waiting to go round, and its outline; the tile it went round last
+    function freshPlace() {
+      const b = picBox();
+      if (!b) return false;
+      Object.assign(fresh.style, { left: b.x - b.well.left + "px", top: b.y - b.well.top + "px", width: b.w + "px", height: b.h + "px" });
+      return true;
+    }
+    function freshOff() { freshFor = null; clearTimeout(freshT); fresh.classList.remove("on"); }
+    // the picture whose src is src has its newest tile at poly: the line goes round it once that picture is up
+    function newest(src, tile) {
+      if (!tile || !tile.poly || S.get("cameras.newestTile") === false || hold) return;
+      // the same picture again (at another size, full view's full resolution one) once the line has gone: no new tile
+      if (tile.id === freshId && !fresh.classList.contains("on")) return;
+      freshFor = { src, tile };
+      if (shot.src === src && shot.complete && shot.naturalWidth) freshShow();
+    }
+    function freshShow() {
+      const f = freshFor;
+      if (!f || shot.src !== f.src || !freshPlace()) return;
+      freshFor = null; freshId = f.tile.id;
+      freshLine.setAttribute("points", f.tile.poly.map(c => c.join(",")).join(" "));
+      fresh.classList.add("on");
+      clearTimeout(freshT);
+      freshT = setTimeout(() => fresh.classList.remove("on"), NEWEST_HOLD);
+    }
+    shot.addEventListener("load", freshShow);
+    // the window resized (full view, a phone turned): the line keeps to the picture
+    new ResizeObserver(() => { if (fresh.classList.contains("on")) freshPlace(); }).observe(well);
     function openPointing(q, m = tmap && (tmap.data || tmap.prev), own = S.get("cameras.pointingLook") === "own") {
       // public (D9): a pointing is not published on its own (/p/<n>); it opens as its frame or colour picture
       if (PUB) own = true;
@@ -3413,7 +3641,7 @@ function targetLabel(k) {
         if (!hold || top() !== t || t.url(size()) !== url) return;
         levelKey = url;
         shot.src = (cut || im).src; shot.dataset.src = url; shot.dataset.report = "";
-        mosaicId = t.kind === "mosaic" ? t.mid : null;
+        mosaicId = t.kind === "mosaic" ? t.mid : null; freshOff();
         well.classList.add("has-frame"); well.classList.remove("kept");
         well.classList.toggle("composite", t.kind !== "mosaic"); well.classList.toggle("mosaic", t.kind === "mosaic");
         if (t.kind === "composite" && t.s) channelsFrom(im, t.s);
@@ -3476,6 +3704,7 @@ function targetLabel(k) {
     }
     let cat = null, letGone = false, hiddenGone = false;
     function update(force) {
+      levelSync();
       orbitIcon();
       finishSync();
       if (dataWait()) { if (!letGone) { letGone = true; letGo(window.cassiniAway && cassiniAway.on); } return; }
@@ -3515,13 +3744,13 @@ function targetLabel(k) {
       if (PUB && k >= 0 && !slice.has(catalog.et[k])) k = -1;
       // Complete mosaics only: inside a mosaic pass the window keeps the picture from before it, until the pass's
       // last frame brings up the finished mosaic
-      if (k >= 0 && !coming && completeMosaics() && playsAs(k) === "mosaic") {
+      if (k >= 0 && !coming && fullLevel() && completeMosaics() && playsAs(k) === "mosaic") {
         const [first, last] = passSpan(cam, body, p);
         if (p < last) { p = first - 1; k = p < 0 ? -1 : framesOf(cam, body).ks[p]; }
       }
       // Whole mosaics: inside a lap of a mosaic movie the window keeps the last finished lap (the picture from before
       // the pass in its first lap), so the mosaic changes once a lap, all of it new
-      if (k >= 0 && !coming && wholeLaps() && playsAs(k) === "mosaic_movie" && lapKnown.has(`${cam}|${passOf(k)}`)) {
+      if (k >= 0 && !coming && fullLevel() && wholeLaps() && playsAs(k) === "mosaic_movie" && lapKnown.has(`${cam}|${passOf(k)}`)) {
         const [first] = passSpan(cam, body, p), ks = framesOf(cam, body).ks;
         while (p >= first && !lapEnds.has(catalog.id[ks[p]])) p--;
         if (p < first) p = first - 1;
@@ -3542,7 +3771,9 @@ function targetLabel(k) {
         strip(null); filmstrip(-1);
         if (lastK !== -1) {
           lastK = -1; want = null; shownKey = null; shown = null; well.classList.remove("inpass");
-          if (k < 0 && holdUp) noFrame(`<b>${titleCase(body)}</b>No ${cam === "N" ? "narrow" : "wide"}-angle pictures of it near this time`, holdUp);
+          // (a camera's own window can hold too, with no body: ambient mode holds every window. Before that camera's
+          // first picture it is idle like any other; naming a body that is not there threw, and stopped the page)
+          if (k < 0 && holdUp && body) noFrame(`<b>${titleCase(body)}</b>No ${cam === "N" ? "narrow" : "wide"}-angle pictures of it near this time`, holdUp);
           else { noFrame(IDLE_HTML); idleAt = 0; }
           for (const f of ["frame", "filter", "colour", "details", "range", "obs"]) field(f).textContent = "";
           orbitIcon(-1);
@@ -3609,11 +3840,16 @@ function targetLabel(k) {
           if (warnedObs.has(o)) continue;
           const c0 = catalog, sig = warnCtl.signal;
           warnedObs.add(o); notePending.set(o, sig);
-          fetch(P(`${FRAMES}/frames/mosaic/${catalog.id[q]}.webp?warm=1${window.cassiniLook()}`), { priority: "low", signal: sig }).then(r => r.ok ? r.json() : null).then(a => {
-            if (a && a.movie) { moviePasses.add(o); chipText(); }
+          fetch(P(`${FRAMES}/frames/mosaic/${catalog.id[q]}.webp?warm=1${window.cassiniLook()}${window.cassiniMovieStyle({ center: centreOn() })}`), { priority: "low", signal: sig }).then(r => r.ok ? r.json() : null).then(a => {
+            // (pass_movie: this pass itself is a movie; a one-frame pass in a movie observation is not, and the build
+            // stores its frame as a processed frame only)
+            if (a && a.movie && a.pass_movie !== false) { moviePasses.add(o); chipText(); }
             if (a && a.kind === "mosaic_movie") { lapPasses.add(o); chipText(); }
+            if (a && a.tossup) { tossPasses.add(o); chipText(); }
             if (a && a.lap_ends) { a.lap_ends.forEach(id => lapEnds.add(id)); lapKnown.add(`${cam}|${o}`); }
             if (a && a.mosaic_steps) { a.mosaic_steps.forEach(id => mosaicSteps.add(id)); stepsKnown.add(`${cam}|${o}`); }
+            if (a && a.movie_same) for (const c of ["0", "1"]) for (const [id, run] of Object.entries(a.movie_same[c] || {})) movieSame[c].set(id, run);
+            if (a && a.rolling_same) for (const [id, run] of Object.entries(a.rolling_same)) rollingSame.set(id, `${rollStyle()}|${run}`);
             // the window is in that pass already: its frame is steadied (or rolls) from now on
             if (a && catalog === c0 && lastK >= 0 && passOf(lastK) === o && (playsMovie(lastK) || playsRolling(lastK))) update(true);
             if (!a || !a.mosaic) return;
@@ -3730,8 +3966,22 @@ function targetLabel(k) {
   // Whole mosaics (movies.mosaicFrames): of a mosaic movie, only the frames that finish a lap. Repeat exposures
   // (catalog.repeat; with Stack repeat exposures on, outside a pass played as a movie, whose frames are each their
   // own): only the first of a run, since the pipeline shows the run as one stacked picture. Of a pass a window
-  // plays as a mosaic: the frames the server's note says (mosaicSteps), one step a new place of the mosaic.
+  // plays as a mosaic: the frames the server's note says (mosaicSteps), one step a new place of the mosaic. Of a pass a
+  // window plays as a movie: one frame of a run of frames that play as one picture (movieSame).
   function complete(k, body) {
+    if (!completeAlone(k, body)) return false;
+    // a frame of a run that plays as one picture (movieSame; rollingSame, at the window's mosaic movie style): only
+    // the run's first frame that is a picture of its own
+    const cam = catalog.cam[k], as = how => [...allFeeds].some(f => f.cam === cam && f.playsAs && f.playsAs(k) === how);
+    let runs = movieSame[S.get("cameras.composites") ? 1 : 0], run = runs.get(catalog.id[k]);
+    if (run === undefined && rollingSame.has(catalog.id[k])) { runs = rollingSame; run = runs.get(catalog.id[k]); if (!run.startsWith(rollStyle() + "|") || !as("mosaic_movie")) return true; }
+    else if (run === undefined || !as("movie")) return true;
+    const ks = framesOf(cam, body).ks;
+    for (let p = lastOfCam(cam, catalog.et[k] - 1e-3, body); p >= 0 && runs.get(catalog.id[ks[p]]) === run; p--)
+      if (completeAlone(ks[p], body)) return false;
+    return true;
+  }
+  function completeAlone(k, body) {
     const cam = catalog.cam[k];
     // how the camera's windows play k's pass (any of them), asked only when a rule needs it
     const plays = how => { for (const f of allFeeds) if (f.cam === cam && f.playsAs && f.playsAs(k) === how) return true; return false; };
@@ -3754,7 +4004,7 @@ function targetLabel(k) {
   window.cassiniFeeds = { frames: FRAMES, cameraFeed, framesOf, lastOfCam, prep, weight, nextPicture, prevPicture, behind, liveCams, reopenCams, stale: () => S.get("cameras.stale") * 3600, windows: feeds };
   document.addEventListener("cassini:bodymode", () => { if (typeof catalog !== "undefined" && catalog && catalog.byCam) feeds.forEach(f => f(true)); });
   // a change to what the windows show takes effect straight away
-  for (const key of ["cameras.composites", "cameras.stale", "cameras.steady", "cameras.passes", "cameras.balancedColor", "cameras.colors", "cameras.lingerColor", "cameras.lingerMosaic", "movies.steady", "cameras.autoCenter", "cameras.processedFrames", "cameras.hdr", "movies.trail", "movies.stabilize", "movies.stabilizeSmooth", "movies.stabilizeLocal", "movies.exposure", "movies.exposureSmooth", "movies.colorSmooth", "movies.colorSmoothStrength", "movies.filmstrip", "movies.laps", "movies.fade", "movies.persist", "movies.mosaicFrames", "playback.completeMosaics", ...(window.cassiniSteps || []).map(st => st.key)]) S.on(key, () => { if (typeof catalog !== "undefined" && catalog && catalog.byCam) feeds.forEach(f => f(true)); });
+  for (const key of ["cameras.composites", "cameras.stale", "cameras.steady", "cameras.passes", "cameras.balancedColor", "cameras.colors", "cameras.lingerColor", "cameras.lingerMosaic", "movies.steady", "cameras.autoCenter", "cameras.processedFrames", "cameras.level", "cameras.hdr", "movies.trail", "movies.stabilize", "movies.stabilizeSmooth", "movies.stabilizeLocal", "movies.exposure", "movies.exposureSmooth", "movies.colorSmooth", "movies.colorSmoothStrength", "movies.filmstrip", "movies.laps", "movies.fade", "movies.persist", "movies.mosaicFrames", "playback.completeMosaics", ...(window.cassiniSteps || []).map(st => st.key)]) S.on(key, () => { if (typeof catalog !== "undefined" && catalog && catalog.byCam) feeds.forEach(f => f(true)); });
   // a pass's table for stabilizing on this computer arrived (steady-local.html): its frames are asked for again
   window.addEventListener("cassini-steady-local", () => { if (typeof catalog !== "undefined" && catalog && catalog.byCam) feeds.forEach(f => f(true)); });
 
@@ -3834,7 +4084,7 @@ function targetLabel(k) {
   // pictures straight back. All the way right = always load.
   if (SETTINGS) SETTINGS.define({ key: "playback.picturesUpTo", section: "Playback", label: "Load pictures up to", type: "range", log: true,
       value: 86400, min: 60, max: cassiniSpeed.max, stops: cassiniSpeed.stops.filter(v => v >= 60), format: v => v >= cassiniSpeed.max ? "any speed" : cassiniSpeed.label(v),
-      hint: "Faster than this, the camera windows stop loading pictures (no frame server keeps up) and the timeline plays at the full speed; they show the picture of the moment again as soon as you slow down, pause or scrub. The speed slider's track is dimmer past this point. All the way right = always load." });
+      hint: "Faster than this, the camera windows stop loading pictures (no frame server keeps up) and the timeline plays at the full speed; they show the picture of the moment again as soon as you slow down, pause or scrub. The time warp arrows and the speed slider's track are dimmer past this point. All the way right = always load." });
   function picturesCap() { return +S.get("playback.picturesUpTo") || 86400; }
   function tooFast() {
     const cap = picturesCap();
