@@ -14658,7 +14658,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"f1b9a94ac205";
+  const BUILD = /*BUILD*/"c750777534e1";
   const FRAMES = (() => {                       // the frame server, chosen as the camera window chooses it
     const q = new URLSearchParams(location.search).get("frames");
     if (q) return q.replace(/\/$/, "");
@@ -15698,7 +15698,9 @@ async function skyInStrips(url) {
   THREE.DefaultLoadingManager.itemStart(url);   // (as a loader's: the page hears a map finishing through the manager)
   let full = null;
   try {
-    const res = await fetch(url);
+    // (low priority, as the browser gives a picture a loader asks for: the first pictures and the year's files go
+    // ahead of the 10.6 MB map on a slow link; a fetch() is high priority unless told)
+    const res = await fetch(url, { priority: "low" });
     if (!res.ok) throw new Error(res.status);
     // (flipped here as a loader's texture is by UNPACK_FLIP_Y, which an ImageBitmap ignores: row 0 is the map's bottom)
     full = await createImageBitmap(await res.blob(), { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "default" });
@@ -17623,9 +17625,10 @@ function frame(now) {
   const $ = id => document.getElementById(id);
   const FACTS = [{"text": "Cassini was the biggest spacecraft ever sent to another planet: 6.7 m tall, about two stories, and 5.6 metric tons at launch.", "source": "https://www.esa.int/Science_Exploration/Space_Science/Cassini-Huygens/Cassini-Huygens_factsheet2"}, {"text": "Cassini was too heavy to fly straight to Saturn. It spent nearly seven years getting there, slingshotting past Venus twice, then Earth, then Jupiter, to pick up speed.", "source": "https://science.nasa.gov/mission/cassini/the-journey/timeline/"}, {"text": "Cassini was the first spacecraft ever to orbit Saturn. To get captured, it fired its main engine for 96 minutes on arrival in July 2004.", "source": "https://science.nasa.gov/mission/cassini-huygens/"}, {"text": "Cassini had no solar panels. Three nuclear generators turned the heat of decaying plutonium-238 into electricity.", "source": "https://science.nasa.gov/mission/cassini/spacecraft/cassini-orbiter/"}, {"text": "Cassini spent 13 years orbiting Saturn, nearly half a Saturn year, long enough to watch the seasons change.", "source": "https://science.nasa.gov/mission/cassini/about-the-mission/"}, {"text": "In January 2005 the Huygens probe parachuted onto Titan. It is still the only landing ever made on a world in the outer solar system.", "source": "https://science.nasa.gov/mission/cassini/the-journey/timeline/"}, {"text": "After landing on Titan, Huygens ran on batteries and kept sending data for another 72 minutes.", "source": "https://science.nasa.gov/mission/cassini/the-journey/timeline/"}, {"text": "The small moon Enceladus is spraying water vapor and ice into space from warm cracks at its south pole. Cassini caught it in the act in 2005.", "source": "https://science.nasa.gov/mission/cassini/the-journey/timeline/"}, {"text": "Titan has lakes and seas on its surface, but they are liquid methane and other hydrocarbons, not water. Cassini mapped them by radar through the haze.", "source": "https://science.nasa.gov/mission/cassini-huygens/"}, {"text": "Saturn's north pole is ringed by a hexagon: a six-sided jet stream wider than the whole Earth.", "source": "https://science.nasa.gov/mission/cassini/the-journey/timeline/"}, {"text": "On 19 July 2013 Cassini hid in Saturn's shadow and photographed Earth as a tiny dot beyond the rings, while people back home were invited to wave at Saturn.", "source": "https://science.nasa.gov/mission/cassini/spacecraft/cassini-orbiter/imaging-science-subsystem/"}, {"text": "Every picture in the camera windows comes from one of Cassini's two cameras: the narrow-angle telephoto (NAC) and the wide-angle (WAC).", "source": "https://science.nasa.gov/mission/cassini/spacecraft/cassini-orbiter/imaging-science-subsystem/"}, {"text": "Giovanni Cassini found the big dark gap in Saturn's rings that still bears his name. Christiaan Huygens discovered Titan in 1655. The spacecraft and its probe are named after them.", "source": "https://www.esa.int/Science_Exploration/Space_Science/Cassini-Huygens/Cassini-Huygens_factsheet2"}, {"text": "Cassini found new moons hiding in and near the rings, among them Methone, Pallene, Daphnis, Anthe and Aegaeon.", "source": "https://science.nasa.gov/mission/cassini-huygens/"}, {"text": "In its last five months Cassini dived 22 times through the gap between Saturn and its rings, where no spacecraft had ever been.", "source": "https://science.nasa.gov/mission/cassini/grand-finale/overview/"}, {"text": "Cassini's ending was on purpose: it was steered into Saturn so it could never crash into Enceladus or Titan and contaminate them.", "source": "https://science.nasa.gov/mission/cassini/grand-finale/overview/"}, {"text": "Cassini kept sending science during its final plunge, for as long as its thrusters could keep the antenna pointed at Earth. The last signal reached Australia on 15 September 2017.", "source": "https://www.jpl.nasa.gov/news/nasas-cassini-spacecraft-ends-its-historic-exploration-of-saturn"}];
   const SHOW_AFTER = 300, MIN_SHOWN = 700, TIP_EVERY = 8000;
-  const root = $("loadscreen"), cv = root.querySelector("canvas"), status = root.querySelector(".ls-status"), tip = root.querySelector(".ls-tip");
+  const root = $("loadscreen"), status = root.querySelector(".ls-status"), tip = root.querySelector(".ls-tip");
+  let cv = root.querySelector("canvas");
   const slow = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let busySince = null, shownAt = 0, shown = false, hideTimer = 0, tipTimer = 0, raf = 0, lastT = 0;
+  let busySince = null, shownAt = 0, shown = false, hideTimer = 0, tipTimer = 0, raf = 0, lastT = 0, dropTimer = 0;
   let renderer = null, scene = null, cam = null, spin = null, modelJob = null;
   // a shuffled deck of facts, so each load shows a new one
   const deck = FACTS.map((f, i) => i);
@@ -17694,9 +17697,19 @@ function frame(now) {
     if (renderer || !window.THREE) return;
     renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
     renderer.setPixelRatio(1); renderer.setSize(cv.width, cv.height, false); renderer.setClearColor(0x000000, 0);
+    if (scene) return;   // (the model and its camera are kept across a drop)
     scene = new THREE.Scene(); spin = new THREE.Group(); spin.rotation.z = 0.08; scene.add(spin);
     cam = new THREE.PerspectiveCamera(14, cv.width / cv.height, 0.1, 40); cam.position.set(0, 1.2, 8); cam.lookAt(0, 0, 0);
     loadModel();
+  }
+  // The screen's own WebGL context is given back once it has been hidden a while: it held its drawing buffers (about
+  // 45 MB with multisampling) and a context of the few a page may have for as long as the page was open, to draw a
+  // model nobody sees. The next show makes it again, on a new canvas (one whose context was let go takes no other).
+  const DROP_AFTER = 5000;
+  function drop() {
+    if (!renderer || shown) return;
+    renderer.dispose(); renderer.forceContextLoss(); renderer = null;
+    const fresh = cv.cloneNode(false); cv.replaceWith(fresh); cv = fresh;
   }
   function draw(now) {
     raf = shown ? requestAnimationFrame(draw) : 0;
@@ -17707,7 +17720,7 @@ function frame(now) {
   }
 
   function show() {
-    shown = true; shownAt = performance.now(); clearTimeout(hideTimer);
+    shown = true; shownAt = performance.now(); clearTimeout(hideTimer); clearTimeout(dropTimer);
     root.hidden = false; requestAnimationFrame(() => root.classList.add("on"));
     setup(); showTip();
     clearInterval(tipTimer); tipTimer = setInterval(rotateTip, TIP_EVERY);
@@ -17717,6 +17730,7 @@ function frame(now) {
     shown = false; clearInterval(tipTimer);
     root.classList.remove("on");
     hideTimer = setTimeout(() => { root.hidden = true; }, 400);
+    clearTimeout(dropTimer); dropTimer = setTimeout(drop, DROP_AFTER);
   }
   // ---------- a slow load is reported to the frame server (POST /jumplog, kept in its jump-log.jsonl) ----------
   // so a wait that only happens now and then can be looked into afterwards: each data file's timings (waiting for

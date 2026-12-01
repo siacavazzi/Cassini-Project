@@ -531,7 +531,9 @@ async function skyInStrips(url) {
   THREE.DefaultLoadingManager.itemStart(url);   // (as a loader's: the page hears a map finishing through the manager)
   let full = null;
   try {
-    const res = await fetch(url);
+    // (low priority, as the browser gives a picture a loader asks for: the first pictures and the year's files go
+    // ahead of the 10.6 MB map on a slow link; a fetch() is high priority unless told)
+    const res = await fetch(url, { priority: "low" });
     if (!res.ok) throw new Error(res.status);
     // (flipped here as a loader's texture is by UNPACK_FLIP_Y, which an ImageBitmap ignores: row 0 is the map's bottom)
     full = await createImageBitmap(await res.blob(), { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "default" });
