@@ -20,6 +20,7 @@ Under <out> (prebuild's --tables-out, by default <cache>/public-tables):
 
 The phase draws no picture, but it is not read-only on the cache: tile_map, layout and steady_table can work out and
 keep a pass's tile maps, global solve (the layout name) and chains the first time they are asked, as the routes do.
+A mosaic pass's solve is asked on all its tiles before its maps (solve_places: a mosaic movie's is first made here).
 Run it on a finished cache (after mosaics, movies and chains), so it finds what the pictures were drawn under. A pass
 is made again when its picture versions or its count of built tiles changed since its work file (make_pass, built()).
 
@@ -170,6 +171,14 @@ def pass_tables(u, cache, movie=False, uncentred=False):
 
     layout_of = {}
     if u["mosaic"] and drawn:
+        # The pass's pointings solved on all its tiles first (obs_mosaic.solve_places), as the pre-build solves a
+        # mosaic pass before it draws its mosaics so far; a pass it solved is found solved. A mosaic movie is not solved
+        # there (its pictures are rolling ones, drawn at each tile's own place), so its first solve was here, and asked
+        # frame by frame it was made again at every frame on the tiles so far, each time reading every tile's picture:
+        # 193SA NPOLMOV001's 555 maps took 9.5 hours of the 2013 publish, the last ones a minute each (2026-12-01).
+        # Solved once, every frame's layout reads the pass's solve, and a pointing sits in the same place in every
+        # frame's map, as in a mosaic pass's.
+        obs_mosaic.solve_places(u, cache)
         first = {}
         for f, n in drawn:
             first.setdefault(n, f)

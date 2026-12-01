@@ -1,0 +1,22 @@
+prebuild count for a slice (ced6f95e against main bf4feca3), MacBook Pro M5 Pro, 2026-12-01.
+Lines as reported by the Mac run; the two printed counts were compared with cmp.
+
+command: prebuild.py count --cache <empty scratch> --from 2013-06-20 --until 2013-06-22
+  one process, the MacBook farm machine's env with a scratch copy of the geometry cache, through heavy -n 1
+
+before (main bf4feca3)
+  {"frames": 195, "sets": 4, "set_frames": 12, "mosaic_passes": 0, "mosaic_frames": 0, "movie_passes": 6, "movie_frames": 174}
+  1832.01 real  1810.86 user  7.39 sys; max RSS 1.11 GB
+after (ced6f95e)
+  {"frames": 195, "sets": 4, "set_frames": 12, "mosaic_passes": 0, "mosaic_frames": 0, "movie_passes": 6, "movie_frames": 174}
+  5.85 real  5.41 user  0.40 sys; max RSS 1.26 GB
+cmp of the two outputs: identical
+=> 30.5 minutes down to 5.9 seconds (313 times less wall time)
+
+web/test_prebuild_slices.py at ced6f95e (farm Python):
+  count for 2004: {'frames': 12, 'sets': 6, 'set_frames': 12, 'mosaic_passes': 1, 'mosaic_frames': 2, 'movie_passes': 0, 'movie_frames': 0}
+  the index listed 3 times
+  12 items in 2004-01-01T00:00:00 to 2005-01-01T00:00:00 (x2)
+  1 items in 2005-01-01T00:00:00 to 2005-03-01T00:00:00
+  1 items use the listed frames
+  4 of 4 ok
