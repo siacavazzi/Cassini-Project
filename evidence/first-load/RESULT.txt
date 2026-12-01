@@ -157,3 +157,16 @@ by kind (requests, MB sent, before the page was up):
 SUMMARY up 3622 ms, first picture 8650 ms, script 6.09 s, 94 requests 13.5 MB; loaded: heap 13 textures 76.3 renderer 641.4 gpu 192.3 MB
 no page errors
 ### end 22:22:55
+
+== phone memory once settled
+load_memory.cjs at 5c2f77f8, NET=150,10,3 CPU=4, 390x844 at 3, RUNS=1 PLAY_SECS=20 JUMPS=none SETTLE_SECS=30 NO_BREAKDOWN=1, T 2013-06-26T12:00:00, same server
+-- new page (5c2f77f8's web/cassini-os/index.html)
+  loaded     heap 13.1 MB, textures 19 = 76.3 MB, canvases 22.5 MB, pictures 23 = 4.2 MB decoded, renderer 641.4 MB, GPU process 197.7 MB
+  played     heap 13.7 MB, textures 19 = 76.3 MB, canvases 22.5 MB, pictures 23 = 4.2 MB decoded, renderer 739.6 MB, GPU process 208.7 MB
+  settled    heap 13.8 MB, textures 19 = 76.3 MB, canvases 22.5 MB, pictures 23 = 4.2 MB decoded, renderer 739.5 MB, GPU process 208.2 MB
+SUMMARY up 3509 ms, first picture 8551 ms, script 5.26 s, 94 requests 13.5 MB; loaded: heap 13.1 textures 76.3 renderer 641.4 gpu 197.7 MB; played: heap 13.7 textures 76.3 renderer 739.6 gpu 208.7 MB; settled: heap 13.8 textures 76.3 renderer 739.5 gpu 208.2 MB
+-- the page-memory page alone (b9306c86's)
+  loaded     heap 13 MB, textures 18 = 33.6 MB, canvases 22.5 MB, pictures 23 = 4.2 MB decoded, renderer 632.3 MB, GPU process 179.2 MB
+  played     heap 13.6 MB, textures 21 = 97.6 MB, canvases 22.5 MB, pictures 23 = 4.2 MB decoded, renderer 757.5 MB, GPU process 221.2 MB
+  settled    heap 13.8 MB, textures 21 = 97.6 MB, canvases 22.5 MB, pictures 23 = 4.2 MB decoded, renderer 749.5 MB, GPU process 220.6 MB
+SUMMARY up 6851 ms, first picture 9309 ms, script 4.06 s, 103 requests 15.8 MB; loaded: heap 13 textures 33.6 renderer 632.3 gpu 179.2 MB; played: heap 13.6 textures 97.6 renderer 757.5 gpu 221.2 MB; settled: heap 13.8 textures 97.6 renderer 749.5 gpu 220.6 MB
