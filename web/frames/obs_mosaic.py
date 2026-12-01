@@ -7750,14 +7750,22 @@ def _shift_cost(x, y, m):
     r0, r1, c0, c1 = int(rows[0]), int(rows[-1]) + 1, int(cols[0]), int(cols[-1]) + 1
     H, W = y.shape
     xb, mb = x[r0:r1, c0:c1], m[r0:r1, c0:c1]
+    # (one search's tries share their two work pictures, and a mask that fills its box (a whole frame's, eroded) is not
+    # picked out of each try's differences: they are every pixel of the box in the same order. A fifth to a third off a
+    # try, 2026-12-01; the search was 10% of a movie pass's build.)
+    whole = bool(mb.all())
+    moved, differ = np.empty(xb.shape, y.dtype), np.empty(xb.shape, np.result_type(x.dtype, y.dtype))
 
     def cost(dx, dy):
-        moved = np.zeros(xb.shape, y.dtype)
         # moved[i, j] = y[r0 + i + dy, c0 + j + dx], where that is inside y
         sr0, sr1, sc0, sc1 = max(r0 + dy, 0), min(r1 + dy, H), max(c0 + dx, 0), min(c1 + dx, W)
-        if sr1 > sr0 and sc1 > sc0:
+        inside = sr1 > sr0 and sc1 > sc0
+        if not inside or (sr1 - sr0, sc1 - sc0) != xb.shape:
+            moved[:] = 0
+        if inside:
             moved[sr0 - dy - r0:sr1 - dy - r0, sc0 - dx - c0:sc1 - dx - c0] = y[sr0:sr1, sc0:sc1]
-        return float(np.abs(xb - moved)[mb].mean())
+        np.abs(np.subtract(xb, moved, out=differ), out=differ)
+        return float((differ.reshape(-1) if whole else differ[mb]).mean())
     return cost
 
 
