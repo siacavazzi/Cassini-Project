@@ -57,6 +57,14 @@ async function open(br, file, query, { keep = null, whole = false } = {}) {
   await page.route(u => u.host === doc.host && u.pathname === doc.pathname, (r, req) =>
     req.resourceType() === "document" ? r.fulfill({ path: file, contentType: "text/html; charset=utf-8" }) : r.fallback());
   await page.addInitScript(() => { try { localStorage.clear(); } catch (e) {} });
+  // (where the page first asks for a landing map: printed when one is asked for that should not be)
+  await page.addInitScript(() => {
+    const d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+    Object.defineProperty(HTMLImageElement.prototype, "src", { ...d, set(v) {
+      if (!window.__landingMapFrom && /\/huygens_map\//.test(String(v))) window.__landingMapFrom = String(new Error().stack).split("\n").slice(2, 8).map(l => l.trim().replace(/\(?https?:\/\/[^)\s]*?(:\d+:\d+)\)?$/, "$1")).join(" < ");
+      d.set.call(this, v);
+    } });
+  });
   const u = new URL(url);
   for (const [k, v] of Object.entries({ play: "0", speed: "3600", ...query })) u.searchParams.set(k, v);
   const t0 = Date.now();
@@ -110,7 +118,11 @@ const SCENE_ONLY = `(() => { const s = document.createElement("style"); s.textCo
     const away = await p.page.evaluate(() => { if (!hmap) return null; hmap.group.updateWorldMatrix(true, false);
       return { d: camera.position.distanceTo(hmap.site.clone().applyMatrix4(hmap.group.matrixWorld)), ask: HMAP_ASK, waiting: !!hmap.ask }; });
     if (!away) check(false, "the page has a landing map (huygens.json)");
-    else if (away.d > away.ask) check(count(p.seen, "landing maps") === 0 && away.waiting, `the landing maps are not asked for away from Titan (${count(p.seen, "landing maps")} requests, the camera ${Math.round(away.d)} thousand km from the site, asked within ${away.ask})`);
+    else if (away.d > away.ask) {
+      check(count(p.seen, "landing maps") === 0 && away.waiting, `the landing maps are not asked for away from Titan (${count(p.seen, "landing maps")} requests, the camera ${Math.round(away.d)} thousand km from the site, asked within ${away.ask})`);
+      const from = await p.page.evaluate(() => window.__landingMapFrom || null);
+      if (from) console.log(`    first asked from: ${from}`);
+    }
     else console.log(`  not checked: at this moment the camera is ${Math.round(away.d)} thousand km from the landing site, within the ${away.ask} it asks at (${count(p.seen, "landing maps")} requests); pick another T`);
     check(p.errors.length === 0, p.errors.length ? "page errors: " + p.errors.join("; ") : "no page errors");
     await p.close();

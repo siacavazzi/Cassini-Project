@@ -1752,7 +1752,10 @@ function updateHuygensMap() {
   // site at the scene's origin, beside the camera, and asked for the pictures at once wherever Titan was)
   hmap.group.updateWorldMatrix(true, false);
   const site = hmap.site.clone().applyMatrix4(hmap.group.matrixWorld), d = camera.position.distanceTo(site);
-  if (hmap.ask && d < HMAP_ASK) hmap.ask();
+  // (and not before the opening view is set: main's first update runs with the view still on Titan, the scene's
+  // origin, and the camera not yet placed, so it sits at Titan's centre whatever the moment. Once placed, the camera
+  // is never at the origin: it keeps controls.minDistance from the body it looks at)
+  if (hmap.ask && d < HMAP_ASK && camera.position.lengthSq() > 0) hmap.ask();
   hmap.group.visible = !!hmap.shown && !state.enlarge && d < HMAP_RANGE;
   if (!hmap.group.visible) return;
   const lift = Math.max(2e-7, d * 2e-5);   // scene units per level
