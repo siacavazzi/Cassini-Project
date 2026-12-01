@@ -106,7 +106,12 @@ const SCENE_ONLY = `(() => { const s = document.createElement("style"); s.textCo
       .then(() => p.page.evaluate(() => ({ parts: activeYears.length, models: Object.keys(shapeGeom).length })), () => null);
     check(!!after, `let go, the neighbours and the models come in (${after ? after.parts + " parts, " + after.models + " models" : "not within 60 s"})`);
     await p.page.waitForTimeout(3000);
-    check(count(p.seen, "landing maps") === 0, `the landing maps are not asked for away from Titan (${count(p.seen, "landing maps")} requests)`);
+    // (how far the camera is from the landing site, in the scene's units of 1000 km, and where the page asks: HMAP_ASK)
+    const away = await p.page.evaluate(() => { if (!hmap) return null; hmap.group.updateWorldMatrix(true, false);
+      return { d: camera.position.distanceTo(hmap.site.clone().applyMatrix4(hmap.group.matrixWorld)), ask: HMAP_ASK, waiting: !!hmap.ask }; });
+    if (!away) check(false, "the page has a landing map (huygens.json)");
+    else if (away.d > away.ask) check(count(p.seen, "landing maps") === 0 && away.waiting, `the landing maps are not asked for away from Titan (${count(p.seen, "landing maps")} requests, the camera ${Math.round(away.d)} thousand km from the site, asked within ${away.ask})`);
+    else console.log(`  not checked: at this moment the camera is ${Math.round(away.d)} thousand km from the landing site, within the ${away.ask} it asks at (${count(p.seen, "landing maps")} requests); pick another T`);
     check(p.errors.length === 0, p.errors.length ? "page errors: " + p.errors.join("; ") : "no page errors");
     await p.close();
     if (OLD) {
@@ -155,7 +160,8 @@ const SCENE_ONLY = `(() => { const s = document.createElement("style"); s.textCo
     const shown = await p.page.waitForFunction("hmap && hmap.shown === true && hmap.group.visible", null, { timeout: 30000 }).then(() => true, () => false);
     check(upMs !== null && shown, `the map shows once its pictures are in (${count(p.seen, "landing maps")} asked for, ${atUp} of them before the page was up)`);
     const levels = await p.page.evaluate(() => hmap.group.children.slice(0, hmap.levels).filter(m => { const t = m.material.uniforms.map.value; return t && t.image && t.image.width > 0; }).length);
-    check(levels === 6, `every level has its picture (${levels} of 6)`);
+    const all = await p.page.evaluate(() => hmap.levels);
+    check(levels === all && all > 0, `every level has its picture (${levels} of ${all})`);
     for (const x of [p, o]) { await x.page.waitForLoadState("networkidle").catch(() => {}); await x.page.waitForTimeout(3000); await x.page.evaluate(NEAR); await x.page.evaluate(SCENE_ONLY); await x.page.waitForTimeout(1500); await x.page.evaluate(NEAR); await x.page.waitForTimeout(500); }
     const a = await p.page.screenshot({ path: path.join(outDir, "new-landing.png") }), b = await o.page.screenshot({ path: path.join(outDir, "old-landing.png") });
     const d = await differ(p.page, a, b);

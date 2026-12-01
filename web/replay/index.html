@@ -1727,7 +1727,7 @@ function buildHuygensMap() {
     hmap.group.add(mesh);
   });
   hmap.levels = M.levels.length;
-  // The levels' pictures (six, 3.3 MB) are asked for when the camera first comes within HMAP_ASK of the site, not when
+  // The levels' pictures (twelve, 4.7 MB) are asked for when the camera first comes within HMAP_ASK of the site, not when
   // the page opens: they took the connections the first pictures were waiting for, for a map that shows within
   // HMAP_RANGE of one place on Titan. The map shows once every level has answered (a missing one stays the plain's tan).
   hmap.ask = () => {
@@ -1748,7 +1748,9 @@ function updateHuygensMap() {
   if (!hmap) return;
   const tm = meshes.TITAN;
   hmap.group.quaternion.copy(tm.mesh.quaternion);
-  hmap.group.updateMatrixWorld();
+  // (Titan's own place first: before the first frame is drawn its world matrix is still the identity, which put the
+  // site at the scene's origin, beside the camera, and asked for the pictures at once wherever Titan was)
+  hmap.group.updateWorldMatrix(true, false);
   const site = hmap.site.clone().applyMatrix4(hmap.group.matrixWorld), d = camera.position.distanceTo(site);
   if (hmap.ask && d < HMAP_ASK) hmap.ask();
   hmap.group.visible = !!hmap.shown && !state.enlarge && d < HMAP_RANGE;
