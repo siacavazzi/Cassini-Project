@@ -60,7 +60,7 @@ on one year in an hour or two instead of the whole mission in a day. Build a sli
 copy of the live one's links): a run without --years records the whole mission, and a cache with no record stays
 the whole mission.
 
-  ... prebuild.py processed --years 2004 --cache /Volumes/LaCie/claude_scratch_spk/slice-2004 --procs 8 --balanced
+  ... prebuild.py processed --years 2004 --cache /Volumes/SAM_IAC_PHOTO/claude-scratch/<thread>/slice-2004 --procs 8 --balanced
 
   CASSINI_DATA=/Volumes/LaCie/cassini_lut8.zip CASSINI_KERNELS=... CASSINI_GEOMETRY_CACHE=... \\
     nice -n 19 taskpolicy -b python web/frames/prebuild.py frames --cache /Volumes/cassini-cache \\
