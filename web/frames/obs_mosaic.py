@@ -134,6 +134,14 @@ LAP_OVERLAP = 0.6    # ... when the two footprints share at least this much (are
 MOVIE_LAPS = 2       # a mosaic whose places are taken again (median, per filter) this many times is a mosaic movie
 LAP_INSIDE = 0.9     # a few frames after a mosaic (a lap stopped short) are part of it when this much of them is inside it
 PAIR_STEP = 1.0      # two places at most this many frames apart (their tiles touching) are a 1x2 mosaic
+VIEW_APART = 0.3     # of a frame: (_alternates) a movie frame this far or further (either way) from where the camera last
+                     # took each view the movie has is at a view of its own; nearer, the view it is at (a view drifting
+                     # as the camera follows a feature stays one view)
+VIEW_LEAST = 3       # frames a view needs to count (a lone frame off the others is a stray, not a view)
+VIEW_BACK = 0.5      # a movie whose camera, at least VIEW_RETURNS times and on at least this share of its moves from one
+VIEW_RETURNS = 2     # view to another, comes back to a view it took before alternates between its views: a mosaic movie
+ALTERNATING = "_v1"  # the folder suffix, after the others, of a pass _alternates makes a mosaic movie (its plan and
+                     # pictures are made anew; every other pass keeps its folder)
 STRAY_LINK = 4       # frames of a pass within this many frames of one another are one patch of sky (_drop_strays) ...
 STRAY_SHARE = 0.5    # ... and patches holding less than this share of its frames, away from the rest, are not the pass's
 GROUPING = "_g2"     # the folder suffix of a pass these three rules (_drop_strays, _piece, a 1x2) group anew, so the
@@ -393,7 +401,7 @@ def units(target, obs, cam):
         # a long thin scan across the rings plays as a movie, its mosaic pre-built besides it (a toss-up's, make_pass)
         u["strip"] = u["kind"] in ("mosaic", "mosaic_movie") and _ring(u) and _strip(u)
         if u["strip"]:
-            u["kind"], u["movie"], u["mosaic"], u["tossup"] = "movie", True, False, True
+            u["kind"], u["movie"], u["mosaic"], u["tossup"], u["alternating"] = "movie", True, False, True, False
             u["pair"] = u["slot_laps"] = u["whole"] = False
         stripped = stripped or u["strip"]
         # GROUPING's folder: a pass grouped anew (strays out, or a mosaic only as a 1x2), or every pass of an
@@ -1238,6 +1246,82 @@ def _judge(u):
     footprint not too big, not a movie), u["whole"] (the body's disk inside it), u["place"], u["repeats"] and
     u["kind"]: "movie", "mosaic", "mosaic_movie" (a mosaic whose places are taken lap after lap) or None, and
     u["track"] (the camera follows a moving feature: a movie); a pass the later layout rules judge says which
+    (u["slot_laps"], u["drift"], u["revisit"]). A movie whose camera goes back and forth between views (_alternates)
+    is a mosaic movie, its views the places its laps go round (u["alternating"]): played as a movie it jumped from view
+    to view every few frames (Sam 12-01, the 2013 hexagon movies: 199SA_NREGMAP001's WAC between two views of the
+    north pole every 10 minutes, 191SA_FEATRAK001's and 188SA_FEATRAK001's WAC beside the NAC's feature track,
+    188SA_NPOLEDYN001's three views; Titan's monitors, 181TI_TEA001's four views taken again 12 hours later)."""
+    _judge_kind(u)
+    u["alternating"] = False
+    if u["kind"] != "movie" or u.get("panned") or not _alternates(u) or _centred_movie(u):
+        return
+    pts = np.array([(-x * z / u["z"], -y * z / u["z"]) for _, _, _, _, _, x, y, z in u["frames"] if z])
+    lo, hi = pts.min(0) - FRAME / 2, pts.max(0) + FRAME / 2
+    if (hi - lo).max() >= MAX_FRAMES * FRAME:
+        return
+    u["movie"], u["mosaic"], u["kind"], u["alternating"] = False, True, "mosaic_movie", True
+    u["pair"] = u["tossup"] = u["stare"] = u["track"] = u["revisit"] = u["drift"] = u["drifting"] = False
+    u["repeats"] = max(u["repeats"], MOVIE_LAPS)
+    radius = RADIUS.get(u["key"][0], 0) / (u["z"] * IFOV[u["key"][2]])
+    u["whole"] = bool(radius and (lo < -radius).all() and (hi > radius).all())
+
+
+def _centred_movie(u):
+    """(_judge) Whether movie u plays centred on its body (movie_rect's rule, centre_half, on the pass's frames): the
+    body holds still in the middle of the picture whichever view a frame is at, so a movie going back and forth
+    between views does not jump (the 2004 approach movies' Saturn, an irregular moon's light curve dithered round
+    it, Enceladus's plume watches), and stays a movie."""
+    if u.get("track") or not u.get("z"):
+        return False
+    radius = RADIUS.get(u["key"][0], 0) / (u["z"] * IFOV[u["key"][2]])
+    fp = _box(u, u["z"]) if radius else None
+    return bool(fp and centre_half(fp, radius, pass_seen(u)))
+
+
+def _views(u):
+    """(_alternates) The view each of pass u's frames is at (None for a frame SPICE has no place for): a frame joins the
+    view whose latest frame is nearest it, within VIEW_APART of a frame, else starts one, so a view the camera drifts
+    over (a feature it follows, Saturn turning under it) stays one view."""
+    last, out = [], []
+    for *_, x, y, z in u["frames"]:
+        if not z or not u.get("z"):
+            out.append(None)
+            continue
+        p = np.array((-x * z / u["z"], -y * z / u["z"])) / FRAME
+        d = [float(np.abs(p - q).max()) for q in last]
+        k = int(np.argmin(d)) if d and min(d) < VIEW_APART else None
+        if k is None:
+            last.append(p)
+            k = len(last) - 1
+        else:
+            last[k] = p
+        out.append(k)
+    return out
+
+
+def _alternates(u):
+    """Movie u's camera goes back and forth between two or more views (_views, each of VIEW_LEAST frames or more): it
+    comes back to a view it left at least VIEW_RETURNS times, on at least VIEW_BACK of its moves between views. A
+    movie that creeps, stares or re-points to new ground once in a while never comes back; a feature track stepping
+    back onto its feature comes back to ground it took long before, not to where a view was last."""
+    at = [k for k in _views(u) if k is not None]
+    count = collections.Counter(at)
+    big = {k for k, c in count.items() if c >= VIEW_LEAST}
+    if len(big) < 2:
+        return False
+    runs = []
+    for k in at:
+        if k in big and (not runs or runs[-1] != k):
+            runs.append(k)
+    back = len(runs) - len(set(runs))
+    return back >= VIEW_RETURNS and back >= VIEW_BACK * (len(runs) - 1)
+
+
+def _judge_kind(u):
+    """(_judge) Sets u["movie"] (the camera creeps or stares), u["jump_frac"], u["dwell"], u["mosaic"] (enough places,
+    footprint not too big, not a movie), u["whole"] (the body's disk inside it), u["place"], u["repeats"] and
+    u["kind"]: "movie", "mosaic", "mosaic_movie" (a mosaic whose places are taken lap after lap) or None, and
+    u["track"] (the camera follows a moving feature: a movie); a pass the later layout rules judge says which
     (u["slot_laps"], u["drift"], u["revisit"])."""
     for k in ("slots", "lap_of", "_lum"):   # (worked out from the frames the pass had when last judged)
         u.pop(k, None)
@@ -1617,6 +1701,7 @@ def folder(u, cache):
                  ONE_PAIR if _one_paired(u) else "")
               + (POLARIZED if _polarized_pass(u) else "")
               + (REPOINTED if _repointed(u) else "")
+              + (ALTERNATING if u.get("alternating") else "")
               + (SATURN_TAG if saturn_look(u) and calibration.look() == "balanced" else ""))
     return os.path.join(cache, f"{VERSIONS[calibration.style()]}{calibration.variant()}-q{QUALITY}", "_".join(map(str, u["key"])) + suffix)
 
@@ -12155,7 +12240,10 @@ def slots(u):
     for a frame with no place."""
     if "slots" in u:
         return u["slots"]
-    u["slots"] = _slot_of(u, places(u))
+    # (a movie made a mosaic movie for going back and forth between its views, _alternates: its views are its slots,
+    # each followed as it drifts, as the places' rule below would split a view drifting across a frame over its laps
+    # into many slots, or take two views half a frame apart for one)
+    u["slots"] = _views(u) if u.get("alternating") else _slot_of(u, places(u))
     return u["slots"]
 
 
