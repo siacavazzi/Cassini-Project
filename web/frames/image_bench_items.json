@@ -119,6 +119,7 @@
   {"name": "lrmonitor197-movie", "kind": "pass", "frame": "N1757152455_1", "group": "hard", "watch": "Titan 2013 (197TI LRMONITOR002): 103 of 131 tiles drawn 3-5x their sky's black, haze crushed"},
   {"name": "tea181-movie", "kind": "pass", "frame": "N1740007676_1", "group": "hard", "watch": "Titan 2013 (181TI TEA002): 77 of 79 tiles drawn 3-7x their sky's black"},
   {"name": "mutualeve189-movie", "kind": "pass", "frame": "N1747230021_1", "group": "hard", "watch": "Mimas 2013 mutual event (189MI MUTUALEVE001): every tile 3-9x its sky's black"},
-  {"name": "spokemov183-movie", "kind": "pass", "frame": "W1741302783_1", "group": "hard", "watch": "ring spokes 2013 (183RI SPOKEMOV001): every tile 3-12x its sky's black, not by the whole-codes rule (watch, may stay known)"}
+  {"name": "spokemov183-movie", "kind": "pass", "frame": "W1741302783_1", "group": "hard", "watch": "ring spokes 2013 (183RI SPOKEMOV001): every tile 3-12x its sky's black, not by the whole-codes rule (watch, may stay known)"},
+  {"name": "regmap195-titan-movie", "kind": "pass", "frame": "N1753528994_1", "group": "hard", "watch": "Titan T-93 NAC (195TI REGMAP001 N 1): stretched 3.4x its still from its 1st percentile, grain, specks and line bands up (Titan thread, Sam 12-01); no harsher than the still"}
  ]
 }
