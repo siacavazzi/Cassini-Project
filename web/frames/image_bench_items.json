@@ -114,6 +114,7 @@
   {"name": "rz-saturn09-movie2", "kind": "pass", "frame": "W1611761388_1", "group": "hard", "watch": "spot 11-23 hold regression: spot 11-20 movie SATURN_ISS_101SA_AURORA003_UVIS_W_0_g3 (42 fr)"},
   {"name": "rz-saturn17-movie3", "kind": "pass", "frame": "N1877993177_1", "group": "hard", "watch": "spot 11-23 hold regression: spot 11-20 movie SATURN_ISS_282RI_HRESCOLBC001_PRIME_N_0_g3 (14 fr)"},
   {"name": "rx-saturn05-movie", "kind": "pass", "frame": "W1486551174_1", "group": "hard", "watch": "spot 11-23 hold regression: spot 11-20 rand-movie: SATURN_ISS_003SA_3X3MOVIEA003_PRIME_W_0 (27 frames, 2005-039T1)"},
-  {"name": "rz-saturn08-movie", "kind": "pass", "frame": "W1600444766_1", "group": "hard", "watch": "spot 11-23 hold regression: spot 11-20 movie SATURN_IOSIC_085RI_VCASLSLP001_SI_W_0_g9 (22 fr)"}
+  {"name": "rz-saturn08-movie", "kind": "pass", "frame": "W1600444766_1", "group": "hard", "watch": "spot 11-23 hold regression: spot 11-20 movie SATURN_IOSIC_085RI_VCASLSLP001_SI_W_0_g9 (22 fr)"},
+  {"name": "regmap195-titan-movie", "kind": "pass", "frame": "N1753528994_1", "group": "hard", "watch": "Titan T-93 NAC (195TI REGMAP001 N 1): stretched 3.4x its still from its 1st percentile, grain, specks and line bands up (Titan thread, Sam 12-01); no harsher than the still"}
  ]
 }
