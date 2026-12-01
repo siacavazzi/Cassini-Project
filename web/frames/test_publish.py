@@ -43,8 +43,9 @@ def check(ok, what):
 
 
 class FakeAnswer:
-    def __init__(self, kind, path=None, mime=None, headers=None, status=200, body=None):
+    def __init__(self, kind, path=None, mime=None, headers=None, status=200, body=None, why=None):
         self.kind, self.path, self.mime, self.headers, self.status, self.body = kind, path, mime, headers or {}, status, body
+        self.why = why
 
 
 # ---------- storage ----------
@@ -331,6 +332,146 @@ def test_one():
           "a route resolve() gives up on slowly is not asked again for the rest of the pass, and is listed missing")
 
 
+def test_known(tmp):
+    """A URL an earlier run put in the target is recorded from the ledger, without a lookup, while its cache file is
+    as it was (Ledger.answer, settle): the same records, nothing resolved or read; a file made again is looked up."""
+    cache = os.path.join(tmp, "kcache")
+    os.makedirs(os.path.join(cache, "sub"))
+    files = {"a.webp": b"AAAA", "sub/b.webp": b"BBBBBB", "c.webp": b"CC"}
+    for rel, data in files.items():
+        with open(os.path.join(cache, rel), "wb") as fh:
+            fh.write(data)
+    tags = {f: "t000000000000" for f in publish.FAMILIES}
+    view = {"centre": False, "why": "sky"}
+    huge = {"observation": "ISS_X", "why": "y" * 3000}   # (a report that needs a sidecar object: two objects for one URL)
+    asked = []
+
+    def fake(path, q, c):
+        asked.append(path + "?" + urllib.parse.urlencode(sorted((k, v[0]) for k, v in q.items())))
+        if "color.webp" in path:
+            if not os.path.isfile(os.path.join(c, "c.webp")):
+                return FakeAnswer("none")   # (as resolve(): a picture that is not in the cache)
+            return FakeAnswer("file", os.path.join(c, "c.webp"), "image/webp", {"X-Composite": json.dumps(huge)})
+        if ".png" in path:   # (the archive's own PNG, a member of a zip: no plain file of the cache)
+            return FakeAnswer("file", "/archive.zip!/N1500000000_1.png", "image/png")
+        if q.get("center") == ["1"]:
+            return FakeAnswer("negative", status=404, headers={"X-Center": json.dumps(view)}, body=json.dumps(view).encode())
+        return FakeAnswer("file", os.path.join(c, "a.webp" if "processed" not in path else "sub/b.webp"), "image/webp",
+                          {"X-Composite": "{}"} if "processed" in path else {})
+
+    def read(a):
+        if "!" in a.path:
+            return b"ARCHIVE"
+        with open(a.path, "rb") as fh:
+            return fh.read()
+    work = [{"family": "frame", "year": 2004, "urls": ["/frames/N1500000000_1.webp?size=1024"]},
+            {"family": "archive", "year": 2004, "urls": ["/frames/N1500000000_1.png"]},
+            {"family": "processed", "year": 2004, "urls": ["/frames/processed/N1500000000_1.webp?size=512&center=1"],
+             "as_is": ["/frames/processed/N1500000000_1.webp?size=512"]},
+            {"family": "composite", "year": 2004, "urls": ["/frames/color.webp?ids=N1500000000_1,N1500000001_1&size=512"]}]
+    mirror = publish.Mirror(os.path.join(tmp, "kmirror"))
+    led = publish.Ledger(os.path.join(tmp, "kstate", "ledger.sqlite"))
+
+    def run(c=cache, settle=True, check=0, **k):
+        del asked[:]
+        recs = [r for u in work for r in publish.one(u, tags=tags, cache=c, resolve_fn=fake, target=mirror, ledger=led,
+                                                     read_fn=read, check=check, **k)]
+        return publish.settle(recs, led) if settle else recs
+    fields = ("url", "key", "family", "year", "route", "bytes", "objects", "role", "meta")
+    same = lambda a, b: [{k: r.get(k) for k in fields} for r in a] == [{k: r.get(k) for k in fields} for r in b]
+
+    first = run(settle=False)
+    check([r["outcome"] for r in first] == ["published", "published", "marker", "published", "published"] and len(asked) == 5,
+          "a first run resolves every URL and publishes it (a marker, and the picture as it is after it)")
+    check(all("_keep" in r for r in first), "a record that went through the target carries what settle() needs")
+    again = run()
+    check(len(asked) == 5 and [r["outcome"] for r in again] == ["held", "held", "marker", "held", "held"],
+          "a run stopped before its batch was settled recorded nothing: the next one resolves every URL again")
+    check(not any("_keep" in r for r in again), "settle() takes its working field off the records")
+    known = run()
+    check(asked == [] and all(r.get("known") for r in known), "once settled, no URL is looked up again: the ledger answers")
+    check([r["outcome"] for r in known] == ["held", "held", "marker", "held", "held"] and same(known, again),
+          "a known URL's record is the one a lookup gives: key, bytes, objects (a sidecar's two), role, metadata size; "
+          "the marker still brings the picture as it is after it")
+    sa, sk = publish.summary(again), publish.summary(known)
+    check(all(sa[k] == sk[k] for k in ("total", "families", "by_year", "outcomes", "storage", "metadata")),
+          "the run's summary (the manifest's counts) is the same with and without the lookups")
+
+    with open(os.path.join(cache, "a.webp"), "wb") as fh:
+        fh.write(b"A-made-again")
+    changed = run()
+    check(len(asked) == 1 and "N1500000000_1.webp" in asked[0] and changed[0]["outcome"] == "published"
+          and changed[0]["bytes"] == 12 and not changed[0].get("known") and all(r.get("known") for r in changed[1:]),
+          "a cache file made again (another size) is looked up, read and published again; the others stay known")
+    with open(os.path.join(mirror.root, changed[0]["key"]), "rb") as fh:
+        check(fh.read() == b"A-made-again", "and the target holds its new bytes")
+    check(run() and asked == [], "then it is known again")
+    st = os.stat(os.path.join(cache, "sub", "b.webp"))
+    os.utime(os.path.join(cache, "sub", "b.webp"), ns=(st.st_atime_ns, st.st_mtime_ns + 10 ** 9))
+    touched = run()
+    check(len(asked) == 1 and "processed" in asked[0] and touched[3]["outcome"] == "held" and not touched[3].get("known"),
+          "a file with another modification time is looked up again too (held: its bytes are the same)")
+    with open(os.path.join(cache, "sub", "b.json"), "w") as fh:
+        fh.write("{}")
+    check(run() and len(asked) == 1 and "processed" in asked[0],
+          "and so is one whose report (the .json beside it, which its X-* header is read from) appeared or changed")
+    check(run() and asked == [], "then it is known again, report and all")
+    os.remove(os.path.join(cache, "c.webp"))
+    gone = run()
+    check(len(asked) == 1 and "color.webp" in asked[0] and gone[4]["outcome"] == "held" and not gone[4].get("known")
+          and "earlier publish" in gone[4]["reason"],
+          "a file that is gone is looked up again (none: held from the earlier publish, as an --add from a cache "
+          "without it)")
+    with open(os.path.join(cache, "c.webp"), "wb") as fh:
+        fh.write(files["c.webp"])
+    check(run() and len(asked) == 1 and run() and asked == [], "and when it is back (made again) it is looked up once more")
+
+    clone = os.path.join(tmp, "kclone")
+    shutil.copytree(cache, clone)   # (copy2: the modification times come along, as with cp -c -R or cp -a)
+    moved = run(c=clone)
+    check(asked == [] and all(r.get("known") for r in moved),
+          "the same cache at another path (publish-unit.sh's clone) is known: the file is recorded relative to the cache")
+    check(len(run(verify=True)) == 5 and len(asked) == 5, "--verify looks every URL up (and asks the target)")
+    check(len(run(known=False)) == 5 and len(asked) == 5, "--resolve-all looks every URL up")
+    dry = run(dry=True)
+    check(len(asked) == 5 and not any("_keep" in r or r.get("known") for r in dry), "a dry run looks every URL up and records nothing")
+    check(led.answer("no/such/key", cache) is None, "a key the ledger has no answer for is not known")
+
+    # the check: one known URL in CHECK is looked up all the same
+    now = run()
+    every = run(check=1)
+    check(len(asked) == 5 and all(r.get("checked") and not r.get("known") for r in every)
+          and not any(r.get("drift") for r in every) and same(every, now),
+          "a known URL picked as a check is looked up; its answer is the ledger's: no drift")
+    picks = [k for k in ("composite/t/a%d" % n for n in range(2000)) if publish._picked(k, 100)]
+    check(5 <= len(picks) <= 45 and not publish._picked("composite/t/a1", 0), "about one key in CHECK is picked; none with 0")
+    view["why"] = "another reason"   # (the cache decides otherwise under the same key: the marker's body changes)
+    check(run() and asked == [], "a decision that changed under the same versions goes unseen by the ledger alone")
+    drifted = run(check=1)
+    check([bool(r.get("drift")) for r in drifted] == [False, False, True, False, False] and drifted[2]["outcome"] == "marker",
+          "the check sees it: the URL's record says drift, and why (main() then looks every URL up again)")
+    check(run(check=1) and not any(r.get("drift") for r in run(check=1)), "once published again it is no drift")
+
+    def none(path, q, c):
+        asked.append(path)
+        return FakeAnswer("none")
+    lost = [r for u in work[:1] for r in publish.one(u, tags=tags, cache=cache, resolve_fn=none, target=mirror, ledger=led,
+                                                      read_fn=read, check=1)]
+    check(lost[0]["outcome"] == "held" and "drift" in lost[0],
+          "a known picture the cache no longer answers for is a drift too (the target keeps it: held)")
+    expected = lambda path, q, c: FakeAnswer("none", why="no tile placed")
+    exp = publish.settle([r for u in work[:1] for r in publish.one(u, tags=tags, cache=cache, resolve_fn=expected,
+                                                                    target=mirror, ledger=led, read_fn=read, check=1)], led)
+    check(exp[0]["outcome"] == "expected" and "drift" in exp[0] and "_gone" not in exp[0]
+          and led.answer(exp[0]["key"], cache) is None,
+          "one the server itself now answers 404 for is forgotten: it is looked up, not known, from then on")
+    gu = {publish.keys.canonical("GET", work[3]["urls"][0], tags)["route"]: "not asked: slow"}
+    kept = [r for r in publish.one(work[3], tags=tags, cache=cache, resolve_fn=fake, target=mirror, ledger=led,
+                                   read_fn=read, check=1, gave_up=gu)]
+    check(kept[0].get("known") and not kept[0].get("drift"),
+          "a known URL of a route the pass gave up on stays known: it is not checked, and not counted missing")
+
+
 FAKE_RESOLVER = """
 import os
 from resolve import Answer, NONE
@@ -367,8 +508,11 @@ def test_busy_retry(tmp):
     for name in ("fast", "slow"):
         with open(os.path.join(cache, name + ".webp"), "wb") as fh:
             fh.write(name.encode())
-    old = {k: os.environ.get(k) for k in ("CASSINI_PUBLISH_RESOLVER", "PYTHONPATH", "CASSINI_RESOLVE_BUDGET")}
+    old = {k: os.environ.get(k) for k in ("CASSINI_PUBLISH_RESOLVER", "PYTHONPATH", "CASSINI_RESOLVE_BUDGET",
+                                          "CASSINI_PUBLISH_CHECK")}
     os.environ["CASSINI_PUBLISH_RESOLVER"] = "fake_resolver"
+    os.environ["CASSINI_PUBLISH_CHECK"] = "0"   # (no known URL picked as a check: the second run below is exact)
+    check_was, publish.CHECK = publish.CHECK, 0
     os.environ["PYTHONPATH"] = os.pathsep.join([fake, HERE] + ([old["PYTHONPATH"]] if old["PYTHONPATH"] else []))
     os.environ.pop("CASSINI_RESOLVE_BUDGET", None)
     sys.path.insert(0, fake)   # (spawned workers start with the parent's sys.path)
@@ -392,7 +536,18 @@ def test_busy_retry(tmp):
         keys_held = [r["key"] for r in recs if mirror.held(r["key"])]
         check(sorted(k.split("/")[-1][:11] for k in keys_held) == ["N1500000000", "N1500000001"],
               "nothing is uploaded for a URL that ends busy or none (no fallback in its place)")
+        short = lambda rs: {r["url"].split("/")[2][:11]: (r["outcome"], bool(r.get("known"))) for r in rs}
+        again = short(publish.run_units(work, args, cache, spec, state, tags, "p"))
+        check(again == {"N1500000000": ("held", True), "N1500000001": ("held", True), "N1500000002": ("busy", False),
+                        "N1500000003": ("busy", False)},
+              "a second run takes the URLs the first one published from the ledger its worker processes settled: the "
+              "slow one is not asked (it would answer busy), the ones that were not published are")
+        args.resolve_all = True
+        every = short(publish.run_units(work, args, cache, spec, state, tags, "p"))
+        check(every["N1500000000"] == ("held", False) and every["N1500000001"] == ("busy", False),
+              "--resolve-all asks every URL again in the worker processes")
     finally:
+        publish.CHECK = check_was
         sys.path.remove(fake)
         for k, v in old.items():
             if v is None:
@@ -641,6 +796,7 @@ def main():
         test_mirror(tmp)
         test_r2(tmp)
         test_one()
+        test_known(tmp)
         test_busy_retry(tmp)
         test_retry_as_is()
         test_pass_units(tmp)
