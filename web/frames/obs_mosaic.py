@@ -1864,8 +1864,8 @@ def _pair_colour(u, count, nms):
                 continue
             seen[fs] = seen.get(fs, 0) + 1
             two[fs] = two.get(fs, 0) + (len(took) == 2)
-            if all(lost_share(frames[j][1]) <= MOVIE_HOLD_LOST for f, j in run if f in fs):
-                whole[fs] = whole.get(fs, 0) + 1
+            if len(took) == 2 and all(lost_share(frames[j][1]) <= MOVIE_HOLD_LOST for f, j in run if f in fs):
+                whole[fs] = whole.get(fs, 0) + 1   # (sets of the pair alone: one_pair's rule, as before 12-01)
     # (a pair taken alone, the rule before 12-01, keeps its answer: the pair taken alone most often; else, for a movie,
     # the pair taken in most of the larger sets, of as many the surface window's usual partner, PAIR_FIRST)
     alone = {fs: n for fs, n in two.items() if n}
