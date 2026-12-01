@@ -427,7 +427,7 @@ rep('    el.style.transform = `translate(${x}px, ${y}px) translateY(-50%)`;\n', 
 rep('const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true, preserveDrawingBuffer: true });\nrenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));',
     'const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true, powerPreference: "high-performance" });\nrenderer.setPixelRatio(window.cassiniPerf ? cassiniPerf.pixelRatio() : Math.min(window.devicePixelRatio, 2));')
 rep('new THREE.WebGLRenderer({ canvas: hudCanvas, antialias: true, logarithmicDepthBuffer: true, preserveDrawingBuffer: true }) : null;\nif (hudRenderer) { hudRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));',
-    'new THREE.WebGLRenderer({ canvas: hudCanvas, antialias: true, logarithmicDepthBuffer: true }) : null;\nif (hudRenderer) { hudRenderer.setPixelRatio(window.cassiniPerf ? cassiniPerf.hudPixelRatio() : Math.min(window.devicePixelRatio, 2));')
+    'new THREE.WebGLRenderer({ canvas: hudCanvas, antialias: /[?&]hudaa=1/.test(location.search), logarithmicDepthBuffer: true }) : null;\nif (hudRenderer) { hudRenderer.setPixelRatio(window.cassiniPerf ? cassiniPerf.hudPixelRatio() : Math.min(window.devicePixelRatio, 2));')
 rep("""  renderer.clear();
   const cd = camera.position.distanceTo(cassini.position);
   if (cd < 0.01) {""", """  // bring the camera's world matrix up to date with where the frame left it: a render does this, but a frame that is
