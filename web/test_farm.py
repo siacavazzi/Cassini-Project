@@ -231,6 +231,34 @@ def test_ship_and_free(tmp):
     return 1
 
 
+def test_merge_shipped(tmp):
+    """The Shipper sends the list of each shipment's files; the hub's merge --shipped links just those, never walking
+    the millions already in the incoming folder, and keeps a list whose files are not all in yet."""
+    cache, hub, into = (os.path.join(tmp, "ms", x) for x in ("mbp-cache", "incoming-mbp", "hub-cache"))
+    write(os.path.join(cache, "processed", "v1", "1024", "A.webp"), "a")
+    write(os.path.join(hub, "processed", "v1", "1024", "OLD.webp"), "already merged long ago")
+    sh = farm.Shipper({"name": "mbp", "cache": cache, "ship_to": hub, "free": True}, os.path.join(tmp, "ms.log"))
+    sh.boundary(final=True)
+    lists = farm.shipped_lists(hub)
+    assert len(lists) == 1 and os.path.basename(lists[0]).startswith("mbp-"), lists
+    assert open(lists[0]).read().split() == [os.path.join("processed", "v1", "1024", "A.webp")]
+    got = farm.merge_shipped(into, hub, check=False, link=True)
+    assert got["linked"] == 1 and got["lists"] == 1 and got["missing"] == 0, got
+    assert os.path.exists(os.path.join(into, "processed", "v1", "1024", "A.webp"))
+    assert not os.path.exists(os.path.join(into, "processed", "v1", "1024", "OLD.webp"))   # not listed: not walked
+    assert not farm.shipped_lists(hub) and os.listdir(os.path.join(hub, ".shipped", "done"))
+    # a list naming a file still on its way stays for the next pass
+    write(os.path.join(hub, ".shipped", "mbp-2.txt"), "processed/v1/1024/B.webp\nprocessed/v1/1024/A.webp\n../escape\n")
+    got = farm.merge_shipped(into, hub, check=False, link=True)
+    assert got["missing"] == 1 and got["same"] == 1 and got["lists"] == 0, got
+    write(os.path.join(hub, "processed", "v1", "1024", "B.webp"), "b")
+    got = farm.merge_shipped(into, hub, check=False, link=True)
+    assert got["linked"] == 1 and got["lists"] == 1 and not farm.shipped_lists(hub), got
+    out = farm.merge(into, hub, link=True)               # a full walk never takes the lists for cache files
+    assert not os.path.exists(os.path.join(into, ".shipped")), out
+    return 1
+
+
 def test_merge_compare_verify(tmp):
     a, b = os.path.join(tmp, "mini"), os.path.join(tmp, "incoming")
     write(os.path.join(a, "obs", "NY_PASS", "512", "f1.webp"), "same")
@@ -327,6 +355,7 @@ def main():
         ok += test_exec(tmp)
         ok += test_ship_and_free(tmp)
         ok += test_merge_compare_verify(tmp)
+        ok += test_merge_shipped(tmp)
         ok += test_job(tmp)
         ok += test_cli_plan(tmp)
     print(f"farm: {ok} tests passed")
