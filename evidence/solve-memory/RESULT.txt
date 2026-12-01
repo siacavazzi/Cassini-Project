@@ -39,3 +39,34 @@ global: the same solve with 2 pictures kept at a time (13 reads against 5)
 global: panels step off gives SPICE's places
 global scene: ok
 exit 0
+
+Run C = run B + 80c1fda9 (the ring fit keeps tiles past a budget packed); cherry-picked --no-commit onto the same
+worktree (applied cleanly: obs_mosaic.py, test_ring_fit_once.py). Run B's method on a fresh clone; RSS sampled every 1 s.
+  printed: {"passes": 1, "written": 1, "shards": 1, "frames": 728, "parts": {"info": 1, "kind": 1, "steady": 0, "fade": 2, "maps": 571}}
+  exit 0; wall 1595.17 s, user 1772.00 s, sys 16.40 s, max RSS 4.30 GB (run B: 1590.00 / 1762.74 / 10.79 s, 6.54 GB)
+
+                  run B (5 s samples)                        run C (1 s samples)
+  phase           seconds  max sampled RSS                    seconds  max sampled RSS
+  ring redraw       231    2.56 GB (21:55:48Z)                  228    2.70 GB (23:09:27Z)
+  ring fit          399    5.60 GB (22:00:59Z)                  402    3.72 GB (23:11:42Z)
+  global solve      943    3.40 GB (22:19:48Z)                  950    3.24 GB (23:30:43Z)
+  maps               12    2.00 GB                               14    1.85 GB
+  (phases cut by the file times of the last tiles-*/rings-redrawn16/*.png, rings-redrawn16-rings1-plan4.json,
+  rings-redrawn16-edges4-ringed-global2-panels2-plan4.json and the last maps-1 file; run C 23:05:54Z to 23:32:28Z)
+
+Outputs, C against run B's sha256 lists:
+  pass folder: 5,246 files each, the same paths, all identical
+  --tables-out: 578 files each, the same paths; 576 identical; 2 differ only in "seconds": coverage.json (1577.6 in B,
+  1587.8 in C) and work/SATURN_ISS_193SA_NPOLMOV001_VIMS_W_0.json (1577.58, 1587.78)
+
+python web/test_ring_fit_once.py in run C's worktree on the Mini (farm env):
+a full tile's samples packed and unpacked: the same arrays (3.9 MB as read, 0.50 MB packed)
+a pass of 9 tiles: 6 fitted, 6 moved; the same answers and reference
+tiles fixed beforehand, a reference given: the same
+a scan across the rings (4 of 8 fitted), coarse tiles (6 of 7): the same
+a reference of 15 bins: no match for any tile, as the search answered, without one
+radius grids held while a pass's tiles are sampled: every one before, one now
+a pass of 9 tiles all packed: unpacked 36 times, twice a tile a round; held as read: never
+bincount calls for that pass: 39676 making every profile again, 19820 reading a round's back
+ok
+exit 0
