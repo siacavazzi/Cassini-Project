@@ -1,0 +1,41 @@
+Mosaic solve memory (716efd62: the solve keeps the last 128 tiles' pictures, not every tile's). Mac Mini (M4, 24 GB),
+2026-12-01. The tables phase for one pass, SATURN_ISS_193SA_NPOLMOV001_VIMS_W_0 (728 frames, a mosaic movie), on an APFS
+clone of that pass folder from cache-half-93958f7, code at 93958f7a (the cache's commit) with cherry-picks --no-commit,
+one process, --threads 1, the Mini farm env with a scratch geometry copy, through heavy -n 1, /usr/bin/time -l, RSS
+sampled every 5 s (the sampler misses short peaks: /usr/bin/time's max RSS is the true peak).
+
+A = 93958f7a + 968da39c (tables solve once), B = A + 716efd62.
+
+Run A, two runs:
+  Job 11 run (21:03Z): exit 0, wall 1780.28 s, user 1941.44 s, sys 18.72 s, max RSS 5.65 GB (complete; used for the
+    output comparison below)
+  22:21Z run: killed by SIGKILL (exit 137) at 22:46:48Z, 25 min in, in the global solve; max RSS 7.42 GB per
+    /usr/bin/time; last samples 5.60 GB (22:46:33Z), 6.12 GB (22:46:38Z), 6.70 GB (22:46:43Z). Not killed by heavy or
+    heavy-guard (no kill -9 path, no log line); no jetsam report; the sender is unknown.
+Run B: exit 0, wall 1590.00 s, user 1762.74 s, sys 10.79 s, max RSS 6.54 GB.
+  printed: {"passes": 1, "written": 1, "shards": 1, "frames": 728, "parts": {"info": 1, "kind": 1, "steady": 0, "fade": 2, "maps": 571}}
+
+Highest sampled RSS by phase (phases cut by file times: the last tiles-*/rings-redrawn16/*.png, rings-redrawn16-rings1-plan4.json,
+rings-redrawn16-edges4-ringed-global2-panels2-plan4.json, the last maps-1 file):
+                             run B (UTC end, max sampled)        run A 22:21Z (UTC end, max sampled)
+  1 ring redraw              21:58:54   2.56 GB                  22:25:22   2.74 GB
+  2 ring fit                 22:05:33   5.60 GB (at 22:00:59)    22:32:01   6.16 GB (at 22:27:39)
+  3 global solve             22:21:16   3.40 GB                  killed 22:46:48, 6.39 GB sampled, 7.42 GB peak
+  4 maps                     22:21:28   2.00 GB                  -
+  So 716efd62 takes the global solve from 6.4 to 7.4 GB down to 3.4 GB; the peak left is in the ring fit.
+
+Outputs, B against the complete A (Job 11's clone and its --tables-out), sha256 of every file:
+  pass folder: 5,246 files each, the same paths, all identical (the two solve .json, 571 maps-1, 728 rings-redrawn16
+    .png and .png.json, every picture)
+  --tables-out: 578 files each, the same paths; 576 identical; 2 differ only in "seconds": coverage.json (1770.5 against
+    1577.6) and work/SATURN_ISS_193SA_NPOLMOV001_VIMS_W_0.json (1770.5 against 1577.58)
+
+python web/test_global_scene.py at 716efd62 on the Mini (real modules, farm env):
+global: pointings land on one another
+global: fewer tiles take the pass's solve
+global: the larger solve is kept
+global: a larger solve on disk wins over a smaller one in memory
+global: the same solve with 2 pictures kept at a time (13 reads against 5)
+global: panels step off gives SPICE's places
+global scene: ok
+exit 0
