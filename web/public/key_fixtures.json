@@ -3810,8 +3810,9 @@
    }
   },
   {
+   "method": "GET",
    "url": "/frames/mosaic/W1750904325_1.webp?warm=1&center=0&trail=0&laps=1&fade=2&persist=35&steady=12&exposure=8",
-   "why": "the look-ahead's warm=1 carries the movie style (2013 local rehearsal: 42 refused)",
+   "note": "the look-ahead's warm=1 carries the movie style (2013 local rehearsal: 42 refused)",
    "expect": {
     "route": "mosaic_kind",
     "store": "table",
