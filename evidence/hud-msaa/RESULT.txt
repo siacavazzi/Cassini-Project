@@ -1,0 +1,51 @@
+Lines layer multisampling, side by side (b9fee7cb's web/cassini-os/index.html as PAGE_FILE, load_memory.cjs at 55e044fa,
+server http://100.76.189.126:8970/ (93958f7a), T 2013-06-26T12:00:00, 1440x900 at 2x, SEEN=1, RUNS=1 PLAY_SECS=20
+JUMPS=none SETTLE_SECS=0 NO_BREAKDOWN=1, Chrome 158.0.8127.38, MacBook Pro M5 Pro). aa = ?hudaa=1, noaa = without.
+
+Printed lines:
+### default aa http://100.76.189.126:8970/?hudaa=1 22:42:32
+  loaded     heap 13.6 MB, textures 23 = 250.7 MB, canvases 52.9 MB, pictures 23 = 4.2 MB decoded, renderer 805.7 MB, GPU process 305.7 MB
+  screenshot loaded: the camera at rest after 510 frames; et 425520067.184; pose -0.000023049042825727874,0.00006637190655994278,0.0000562451032927825,-0.36872559003062205,-0.24494671583228192,-0.1013744989107161,0.8909353268504678
+  played     heap 13.9 MB, textures 27 = 293.3 MB, canvases 52.9 MB, pictures 27 = 7.9 MB decoded, renderer 1037.8 MB, GPU process 334.5 MB
+SUMMARY up 849 ms, first picture 1069 ms, script 1.37 s, 114 requests 27.5 MB; loaded: heap 13.6 textures 250.7 renderer 805.7 gpu 305.7 MB; played: heap 13.9 textures 293.3 renderer 1037.8 gpu 334.5 MB
+no page errors
+### default noaa http://100.76.189.126:8970/ 22:43:18
+  loaded     heap 13.6 MB, textures 23 = 250.7 MB, canvases 52.9 MB, pictures 23 = 4.2 MB decoded, renderer 803.4 MB, GPU process 309.8 MB
+  screenshot loaded: the camera at rest after 471 frames; et 425520067.184; pose -0.000023049042825641568,0.00006637190655984895,0.000056245103292927984,-0.36872559003005423,-0.24494671583125976,-0.10137449891006986,0.8909353268510575
+  played     heap 14.6 MB, textures 27 = 293.3 MB, canvases 52.9 MB, pictures 27 = 7.9 MB decoded, renderer 1001.1 MB, GPU process 333 MB
+SUMMARY up 2076 ms, first picture 2885 ms, script 1.43 s, 115 requests 27.5 MB; loaded: heap 13.6 textures 250.7 renderer 803.4 gpu 309.8 MB; played: heap 14.6 textures 293.3 renderer 1001.1 gpu 333 MB
+no page errors
+### saturn aa http://100.76.189.126:8970/?view=saturn&hudaa=1 22:44:03
+  loaded     heap 12.3 MB, textures 18 = 218.3 MB, canvases 52.9 MB, pictures 23 = 4.2 MB decoded, renderer 795.9 MB, GPU process 301.3 MB
+  screenshot loaded: the camera at rest after 20 frames; et 425520067.184; pose -182.70570010012352,330.4233286353245,183.95393728995347,-0.4044184578030254,-0.34271406230293905,-0.16670968080622087,0.831384787456162
+  played     heap 13.2 MB, textures 18 = 218.3 MB, canvases 52.9 MB, pictures 27 = 7.9 MB decoded, renderer 1006.1 MB, GPU process 326.4 MB
+SUMMARY up 891 ms, first picture 1095 ms, script 1.18 s, 114 requests 27.5 MB; loaded: heap 12.3 textures 218.3 renderer 795.9 gpu 301.3 MB; played: heap 13.2 textures 218.3 renderer 1006.1 gpu 326.4 MB
+no page errors
+### saturn noaa http://100.76.189.126:8970/?view=saturn 22:44:49
+  loaded     heap 12.3 MB, textures 18 = 218.3 MB, canvases 52.9 MB, pictures 23 = 4.2 MB decoded, renderer 794.7 MB, GPU process 304.8 MB
+  screenshot loaded: the camera at rest after 20 frames; et 425520067.184; pose -182.70570010012352,330.4233286353245,183.95393728995347,-0.4044184578030254,-0.34271406230293905,-0.16670968080622087,0.831384787456162
+  played     heap 13 MB, textures 18 = 218.3 MB, canvases 52.9 MB, pictures 27 = 7.9 MB decoded, renderer 1014.9 MB, GPU process 330 MB
+SUMMARY up 2358 ms, first picture 3149 ms, script 1.3 s, 115 requests 27.5 MB; loaded: heap 12.3 textures 218.3 renderer 794.7 gpu 304.8 MB; played: heap 13 textures 218.3 renderer 1014.9 gpu 330 MB
+no page errors
+
+Loaded screenshots, aa against noaa (2880x1800):
+default: aa vs noaa loaded: differing 707 (0.014%), >16 16, >64 0, largest 35/255, box (1174, 800, 1877, 1380)
+saturn: aa vs noaa loaded: differing 4668 (0.090%), >16 629, >64 104, largest 125/255, box (1084, 544, 1796, 1255)
+
+Crops, 480x360 at full resolution (x0,y0,x1,y1 in the 2880x1800 screenshot), aa against noaa:
+default-cassini box (960, 820, 1440, 1180): differing 479, >16 15, largest 35
+default-trail box (1660, 1320, 2140, 1680): differing 2, >16 0, largest 2
+default-orbit box (460, 320, 940, 680): differing 0, >16 0, largest 0
+default-label box (2200, 640, 2680, 1000): differing 0, >16 0, largest 0
+saturn-cassini box (1180, 700, 1660, 1060): differing 0, >16 0, largest 0
+saturn-trail box (360, 280, 840, 640): differing 0, >16 0, largest 0
+saturn-marker box (1530, 1044, 2010, 1404): differing 1521, >16 190, largest 94
+saturn-label box (1640, 720, 2120, 1080): differing 0, >16 0, largest 0
+(default: orbit = the shallow diagonal lines at the upper left, label = Dione's label and leader; saturn: trail = the
+line from the camera window to Mimas, marker = a green focus corner on the rings, label = Saturn's label and leader.)
+
+By eye: the trail, the orbit lines and the labels with their leaders are pixel-identical with and without the
+layer's multisampling (0 differing pixels in those crops), so no stair-steps, thinner or broken lines appear there.
+The only differences are the green focus corners around the followed body (saturn view: the three corner brackets,
+1,521 px in the marker crop, largest 94/255; the corner's ends are drawn a pixel differently) and a few pixels around
+Cassini's camera cone in the default view (479 px, largest 35/255), which I cannot tell apart by eye at 1:1.
