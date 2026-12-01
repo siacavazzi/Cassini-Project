@@ -1,19 +1,12 @@
-SEEN=1 retakes (load_memory.cjs at 5c8dc7a9), 2880x1800, server http://100.76.189.126:8970/ for the Saturn moment
-(T 2013-06-26T12:00:00, JUMPS default three in 2013) and the static server above for the Jupiter ones.
-saturn-before-loaded vs saturn-after-loaded: 2880x1800, differing pixels 2598000 (50.116%), largest difference 200/255, >16: 45247, >64: 1030, bbox (0, 0, 2879, 1799)
-saturn-before-jumped vs saturn-after-jumped: 2880x1800, differing pixels 1628192 (31.408%), largest difference 78/255, >16: 294, >64: 1, bbox (0, 0, 2879, 1799)
-saturn-before-loaded vs saturn-before-repeat-loaded: 2880x1800, differing pixels 1683433 (32.474%), largest difference 158/255, >16: 1554, >64: 60, bbox (0, 0, 2879, 1799)
-jupiter-cruise-before-loaded vs jupiter-cruise-after-loaded: 2880x1800, differing pixels 4300 (0.083%), largest difference 99/255, >16: 479, >64: 66, bbox (1085, 545, 1793, 1253)
-jupiter-late-before-loaded vs jupiter-late-after-loaded: 2880x1800, differing pixels 0 (0.000%), largest difference 0/255, >16: 0, >64: 0, bbox None
-jupiter-late-before-jumped vs jupiter-late-after-jumped: 2880x1800, differing pixels 0 (0.000%), largest difference 0/255, >16: 0, >64: 0, bbox None
-
-Looked at by eye: the Saturn pairs (loaded, jumped) show the same scene before and after: stars, Saturn and its rings,
-the moons' labels, Cassini, the camera window with Saturn's mosaic movie and its strip; the pixel differences are of
-the same size as two loads of the same before page (saturn-loaded-before-repeat), i.e. load-to-load noise, not the
-change. (SEEN=1 still shows the tour's first "Look around" card, small, top centre, in all of them.)
-Jupiter at the cruise moment (2000-12-30T10:00:00, view=jupiter): both pages open there with Jupiter filling the view,
-drawn with its surface map (belts, the Great Red Spot's region), not a plain sphere; the 4,300 differing pixels lie on
-Jupiter's disk only (box 1085,545-1793,1253), at most 99/255, and the two disks look the same side by side.
-In a session opened at 2013-06-26 with view=jupiter and then jumped to 2000-12-30, the after page asked for
-textures/1k/jupiter.webp at load and textures/2k/jupiter.webp only after the jump (17:05:10 against 17:05:37 in the
-static server's log); the before page asked for both at load (17:03:35). See step4-cruise-map.txt.
+SEEN=1 retakes with load_memory.cjs at b58ef6b7 (screenshots wait for the camera to come to rest), 2880x1800, 8970:
+saturn-before-loaded vs saturn-after-loaded: differing 0 (0.000%), >16: 0, >64: 0, largest 0/255, bbox None, bbox of >16 None
+saturn-before-jumped vs saturn-after-jumped: differing 0 (0.000%), >16: 0, >64: 0, largest 0/255, bbox None, bbox of >16 None
+saturn-before-loaded vs saturn-before-repeat-loaded: differing 0 (0.000%), >16: 0, >64: 0, largest 0/255, bbox None, bbox of >16 None
+Poses printed by the bench (et; pose = camera position and quaternion):
+  loaded  before: et 425520067.184; pose -0.0000230490428258464,0.00006637190656007154,0.00005624510329258237,-0.36872559003140265,-0.24494671583368643,-0.10137449891160419,0.8909353268496577 (at rest after 512 frames)
+  loaded  after:  et 425520067.184; pose -0.000023049042825855613,0.00006637190656008182,0.00005624510329256721,-0.368725590031463,-0.24494671583379446,-0.1013744989116726,0.8909353268495953 (483 frames)
+  loaded  repeat: et 425520067.184; pose -0.00002304904282851941,0.00006637190656297243,0.000056245103288063304,-0.36872559004901345,-0.24494671586537914,-0.10137449893164258,0.8909353268313758 (511 frames)
+  jumped  before: et 436892467.184; pose -0.00008916086681603958,0.000004532016197679694,0.00001139300916335547,-0.0002399242073585159,-0.6973462779686581,-0.00023343413735952743,0.7167342998267471 (573 frames)
+  jumped  after:  et 436892467.184; pose -0.00008916086681793768,0.000004532016145766658,0.000011393009169151852,-0.00023992399936077465,-0.6973462779457181,-0.0002334339349732368,0.7167342998492019 (577 frames)
+The poses agree to about 1e-10; with the camera at rest, before and after are pixel-identical, and so are two loads of
+the before page. The Jupiter cruise pair and its notes are as before (step4-cruise-map.txt).
