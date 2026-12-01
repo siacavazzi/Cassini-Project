@@ -1,0 +1,230 @@
+// First load and memory bench for Cassini OS: opens the page cold (a new browser, an empty cache), and reports what
+// the first load fetched and waited for, then how much memory the page holds once it is up, after a stretch of
+// playback and after a few jumps. Writes OUT.json; prints a summary. The before/after tool for a change to what the
+// page loads or keeps (textures, models, scripts, picture caches).
+//   npm i playwright-core
+//   node load_memory.cjs URL OUT [T=2013-06-26T12:00:00 SPEED=3600 W=1440 H=900 DPR=2]
+//     URL   the page (http://192.168.68.52:8765/, a preview port, or the staging site)
+//     T     the moment it opens on (UTC), paused; playback starts from it
+//   RUNS=3        cold loads timed (each a new browser); the memory steps run in the last one only
+//   PLAY_SECS=40  seconds of playback at SPEED before the "played" memory reading (0 skips it)
+//   JUMPS=t1,t2   moments (UTC) jumped to, 6 s each, before the "jumped" reading (default: three spread over T's year;
+//                 JUMPS=none skips it)
+//   CHANNEL=chrome  the installed Google Chrome; SOFTWARE=1 SwiftShader and THREE_DIR=.../three/package for a cloud
+//                 container; HEADED=1 shows the window
+//   NET=ms,down,up  the link as Chrome emulates it (NET=20,100,50 home Wi-Fi; NET=80,30,10 away; NET=150,10,3 a phone)
+//   CPU=4         CPU slowed this many times (a phone)
+//   HEADERS_FILE=path  a JSON file of extra request headers sent to URL's host only (a Cloudflare Access service
+//                 token: {"CF-Access-Client-Id": "...", "CF-Access-Client-Secret": "..."}); never printed or saved
+//   READY='js'    the page's "up" condition, when it is not Cassini OS's own
+// Memory readings: the JS heap after a forced collection (CDP), the bytes of every live WebGL texture (counted as
+// the page uploads them: width x height x 4, a third more with mipmaps), every canvas's backing store, the decoded
+// size of the pictures in the document, and the resident memory of the browser's renderer and GPU processes (ps).
+let chromium;
+try { ({ chromium } = require("playwright-core")); } catch (e) { ({ chromium } = require("playwright")); }
+const fs = require("fs"), { execFileSync } = require("child_process");
+const [url, out, T = "2013-06-26T12:00:00", SPEED = 3600, W = 1440, H = 900, DPR = 2] = process.argv.slice(2);
+if (!url || !out) { console.error("node load_memory.cjs URL OUT [T SPEED W H DPR]"); process.exit(2); }
+const env = process.env, RUNS = +(env.RUNS || 3), PLAY_SECS = +(env.PLAY_SECS ?? 40);
+const READY = env.READY || "document.getElementById('loading').hidden && typeof catalog !== 'undefined' && catalog && catalog.byCam && window.cassiniFeeds";
+const MB = n => +(n / 1048576).toFixed(1);
+
+// runs in the page before any of its scripts: counts the bytes of every WebGL texture the page uploads
+function hookTextures() {
+  const live = window.__tex = new Map();   // WebGLTexture -> { w, h, bytes, mips, faces }
+  const bound = new WeakMap();              // context -> { target: texture }
+  const bpp = (gl, format, type) => {
+    const one = format === gl.LUMINANCE || format === gl.ALPHA || format === 0x1903 /* RED */ ? 1 : format === gl.LUMINANCE_ALPHA || format === 0x8227 /* RG */ ? 2 : 4;
+    return one * (type === gl.FLOAT ? 4 : type === 0x140B || type === 0x8D61 /* HALF_FLOAT */ ? 2 : 1);
+  };
+  const sized = { 0x8058: 4, 0x8051: 4, 0x8229: 1, 0x822B: 2, 0x881A: 8, 0x8814: 16, 0x822D: 2, 0x822E: 4, 0x8C43: 4, 0x8C41: 4 };   // RGBA8, RGB8, R8, RG8, RGBA16F, RGBA32F, R16F, R32F, SRGB8_ALPHA8, SRGB8
+  const faceOf = (gl, target) => (target >= gl.TEXTURE_CUBE_MAP_POSITIVE_X && target <= gl.TEXTURE_CUBE_MAP_POSITIVE_X + 5 ? gl.TEXTURE_CUBE_MAP : target);
+  for (const C of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) {
+    if (!C) continue;
+    const P = C.prototype, wrap = (name, fn) => { const o = P[name]; if (o) P[name] = function (...a) { try { fn(this, a); } catch (e) {} return o.apply(this, a); }; };
+    wrap("bindTexture", (gl, [target, tex]) => { let b = bound.get(gl); if (!b) bound.set(gl, b = {}); b[target] = tex; });
+    wrap("deleteTexture", (gl, [tex]) => { live.delete(tex); });
+    const note = (gl, target, level, w, h, per) => {
+      if (level !== 0) return;
+      const tex = (bound.get(gl) || {})[faceOf(gl, target)]; if (!tex) return;
+      const r = live.get(tex) || { w: 0, h: 0, bytes: 0, mips: false, faces: 0 };
+      if (faceOf(gl, target) === gl.TEXTURE_CUBE_MAP) { r.faces++; r.bytes += w * h * per; } else r.bytes = w * h * per;
+      r.w = w; r.h = h; r.at = Math.round(performance.now());
+      live.set(tex, r);
+    };
+    wrap("texImage2D", (gl, a) => {
+      if (a.length >= 9) return note(gl, a[0], a[1], a[3], a[4], bpp(gl, a[6], a[7]));
+      const s = a[5] || {}, w = s.videoWidth || s.naturalWidth || s.width || 0, h = s.videoHeight || s.naturalHeight || s.height || 0;
+      note(gl, a[0], a[1], w, h, bpp(gl, a[3], a[4]));
+    });
+    wrap("texStorage2D", (gl, [target, levels, internal, w, h]) => {
+      note(gl, target, 0, w, h, sized[internal] || 4);
+      const tex = (bound.get(gl) || {})[target]; if (tex && levels > 1 && live.get(tex)) live.get(tex).mips = true;
+    });
+    wrap("compressedTexImage2D", (gl, [target, level, , w, h, , data]) => { note(gl, target, level, w, h, 0); const tex = (bound.get(gl) || {})[faceOf(gl, target)]; if (level === 0 && tex && live.get(tex)) live.get(tex).bytes = data ? data.byteLength || 0 : 0; });
+    wrap("generateMipmap", (gl, [target]) => { const tex = (bound.get(gl) || {})[target]; if (tex && live.get(tex)) live.get(tex).mips = true; });
+  }
+  window.__texReport = () => {
+    const rows = [...live.values()].map(r => ({ w: r.w, h: r.h, bytes: Math.round(r.bytes * (r.mips ? 4 / 3 : 1)), mips: r.mips, at: r.at }));
+    rows.sort((a, b) => b.bytes - a.bytes);
+    return { count: rows.length, bytes: rows.reduce((s, r) => s + r.bytes, 0), top: rows.slice(0, 12) };
+  };
+}
+
+// what the document holds besides textures: canvases' backing stores and its pictures decoded
+const DOM_REPORT = `(() => {
+  const cs = [...document.querySelectorAll("canvas")], ims = [...document.images];
+  const canv = cs.map(c => ({ id: c.id || c.className || "", w: c.width, h: c.height, bytes: c.width * c.height * 4 })).sort((a, b) => b.bytes - a.bytes);
+  return { canvases: { count: cs.length, bytes: canv.reduce((s, c) => s + c.bytes, 0), top: canv.slice(0, 6) },
+           images: { count: ims.length, decodedBytes: ims.reduce((s, i) => s + i.naturalWidth * i.naturalHeight * 4, 0) },
+           nodes: document.getElementsByTagName("*").length };
+})()`;
+
+// the first load's requests, from the page's Resource Timing: totals by kind, the biggest, and what the page waited for
+const LOAD_REPORT = `(readyAt => {
+  const kind = u => {
+    const p = new URL(u, location.href), path = p.pathname;
+    if (p.host !== location.host && !/frames/.test(path)) return /font/.test(p.host) ? "fonts (other host)" : "scripts (other host)";
+    if (/\\/frames\\/.*\\.json/.test(path)) return "tables";
+    if (/\\/frames\\//.test(path)) return "pictures";
+    if (/textures\\/sky/.test(path)) return "sky map";
+    if (/textures\\/models|\\.mesh\\./.test(path)) return "shape models";
+    if (/models\\//.test(path)) return "spacecraft models";
+    if (/textures\\//.test(path)) return "surface maps";
+    if (/data\\/(months|tracks|attitude)|\\.ctrk|\\.b64\\.txt/.test(path)) return "tracks and pointing";
+    if (/data\\//.test(path)) return "data json";
+    return "other";
+  };
+  const rs = performance.getEntriesByType("resource"), nav = performance.getEntriesByType("navigation")[0] || {};
+  const rows = rs.map(r => ({ url: r.name.replace(location.origin, "").slice(0, 140), kind: kind(r.name), start: Math.round(r.startTime), end: Math.round(r.responseEnd),
+    transfer: r.transferSize, encoded: r.encodedBodySize, decoded: r.decodedBodySize, protocol: r.nextHopProtocol,
+    queued: Math.round(Math.max(0, (r.requestStart || r.startTime) - r.startTime)) }));
+  rows.unshift({ url: "(the page)", kind: "page", start: 0, end: Math.round(nav.responseEnd || 0), transfer: nav.transferSize || 0, encoded: nav.encodedBodySize || 0, decoded: nav.decodedBodySize || 0, protocol: nav.nextHopProtocol, queued: 0 });
+  const by = {};
+  for (const r of rows) { const k = by[r.kind] = by[r.kind] || { requests: 0, transfer: 0, encoded: 0, decoded: 0, before_ready: 0, last_end: 0 }; k.requests++; k.transfer += r.transfer; k.encoded += r.encoded; k.decoded += r.decoded; if (r.end <= readyAt) { k.before_ready++; k.last_end = Math.max(k.last_end, r.end); } }
+  const paint = Object.fromEntries(performance.getEntriesByType("paint").map(p => [p.name, Math.round(p.startTime)]));
+  return { readyAt: Math.round(readyAt), nav: { ttfb: Math.round(nav.responseStart || 0), html_done: Math.round(nav.responseEnd || 0), dom_interactive: Math.round(nav.domInteractive || 0),
+             dom_content_loaded: Math.round(nav.domContentLoadedEventEnd || 0), load: Math.round(nav.loadEventEnd || 0) }, paint,
+           requests: rows.length, transfer: rows.reduce((s, r) => s + r.transfer, 0), encoded: rows.reduce((s, r) => s + r.encoded, 0), decoded: rows.reduce((s, r) => s + r.decoded, 0),
+           before_ready: { requests: rows.filter(r => r.end <= readyAt).length, transfer: rows.filter(r => r.end <= readyAt).reduce((s, r) => s + r.transfer, 0) },
+           by_kind: by, biggest: rows.slice().sort((a, b) => b.encoded - a.encoded).slice(0, 15),
+           last_before_ready: rows.filter(r => r.end <= readyAt).sort((a, b) => b.end - a.end).slice(0, 8),
+           hosts: [...new Set(rs.map(r => new URL(r.name, location.href).host))] };
+})`;
+
+async function processes(browserCdp) {
+  // resident memory of the browser's processes by type (ps, in KB): the renderer holds the page's heap and decoded
+  // pictures, the GPU process the textures
+  const out = {};
+  try {
+    const { processInfo } = await browserCdp.send("SystemInfo.getProcessInfo");
+    for (const p of processInfo) {
+      let rss = 0;
+      try { rss = +execFileSync("ps", ["-o", "rss=", "-p", String(p.id)]).toString().trim() * 1024; } catch (e) {}
+      const k = out[p.type] = out[p.type] || { count: 0, rss: 0 };
+      k.count++; k.rss += rss;
+    }
+  } catch (e) { out.error = String(e.message || e); }
+  return out;
+}
+
+async function reading(label, page, cdp, browserCdp) {
+  await cdp.send("HeapProfiler.collectGarbage").catch(() => {});
+  await page.waitForTimeout(500);
+  const m = Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(x => [x.name, x.value]));
+  const tex = await page.evaluate("window.__texReport ? window.__texReport() : null");
+  const dom = await page.evaluate(DOM_REPORT);
+  const proc = await processes(browserCdp);
+  const three = await page.evaluate("typeof renderer !== 'undefined' && renderer.info ? { textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries } : null").catch(() => null);
+  const r = { label, js_heap_mb: MB(m.JSHeapUsedSize), js_heap_total_mb: MB(m.JSHeapTotalSize), dom_nodes: m.Nodes, listeners: m.JSEventListeners,
+              textures: tex && { count: tex.count, mb: MB(tex.bytes), top: tex.top.map(t => `${t.w}x${t.h}${t.mips ? "+mips" : ""} ${MB(t.bytes)} MB`) },
+              canvases_mb: MB(dom.canvases.bytes), canvases: dom.canvases.count, canvases_top: dom.canvases.top.map(c => `${c.id.slice(0, 24)} ${c.w}x${c.h}`),
+              images: dom.images.count, images_decoded_mb: MB(dom.images.decodedBytes), three,
+              renderer_rss_mb: proc.renderer ? MB(proc.renderer.rss) : null, gpu_rss_mb: proc.GPU ? MB(proc.GPU.rss) : (proc["gpu-process"] ? MB(proc["gpu-process"].rss) : null),
+              browser_rss_mb: proc.browser ? MB(proc.browser.rss) : null, processes: proc };
+  console.log(`  ${label.padEnd(10)} heap ${r.js_heap_mb} MB, textures ${r.textures ? r.textures.count + " = " + r.textures.mb : "?"} MB, canvases ${r.canvases_mb} MB, ` +
+              `pictures ${r.images} = ${r.images_decoded_mb} MB decoded, renderer ${r.renderer_rss_mb} MB, GPU process ${r.gpu_rss_mb} MB`);
+  return r;
+}
+
+async function coldLoad(k, last) {
+  const args = env.SOFTWARE ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] : ["--ignore-gpu-blocklist", "--enable-gpu"];
+  const br = await chromium.launch({ headless: !env.HEADED, channel: env.CHANNEL || undefined, args });
+  const ctx = await br.newContext({ viewport: { width: +W, height: +H }, deviceScaleFactor: +DPR });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", e => errors.push(String(e.message).slice(0, 200)));
+  const cdp = await ctx.newCDPSession(page), browserCdp = await br.newBrowserCDPSession();
+  await cdp.send("Performance.enable");
+  if (env.NET) {
+    const [ms, down, up] = env.NET.split(",").map(Number);
+    await cdp.send("Network.enable");
+    await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: ms || 0, downloadThroughput: down ? down * 125000 : -1, uploadThroughput: up ? up * 125000 : -1 });
+  }
+  if (env.CPU) await cdp.send("Emulation.setCPUThrottlingRate", { rate: +env.CPU });
+  if (env.HEADERS_FILE) {
+    const extra = JSON.parse(fs.readFileSync(env.HEADERS_FILE, "utf8")), host = new URL(url).host;
+    await page.route(u => u.host === host, r => r.continue({ headers: { ...r.request().headers(), ...extra } }));
+  }
+  if (env.THREE_DIR) {
+    await page.route("https://cdn.jsdelivr.net/npm/three@0.128.0/**", r =>
+      r.fulfill({ path: `${env.THREE_DIR}/${r.request().url().split("three@0.128.0/")[1]}`, headers: { "Content-Type": "application/javascript" } }));
+    await page.route("https://fonts.googleapis.com/**", r => r.fulfill({ status: 200, body: "", headers: { "Content-Type": "text/css" } }));
+  }
+  await page.addInitScript(hookTextures);
+  await page.addInitScript(() => { try { localStorage.clear(); } catch (e) {} });
+  const u = new URL(url); u.searchParams.set("t", T); u.searchParams.set("play", "0"); u.searchParams.set("speed", String(SPEED));
+  const t0 = Date.now();
+  await page.goto(u.href, { waitUntil: "commit" });
+  await page.waitForFunction(READY, null, { timeout: 300000, polling: 50 });
+  const readyMs = Date.now() - t0;
+  const readyAt = await page.evaluate("performance.now()");
+  // the first pictures in the camera windows (a .shot with a picture decoded), at most 20 s after the page is up
+  const shotMs = await page.waitForFunction("[...document.querySelectorAll('.win .shot')].some(i => i.complete && i.naturalWidth > 0)", null, { timeout: 20000, polling: 50 })
+    .then(() => Date.now() - t0).catch(() => null);
+  await page.waitForTimeout(6000);   // what loads behind the first view (maps, the neighbours' months)
+  const load = await page.evaluate(`(${LOAD_REPORT})(${readyAt})`);
+  const main = (await cdp.send("Performance.getMetrics")).metrics;
+  const metric = n => { const x = main.find(m => m.name === n); return x ? x.value : 0; };
+  const run = { ready_ms: readyMs, first_picture_ms: shotMs, script_s: +metric("ScriptDuration").toFixed(2), layout_s: +metric("LayoutDuration").toFixed(2),
+                task_s: +metric("TaskDuration").toFixed(2), load, errors };
+  console.log(`load ${k + 1}: up in ${readyMs} ms, first picture ${shotMs ?? "none"} ms; ${load.before_ready.requests} requests and ${MB(load.before_ready.transfer)} MB before it was up, ` +
+              `${load.requests} requests and ${MB(load.transfer)} MB in all; script ${run.script_s} s`);
+  if (last) {
+    console.log("memory:");
+    run.memory = [await reading("loaded", page, cdp, browserCdp)];
+    if (PLAY_SECS > 0) {
+      await page.evaluate(speed => { setSpeed(speed); setPlaying(true); }, +SPEED);
+      await page.waitForTimeout(PLAY_SECS * 1000);
+      await page.evaluate(() => setPlaying(false));
+      await page.waitForTimeout(1500);
+      run.memory.push(await reading("played", page, cdp, browserCdp));
+    }
+    const year = +T.slice(0, 4), jumps = (env.JUMPS || `${year}-02-10T06:00:00,${year}-07-20T18:00:00,${year}-11-05T03:00:00`).split(",").filter(j => j && j !== "none");
+    for (const j of jumps) {
+      await page.evaluate(t => { setPlaying(false); setTime(utcToEt(t)); if (typeof keepNowInView === "function") keepNowInView(); }, j).catch(e => errors.push("jump: " + String(e.message).slice(0, 120)));
+      await page.waitForTimeout(6000);
+    }
+    if (jumps.length) run.memory.push(await reading("jumped", page, cdp, browserCdp));
+  }
+  await br.close();
+  return run;
+}
+
+(async () => {
+  const runs = [];
+  for (let k = 0; k < RUNS; k++) runs.push(await coldLoad(k, k === RUNS - 1));
+  const med = xs => { const s = xs.filter(x => x != null).sort((a, b) => a - b); return s.length ? s[s.length >> 1] : null; };
+  const lastLoad = runs[runs.length - 1].load;
+  const summary = { url: url.replace(/\?.*/, ""), t: T, net: env.NET || null, cpu: env.CPU || null, viewport: `${W}x${H}@${DPR}`,
+    ready_ms: med(runs.map(r => r.ready_ms)), first_picture_ms: med(runs.map(r => r.first_picture_ms)), script_s: med(runs.map(r => r.script_s)),
+    before_ready: { requests: lastLoad.before_ready.requests, mb: MB(lastLoad.before_ready.transfer) }, all: { requests: lastLoad.requests, mb: MB(lastLoad.transfer) },
+    by_kind: Object.fromEntries(Object.entries(lastLoad.by_kind).map(([k, v]) => [k, { requests: v.requests, mb: MB(v.transfer), before_ready: v.before_ready }])),
+    memory: runs[runs.length - 1].memory.map(m => ({ label: m.label, js_heap_mb: m.js_heap_mb, textures_mb: m.textures && m.textures.mb, canvases_mb: m.canvases_mb,
+      images_decoded_mb: m.images_decoded_mb, renderer_rss_mb: m.renderer_rss_mb, gpu_rss_mb: m.gpu_rss_mb })) };
+  fs.writeFileSync(out, JSON.stringify({ summary, runs }, null, 1));
+  console.log("by kind (requests, MB sent, before the page was up):");
+  for (const [k, v] of Object.entries(summary.by_kind).sort((a, b) => b[1].mb - a[1].mb)) console.log(`  ${k.padEnd(22)} ${String(v.requests).padStart(4)}  ${String(v.mb).padStart(6)} MB  ${v.before_ready}`);
+  console.log(`SUMMARY up ${summary.ready_ms} ms, first picture ${summary.first_picture_ms} ms, script ${summary.script_s} s, ${summary.all.requests} requests ${summary.all.mb} MB; ` +
+              summary.memory.map(m => `${m.label}: heap ${m.js_heap_mb} textures ${m.textures_mb} renderer ${m.renderer_rss_mb} gpu ${m.gpu_rss_mb} MB`).join("; "));
+})().catch(e => { console.error(e); process.exit(1); });
