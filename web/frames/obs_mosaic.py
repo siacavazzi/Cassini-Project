@@ -1873,9 +1873,9 @@ def _one_paired(u):
     its folder without ONE_PAIR until its plan was worked out: plan() wrote its plan there and all it made after (tiles,
     seams, the mosaic so far) to the _o1 folder, and a server starting afresh found the plan where it looked, never
     worked out _filters and looked for every picture in that plan-only folder. 181TI MIDIRTMAP002 N_1 and N_2, 185TI
-    N_1 (2013 rehearsal, 2026-11-30): six such passes in the first half's cache. A pass named by key alone, without its
-    frames, keeps what u says."""
-    if "one_pair" not in u and u.get("frames"):
+    N_1 (2013 rehearsal, 2026-11-30): six such passes in the first half's cache. Only a mosaic takes ONE_PAIR (a movie
+    so coloured takes SET_COLOUR's, _set_coloured); a pass named by key alone, without its frames, keeps what u says."""
+    if "one_pair" not in u and u.get("mosaic") and u.get("frames"):
         _filters(u)
     return bool(u.get("one_pair"))
 
