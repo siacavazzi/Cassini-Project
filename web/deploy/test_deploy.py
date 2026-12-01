@@ -21,6 +21,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
+import contextlib
 from contextlib import redirect_stdout
 from urllib.parse import urlsplit
 
@@ -307,6 +309,39 @@ class PublishUnit(unittest.TestCase):
         finally:
             shutil.rmtree(live)
 
+
+
+class Access(unittest.TestCase):
+    """The dry run reads which Access apps exist, so preflight never reports a lock that is not there (12-01: it
+    printed "Access app ... ok" on an account with zero apps), and never writes."""
+
+    def run_dry(self, apps):
+        calls = []
+
+        def api(method, path, body=None):
+            calls.append(method)
+            return apps
+        out = io.StringIO()
+        with mock.patch.object(cf, "_api", api), mock.patch.dict(os.environ, {"CASSINI_STAGING_EMAILS": "a@b.c"}), \
+                contextlib.redirect_stdout(out):
+            cf.access("staging", False)
+        return out.getvalue(), calls
+
+    def test_none(self):
+        text, calls = self.run_dry([])
+        self.assertIn("NO Access app", text)
+        self.assertEqual(calls, ["GET"])
+
+    def test_in_place(self):
+        conf = cf.site_env()
+        proj = cf.project_of("staging", conf)
+        doms = [conf["STAGING_HOST"], f"{proj}.pages.dev", f"*.{proj}.pages.dev"]
+        text, calls = self.run_dry([{"id": "app1", "self_hosted_domains": doms}])
+        self.assertIn("app1 is in place", text)
+        self.assertNotIn("not over", text)
+        text, _ = self.run_dry([{"id": "app2", "self_hosted_domains": doms[:1]}])
+        self.assertIn("not over", text)
+        self.assertEqual(calls, ["GET"])
 
 class Cost(unittest.TestCase):
     def test_sheet(self):

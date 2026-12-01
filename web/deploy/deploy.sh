@@ -153,8 +153,7 @@ preflight() {
   if "$WR" r2 bucket domain list "$R2_BUCKET_NAME" 2>&1 | grep -qiE "domain:|enabled: *(yes|true)"; then
     echo "the bucket has a custom domain: the bucket must stay private" >&2; exit 2; fi
   if [ "$ENV" = staging ]; then
-    log "preflight staging: Access app"
-    CF access --env staging >/dev/null
+    log "preflight staging: Access app: $(CF access --env staging | sed -n 2p)"
   fi
   log "preflight $ENV: ok"
 }
