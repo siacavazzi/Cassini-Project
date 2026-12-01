@@ -106,7 +106,11 @@
      }},
 
     {"id": "mosaic_kind", "method": "GET", "pattern": "^/frames/mosaic/([NW]\\d{10}_\\d+)\\.webp$", "groups": ["id"], "match_query": {"warm": "*"}, "store": "table", "part": "kind",
-     "params": {"warm": {"type": "drop"}},
+     "params": {"warm": {"type": "drop"},
+       "center": {"type": "drop", "why": "the look-ahead sends the window's movie style with warm=1 (cassiniMovieStyle): the pass's kind is the same whatever the style"},
+       "trail": {"type": "drop", "why": "as center"}, "laps": {"type": "drop", "why": "as center"},
+       "fade": {"type": "drop", "why": "as center"}, "persist": {"type": "drop", "why": "as center"},
+       "steady": {"type": "drop", "why": "as center"}, "exposure": {"type": "drop", "why": "as center"}},
      "no_alias_answer": {"mosaic": false, "movie": false, "kind": null},
      "why": "warm=1 asks what the frame's pass is; the public site never starts work, so it is answered from the pass table"},
     {"id": "mosaic", "method": "GET", "pattern": "^/frames/mosaic/([NW]\\d{10}_\\d+)\\.webp$", "groups": ["id"], "store": "r2", "family": "pass", "header": "X-Reel",

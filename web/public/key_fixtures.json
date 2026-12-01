@@ -3808,6 +3808,28 @@
     "download": false,
     "family": "processed"
    }
+  },
+  {
+   "url": "/frames/mosaic/W1750904325_1.webp?warm=1&center=0&trail=0&laps=1&fade=2&persist=35&steady=12&exposure=8",
+   "why": "the look-ahead's warm=1 carries the movie style (2013 local rehearsal: 42 refused)",
+   "expect": {
+    "route": "mosaic_kind",
+    "store": "table",
+    "refused": null,
+    "key": null,
+    "fallback": [],
+    "params": {},
+    "download": false,
+    "frame": "W1750904325_1",
+    "part": "kind",
+    "alias_key": "table/{tag}/alias/W17509.json",
+    "part_key": "table/{tag}/pass/{pass}/kind.json",
+    "no_alias_answer": {
+     "mosaic": false,
+     "movie": false,
+     "kind": null
+    }
+   }
   }
  ]
 }
