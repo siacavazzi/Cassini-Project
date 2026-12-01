@@ -46,6 +46,7 @@ import re
 import sys
 import threading
 import time
+import zlib
 
 import cv2
 import numpy as np
@@ -4623,6 +4624,27 @@ RING_FIT_ROUNDS = 2     # the reference profile is made again from the tiles as 
 # (ring_places) each tile's profiles kept from one round for the next, up to this much of them (a profile over the
 # tile's own bins is 12 bytes a bin; a tile's ~1,100 places 0.5 to 9 MB)
 RING_PROFILES_MB = int(os.environ.get("CASSINI_RING_PROFILES_MB", "192"))
+# (ring_places) a pass's tiles' samples held as the fit reads them, up to this much (a full tile's are 4.2 MB: its
+# values, its radius grid's bins, and where its samples lie in the grid; 61 such tiles). A tile past that is held
+# packed (_ring_pack: 0.5 to 0.8 MB) and unpacked, to the same arrays, each time the fit comes to it: 193SA
+# NPOLMOV001's 728 tiles were all held at once through the fit, the tables run's peak (2026-12-01)
+RING_HELD_MB = int(os.environ.get("CASSINI_RING_HELD_MB", "256"))
+
+
+def _ring_pack(v, bins, nb, at, width):
+    """(ring_places) A tile's samples packed, for _ring_unpack to give back as they were: the values as sampled (the
+    fit's doubles are made from them), the bins of its radius grid deflated (a smooth field: 9 to 80 times smaller,
+    5 to 9 ms), and its samples' places in the grid as their steps, deflated (they rise by RING_STEP along a row)."""
+    return (v, zlib.compress(np.ascontiguousarray(bins), 1), bins.dtype, nb,
+            zlib.compress(np.ascontiguousarray(np.diff(at, prepend=at.dtype.type(0))), 1), at.dtype, width)
+
+
+def _ring_unpack(packed):
+    """(ring_places) _ring_pack's tile as the fit reads it: (values as doubles, bins, number of bins, the samples' flat
+    places, the grid's width), each array equal to the one packed, to the bit (2 to 5 ms)."""
+    v, bins, kind, nb, steps, places, width = packed
+    return (v.astype(np.float64), np.frombuffer(zlib.decompress(bins), kind), nb,
+            np.cumsum(np.frombuffer(zlib.decompress(steps), places), dtype=places), width)
 
 
 def _tile_ring_samples(u, t, im, rings, reach):
@@ -4692,7 +4714,10 @@ def ring_places(u, tiles, picture, fixed=None, ref=None):
     if rings is None:
         return {}, None
     reach = int(round(RING_SEARCH * FRAME))
-    data = {}
+    # each tile's samples: (packed, them). Held as the fit reads them while RING_HELD_MB has room, packed past that
+    # (_ring_pack), so a pass of hundreds of ring tiles holds a sixth of what it did; span: the bins a tile's radius
+    # grid holds at all, and the number of bins
+    data, span, room = {}, {}, int(RING_HELD_MB * (1 << 20))
     for t in tiles:
         if "offset" not in t or ref is not None and t["n"] in fixed:
             continue
@@ -4703,9 +4728,18 @@ def ring_places(u, tiles, picture, fixed=None, ref=None):
             # sampled, the grids of a whole pass were held at once, 1.3 GB for 132 tiles and 3 GB for 316; the
             # values as the doubles bincount sums)
             v, radius, on, sy, sx = got
-            data[t["n"]] = (v.astype(np.float64),) + _ring_bins(radius) + (sy.astype(np.int64) * radius.shape[1] + sx,
-                                                                           radius.shape[1])
+            bins, nb = _ring_bins(radius)
+            at, width = sy.astype(np.int64) * radius.shape[1] + sx, radius.shape[1]
             del got, radius, on
+            there = bins[bins < nb]
+            span[t["n"]] = (int(there.min()), int(there.max()) + 1, nb) if there.size else (0, 0, nb)
+            size = v.size * 8 + bins.nbytes + at.nbytes
+            if room >= size:
+                room -= size
+                data[t["n"]] = (False, (v.astype(np.float64), bins, nb, at, width))
+            else:
+                data[t["n"]] = (True, _ring_pack(v, bins, nb, at, width))
+            del v, bins, at, there
     if ref is None and len(data) < RING_FIT_MIN:
         return {}, None
     moves = {n: tuple(fixed[n][:2]) if n in fixed else (0, 0) for n in data}
@@ -4722,24 +4756,29 @@ def ring_places(u, tiles, picture, fixed=None, ref=None):
     # pass's fit (2026-11-16: 519 s of a 132 tile toss-up ring pass, 116RI EQXSHADOW018). Up to RING_PROFILES_MB of
     # them; past that a profile is made again as before
     keep = not given and RING_FIT_ROUNDS > 1
-    span = {}
-    for n, (_, bins, nb, _, _) in data.items():
-        there = bins[bins < nb]
-        span[n] = (int(there.min()), int(there.max()) + 1) if there.size else (0, 0)
     kept, room = {}, [RING_PROFILES_MB << 20]
+    last = [None, None]   # the packed tile unpacked last, and its samples: a tile's places are tried one after another
+
+    def samples(n):
+        packed, one = data[n]
+        if not packed:
+            return one
+        if last[0] != n:
+            last[:] = n, _ring_unpack(one)
+        return last[1]
 
     def prof(n, d):
-        v, bins, nb, at, width = data[n]
         dx, dy = int(round(d[0])), int(round(d[1]))
         # (never past the margin the samples were taken with, reach: there the flat index would read another row's
         # bins without a word, where the 2-D index it replaces raised or wrapped)
         assert abs(dx) <= reach and abs(dy) <= reach, (n, dx, dy, reach)
-        lo, hi = span[n]
+        lo, hi, nb = span[n]
         got = kept.get((n, dx, dy))
         if got is not None:
             tot, cnt = np.zeros(nb), np.zeros(nb, np.intp)
             tot[lo:hi], cnt[lo:hi] = got
             return tot, cnt
+        v, bins, nb, at, width = samples(n)
         b = bins.take(at + (dy * width + dx))
         tot, cnt = np.bincount(b, weights=v, minlength=nb + 1)[:nb], np.bincount(b, minlength=nb + 1)[:nb]
         if keep and room[0] >= (hi - lo) * 12:
