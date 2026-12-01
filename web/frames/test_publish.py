@@ -372,11 +372,11 @@ def test_known(tmp):
     mirror = publish.Mirror(os.path.join(tmp, "kmirror"))
     led = publish.Ledger(os.path.join(tmp, "kstate", "ledger.sqlite"))
 
-    def run(c=cache, settle=True, check=0, **k):
+    def run(c=cache, settle=True, check=0, code="c1", **k):
         del asked[:]
         recs = [r for u in work for r in publish.one(u, tags=tags, cache=c, resolve_fn=fake, target=mirror, ledger=led,
-                                                     read_fn=read, check=check, **k)]
-        return publish.settle(recs, led) if settle else recs
+                                                     read_fn=read, check=check, code=code, **k)]
+        return publish.settle(recs, led, code) if settle else recs
     fields = ("url", "key", "family", "year", "route", "bytes", "objects", "role", "meta")
     same = lambda a, b: [{k: r.get(k) for k in fields} for r in a] == [{k: r.get(k) for k in fields} for r in b]
 
@@ -435,7 +435,29 @@ def test_known(tmp):
     check(len(run(known=False)) == 5 and len(asked) == 5, "--resolve-all looks every URL up")
     dry = run(dry=True)
     check(len(asked) == 5 and not any("_keep" in r or r.get("known") for r in dry), "a dry run looks every URL up and records nothing")
-    check(led.answer("no/such/key", cache) is None, "a key the ledger has no answer for is not known")
+    check(led.answer("no/such/key", cache, "c1") is None, "a key the ledger has no answer for is not known")
+
+    # the code: an answer is believed under the code it was resolved under only (a merge can send a URL to another cache
+    # file with no version change, the old file left as it was)
+    under = run()
+    check(asked == [] and all(r.get("known") for r in under) and led.other_code("c1")[0] == 0,
+          "(known under the code it was recorded under)")
+    other = run(code="c2")
+    check(len(asked) == 5 and not any(r.get("known") for r in other) and same(other, under)
+          and [r["outcome"] for r in other] == ["held", "held", "marker", "held", "held"],
+          "under other code (another commit) every URL is looked up again: the same records, nothing taken on trust")
+    check(run(code="c2") and asked == [], "once: under that code they are known again from then on")
+    check(led.other_code("c1")[0] == 5 and led.other_code("c1")[1] == "c2" and led.other_code("c2")[0] == 0,
+          "the ledger says how many of its answers are another code's")
+    check(len(run()) == 5 and len(asked) == 5 and run() and asked == [], "and back under the first code they are looked up once more")
+    nocode = run(code=None, settle=False)
+    check(len(asked) == 5 and not any(r.get("known") for r in nocode), "with no code (git cannot say) no URL is known")
+    del asked[:]
+    recs = [r for u in work for r in publish.one(u, tags=tags, cache=cache, resolve_fn=fake, target=mirror, ledger=led,
+                                                 read_fn=read, check=0)]
+    publish.settle(recs, led)
+    check(len(asked) == 5 and led.other_code("c1")[0] == 0, "and nothing is recorded without one")
+    check(run() and asked == [], "(the first code's answers are still there)")
 
     # the check: one known URL in CHECK is looked up all the same
     now = run()
@@ -456,20 +478,54 @@ def test_known(tmp):
         asked.append(path)
         return FakeAnswer("none")
     lost = [r for u in work[:1] for r in publish.one(u, tags=tags, cache=cache, resolve_fn=none, target=mirror, ledger=led,
-                                                      read_fn=read, check=1)]
+                                                      read_fn=read, check=1, code="c1")]
     check(lost[0]["outcome"] == "held" and "drift" in lost[0],
           "a known picture the cache no longer answers for is a drift too (the target keeps it: held)")
     expected = lambda path, q, c: FakeAnswer("none", why="no tile placed")
     exp = publish.settle([r for u in work[:1] for r in publish.one(u, tags=tags, cache=cache, resolve_fn=expected,
-                                                                    target=mirror, ledger=led, read_fn=read, check=1)], led)
+                                                                    target=mirror, ledger=led, read_fn=read, check=1,
+                                                                    code="c1")], led, "c1")
     check(exp[0]["outcome"] == "expected" and "drift" in exp[0] and "_gone" not in exp[0]
-          and led.answer(exp[0]["key"], cache) is None,
+          and led.answer(exp[0]["key"], cache, "c1") is None,
           "one the server itself now answers 404 for is forgotten: it is looked up, not known, from then on")
     gu = {publish.keys.canonical("GET", work[3]["urls"][0], tags)["route"]: "not asked: slow"}
     kept = [r for r in publish.one(work[3], tags=tags, cache=cache, resolve_fn=fake, target=mirror, ledger=led,
-                                   read_fn=read, check=1, gave_up=gu)]
+                                   read_fn=read, check=1, gave_up=gu, code="c1")]
     check(kept[0].get("known") and not kept[0].get("drift"),
           "a known URL of a route the pass gave up on stays known: it is not checked, and not counted missing")
+
+
+def test_code_stamp(tmp):
+    """code_stamp(): the commit, with a digest of uncommitted changes to tracked files; None outside a checkout."""
+    import subprocess
+    repo = os.path.join(tmp, "coderepo")
+    os.makedirs(repo)
+    git = lambda *a: subprocess.check_output(("git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                                              "-c", "commit.gpgsign=false") + a, text=True, stderr=subprocess.DEVNULL).strip()
+    was = publish.REPO
+    try:
+        publish.REPO = repo
+        check(publish.code_stamp() is None, "no code outside a git checkout (then no URL is known)")
+        git("init", "-q")
+        with open(os.path.join(repo, "route.py"), "w") as fh:
+            fh.write("a = 1\n")
+        git("add", "route.py")
+        git("commit", "-q", "-m", "one")
+        one = publish.code_stamp()
+        check(one == git("rev-parse", "HEAD") and publish.code_stamp() == one, "a clean checkout's code is its commit")
+        with open(os.path.join(repo, "route.py"), "w") as fh:
+            fh.write("a = 2\n")
+        dirty = publish.code_stamp()
+        check(dirty.startswith(one + "+") and publish.code_stamp() == dirty,
+              "uncommitted changes to tracked files make it other code, the same while they stay as they are")
+        with open(os.path.join(repo, "route.py"), "w") as fh:
+            fh.write("a = 3\n")
+        check(publish.code_stamp() not in (one, dirty), "and other code again when they change")
+        git("commit", "-q", "-a", "-m", "two")
+        two = publish.code_stamp()
+        check(two == git("rev-parse", "HEAD") and two != one, "a new commit is other code")
+    finally:
+        publish.REPO = was
 
 
 FAKE_RESOLVER = """
@@ -519,7 +575,7 @@ def test_busy_retry(tmp):
     try:
         tags = {f: "t000000000000" for f in publish.FAMILIES}
         work = [{"family": "frame", "year": 2009, "urls": [f"/frames/N150000000{n}_1.webp?size=1024"]} for n in (0, 1, 2, 3)]
-        args = argparse.Namespace(jobs=2, verify=False, dry_run=False)
+        args = argparse.Namespace(jobs=2, verify=False, dry_run=False, code="c1")
         spec = "dir:" + os.path.join(tmp, "busy-mirror")
         state = os.path.join(tmp, "busy-state")
         os.makedirs(state)
@@ -797,6 +853,7 @@ def main():
         test_r2(tmp)
         test_one()
         test_known(tmp)
+        test_code_stamp(tmp)
         test_busy_retry(tmp)
         test_retry_as_is()
         test_pass_units(tmp)
