@@ -12,6 +12,6 @@ This happened three times on the Mini (24 GB) and twice on the MacBook (48 GB), 
 
 **After.** With the fix, N_1 was drawn in the first-half cache: 25 pictures with normal memory. The mosaic is in the sheet.
 
-**Test.** `web/test_too_far.py` checks the limit. It also runs `panel_shift` with N_1's degenerate answer, and checks that it is turned down with under 200 MB of growth. That second part must never be run on main, where it would take all memory.
+**Test.** `web/test_too_far.py` checks the limit. It also runs `panel_shift` with N_1's degenerate answer, and checks that it is turned down with under 200 MB of growth. The test stubs `cv2.erode` to refuse more than 5,000 iterations, so on older code it fails with an error instead of taking all memory (checked against main's obs_mosaic: `AssertionError: panel_shift eroded by 1716794 iterations`).
 
 ![before/after](before_after.jpg)
