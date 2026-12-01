@@ -82,6 +82,7 @@ test("manifest answers: version.json and slices.json from the manifest, kept a m
   const v = await ask("GET", "/version.json");
   assert.deepEqual(await v.json(), MANIFEST.version);
   assert.equal(v.headers.get("cache-control"), "public, max-age=60");
+  if (MANIFEST.publish_id) assert.equal(v.headers.get("x-manifest"), MANIFEST.publish_id);
   const s = await ask("GET", "/frames/slices.json");
   assert.deepEqual(await s.json(), MANIFEST.slices);
 });
