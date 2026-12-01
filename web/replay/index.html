@@ -389,16 +389,29 @@ const SHAPES = Object.fromEntries(["HYPERION", "PHOEBE", "PAN", "DAPHNIS", "ATLA
   .map(n => [n, `data/textures/models/${n.toLowerCase()}.mesh.b64.txt`]));
 const shapeGeom = {};
 const texLoader = new THREE.TextureLoader();
+// A body's map is fetched and decoded when the body is first in the scene (mapWanted, from the frame loop), not when
+// the page opens: Venus, Earth, the Moon, Jupiter and its moons are in it only during the cruise, and a decoded 2k
+// map is 8 MB here and 11 MB on the graphics card.
+const mapLoads = {};   // body -> { asked, ask(), drop() }
 function loadMap(name, uniforms) {
   const f = TEX_FILES[name]; if (!TEX_ON || !f) return;
   // Hyperion's and Venus's maps only exist up to 2k
   const dir = (name === "HYPERION" || name === "VENUS") && TEX_DIR.endsWith("4k/") ? "data/textures/2k/" : TEX_DIR;
-  texLoader.load(dir + f + ".webp", t => {
-    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    t.wrapS = THREE.RepeatWrapping;
-    uniforms.map.value = t; uniforms.hasMap.value = 1;
-  }, undefined, () => console.warn("texture missing for " + name));
+  const w = mapLoads[name] = { asked: false };
+  w.ask = () => {
+    const mine = w.asked = {};   // (this asking: a map that arrives after a drop is another asking's, and is let go)
+    texLoader.load(dir + f + ".webp", t => {
+      if (w.asked !== mine) { if (t.image && t.image.close) t.image.close(); t.dispose(); return; }
+      t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      t.wrapS = THREE.RepeatWrapping;
+      uniforms.map.value = t; uniforms.hasMap.value = 1;
+    }, undefined, () => console.warn("texture missing for " + name));
+  };
+  // a lost graphics context takes the map with it: the body goes back to its plain look and asks again
+  w.drop = () => { if (uniforms.map.value) uniforms.map.value.dispose(); uniforms.map.value = null; uniforms.hasMap.value = 0; w.asked = false; };
 }
+function mapWanted(name) { const w = mapLoads[name]; if (w && !w.asked) w.ask(); }
+renderer.domElement.addEventListener("webglcontextlost", () => { for (const name in mapLoads) mapLoads[name].drop(); });
 // shape models: "CMS1", nvert, nidx, int16 xyz (fraction of max radius, body axes), uint16 uv, uint16/uint32 indices
 async function loadShapes() {
   if (!TEX_ON) return;
@@ -475,11 +488,70 @@ function buildSky() {
   skyMesh.matrix.copy(skyMesh.userData.basis);
   skyMesh.renderOrder = -1000; skyMesh.frustumCulled = false; skyMesh.visible = false;
   scene.add(skyMesh);
-  texLoader.load("data/textures/sky/sky_" + tier + ".webp", t => {
+  const url = "data/textures/sky/sky_" + tier + ".webp";
+  const up = t => { mat.uniforms.map.value = t; skyMesh.visible = true; starPts.visible = false; };
+  const whole = () => texLoader.load(url, t => {
     t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    mat.uniforms.map.value = t; skyMesh.visible = true; starPts.visible = false;
+    up(t);
   }, undefined, () => console.warn("sky map missing for " + tier));
+  // (8k only: a 4k map's upload is 32 MB, a 2k one's 8 MB, the size of a strip)
+  const strips = tier === "8k" && skyStripsOk();
+  let asking = null;   // (the sending under way: one a lost context cut short is another's, and is let go)
+  const load = () => {
+    if (!strips) return whole();
+    const mine = asking = {};
+    skyInStrips(url).then(t => { if (asking === mine) up(t); else t.dispose(); },
+      e => { if (asking === mine) { console.warn("sky map in strips failed (" + e + "): loading it whole"); whole(); } });
+  };
+  load();
+  // a lost graphics context takes a map sent in strips with it (its pixels are not kept here): the painted stars
+  // until it is up again
+  if (strips) renderer.domElement.addEventListener("webglcontextrestored", () => {
+    if (mat.uniforms.map.value) mat.uniforms.map.value.dispose();
+    mat.uniforms.map.value = null; skyMesh.visible = false; starPts.visible = true; load();
+  });
   if (window.cassiniSettings) cassiniSettings.on("view.skyBrightness", v => { uSkyGain.value = v; });
+}
+// The 8k map goes to the graphics card in strips, a strip a frame. Sent whole (one texImage2D of 8192 x 4096), Chrome
+// keeps the buffer it went through, as large as the map (128 MB), mapped in the page and in its GPU process for as
+// long as the page is open, and the page stands still for the length of the upload. Here the map is decoded off the
+// main thread, each strip goes through a buffer the size of a 2k surface map's, and the decoded map is given back
+// when the last strip is up. The pixels and mipmaps on the card are the same either way
+// (web/cassini-os/bench/page_memory_checks.cjs reads both back and compares them).
+const SKY_STRIP = 256;   // rows a strip: 8192 x 256 x 4 = 8 MB
+// whether createImageBitmap takes imageOrientation (a browser that ignores it would hang the sky upside down): asked
+// by handing it an option it has to read
+function skyStripsOk() {
+  if (typeof createImageBitmap !== "function" || typeof ImageData !== "function" || !renderer.capabilities.isWebGL2) return false;
+  let read = false;
+  try { createImageBitmap(new ImageData(1, 1), { get imageOrientation() { read = true; return "flipY"; } }).then(b => b.close(), () => {}); } catch (e) { return false; }
+  return read;
+}
+async function skyInStrips(url) {
+  THREE.DefaultLoadingManager.itemStart(url);   // (as a loader's: the page hears a map finishing through the manager)
+  let full = null;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(res.status);
+    // (flipped here as a loader's texture is by UNPACK_FLIP_Y, which an ImageBitmap ignores: row 0 is the map's bottom)
+    full = await createImageBitmap(await res.blob(), { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "default" });
+    const W = full.width, H = full.height;
+    const t = new THREE.DataTexture(null, W, H, THREE.RGBAFormat, THREE.UnsignedByteType);
+    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.flipY = false; t.generateMipmaps = false;
+    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    t.needsUpdate = true; renderer.initTexture(t);   // its storage on the card: no pixels are sent
+    const at = new THREE.Vector2();
+    for (let y = 0; y < H; y += SKY_STRIP) {
+      const h = Math.min(SKY_STRIP, H - y), strip = await createImageBitmap(full, 0, y, W, h);
+      if (y + h >= H) t.generateMipmaps = true;   // (copyTextureToTexture then makes the mipmaps, once, after the last strip)
+      try { renderer.copyTextureToTexture(at.set(0, y), { image: strip }, t); } finally { strip.close(); }
+      await new Promise(requestAnimationFrame);   // the strip's buffer is free again by the next one
+    }
+    return t;
+  } finally {
+    if (full) full.close();
+    THREE.DefaultLoadingManager.itemEnd(url);
+  }
 }
 
 function makeSaturn(radii) {
@@ -1220,6 +1292,7 @@ function updateBodies() {
     const m = meshes[name], b = bodies[name];
     m.group.visible = present(name);
     if (!m.group.visible) continue;
+    mapWanted(name);
     relScene(name, m.group.position);
     const k = enlargeOf(name);
     if (name !== "SATURN") {
