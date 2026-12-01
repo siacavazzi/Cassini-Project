@@ -4374,6 +4374,15 @@ def _agree(a, b, mask):
     return float((x * y).sum()) / d if d > 0 else 0.0
 
 
+def too_far(dx, dy, most):
+    """True for a measured shift (dx, dy) that is not finite or is further than most px (plus the corners' rounding,
+    under 2 px, that the shift returned gets): such a match is turned down as too far anyway, and must be before the
+    overlap is eroded by it. cv2.phaseCorrelate gave 091EN ENCELCA001 N_1 a shift of 1,716,792 px at response 0, and
+    eroding by that many iterations (one kernel that size) took all memory in a second: the process and system daemons
+    were killed (jetsam) on both Macs, 2008b's mosaics phase never finished (2026-12-01)."""
+    return not (math.isfinite(dx) and math.isfinite(dy)) or math.hypot(dx, dy) > most + 2
+
+
 def panel_shift(q, ref, at_q, t, crop, at_t, most=None, least=None):
     """How far tile t (its picture crop, its middle put at at_t) is from tile q (picture ref, middle at at_q), where
     two pointings of a mosaic overlap: (dx, dy) reference pixels that t's place moves back by to land on q (as
@@ -4409,6 +4418,8 @@ def panel_shift(q, ref, at_q, t, crop, at_t, most=None, least=None):
     # (the rounding of each crop's corner to whole pixels, put back on the shift found)
     rx = [(cx - x0) - round(cx - x0) for cx, _, _ in corners]
     ry = [(cy - y0) - round(cy - y0) for _, cy, _ in corners]
+    if too_far(dx, dy, (most or PANEL_MAX) * FRAME):
+        return None, f"too far {dx:+.1f},{dy:+.1f}"
     before = _agree(ds[0], ds[1], both)
     moved = image_correction.shift_image(ds[1], dx, dy)
     inner = cv2.erode(both.astype(np.uint8), np.ones((3, 3), np.uint8), iterations=int(math.ceil(max(abs(dx), abs(dy)))) + 1) > 0
@@ -4542,6 +4553,8 @@ def edge_shift(q, ref, at_q, t, crop, at_t):
         dx, dy = across * normal[0], across * normal[1]
     rx = [(cx - x0) - round(cx - x0) for cx, _, _ in corners]
     ry = [(cy - y0) - round(cy - y0) for _, cy, _ in corners]
+    if too_far(dx, dy, EDGE_MAX * FRAME):
+        return None, f"too far {dx:+.1f},{dy:+.1f}"
     before = _agree(ds[0], ds[1], both)
     moved = image_correction.shift_image(ds[1], dx, dy)
     inner = cv2.erode(both.astype(np.uint8), np.ones((3, 3), np.uint8), iterations=int(math.ceil(max(abs(dx), abs(dy)))) + 1) > 0
