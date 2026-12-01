@@ -23,10 +23,12 @@
 let chromium;
 try { ({ chromium } = require("playwright-core")); } catch (e) { ({ chromium } = require("playwright")); }
 const fs = require("fs"), { execFileSync } = require("child_process");
-const [url, out, T = "2013-06-26T12:00:00", SPEED = 3600, W = 1440, H = 900, DPR = 2] = process.argv.slice(2);
-if (!url || !out) { console.error("node load_memory.cjs URL OUT [T SPEED W H DPR]"); process.exit(2); }
 const env = process.env, RUNS = +(env.RUNS || 3), PLAY_SECS = +(env.PLAY_SECS ?? 40);
-const READY = env.READY || "document.getElementById('loading').hidden && typeof catalog !== 'undefined' && catalog && catalog.byCam && window.cassiniFeeds";
+// (W, H and DPR can also be given by name: W=390 H=844 DPR=3 node load_memory.cjs URL OUT)
+const [url, out, T = "2013-06-26T12:00:00", SPEED = 3600, W = env.W || 1440, H = env.H || 900, DPR = env.DPR || 2] = process.argv.slice(2);
+if (!url || !out) { console.error("node load_memory.cjs URL OUT [T SPEED W H DPR]"); process.exit(2); }
+// (asked from the first moment of the load, before #loading exists: a condition that throws is "not yet", never a failure)
+const READY = "(() => { try { return !!(" + (env.READY || "document.getElementById('loading').hidden && typeof catalog !== 'undefined' && catalog && catalog.byCam && window.cassiniFeeds") + "); } catch (e) { return false; } })()";
 const MB = n => +(n / 1048576).toFixed(1);
 
 // runs in the page before any of its scripts: counts the bytes of every WebGL texture the page uploads
@@ -88,6 +90,7 @@ const LOAD_REPORT = `(readyAt => {
     if (/\\/frames\\/.*\\.json/.test(path)) return "tables";
     if (/\\/frames\\//.test(path)) return "pictures";
     if (/textures\\/sky/.test(path)) return "sky map";
+    if (/huygens_map/.test(path)) return "Huygens landing maps";
     if (/textures\\/models|\\.mesh\\./.test(path)) return "shape models";
     if (/models\\//.test(path)) return "spacecraft models";
     if (/textures\\//.test(path)) return "surface maps";
