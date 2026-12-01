@@ -11857,7 +11857,8 @@ ROLLING_RUNS_KEEP = 64
 
 def _runs_path(u, cache, laps, fade):
     fade = fade_style(*fade)
-    return os.path.join(folder(u, cache), f"rolling-runs-{LAP_RULE}-l{laps}-f{fade[0]}p{fade[1]}.json")
+    # (r2: runs join pictures made the same, _same_pictures, 12-01; a pass's older runs file is worked out again)
+    return os.path.join(folder(u, cache), f"rolling-runs-{LAP_RULE}-r2-l{laps}-f{fade[0]}p{fade[1]}.json")
 
 
 def keep_rolling_runs(u, cache, laps=1, fade=(0, 0)):
@@ -11870,11 +11871,36 @@ def keep_rolling_runs(u, cache, laps=1, fade=(0, 0)):
         return {}
     there = _tiles(u, cache, plan(u, cache)["display_scale"])
     out = _rolling_runs_of(u, cache, laps, fade_style(*fade), there)
+    out = _same_pictures(u, cache, laps, fade, out)
     path = _runs_path(u, cache, laps, fade)
     tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.part"
     with open(tmp, "w") as fh:
         json.dump(out, fh)
     os.replace(tmp, path)
+    return out
+
+
+RUNS_SIZE = 512   # (_same_pictures) the size whose made pictures are compared
+
+
+def _same_pictures(u, cache, laps, fade, runs):
+    """runs (rolling_runs') with frames in a row whose pictures, as made at RUNS_SIZE, are byte for byte the same
+    joined into one run, though laid out under other names: a tile under the others that changes no pixel (2007's
+    lightning watch 046SA WALGTNG11001 WAC, clear frames under its colour, three pictures shown again on Whole
+    mosaics, Sam 12-01). Only pictures already made are read (the pre-build's step, after it made them); nothing is
+    drawn."""
+    out, prev, prev_id = dict(runs), None, None
+    for n, fr in enumerate(u["frames"]):
+        try:
+            made = _rolling_picture(u, n, RUNS_SIZE, cache, laps, None, "webp", OUT, made_only=True, skipped=[],
+                                    fade=fade_style(*fade))
+        except Exception:   # noqa: BLE001  (a picture not to be had: a picture of its own)
+            made = None
+        data = made[0] if made else None
+        if data is not None and data == prev:
+            # (frames in a row are compared in order, so a run joined here carries on through its own followers)
+            out[prev_id] = out[fr[1]] = out.get(prev_id, prev_id)
+        prev, prev_id = data, fr[1]
     return out
 
 
