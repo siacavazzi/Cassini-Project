@@ -254,6 +254,19 @@ def test_merge_shipped(tmp):
     write(os.path.join(hub, "processed", "v1", "1024", "B.webp"), "b")
     got = farm.merge_shipped(into, hub, check=False, link=True)
     assert got["linked"] == 1 and got["lists"] == 1 and not farm.shipped_lists(hub), got
+    # a list that never reaches the hub: its files are not freed here, and are listed again at the next boundary
+    write(os.path.join(cache, "processed", "v1", "1024", "C.webp"), "c")
+    sh2 = farm.Shipper({"name": "mbp", "cache": cache, "ship_to": hub, "free": True}, os.path.join(tmp, "ms.log"))
+    real = sh2._send_list
+    sh2._send_list = lambda path: 1
+    sh2.boundary(final=True)
+    assert os.path.exists(os.path.join(cache, "processed", "v1", "1024", "C.webp")) and sh2.manifests   # kept
+    assert not farm.shipped_lists(hub)
+    sh2._send_list = real
+    sh2.free()                                            # list sent again, then freed
+    assert not os.path.exists(os.path.join(cache, "processed", "v1", "1024", "C.webp")) and not sh2.manifests
+    assert farm.merge_shipped(into, hub, check=False, link=True)["linked"] == 1
+    assert os.path.exists(os.path.join(into, "processed", "v1", "1024", "C.webp"))
     out = farm.merge(into, hub, link=True)               # a full walk never takes the lists for cache files
     assert not os.path.exists(os.path.join(into, ".shipped")), out
     return 1

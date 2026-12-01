@@ -417,7 +417,7 @@ class Shipper:
 
     def __init__(self, machine, logfile):
         self.m, self.log = machine, logfile
-        self.thread, self.manifests = None, []
+        self.thread, self.manifests, self.listed = None, [], set()   # listed: manifests whose list reached the hub
 
     def _dest(self):
         """Makes the hub's folder for this machine's files (rsync won't make a missing parent), once."""
@@ -454,13 +454,17 @@ class Shipper:
         dest = self._dest() + SHIPPED_LISTS + "/"
         host, sep, rpath = dest.partition(":")
         if sep and "/" not in host:
-            subprocess.call(["ssh", "-o", "BatchMode=yes", host, f"mkdir -p {shlex.quote(rpath)}"])
+            rc = subprocess.call(["ssh", "-o", "BatchMode=yes", host, f"mkdir -p {shlex.quote(rpath)}"])
         else:
             os.makedirs(dest, exist_ok=True)
-        rc = subprocess.call([self.m.get("rsync", "rsync"), "-a", "-e", "ssh -o BatchMode=yes", path, dest + name])
+            rc = 0
+        if not rc:
+            rc = subprocess.call([self.m.get("rsync", "rsync"), "-a", "-e", "ssh -o BatchMode=yes", path, dest + name])
         with open(self.log, "a") as fh:
             fh.write(f"{now()} list {path} -> {dest}{name}: rc {rc}\n")
-        return 0
+        if not rc:
+            self.listed.add(path)
+        return rc
 
     def _manifest(self):
         """The files in the cache now (finished units only: called between units), as a --files-from list."""
@@ -481,6 +485,12 @@ class Shipper:
         """Deletes here the files of units already copied, once a dry run (rsync -n) says the hub holds every one of
         them as it is here. Done in Python, not with --remove-source-files, which macOS's openrsync gets wrong."""
         for path in list(self.manifests):
+            # a shipment whose list never reached the hub is never freed: the hub's merge --shipped links only listed
+            # files, so freeing it would leave its files unmerged with no copy here to send again. Sent again first.
+            if path not in self.listed and self._send_list(path):
+                with open(self.log, "a") as fh:
+                    fh.write(f"{now()} not freeing {path}: its file list did not reach the hub\n")
+                continue
             root = self.m["cache"]
             with open(path) as fh:
                 rels = [r for r in fh.read().splitlines() if os.path.exists(os.path.join(root, r))]
@@ -498,6 +508,7 @@ class Shipper:
                 os.remove(os.path.join(root, r))
             os.replace(path, path + ".freed")
             self.manifests.remove(path)
+            self.listed.discard(path)
 
     def boundary(self, final=False):
         """Between units (nothing building): wait for the last copy, free what it copied, send slices.json, then
