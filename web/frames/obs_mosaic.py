@@ -4354,6 +4354,9 @@ GLOBAL_NOISE = 0.7     # px: a believed match's own spread
 GLOBAL_HUBER = 1.0     # px: residuals past this are weighted down (Huber), before ...
 GLOBAL_PARTNERS = 8    # pointings each pointing is measured against at most (those it overlaps most, its filter first)
 GLOBAL_FILTERS = 4     # ... on this many of their filters at most, tile against tile of one filter
+# tiles' pictures a solve keeps read at a time (global_places): 128 of 1024 px are 0.5 GB. A pass of more tiles reads
+# one again when a later match asks for it; a pass of no more than that reads each once and keeps them all
+SOLVE_PICTURES = 128
 if GLOBAL_PANELS:
     # (2: ring pairs and anchors, limb anchors; the switches that change the solve in the name, so a solve kept with one
     # setting is never served for another: t turns, nl no limb anchors, nf no ring filters)
@@ -6224,18 +6227,35 @@ def global_places(u, cache, p, tiles, pic=None, report=None, anchors=None):
         if kept and set(by_n) <= set(kept.get("tiles", ())):
             return {int(n): v for n, v in kept["moves"].items() if int(n) in by_n and v != [0, 0]}
         there = _tiles(u, cache, p["display_scale"])
-        pics = {}
+        # the tiles' pictures as the solve reads them, the SOLVE_PICTURES last asked: a pass of more tiles reads one
+        # again when a later match asks for it (the same file, so the same picture). Kept until the solve was done, a
+        # solve held every tile's picture at once, 4 MB a tile and more for a redrawn one (193SA NPOLMOV001's 728
+        # tiles: a tables process at 5.65 GB, 2026-12-01). A pass of no more tiles than that reads each once, as before
+        pics, absent, pics_lock = collections.OrderedDict(), set(), threading.Lock()
 
         def picture(j):
             if pic is not None:
                 return pic(j)
-            if j not in pics:
-                fp = by_n[j].get("pic") or os.path.join(there, f"{j}.png")
-                with _lock:
-                    pics[j] = _made_pictures.get(fp)
-                if pics[j] is None:
-                    pics[j] = np.asarray(Image.open(fp).convert("RGBA")) if os.path.exists(fp) else None
-            return pics[j]
+            with pics_lock:
+                if j in absent:
+                    return None
+                got = pics.get(j)
+                if got is not None:
+                    pics.move_to_end(j)
+                    return got
+            fp = by_n[j].get("pic") or os.path.join(there, f"{j}.png")
+            with _lock:
+                got = _made_pictures.get(fp)
+            if got is None and os.path.exists(fp):
+                got = np.asarray(Image.open(fp).convert("RGBA"))
+            with pics_lock:
+                if got is None:
+                    absent.add(j)   # (a tile with no picture when first asked has none for the whole solve, as before)
+                else:
+                    pics[j] = got
+                    while len(pics) > SOLVE_PICTURES:
+                        pics.popitem(last=False)
+            return got
         rootmap = {}
         for t in tiles:
             if "offset" in t:
@@ -6290,8 +6310,19 @@ def global_places(u, cache, p, tiles, pic=None, report=None, anchors=None):
         before = {k: v for k, v in before.items() if not (isinstance(v, str) and v.startswith("no picture"))}
         again = [pr for pr in todo if f"{pr[0]}-{pr[1]}" in before]
         todo = [pr for pr in todo if f"{pr[0]}-{pr[1]}" not in before]
-        for n in {n for pr in todo for n in pr}:
-            picture(n)
+        asked = {n for pr in todo for n in pr}
+        if pic is None and len(asked) > SOLVE_PICTURES:
+            # (more tiles than are kept: each is read when its match asks for it; which of them have no picture is
+            # still found here, before any match, as when every one was read here)
+            for n in asked:
+                fp = by_n[n].get("pic") or os.path.join(there, f"{n}.png")
+                with _lock:
+                    made = fp in _made_pictures
+                if not made and not os.path.exists(fp):
+                    absent.add(n)
+        else:
+            for n in asked:
+                picture(n)
 
         rings = _ring_geometry(u) if anchors is not None else None
         if rings is not None:
