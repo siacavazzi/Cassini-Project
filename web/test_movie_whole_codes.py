@@ -28,7 +28,7 @@ def frame(whole_codes, rings=True, seed=0):
     # of 0.0012): a dark-sky mask under 5% of the limb takes in all but the brightest
     rings = (yy > 640) & ~limb & rings
     ramp = np.clip((yy - 640) / 380.0, 0, 1)
-    q = np.where(rings, 0.01 + 0.03 * ramp ** 2 * (0.6 + 0.4 * np.sin(xx / 7.0) ** 2), q)
+    q = np.where(rings, 0.01 + 0.03 * ramp ** 2 * (0.5 + 0.5 * np.sin(yy / 2.3) ** 2), q)   # (ringlets across the rings, a few px apart)
     return q.astype(np.float32)
 
 
