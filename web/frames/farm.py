@@ -125,7 +125,8 @@ def plan_years(plan):
 
 
 PHASES = ["composites", "processed", "mosaics", "movies", "strips", "chains"]   # per unit, in this order (r48's)
-SKIP_SHIP = ("slices.json", "status.json", "shard-status", "farm-ship")          # never shipped or merged as files
+SKIP_SHIP = ("slices.json", "slices.json.lock", "status.json", "shard-status", "farm-ship")          # never shipped or merged as files
+SHIPPED_SLICES = re.compile(r"^slices-[\w.-]+\.json$")   # a machine's slices.json as shipped to the hub (Shipper)
 SPLIT_SHARE = 0.06      # a year heavier than this share of the mission is built as two halves (Jan-Jun, Jul-Dec)
 
 
@@ -494,8 +495,10 @@ class Shipper:
             self.free()
         sj = os.path.join(self.m["cache"], "slices.json")
         if os.path.exists(sj):
+            # under the machine's own name: machines shipping to one folder each overwrote the others' slices.json
+            # there, and records the merge had not joined yet were lost (2014's seven, first-half build 2026-12-01)
             subprocess.call([self.m.get("rsync", "rsync"), "-a", "-e", "ssh -o BatchMode=yes", sj,
-                             self._dest() + "slices.json"])
+                             self._dest() + f"slices-{self.m['name']}.json"])
         if self.m.get("free"):
             path, n = self._manifest()
             if not n:
@@ -917,21 +920,30 @@ def cmd_compare(args):
 def join_slices(into, srcs):
     """into/slices.json gets every source record it lacks (the same phase, stretch, versions and time)."""
     key = lambda r: json.dumps([r.get("phase"), r.get("from"), r.get("until"), r.get("versions"), r.get("at")], sort_keys=True)
-    got = slices.read(into)
-    have = {key(r) for r in got["records"]}
-    added = 0
-    for s in srcs:
-        for r in slices.read(s)["records"]:
-            if key(r) not in have:
-                got["records"].append(r)
-                have.add(key(r))
-                added += 1
-    os.makedirs(into, exist_ok=True)
-    part = os.path.join(into, slices.NAME + ".part-merge")
-    with open(part, "w") as fh:
-        json.dump(got, fh, indent=1)
-    os.replace(part, os.path.join(into, slices.NAME))
+    with slices.locked(into):   # (a build on the hub records its phases in the same file meanwhile)
+        got = slices.read(into)
+        have = {key(r) for r in got["records"]}
+        added = 0
+        for s in srcs:
+            for r in [r for path in shipped_slices(s) for r in slices.read_file(path)["records"]]:
+                if key(r) not in have:
+                    got["records"].append(r)
+                    have.add(key(r))
+                    added += 1
+        part = os.path.join(into, slices.NAME + ".part-merge")
+        with open(part, "w") as fh:
+            json.dump(got, fh, indent=1)
+        os.replace(part, os.path.join(into, slices.NAME))
     return added
+
+
+def shipped_slices(src):
+    """A merge source's slices files: its own slices.json and each machine's as shipped (slices-<machine>.json)."""
+    try:
+        names = sorted(os.listdir(src))
+    except OSError:
+        return []
+    return [os.path.join(src, f) for f in names if f == slices.NAME or SHIPPED_SLICES.match(f)]
 
 
 def merge(into, src, move=False, check=True, link=False):
@@ -955,7 +967,7 @@ def merge(into, src, move=False, check=True, link=False):
                 keep.append(x)
         dirs[:] = keep
         for f in fs:
-            if f in SKIP_SHIP or ".part" in f or f.endswith(".tmp") or f.startswith("."):   # rsync's temp files are .name.XXXX
+            if f in SKIP_SHIP or SHIPPED_SLICES.match(f) or ".part" in f or f.endswith(".tmp") or f.startswith("."):   # rsync's temp files are .name.XXXX
                 continue
             s, t = os.path.join(d, f), os.path.normpath(os.path.join(into, rel, f))
             if os.path.exists(t):

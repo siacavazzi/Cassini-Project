@@ -220,7 +220,7 @@ def test_ship_and_free(tmp):
     assert not os.path.exists(os.path.join(cache, "processed", "v1", "1024", "C.webp"))
     assert os.path.exists(os.path.join(hub, "processed", "v1", "1024", "C.webp"))
     assert os.path.exists(os.path.join(cache, "slices.json"))                         # kept: later records join it
-    assert json.load(open(os.path.join(hub, "slices.json")))["records"][0]["phase"] == "processed"
+    assert json.load(open(os.path.join(hub, "slices-mbp.json")))["records"][0]["phase"] == "processed"
     # a file missing on the hub is never freed
     write(os.path.join(cache, "x", "D.webp"), "d")
     path, n = sh._manifest()
