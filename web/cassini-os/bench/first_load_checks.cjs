@@ -86,6 +86,9 @@ const SCENE_ONLY = `(() => { const s = document.createElement("style"); s.textCo
 
 (async () => {
   const args = env.SOFTWARE ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] : ["--ignore-gpu-blocklist", "--enable-gpu"];
+  // (the pages are handed over from files, with no network address of their own: Chrome takes them for public pages
+  // and refuses their requests to a private address, as load_memory.cjs explains. Those checks are off here)
+  args.push("--disable-features=BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights,PrivateNetworkAccessRespectPreflightResults,LocalNetworkAccessChecks");
   const br = await chromium.launch({ headless: !env.HEADED, channel: env.CHANNEL || undefined, args });
 
   if (want.includes("held")) {
