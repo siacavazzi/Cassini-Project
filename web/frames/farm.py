@@ -417,7 +417,7 @@ class Shipper:
 
     def __init__(self, machine, logfile):
         self.m, self.log = machine, logfile
-        self.thread, self.manifests = None, []
+        self.thread, self.manifests, self.listed = None, [], set()   # listed: manifests whose list reached the hub
 
     def _dest(self):
         """Makes the hub's folder for this machine's files (rsync won't make a missing parent), once."""
@@ -446,6 +446,26 @@ class Shipper:
             fh.flush()
             return subprocess.call(cmd, stdout=fh, stderr=subprocess.STDOUT)
 
+    def _send_list(self, path):
+        """After a copy: the list of the files it sent, into the hub folder's .shipped/, so the hub's merge links just
+        those (merge --shipped) and never walks the millions of files already there. Named by machine and time: a
+        restarted machine's lists start again at 0."""
+        name = f"{self.m['name']}-{datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%S%f')}.txt"
+        dest = self._dest() + SHIPPED_LISTS + "/"
+        host, sep, rpath = dest.partition(":")
+        if sep and "/" not in host:
+            rc = subprocess.call(["ssh", "-o", "BatchMode=yes", host, f"mkdir -p {shlex.quote(rpath)}"])
+        else:
+            os.makedirs(dest, exist_ok=True)
+            rc = 0
+        if not rc:
+            rc = subprocess.call([self.m.get("rsync", "rsync"), "-a", "-e", "ssh -o BatchMode=yes", path, dest + name])
+        with open(self.log, "a") as fh:
+            fh.write(f"{now()} list {path} -> {dest}{name}: rc {rc}\n")
+        if not rc:
+            self.listed.add(path)
+        return rc
+
     def _manifest(self):
         """The files in the cache now (finished units only: called between units), as a --files-from list."""
         root = self.m["cache"]
@@ -465,6 +485,12 @@ class Shipper:
         """Deletes here the files of units already copied, once a dry run (rsync -n) says the hub holds every one of
         them as it is here. Done in Python, not with --remove-source-files, which macOS's openrsync gets wrong."""
         for path in list(self.manifests):
+            # a shipment whose list never reached the hub is never freed: the hub's merge --shipped links only listed
+            # files, so freeing it would leave its files unmerged with no copy here to send again. Sent again first.
+            if path not in self.listed and self._send_list(path):
+                with open(self.log, "a") as fh:
+                    fh.write(f"{now()} not freeing {path}: its file list did not reach the hub\n")
+                continue
             root = self.m["cache"]
             with open(path) as fh:
                 rels = [r for r in fh.read().splitlines() if os.path.exists(os.path.join(root, r))]
@@ -482,6 +508,7 @@ class Shipper:
                 os.remove(os.path.join(root, r))
             os.replace(path, path + ".freed")
             self.manifests.remove(path)
+            self.listed.discard(path)
 
     def boundary(self, final=False):
         """Between units (nothing building): wait for the last copy, free what it copied, send slices.json, then
@@ -505,7 +532,7 @@ class Shipper:
                 os.remove(path)
                 return
             self.manifests.append(path)
-            job = lambda: self._rsync([], files_from=path)
+            job = lambda: self._rsync([], files_from=path) or self._send_list(path)
         else:
             job = lambda: self._rsync([])
         if final:
@@ -946,12 +973,27 @@ def shipped_slices(src):
     return [os.path.join(src, f) for f in names if f == slices.NAME or SHIPPED_SLICES.match(f)]
 
 
-def merge(into, src, move=False, check=True, link=False):
+def merge(into, src, move=False, check=True, link=False, only=None):
     """src's files into `into`: a file `into` lacks is moved (same disk, --move) or copied; one it has is left as it
     is, and counted as differing if its size (or, with check, its bytes) differ. A folder `into` lacks entirely is
-    moved in one rename."""
-    out = {"moved": 0, "copied": 0, "linked": 0, "same": 0, "differ": []}
-    for d, dirs, fs in os.walk(src, topdown=True):
+    moved in one rename. only: the paths (relative to src) to merge, instead of walking all of src (a hub's incoming
+    folder holds millions of files; a list the Shipper sent names the few a shipment brought); a listed file not in
+    src yet (still on its way) is counted in "missing"."""
+    out = {"moved": 0, "copied": 0, "linked": 0, "same": 0, "missing": 0, "differ": []}
+    if only is not None:
+        walk = {}
+        for r in only:
+            r = os.path.normpath(r)
+            if r.startswith("..") or os.path.isabs(r):
+                continue
+            if not os.path.exists(os.path.join(src, r)):
+                out["missing"] += 1
+                continue
+            walk.setdefault(os.path.dirname(r), []).append(os.path.basename(r))
+        walk = [(os.path.join(src, d), [], fs) for d, fs in sorted(walk.items())]
+    else:
+        walk = os.walk(src, topdown=True)
+    for d, dirs, fs in walk:
         rel = os.path.relpath(d, src)
         keep = []
         for x in dirs:
@@ -992,11 +1034,46 @@ def merge(into, src, move=False, check=True, link=False):
     return out
 
 
+SHIPPED_LISTS = ".shipped"   # in a hub's incoming folder: the Shipper's file lists, one per shipment
+
+
+def shipped_lists(src):
+    """The file lists the Shipper sent into src (oldest first), each naming the files one shipment brought."""
+    d = os.path.join(src, SHIPPED_LISTS)
+    try:
+        names = sorted(f for f in os.listdir(d) if f.endswith(".txt"))
+    except OSError:
+        return []
+    return [os.path.join(d, f) for f in sorted(names, key=lambda f: os.path.getmtime(os.path.join(d, f)))]
+
+
+def merge_shipped(into, src, move=False, check=True, link=False):
+    """Merges only the files the Shipper's lists in src name; a list whose files are all in is then moved to
+    .shipped/done/, one still missing some (its rsync still running) stays for the next pass."""
+    total = {"moved": 0, "copied": 0, "linked": 0, "same": 0, "missing": 0, "differ": [], "lists": 0}
+    for path in shipped_lists(src):
+        with open(path) as fh:
+            rels = [r for r in fh.read().splitlines() if r]
+        got = merge(into, src, move=move, check=check, link=link, only=rels)
+        for k in ("moved", "copied", "linked", "same", "missing"):
+            total[k] += got[k]
+        total["differ"] += got["differ"]
+        if not got["missing"]:
+            os.makedirs(os.path.join(os.path.dirname(path), "done"), exist_ok=True)
+            os.replace(path, os.path.join(os.path.dirname(path), "done", os.path.basename(path)))
+            total["lists"] += 1
+    return total
+
+
 def cmd_merge(args):
     for src in args.src:
-        got = merge(args.into, src, move=args.move, check=not args.fast, link=args.link)
+        if args.shipped:
+            got = merge_shipped(args.into, src, move=args.move, check=not args.fast, link=args.link)
+        else:
+            got = merge(args.into, src, move=args.move, check=not args.fast, link=args.link)
         print(f"{src}: {got['moved']} moved, {got['linked']} linked, {got['copied']} copied, {got['same']} already there, "
-              f"{len(got['differ'])} differ (kept the target's)")
+              f"{len(got['differ'])} differ (kept the target's)"
+              + (f", {got['missing']} listed but not in yet, {got['lists']} list(s) done" if args.shipped else ""))
         for p in got["differ"][:40]:
             print("  DIFFERS", p)
     print(f"slices.json: {join_slices(args.into, args.src)} record(s) added")
@@ -1068,6 +1145,8 @@ def main(argv=None):
     p.add_argument("--fast", action="store_true", help="compare sizes only where both hold a file")
     p.add_argument("--link", action="store_true", help="hard-link files (same disk) and leave the source: for merging "
                                                         "while a machine still ships into it")
+    p.add_argument("--shipped", action="store_true", help="merge only the files named by the lists the Shipper sent "
+                                                           "(<src>/.shipped/*.txt), not a walk of all of src")
     p.add_argument("src", nargs="+")
     p = sub.add_parser("exec", help="a queue of commands either machine runs (renders, posters, checks)")
     p.add_argument("action", choices=["submit", "worker", "status"])
