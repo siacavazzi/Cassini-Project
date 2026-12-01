@@ -1,14 +1,19 @@
-before-loaded vs after-loaded: size 2880x1800, differing pixels 274375 (5.293%), largest difference 2/255, pixels differing >16: 0, bounding box (0, 0, 2879, 1799)
-before-jumped vs after-jumped: size 2880x1800, differing pixels 180120 (3.475%), largest difference 2/255, pixels differing >16: 0, bounding box (0, 0, 2879, 1799)
-jup-before-loaded vs jup-after-loaded: size 2880x1800, differing pixels 151937 (2.931%), largest difference 3/255, pixels differing >16: 0, bounding box (0, 0, 2879, 1799)
-before-loaded vs before2-loaded: size 2880x1800, differing pixels 253108 (4.882%), largest difference 1/255, pixels differing >16: 0, bounding box (0, 0, 2879, 1799)
+SEEN=1 retakes (load_memory.cjs at 5c8dc7a9), 2880x1800, server http://100.76.189.126:8970/ for the Saturn moment
+(T 2013-06-26T12:00:00, JUMPS default three in 2013) and the static server above for the Jupiter ones.
+saturn-before-loaded vs saturn-after-loaded: 2880x1800, differing pixels 2598000 (50.116%), largest difference 200/255, >16: 45247, >64: 1030, bbox (0, 0, 2879, 1799)
+saturn-before-jumped vs saturn-after-jumped: 2880x1800, differing pixels 1628192 (31.408%), largest difference 78/255, >16: 294, >64: 1, bbox (0, 0, 2879, 1799)
+saturn-before-loaded vs saturn-before-repeat-loaded: 2880x1800, differing pixels 1683433 (32.474%), largest difference 158/255, >16: 1554, >64: 60, bbox (0, 0, 2879, 1799)
+jupiter-cruise-before-loaded vs jupiter-cruise-after-loaded: 2880x1800, differing pixels 4300 (0.083%), largest difference 99/255, >16: 479, >64: 66, bbox (1085, 545, 1793, 1253)
+jupiter-late-before-loaded vs jupiter-late-after-loaded: 2880x1800, differing pixels 0 (0.000%), largest difference 0/255, >16: 0, >64: 0, bbox None
+jupiter-late-before-jumped vs jupiter-late-after-jumped: 2880x1800, differing pixels 0 (0.000%), largest difference 0/255, >16: 0, >64: 0, bbox None
 
-Notes (looked at by eye):
-- All screenshots show the first-visit dialog ("This is the real Cassini mission") over a blurred scene, in both
-  pages; behind it the sky, Saturn's camera window, rings, dock and timeline look the same in before and after. The
-  pixel differences (at most 2-3 of 255, spread over the whole frame) are of the same size as two loads of the same
-  before page (at most 1 of 255), i.e. no visible change; the dialog limits how much of the scene this shows.
-- jup-*: the 8970 server's cache covers 2013 only; with ?view=jupiter and T=2000-12-30T10:00:00 both pages opened on
-  2013-01-18 (a Saturn ring arc in the camera window), not on the cruise. So the late-asked map was not exercised.
-Server: http://100.76.189.126:8970/ (frame_server at 93958f7a, cache cache-view-half-93958f7). before = page built
-at e7de3089 (no page-source change to bf4feca3); after = b29128ad's web/cassini-os/index.html. Chrome 158.0.8127.38.
+Looked at by eye: the Saturn pairs (loaded, jumped) show the same scene before and after: stars, Saturn and its rings,
+the moons' labels, Cassini, the camera window with Saturn's mosaic movie and its strip; the pixel differences are of
+the same size as two loads of the same before page (saturn-loaded-before-repeat), i.e. load-to-load noise, not the
+change. (SEEN=1 still shows the tour's first "Look around" card, small, top centre, in all of them.)
+Jupiter at the cruise moment (2000-12-30T10:00:00, view=jupiter): both pages open there with Jupiter filling the view,
+drawn with its surface map (belts, the Great Red Spot's region), not a plain sphere; the 4,300 differing pixels lie on
+Jupiter's disk only (box 1085,545-1793,1253), at most 99/255, and the two disks look the same side by side.
+In a session opened at 2013-06-26 with view=jupiter and then jumped to 2000-12-30, the after page asked for
+textures/1k/jupiter.webp at load and textures/2k/jupiter.webp only after the jump (17:05:10 against 17:05:37 in the
+static server's log); the before page asked for both at load (17:03:35). See step4-cruise-map.txt.

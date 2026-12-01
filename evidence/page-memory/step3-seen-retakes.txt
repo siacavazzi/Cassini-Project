@@ -1,0 +1,62 @@
+### saturn-before 22:01:04
+load 1: up in 688 ms, first picture 860 ms; 62 requests and 9.9 MB before it was up, 114 requests and 27.5 MB in all; script 1.52 s
+memory:
+  loaded     heap 13.8 MB, textures 23 = 250.7 MB, canvases 52.9 MB, pictures 23 = 4.2 MB decoded, renderer 811.8 MB, GPU process 303.1 MB
+  jumped     heap 17.3 MB, textures 25 = 272 MB, canvases 52.9 MB, pictures 27 = 7.9 MB decoded, renderer 687 MB, GPU process 279.4 MB
+by kind (requests, MB sent, before the page was up):
+  sky map                   1    10.6 MB  0
+  Huygens landing maps     12     4.7 MB  0
+  tracks and pointing      11     3.9 MB  11
+  surface maps             29     3.2 MB  18
+  page                      1     1.6 MB  1
+  spacecraft models         4     1.5 MB  1
+  shape models             12     1.2 MB  12
+  pictures                 17     0.4 MB  0
+  scripts (other host)      3     0.1 MB  3
+  other                    13     0.1 MB  9
+  data json                 5     0.1 MB  5
+  fonts (other host)        1       0 MB  1
+  tables                    5       0 MB  1
+SUMMARY up 688 ms, first picture 860 ms, script 1.52 s, 114 requests 27.5 MB; loaded: heap 13.8 textures 250.7 renderer 811.8 gpu 303.1 MB; jumped: heap 17.3 textures 272 renderer 687 gpu 279.4 MB
+no page errors
+### saturn-after 22:01:51
+load 1: up in 705 ms, first picture 886 ms; 58 requests and 10 MB before it was up, 108 requests and 26.7 MB in all; script 0.95 s
+memory:
+  loaded     heap 12.3 MB, textures 23 = 250.7 MB, canvases 52.9 MB, pictures 23 = 4.2 MB decoded, renderer 561.6 MB, GPU process 176.4 MB
+  jumped     heap 17.3 MB, textures 25 = 272 MB, canvases 52.9 MB, pictures 27 = 7.9 MB decoded, renderer 616.1 MB, GPU process 186.8 MB
+by kind (requests, MB sent, before the page was up):
+  sky map                   1    10.6 MB  0
+  Huygens landing maps     12     4.7 MB  0
+  tracks and pointing      11     3.9 MB  11
+  surface maps             23     2.4 MB  13
+  page                      1     1.6 MB  1
+  spacecraft models         4     1.5 MB  2
+  shape models             12     1.2 MB  12
+  pictures                 17     0.4 MB  0
+  scripts (other host)      3     0.1 MB  3
+  other                    13     0.1 MB  9
+  data json                 5     0.1 MB  5
+  fonts (other host)        1       0 MB  1
+  tables                    5       0 MB  1
+SUMMARY up 705 ms, first picture 886 ms, script 0.95 s, 108 requests 26.7 MB; loaded: heap 12.3 textures 250.7 renderer 561.6 gpu 176.4 MB; jumped: heap 17.3 textures 272 renderer 616.1 gpu 186.8 MB
+no page errors
+### saturn-before-repeat 22:02:37
+load 1: up in 890 ms, first picture 1185 ms; 73 requests and 15 MB before it was up, 114 requests and 27.5 MB in all; script 1.71 s
+memory:
+  loaded     heap 13.6 MB, textures 23 = 250.7 MB, canvases 52.9 MB, pictures 23 = 4.2 MB decoded, renderer 723.2 MB, GPU process 294 MB
+by kind (requests, MB sent, before the page was up):
+  sky map                   1    10.6 MB  0
+  Huygens landing maps     12     4.7 MB  9
+  tracks and pointing      11     3.9 MB  11
+  surface maps             29     3.2 MB  19
+  page                      1     1.6 MB  1
+  spacecraft models         4     1.5 MB  2
+  shape models             12     1.2 MB  12
+  pictures                 17     0.4 MB  0
+  scripts (other host)      3     0.1 MB  3
+  other                    13     0.1 MB  9
+  data json                 5     0.1 MB  5
+  fonts (other host)        1       0 MB  1
+  tables                    5       0 MB  1
+SUMMARY up 890 ms, first picture 1185 ms, script 1.71 s, 114 requests 27.5 MB; loaded: heap 13.6 textures 250.7 renderer 723.2 gpu 294 MB
+no page errors
