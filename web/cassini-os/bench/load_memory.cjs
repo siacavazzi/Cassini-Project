@@ -19,6 +19,8 @@
 //   READY='js'    the page's "up" condition, when it is not Cassini OS's own
 //   SETTLE_SECS=30  seconds the page then sits still before the "settled" reading (0 skips it)
 //   NO_BREAKDOWN=1  skip Chrome's own by-allocator breakdown of each reading (a memory-infra dump, a second or two)
+//   PIECES=1      under each reading, what every group of 64 MB or more is made of: how many pieces of each size
+//                 ("140 x 4.2 MB" is 140 decoded 1024 x 1024 pictures) and the name of its largest piece
 // Memory readings: the JS heap after a forced collection (CDP), the bytes of every live WebGL texture (counted as
 // the page uploads them: width x height x 4, a third more with mipmaps), every canvas's backing store, the decoded
 // size of the pictures in the document, the resident memory of the browser's renderer and GPU processes (ps), and
@@ -140,7 +142,7 @@ async function processes(browserCdp) {
 // and may drop; skia; web_cache; canvas; gpu/...: textures and buffers on the card). Groups can overlap (malloc holds
 // part of what skia and others report), so they are for telling which one moved, not for adding up.
 async function breakdown(browserCdp) {
-  const events = [], onData = e => { for (const v of e.value) if (v.ph === "v") events.push(v); };
+  const events = [], pieces = {}, onData = e => { for (const v of e.value) if (v.ph === "v") events.push(v); };
   browserCdp.on("Tracing.dataCollected", onData);
   try {
     await browserCdp.send("Tracing.start", { transferMode: "ReportEvents",
@@ -154,17 +156,35 @@ async function breakdown(browserCdp) {
     for (const ev of events) {
       const type = typeOf[ev.pid], al = ev.args && ev.args.dumps && ev.args.dumps.allocators;
       if (!al || !/renderer|gpu/i.test(type || "")) continue;
-      const names = Object.keys(al), groups = {};
+      const names = Object.keys(al), groups = {}, which = /gpu/i.test(type) ? "gpu" : "renderer";
+      const parents = new Set();
+      for (const name of names) if (al[name].attrs && al[name].attrs.size) for (let i = name.lastIndexOf("/"); i > 0; i = name.lastIndexOf("/", i - 1)) parents.add(name.slice(0, i));
       for (const name of names) {
         const size = al[name].attrs && al[name].attrs.size;
-        if (!size || names.some(n => n.startsWith(name + "/") && al[n].attrs && al[n].attrs.size)) continue;   // leaves only
+        if (!size || parents.has(name)) continue;   // leaves only
         const parts = name.split("/"), key = parts[0] === "partition_alloc" ? parts.slice(0, 3).join("/").replace("partitions/", "") : parts[0] === "shared_memory" ? parts[0] : parts.slice(0, 2).join("/");
-        groups[key] = (groups[key] || 0) + parseInt(size.value, 16);
+        const bytes = parseInt(size.value, 16);
+        groups[key] = (groups[key] || 0) + bytes;
+        // what a group is made of: how many pieces of each size (a 1024 x 1024 picture decoded is 4.2 MB), and the
+        // name of its largest piece (addresses taken out), so a cache of decoded pictures shows as "140 x 4.2"
+        const d = pieces[which + " " + key] = pieces[which + " " + key] || { sizes: {}, top: ["", 0] };
+        const mb = bytes >= 1048576 ? MB(bytes) : 0;
+        d.sizes[mb] = (d.sizes[mb] || 0) + 1;
+        if (bytes > d.top[1]) d.top = [name.replace(/0x[0-9A-Fa-f]+/g, "0x").slice(0, 110), bytes];
       }
-      const o = out[/gpu/i.test(type) ? "gpu" : "renderer"] = out[/gpu/i.test(type) ? "gpu" : "renderer"] || {};
+      const o = out[which] = out[which] || {};
       for (const [k, v] of Object.entries(groups)) o[k] = (o[k] || 0) + v;   // (every renderer process together)
     }
-    for (const k of Object.keys(out)) out[k] = Object.entries(out[k]).filter(([, v]) => v >= 1048576).sort((a, b) => b[1] - a[1]).slice(0, 16).map(([n, v]) => [n, MB(v)]);
+    const made = {};
+    for (const k of Object.keys(out)) {
+      const top = Object.entries(out[k]).filter(([, v]) => v >= 1048576).sort((a, b) => b[1] - a[1]).slice(0, 16);
+      for (const [n, v] of top) if (v >= 64 * 1048576 && pieces[k + " " + n]) {
+        const d = pieces[k + " " + n];
+        made[k + " " + n] = { sizes: Object.entries(d.sizes).map(([mb, c]) => [+mb, c]).sort((a, b) => b[0] * b[1] - a[0] * a[1] || b[1] - a[1]).slice(0, 8), largest: d.top[0] };
+      }
+      out[k] = top.map(([n, v]) => [n, MB(v)]);
+    }
+    out.pieces = made;
     return out;
   } catch (e) { return { error: String(e.message || e).slice(0, 200) }; }
   finally { browserCdp.off("Tracing.dataCollected", onData); }
@@ -188,6 +208,8 @@ async function reading(label, page, cdp, browserCdp) {
   console.log(`  ${label.padEnd(10)} heap ${r.js_heap_mb} MB, textures ${r.textures ? r.textures.count + " = " + r.textures.mb : "?"} MB, canvases ${r.canvases_mb} MB, ` +
               `pictures ${r.images} = ${r.images_decoded_mb} MB decoded, renderer ${r.renderer_rss_mb} MB, GPU process ${r.gpu_rss_mb} MB`);
   for (const k of ["renderer", "gpu"]) if (r.breakdown && r.breakdown[k]) console.log(`    ${k} by allocator (MB): ` + r.breakdown[k].slice(0, 10).map(([n, v]) => `${n} ${v}`).join(", "));
+  if (env.PIECES && r.breakdown && r.breakdown.pieces) for (const [k, d] of Object.entries(r.breakdown.pieces))
+    console.log(`    ${k}: ` + d.sizes.map(([mb, c]) => `${c} x ${mb || "<1"}`).join(", ") + ` MB; largest ${d.largest}`);
   if (r.breakdown && r.breakdown.error) console.log("    no allocator breakdown: " + r.breakdown.error);
   return r;
 }
