@@ -11909,11 +11909,15 @@ def kept_rolling_runs(u, cache, laps=1, fade=(0, 0)):
     pass, a style it did not draw). Only read: nothing is laid out."""
     if cache is None or u.get("kind") != "mosaic_movie":
         return None
-    try:
-        with open(_runs_path(u, cache, laps, fade)) as fh:
-            return json.load(fh)
-    except (OSError, ValueError):
-        return None
+    path = _runs_path(u, cache, laps, fade)
+    # (a cache built before r2 keeps its runs by layout name alone, read until the pre-build works them out again)
+    for p in (path, path.replace(f"{LAP_RULE}-r2-", f"{LAP_RULE}-")):
+        try:
+            with open(p) as fh:
+                return json.load(fh)
+        except (OSError, ValueError):
+            continue
+    return None
 
 
 def _rolling_runs_of(u, cache, laps, fade, there):
