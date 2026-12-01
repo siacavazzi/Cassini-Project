@@ -2663,11 +2663,8 @@ SKY_TOE = 1.0    # ... and the soft toe above those blacks, this many times the 
 LONG_EXPOSURE = 10   # pass_scale: frames of a pass exposed this many times longer than the frame that sets its white ...
 LONG_FAINT = 0.2     # ... off the body's disk, all fainter than this share of that white (a faint plume's 22 s frames among
                      # a lit crescent's 0.26 s ones, ISS_155EN_PLMHPHR001_PIE), take a white of their own (tile_scale)
-WHOLE_ZERO = 0.5    # tile_scale: a movie frame's sky is in whole codes (the median rule) when this share of its pixel steps
-                    # is 0, as an 8-bit frame's sky is. A sky whose median is over its level for faint real light in it
-                    # (Saturn's rings under 5% of its lit limb, a frame calibrated from its 12-bit original: 0.003% of
-                    # its steps 0) is not: the median and the spread to SKY_SPREAD took the rings for sky and drew them
-                    # black in Full, 196SA COMPSIT003's BL1 frames at 0.040 I/F over a sky of 0.0012 (Sam 12-01)
+NEAR_SKY = 8        # tile_scale: the whole-codes rule's spread is measured on the sky within this many times its spread
+                    # over its level of its median (faint real light in the mask, rings, is left out)
 SKY_SPREAD = 98     # tile_scale: a movie frame's sky in whole codes (the median rule): its black at least this percentile
                     # of it, as a single picture's (color_image's sky_percentile)
 SKY_OUTLIER = 6  # a movie frame's own sky (tile_scale): pixels further under its median than the sky's threshold (5% of
@@ -2835,8 +2832,7 @@ def tile_scale(scale, f, own_sky=False, seen=None, disk=None, on_body=False, exp
                 return None
         (level,), margin = calibration.sky_levels([[q]], [[m]])
         spread, before = 0.0, None
-        whole_codes = steps.size and float((steps == 0).mean()) >= WHOLE_ZERO
-        if codes and not (glow or veiled) and whole_codes and level < median - noise:
+        if codes and not (glow or veiled) and level < median - noise:
             # a sky whose spread is not its pixel noise (a frame stored in 8 bits, its sky a few whole codes in blocks and
             # column stripes, the pixel-to-pixel steps mostly 0): sky_levels' level (its 20th percentile plus 0.84 of
             # that noise, the median on a sky of noise alone) is a code or more under the sky's median, and the upper
@@ -2847,7 +2843,13 @@ def tile_scale(scale, f, own_sky=False, seen=None, disk=None, on_body=False, exp
             # noise measure misses), as a single picture's black sits: the sky's blocks and column stripes over its
             # median, and the faint stray light round the moon they show in, are under black, as in the frame alone
             # (089MI's 2 s UV3 drew its columns as stripes round the moon on the median alone)
-            spread = float(np.percentile(q[m], SKY_SPREAD)) - median
+            # (on the sky alone: pixels within NEAR_SKY times the sky's own spread over its level of its median. Faint
+            # real light in what passes for sky, Saturn's rings under 5% of its lit limb, is far over that, and its
+            # spread to SKY_SPREAD set the black on the rings: 196SA COMPSIT003's BL1 frames at 0.040 I/F over a sky of
+            # 0.0012, the rings black in Full while Processed and Color kept them, Sam 12-01. A sky of noise or whole
+            # codes alone is all within it, as before)
+            near = m & (q <= median + NEAR_SKY * max(median - before, noise))
+            spread = float(np.percentile(q[near if near.any() else m], SKY_SPREAD)) - median
             if seen is not None:
                 seen["whole_codes"] = True
         if glow:

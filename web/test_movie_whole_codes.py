@@ -1,5 +1,5 @@
-"""A movie frame's sky is taken as whole codes (tile_scale's black_of median rule) only when its pixel steps are mostly
-0, as an 8-bit frame's are. 196SA COMPSIT003's BL1 frames, calibrated from 12-bit originals (0.003% of steps 0), had
+"""A movie frame's whole-codes black (tile_scale's black_of median rule) is spread over the sky alone, not over faint
+real light in what passes for sky. 196SA COMPSIT003's BL1 frames, calibrated from 12-bit originals (0.003% of steps 0), had
 Saturn's faint rings in their dark-sky mask; the median rule's spread to SKY_SPREAD took the rings for sky and set
 black at 0.040 I/F over a sky of 0.0012, and the rings went black in Full while Processed and Color kept them.
 Run: python web/test_movie_whole_codes.py"""
@@ -24,11 +24,11 @@ def frame(whole_codes, rings=True, seed=0):
     q = sky.copy()
     limb = np.hypot(xx + 200, yy - 100) < 700                   # Saturn's lit crescent
     q = np.where(limb, 0.9, q)
-    # the rings over most of the sky, from a faint outer edge (0.002 I/F, as dark as the sky's upper half) in to their
-    # brighter parts (0.04), ringlets in them: a dark-sky mask under 5% of the limb takes in all but the brightest
-    rings = (yy > 380) & ~limb & rings
-    ramp = np.clip((yy - 380) / 640.0, 0, 1)
-    q = np.where(rings, 0.002 + 0.038 * ramp ** 2 * (0.6 + 0.4 * np.sin(xx / 7.0) ** 2), q)
+    # the rings over a third of the sky, 0.01 to 0.04 I/F with ringlets in them (196SA COMPSIT003's: 0.02-0.04 over a sky
+    # of 0.0012): a dark-sky mask under 5% of the limb takes in all but the brightest
+    rings = (yy > 640) & ~limb & rings
+    ramp = np.clip((yy - 640) / 380.0, 0, 1)
+    q = np.where(rings, 0.01 + 0.03 * ramp ** 2 * (0.6 + 0.4 * np.sin(xx / 7.0) ** 2), q)
     return q.astype(np.float32)
 
 
@@ -36,7 +36,8 @@ def test_rings_kept_on_a_continuous_sky():
     seen = {}
     got = om.tile_scale(SCALE, "BL1", own_sky=True, seen=seen)["black_of"](frame(False))
     black = got["black"] if got else SCALE["blacks"]["BL1"]
-    assert black < 0.005 and not seen.get("whole_codes"), (black, seen)
+    # the rings' faint end (0.01 I/F) stays over black (on main: 0.034, over most of the rings)
+    assert black < 0.008, (black, seen)
 
 
 def test_whole_code_sky_keeps_the_median_rule():
