@@ -38,6 +38,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import obs_mosaic  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+TABLES_VERSION = 2   # bumped when a table's answer changes with no picture version (2: lap_ends takes sub-movies, 12-01)
 SCHEMA = os.path.join(os.path.dirname(HERE), "public", "tables.schema.json")
 ROLLING_SIZES = (1024, 512)   # the rolling pictures' sizes the prebuild makes and the public site serves (fade W x H)
 
@@ -244,6 +245,9 @@ def make_pass(u, cache, out, movie=False, uncentred=False, versions=None):
     into the shards). Found, not made, when its work file is there for the same versions and the same count of
     built tiles (built()). The pass's frames."""
     pid = pass_id(u)
+    # (the tables' own version too: a pass's kind.json is remade when what kind_of answers changes without a picture
+    # version, as lap_ends did for sub-movies, obs_mosaic.sub_movies)
+    versions = dict(versions or {}, tables=TABLES_VERSION)
     work = os.path.join(out, "work", pid + ".json")
     try:
         with open(work) as fh:

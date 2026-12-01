@@ -12259,7 +12259,8 @@ def lap_ends(u):
     stopped short, or missed a filter's tile, is not whole). At one of them every tile is new, so the rolling
     picture there (rolling_layout) is a whole new mosaic (Settings > Movie > Mosaic movie frames: Whole mosaics),
     rather than new tiles over the last lap's, which Jupiter has turned a sixth of a turn away from. When no lap
-    is whole, the pass's last frame. [] for a pass that is not a mosaic movie."""
+    is whole, the pass's last frame. And every frame of a sub-movie (sub_movies: a place filmed frame after frame within
+    a lap), so Whole mosaics leaves none of it out. [] for a pass that is not a mosaic movie."""
     if u.get("kind") != "mosaic_movie" or not u["frames"]:
         return []
     lap = lap_of(u)
@@ -12271,7 +12272,40 @@ def lap_ends(u):
     filters = {f for t in took.values() for f in t}
     need = {f: float(np.median([len(t.get(f, ())) for t in took.values()])) for f in filters}
     whole = [j for j in ends if all(len(took[lap[j]].get(f, ())) >= need[f] for f in filters)]
-    return whole or ends[-1:]
+    return sorted(set(whole or ends[-1:]) | set(sub_movies(u)))
+
+
+SUB_MOVIE = 3        # frames of one filter at one slot within one lap, one after another ... (sub_movies)
+SUB_SPAN = 2 * mosaic_benchmark.REPEAT_GAP   # s: ... taken over this long or longer: a movie of that place, not
+                     # exposures taken again in a row (stacked, or a lap's piece running on at one place)
+
+
+def sub_movies(u):
+    """The frames (indices into u["frames"]) of mosaic movie u's sub-movies: a run of frames at one slot in one lap
+    (slots, lap_of) that takes one filter SUB_MOVIE times or more over SUB_SPAN or longer, the camera filming that
+    place before it moves on. Whole mosaics shows each of them too, as its lap's end (lap_ends): on its laps alone it
+    showed 921 pictures of the 15,178 frames of the mission's 170 mosaic movies holding such runs (Sam 12-01: "it
+    looks like there's way less frames than there actually are"; 023SA 1X2PLRNCQ001, 852 frames of two places, played
+    as 24 mosaics)."""
+    if u.get("kind") != "mosaic_movie" or not u["frames"]:
+        return []
+    out, run = [], []
+
+    def filmed(run):
+        ts = {}
+        for _, _, f, t in run:
+            ts.setdefault(f, []).append(t)
+        return any(len(v) >= SUB_MOVIE and v[-1] - v[0] >= SUB_SPAN for v in ts.values())
+    for j, (fr, i, n) in enumerate(zip(u["frames"], slots(u), lap_of(u))):
+        if run and (i is None or (i, n) != run[0][1]):
+            if filmed(run):
+                out += [k for k, *_ in run]
+            run = []
+        if i is not None:
+            run.append((j, (i, n), fr[2], fr[3]))
+    if run and filmed(run):
+        out += [k for k, *_ in run]
+    return out
 
 
 def lap_end(frame_id):
