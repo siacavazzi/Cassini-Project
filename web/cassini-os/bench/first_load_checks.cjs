@@ -153,7 +153,11 @@ const SCENE_ONLY = `(() => { const s = document.createElement("style"); s.textCo
     for (const x of [p, o]) { await x.page.waitForLoadState("networkidle").catch(() => {}); await x.page.waitForTimeout(4000); await x.page.evaluate(SCENE_ONLY); await x.page.waitForTimeout(500); }
     const a = await p.page.screenshot({ path: path.join(outDir, "new-hyperion.png") }), b = await o.page.screenshot({ path: path.join(outDir, "old-hyperion.png") });
     const d = await differ(p.page, a, b);
-    check(d.differing !== undefined && d.differing <= d.of * 0.0005, `the scene is the old page's (${JSON.stringify(d)})`);
+    // (to the pixel but for a few: at 369 pixels this once let through an orbit line cut short of the moon, hidden by
+    // the lines layer's occluder still the sphere the moon was made as)
+    check(d.differing !== undefined && d.differing <= 40, `the scene is the old page's (${JSON.stringify(d)})`);
+    const occ = await p.page.evaluate(() => { let n = 0, same = 0; if (typeof hudScene !== "undefined" && hudScene !== scene) hudScene.traverse(o => { if (o.isMesh && o.geometry === meshes.HYPERION.mesh.geometry) same++; n++; }); return { n, same }; }).catch(() => null);
+    if (occ && occ.n) check(occ.same === 1, `the lines layer hides lines behind the model, not the sphere (${occ.same} occluder with Hyperion's geometry)`);
     check(p.errors.length === 0, p.errors.length ? "page errors: " + p.errors.join("; ") : "no page errors");
     await p.close(); await o.close();
   }

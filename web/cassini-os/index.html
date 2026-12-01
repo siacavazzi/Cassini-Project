@@ -5404,6 +5404,9 @@ function targetLabel(k) {
       });
     }
     for (const [o, src] of occluders) {
+      // (a moon made as a sphere takes its shape model when that arrives, after the page is up: the occluder takes it
+      // too. Left as the sphere, it sat at the model's largest radius and cut the orbit line short of the moon)
+      if (o.geometry !== src.geometry) o.geometry = src.geometry;
       src.updateMatrixWorld(true); o.matrix.copy(src.matrixWorld); o.matrixWorldNeedsUpdate = true;
       // bodies off stage (Venus after the cruise, Saturn's moons before it) must not block lines
       let vis = true; for (let n = src; n; n = n.parent) vis = vis && n.visible;
@@ -14658,7 +14661,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"972b00f3c3a9";
+  const BUILD = /*BUILD*/"244e68addcf6";
   const FRAMES = (() => {                       // the frame server, chosen as the camera window chooses it
     const q = new URLSearchParams(location.search).get("frames");
     if (q) return q.replace(/\/$/, "");
