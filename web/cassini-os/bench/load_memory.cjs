@@ -221,6 +221,10 @@ async function reading(label, page, cdp, browserCdp) {
 
 async function coldLoad(k, last) {
   const args = env.SOFTWARE ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] : ["--ignore-gpu-blocklist", "--enable-gpu"];
+  // (a page handed over from a file has no network address, so Chrome takes it for a public, insecure page and refuses
+  // every request it makes to a private address, the Mini's 192.168.x or Tailscale's 100.x: Private Network Access.
+  // The page then says it could not load the trajectory files. Those checks are off for such a run)
+  if (env.PAGE_FILE) args.push("--disable-features=BlockInsecurePrivateNetworkRequests,PrivateNetworkAccessSendPreflights,PrivateNetworkAccessRespectPreflightResults,LocalNetworkAccessChecks");
   const br = await chromium.launch({ headless: !env.HEADED, channel: env.CHANNEL || undefined, args });
   const ctx = await br.newContext({ viewport: { width: +W, height: +H }, deviceScaleFactor: +DPR });
   const page = await ctx.newPage();
