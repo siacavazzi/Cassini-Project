@@ -65,7 +65,9 @@ calibration.let_go, let_go = (lambda: did.append("let go")), calibration.let_go
 def unit(kind):
     # (a key: make_pass looks for the pass's kept rolling runs, keep_rolling_runs, which names its folder)
     return {"key": ("MIMAS", "ISS_TEST_LETGO", "N", 0), "kind": kind, "mosaic": kind in ("mosaic", "mosaic_movie"), "tossup": False,
-            "frames": [(None, f"F{j}", "CL1", 100.0 + j) for j in range(3)]}
+            # frames shaped as obs_mosaic's: (path, id, filter, time, wavelength, then geometry, none here); folder()
+            # works out the filters from them (_one_paired, _filters), which reads the wavelength and geometry
+            "frames": [(None, f"F{j}", "CL1", 100.0 + j, 611.0, None, None, None) for j in range(3)]}
 
 
 try:
