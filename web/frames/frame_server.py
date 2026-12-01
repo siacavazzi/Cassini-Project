@@ -983,7 +983,7 @@ def processed_webp(frame_id, size, cache, fmt="webp", centre=None):
 
 
 # ---------- highlight thumbnails: one small picture per highlight, picked by the page's old rule and kept ----------
-THUMB_VERSION = "thumb-v80"   # v80: a pass the body fills is stretched no further than a still of its frames: black no higher than the still's floor black (filled_black; 195TI REGMAP001's NAC frames, 3.4x the still's stretch)
+THUMB_VERSION = "thumb-v80"   # v80: a pass the body fills is stretched at most FILLED_GAIN 2.5 times its contrast (filled_black; 195TI REGMAP001 NAC frames were 3.4x)
 # before: a giant planet's C8 match has the turn taken off only when it followed the clouds (nearer the predicted turn than none); a match on the limb, the disk's edge or the rings stands (2008 Saturn wind movie 170SA WIND5HR005 hopped 105 px)
 # before: v77: a giant planet's C8 match between frames whose clouds turn over REGISTER_SPIN px has the turn SPICE's spin predicts taken off (the rest is the pointing), and derotation draws the turn, and a movie frame showing another frame's picture shows it derotated to its own time (Jupiter 2000 C23JU FEATURE004's colour movie hop)
 # before: v74: a frame the pictures do not place, in a sequence they place most of, goes between the pictures' places around it, not on SPICE's step (from_pictures: one pointing source end to end); numbered past the speck-veils branch
