@@ -290,6 +290,7 @@ class PublishUnit(unittest.TestCase):
         self.assertIn("web/frames/publish.py", lines[6])
         self.assertIn("--add", lines[6].split())
         self.assertIn("--to-r2", lines[6].split())
+        self.assertEqual(lines[6].split()[lines[6].split().index("--uploads") + 1], "64")   # (16 left the uplink idle)
         self.assertIn(f"--tables {work}/public-tables", lines[6])
 
     def test_mirror_and_half_year(self):
