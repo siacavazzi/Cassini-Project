@@ -2979,6 +2979,18 @@ def sky_track(qs, masks, ts, top):
     return [[got[i][0], float(np.median(levels[max(0, i - half):i + half + 1]))] for i in range(len(got))]
 
 
+FILLED_GAIN = 3.0   # pass_scale: a pass the body fills is stretched at most this many times its frames' own contrast
+
+
+def filled_black(low, top):
+    """(pass_scale) The black of a pass whose body fills its frames, for a filter whose 1st percentile is low and 99.5th
+    top: low, but never a stretch past FILLED_GAIN times the frames' contrast (black at most 1 - 1/FILLED_GAIN of top).
+    From its 1st percentile a low-contrast haze filling the frames was spread over the whole range, 195TI REGMAP001's
+    NAC frames 3.4 times, its grain, specks and line bands with it. The still's own limit (calibration's FLOOR_SHARE of
+    the floor, at most FLOOR_GAIN 1.5 times) washed its dark surface feature out to a flat cream in the movie (Fable)"""
+    return min(low, (1.0 - 1.0 / FILLED_GAIN) * max(top, 0.0))
+
+
 def track_black(track, t):
     """The black at time t on a sky_track: between its samples, a straight line; before or after them, the end's"""
     ts = [p[0] for p in track]
@@ -3224,6 +3236,14 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
         # would stretch a dim band's (MT2's) tile-to-tile errors several times over into coloured tiles
         lows = {f: float(np.percentile(np.concatenate([i.ravel() for i in iofs]), 1)) for f, iofs in by.items()}
         tops = {f: float(np.percentile(np.concatenate([i.ravel() for i in iofs]), 99.5)) for f, iofs in by.items()}
+        # and never stretched past FILLED_GAIN times the frames' contrast (filled_black): from its 1st percentile a
+        # low-contrast haze filling the frames was spread over the whole range, its grain, specks and line bands with
+        # it: 195TI REGMAP001's NAC frames black at 0.053 I/F under a top of 0.075, 3.4 times (Sam and the Titan thread
+        # 12-01; the still and composite calm)
+        # (every filter down by the same amount, the most any needs: each to its own cap shifted the bands' balance,
+        # and 195TI REGMAP001's vignetted corner, where MT1 sits under CB3, came up as a pink smudge)
+        cut = max(lows[f] - filled_black(lows[f], tops[f]) for f in lows)
+        lows = {f: lows[f] - cut for f in lows}
         mine = [f for f in (drawn or by) if f in by] or list(by)
         gamma = 1.5
         if true_colour:

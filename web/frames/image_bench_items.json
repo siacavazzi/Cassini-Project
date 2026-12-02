@@ -115,6 +115,7 @@
   {"name": "rz-saturn17-movie3", "kind": "pass", "frame": "N1877993177_1", "group": "hard", "watch": "spot 11-23 hold regression: spot 11-20 movie SATURN_ISS_282RI_HRESCOLBC001_PRIME_N_0_g3 (14 fr)"},
   {"name": "rx-saturn05-movie", "kind": "pass", "frame": "W1486551174_1", "group": "hard", "watch": "spot 11-23 hold regression: spot 11-20 rand-movie: SATURN_ISS_003SA_3X3MOVIEA003_PRIME_W_0 (27 frames, 2005-039T1)"},
   {"name": "rz-saturn08-movie", "kind": "pass", "frame": "W1600444766_1", "group": "hard", "watch": "spot 11-23 hold regression: spot 11-20 movie SATURN_IOSIC_085RI_VCASLSLP001_SI_W_0_g9 (22 fr)"},
+  {"name": "regmap195-titan-movie", "kind": "pass", "frame": "N1753528994_1", "group": "hard", "watch": "Titan T-93 NAC (195TI REGMAP001 N 1): stretched 3.4x its still from its 1st percentile, grain, specks and line bands up (Titan thread, Sam 12-01); no harsher than the still"},
   {"name": "compsit003-rings-movie", "kind": "pass", "frame": "W1755029119_1", "group": "hard", "watch": "Saturn 2013-08-12 (196SA COMPSIT003): the rings crushed to black in Full while Color kept them (Sam 12-01); tile own black 0.040 over a sky of 0.003"},
   {"name": "featrak191-movie", "kind": "pass", "frame": "W1749054357_1", "group": "hard", "watch": "Saturn 2013 feature track (191SA FEATRAK001 W): 178 of 216 tiles drawn 3-22x their sky's black"},
   {"name": "lrmonitor197-movie", "kind": "pass", "frame": "N1757152455_1", "group": "hard", "watch": "Titan 2013 (197TI LRMONITOR002): 103 of 131 tiles drawn 3-5x their sky's black, haze crushed"},
