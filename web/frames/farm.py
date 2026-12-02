@@ -10,7 +10,10 @@ The farm is a folder ("shared") on the hub, the machine that holds the data driv
   <shared>/farm.json        the machines and the build's settings (an example: web/frames/farm.example.json)
   <shared>/plan.json        the units, heaviest first, and the commit the build runs on (farm.py plan)
   <shared>/claims/<unit>/   a unit taken by a machine (mkdir is the lock); owner.json says which
-  <shared>/done/<unit>.json a unit finished: each phase's exit code and seconds
+  <shared>/done/<unit>.json a unit finished: each phase's exit code and seconds (every phase exit 0)
+  <shared>/failed/<unit>.json a unit whose phase still failed after its retry: never written to done/ (a full disk
+                            once marked 22 units done in minutes); its claim stays held so no machine loops on it.
+                            To run it again: delete failed/<unit>.json (its machine resumes its own claim)
   <shared>/logs/<machine>/  phases.log ("<unit> <phase> start/done ... exit rc", as the r48 rebuild wrote) and
                             one prebuild log per phase and unit
   <shared>/stop-<machine>   touch it: that machine finishes its current unit and stops
@@ -381,9 +384,10 @@ def next_unit(shared, plan, me, machine, busy=()):
     for "end": "light", the lightest) unit nobody has taken that it may take. busy: units this run is building now
     (another slot's), never handed out twice."""
     done = {n[:-5] for n in shared.listing("done") if n.endswith(".json")}
+    failed = {n[:-5] for n in shared.listing("failed") if n.endswith(".json")}   # held until failed/ is deleted
     claimed = set(shared.listing("claims"))
     for u in plan["units"]:
-        if u["unit"] in claimed and u["unit"] not in done and u["unit"] not in busy:
+        if u["unit"] in claimed and u["unit"] not in done | failed and u["unit"] not in busy:
             owner = json.loads(shared.read("claims", u["unit"], "owner.json") or "{}")
             if owner.get("machine") == me:
                 return u
@@ -573,6 +577,9 @@ def machine_env(machine):
                 **{k: os.path.expanduser(str(v)) for k, v in machine.get("env", {}).items()})
 
 
+FAIL_PAUSE = int(os.environ.get("FARM_FAIL_PAUSE", 600))   # seconds a slot waits after a failed unit
+
+
 def build_unit(shared, farm, plan, me, machine, unit, python, env, logdir, dry_run=False, procs=None):
     """Every phase of one unit, in order, each retried once; its result written to done/<unit>.json. procs(): the
     processes each phase starts with, asked as it starts (cmd_run's slots share the machine's between those still
@@ -608,12 +615,17 @@ def build_unit(shared, farm, plan, me, machine, unit, python, env, logdir, dry_r
     if dry_run:
         return
     result["finished"] = now()
-    shared.write(json.dumps(result, indent=1), "done", f"{unit['unit']}.json")
     bad = [p for p, r in result["phases"].items() if r["exit"]]
     secs = sum(r["seconds"] for r in result["phases"].values())
-    if bad:
+    if bad:   # never done/: the unit is not built. Its claim stays held; a pause keeps a machine-wide fault (a full
+        # disk, a lost mount) from failing every unit left in minutes
+        shared.write(json.dumps(result, indent=1), "failed", f"{unit['unit']}.json")
         job(shared, farm, "fail", name, f"{', '.join(bad)} failed after a retry (see farm status)")
+        print(f"{unit['unit']}: {', '.join(bad)} failed after a retry: failed/{unit['unit']}.json, "
+              f"pausing {FAIL_PAUSE} s", flush=True)
+        time.sleep(FAIL_PAUSE)
     else:
+        shared.write(json.dumps(result, indent=1), "done", f"{unit['unit']}.json")
         job(shared, farm, "done", name, f"all {len(phases)} phases in {secs / 3600:.1f} h")
 
 
@@ -833,6 +845,8 @@ def cmd_status(args):
     shared = Shared(args.shared)
     plan = load_json(shared, "plan.json")
     done = {n[:-5]: json.loads(shared.read("done", n) or "{}") for n in shared.listing("done") if n.endswith(".json")}
+    failed = {n[:-5]: json.loads(shared.read("failed", n) or "{}") for n in shared.listing("failed") if n.endswith(".json")}
+    done.update({k: v for k, v in failed.items() if k not in done})
     claimed = set(shared.listing("claims"))
     rows, left = [], 0
     for u in plan["units"]:
@@ -850,7 +864,7 @@ def cmd_status(args):
             left += 1
     for r in rows:
         print(f"{r[0]:>10}  {r[1]:<6} {r[2]:<20} {r[3]}")
-    print(f"{len(done)} done, {len(claimed) - len(done)} building, {left} waiting")
+    print(f"{len(done) - len(failed)} done, {len(failed)} failed (held), {len(claimed) - len(done)} building, {left} waiting")
     for m in shared.listing("logs"):
         text = shared.read("logs", m, "phases.log") or ""
         print(f"{m}: last: {text.strip().splitlines()[-1] if text.strip() else '(nothing yet)'}")
