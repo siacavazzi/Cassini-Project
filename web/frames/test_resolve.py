@@ -64,6 +64,23 @@ def test_guard():
     import resolve
     check(resolve.resolve("/frames/N1500060789_2.webp", {}, tempfile.mkdtemp()).kind == "none",
           "resolve() answers none on an empty cache")
+    why = resolve.none_why() or ""
+    check(why.startswith("no file ") and "N1500060789_2" in why, f"and none_why() names the file that was not there ({why})")
+    route = resolve._route
+    try:
+        om = resolve._fs().obs_mosaic
+        for raised, kind, said in ((om.NotKept("the pass's plan"), "none", "not kept: the pass's plan"),
+                                   (om.NotKept("ring fits", budget=True), "busy", None),
+                                   (KeyError("x"), "none", "KeyError: 'x'"),
+                                   (FileNotFoundError("plan.json"), "none", "FileNotFoundError: plan.json")):
+            def raising(*a, e=raised):
+                raise e
+            resolve._route = raising
+            got = resolve.resolve("/frames/N1500060789_2.webp", {}, tempfile.mkdtemp())
+            check(got.kind == kind and resolve.none_why() == said,
+                  f"{type(raised).__name__}: {kind}, none_why() {said!r} ({got.kind}, {resolve.none_why()!r})")
+    finally:
+        resolve._route = route
     d = tempfile.mkdtemp()
     stopped = []
     for name, act in [

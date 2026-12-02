@@ -74,6 +74,21 @@ NONE = Answer("none", 404)
 BUSY = Answer("busy", 503)
 
 
+_last_none = threading.local()
+
+
+def _none(why):
+    """NONE, with why it is none kept for none_why(): the file that was not there, what the cache does not keep, the
+    error. Only the publisher reads it (a none that turns into a picture when asked again says what it was)."""
+    _last_none.why = str(why)[:300]
+    return NONE
+
+
+def none_why():
+    """Why this thread's last resolve() answered a plain none, where it says (see _none), else None."""
+    return getattr(_last_none, "why", None)
+
+
 def known(why):
     """A "none" answer the server gives too (its 404, the window keeps its frame), with the reason: the publisher
     counts it as expected, not missing. The Worker answers it the same way, a 404 for a key it does not have."""
@@ -216,7 +231,7 @@ def _first(query, name, default):
 
 def _file(path, fmt, header=None, report=None):
     if not os.path.isfile(path):
-        return NONE
+        return _none(f"no file {path}")
     headers = {header: json.dumps(report)} if header else {}
     return Answer("file", 200, path, "image/png" if fmt == "png" else "image/webp", headers)
 
@@ -231,15 +246,16 @@ def resolve(path: str, query: Dict[str, List[str]], cache: str) -> Answer:
     route's own decisions, without making a picture or starting background work."""
     fs = _fs()
     prepare()
+    _last_none.why = None
     try:
         with cache_only(cache), fs.calibration.looking(_first(query, "look", fs.calibration.LOOKS[0])), \
                 fs.calibration.coloring(_first(query, "colors", fs.calibration.COLORS[0])), \
                 fs.calibration.stepping(_first(query, "off", "")):
             return _route(fs, path, query, cache) or NONE
     except fs.obs_mosaic.NotKept as e:
-        return BUSY if e.budget else NONE
-    except (NotMade, FileNotFoundError, LookupError, ValueError):
-        return NONE
+        return BUSY if e.budget else _none(f"not kept: {e}")
+    except (NotMade, FileNotFoundError, LookupError, ValueError) as e:
+        return _none(f"{type(e).__name__}: {e}")
 
 
 def _route(fs, path, query, cache):
@@ -289,7 +305,7 @@ def _color(fs, query, cache):
         return negative
     base = fs.color_base(ids, size, cache, fmt, channel, centre)
     if not os.path.isfile(f"{base}.{fmt}"):
-        return NONE
+        return _none(f"no file {base}.{fmt}")
     return _file(f"{base}.{fmt}", fmt, "X-Composite", fs.reel.report_of(base + ".json", {}))
 
 
@@ -302,7 +318,7 @@ def _processed(fs, frame_id, query, cache):
         return negative
     base = fs.processed_base(frame_id, size, cache, fmt, centre)
     if not os.path.isfile(f"{base}.{fmt}"):
-        return NONE
+        return _none(f"no file {base}.{fmt}")
     return _file(f"{base}.{fmt}", fmt, "X-Composite", fs.reel.report_of(base + ".json", {}))
 
 

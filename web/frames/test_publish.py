@@ -668,15 +668,20 @@ def test_retry_as_is():
 BLIP_RESOLVER = """
 import os
 from resolve import Answer, NONE
+WHY = [None]
 def prepare():
     pass
+def none_why():
+    return WHY[0]
 def resolve(path, query, cache):
     name = path.split("/")[2][:11]
+    WHY[0] = None
     with open(os.path.join(cache, "asked.log"), "a") as fh:
         fh.write(name + "\\n")
     if os.path.exists(os.path.join(cache, "blip", name)):    # not there the first time it is looked for, there after
         try:
             os.close(os.open(os.path.join(cache, "blipped", name), os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            WHY[0] = "no file " + name + ".webp"
             return NONE
         except FileExistsError:
             pass
@@ -757,6 +762,9 @@ def test_ask_again(tmp):
               == [("N1500000001", "missing: not in the cache (resolve: none)", "published")]
               and any("answered otherwise the second time" in m and "--resolve-all" in m for m in said),
               "the run says which URL answered otherwise the second time, and what to do to be sure of the rest")
+        check(asked["changed"][0].get("cause") == "no file N1500000001.webp"
+              and any("(no file N1500000001.webp)" in m for m in said) and "cause" not in out["N1500000004"],
+              "with what the resolver said of the first none (resolve.none_why), where it says")
         check(drift == [] and not any("_again" in r for r in out.values()) and not getattr(args, "resolve_all", False),
               "no drift, no look-up of every URL, and the working field is off the records")
         quiet = run(False)

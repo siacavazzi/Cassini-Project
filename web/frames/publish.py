@@ -755,6 +755,8 @@ def one(u, tags=None, cache=None, resolve_fn=None, target=None, ledger=None, ver
         t0 = time.monotonic()
         answer = resolve_fn(parts.path, urllib.parse.parse_qs(parts.query), cache)
         took = time.monotonic() - t0
+        if answer.kind == "none" and not answer.why and _none_cause():
+            rec["cause"] = _none_cause()   # (which file was not there, what the cache does not keep, the error)
         if answer.kind == "busy":
             # (resolve() ran out of its work budget: not known yet, never "not there"; asked again with a larger one)
             rec.update(outcome="busy", reason=f"resolve() busy after {took:.0f} s (its work budget)")
@@ -817,6 +819,13 @@ def one(u, tags=None, cache=None, resolve_fn=None, target=None, ledger=None, ver
         if why:
             rec["drift"] = why
     return recs
+
+
+def _none_cause():
+    """What the workers' resolver says of its last plain none (resolve.none_why), or None: a stand-in resolver without
+    it, or one() called with a resolve_fn of its own."""
+    why = getattr(_W.get("resolve"), "none_why", None)
+    return why() if why else None
 
 
 def _picked(key, check):
@@ -1255,9 +1264,10 @@ def ask_again(work, recs, args, cache, target_spec, state, tags, publish_id, log
     On 12-02 six pictures of one pass read as none for a moment while their cache was being merged into: as checks
     they sent a 4 minute run to look up every URL of the year (12.5 minutes); as new pictures they would have been
     left out of the publish.
-    Returns (records, {"urls": how many were asked again, "changed": [{url, key, first, then}] of those that answered
-    otherwise the second time}): a changed answer says the cache was changing while it was read, or a lookup failed in
-    passing."""
+    Returns (records, {"urls": how many were asked again, "changed": [{url, key, first, then, cause}] of those that
+    answered otherwise the second time}): a changed answer says the cache was changing while it was read, or a lookup
+    failed in passing; cause is what resolve() said of the first none (resolve.none_why: the file that was not there,
+    what the cache does not keep, the error), so the next one names itself."""
     said = lambda r: r["outcome"] + (f": {r['reason']}" if r.get("reason") else "")
     count, twice = {"urls": 0, "changed": []}, set()
     while True:
@@ -1283,7 +1293,8 @@ def ask_again(work, recs, args, cache, target_spec, state, tags, publish_id, log
                 r = first   # (not known this time: the first record stands, drift and all, and is not asked a third time)
             elif first is not None:
                 if (r["outcome"], r["bytes"], r.get("reason")) != (first["outcome"], first["bytes"], first.get("reason")):
-                    changed.append({"url": r["url"], "key": r["key"], "first": said(first), "then": said(r)})
+                    changed.append({"url": r["url"], "key": r["key"], "first": said(first), "then": said(r),
+                                    **({"cause": first["cause"]} if first.get("cause") else {})})
                 as_recorded = (r.get("checked") and not r.get("drift")) or (
                     r["outcome"] == "held" and r.get("reason") != KEPT and not r.get("known"))
                 if first.get("drift") and not r.get("drift") and not as_recorded:
@@ -1291,7 +1302,8 @@ def ask_again(work, recs, args, cache, target_spec, state, tags, publish_id, log
             out.append(r)
         if changed:
             log(f"{len(changed)} of them answered otherwise the second time (the first: {changed[0]['url']}: "
-                f"{changed[0]['first']}, then {changed[0]['then']}). The second answers are the ones published. The "
+                f"{changed[0]['first']}{' (' + changed[0]['cause'] + ')' if changed[0].get('cause') else ''}, then "
+                f"{changed[0]['then']}). The second answers are the ones published. The "
                 "cache was changing while it was read, or a lookup failed in passing: to be sure of every answer this "
                 "run looked up, publish again with --resolve-all from a cache nothing is writing to.")
         recs = rest + out
