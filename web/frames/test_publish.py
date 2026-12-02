@@ -5,7 +5,8 @@ Checks the publisher (web/frames/publish.py, WP3).
   python web/frames/test_publish.py
       the parts that need no picture cache: how a report is kept (whole, trimmed, sidecar) and a marker, the mirror's
       shape and its metadata round trip, the R2 client against a local stand-in for R2's S3 API (signed requests, MD5,
-      metadata as x-amz-meta-*), a second store writing nothing, refused and missing URLs, and the manifest's shape
+      metadata as x-amz-meta-*), a second store writing nothing, refused and missing URLs, a none asked again before
+      it is believed, and the manifest's shape
 
   CASSINI_PUBLISH_CACHE=CACHE CASSINI_PUBLISH_MIRROR=MIRROR [CASSINI_PUBLISH_SERVER=http://HOST:PORT] \\
     python web/frames/test_publish.py
@@ -422,6 +423,7 @@ def test_known(tmp):
           and "earlier publish" in gone[4]["reason"],
           "a file that is gone is looked up again (none: held from the earlier publish, as an --add from a cache "
           "without it)")
+    check("_again" not in gone[4], "and its none is believed: the file an earlier run read it from is not in this cache")
     with open(os.path.join(cache, "c.webp"), "wb") as fh:
         fh.write(files["c.webp"])
     check(run() and len(asked) == 1 and run() and asked == [], "and when it is back (made again) it is looked up once more")
@@ -481,6 +483,8 @@ def test_known(tmp):
                                                       read_fn=read, check=1, code="c1")]
     check(lost[0]["outcome"] == "held" and "drift" in lost[0],
           "a known picture the cache no longer answers for is a drift too (the target keeps it: held)")
+    check(lost[0].get("_again") is True and led.answer(lost[0]["key"], cache, "c1") is not None,
+          "and one to ask again before the drift is believed (ask_again): its file is in the cache, its record stays")
     expected = lambda path, q, c: FakeAnswer("none", why="no tile placed")
     exp = publish.settle([r for u in work[:1] for r in publish.one(u, tags=tags, cache=cache, resolve_fn=expected,
                                                                     target=mirror, ledger=led, read_fn=read, check=1,
@@ -488,6 +492,28 @@ def test_known(tmp):
     check(exp[0]["outcome"] == "expected" and "drift" in exp[0] and "_gone" not in exp[0]
           and led.answer(exp[0]["key"], cache, "c1") is None,
           "one the server itself now answers 404 for is forgotten: it is looked up, not known, from then on")
+    check(exp[0].get("_again") is True, "and asked again too: an earlier publish found a picture there")
+    after = publish.one(work[0], tags=tags, cache=cache, resolve_fn=expected, target=mirror, ledger=led, read_fn=read,
+                        check=1, code="c1")
+    check(after[0]["outcome"] == "expected" and "drift" not in after[0] and after[0].get("_again") is True,
+          "also once its record is forgotten, while the target holds its key")
+    new = {"family": "frame", "year": 2004, "urls": ["/frames/N1500000009_1.webp?size=1024"]}
+    fresh = publish.one(new, tags=tags, cache=cache, resolve_fn=expected, target=mirror, ledger=led, read_fn=read,
+                        check=1, code="c1")
+    check(fresh[0]["outcome"] == "expected" and "_again" not in fresh[0],
+          "the server's own 404 for a URL the target never held is believed as it is")
+    quick = publish.one(new, tags=tags, cache=cache, resolve_fn=none, target=mirror, ledger=led, read_fn=read, check=1,
+                        code="c1", gave_up={})
+    check(quick[0]["outcome"] == "missing" and quick[0].get("_again") is True and quick[0]["reason"] == "not in the cache (resolve: none)",
+          "a quick none for a URL the target does not hold is listed missing, and asked again")
+    slow_was, publish.SLOW = publish.SLOW, -1
+    try:
+        slow = publish.one(new, tags=tags, cache=cache, resolve_fn=none, target=mirror, ledger=led, read_fn=read, check=1,
+                           code="c1", gave_up={})
+    finally:
+        publish.SLOW = slow_was
+    check(slow[0]["outcome"] == "missing" and "_again" not in slow[0] and ", after " in slow[0]["reason"],
+          "a none that took long (work the cache does not keep) is not asked again")
     gu = {publish.keys.canonical("GET", work[3]["urls"][0], tags)["route"]: "not asked: slow"}
     kept = [r for r in publish.one(work[3], tags=tags, cache=cache, resolve_fn=fake, target=mirror, ledger=led,
                                    read_fn=read, check=1, gave_up=gu, code="c1")]
@@ -637,6 +663,222 @@ def test_retry_as_is():
           "a retried unit asks its busy URL again and only the as-is pictures not yet recorded")
     check(urls == sorted([busy, held, fresh]) and len(out) == 3,
           "each URL is recorded once after the retry (an as-is picture already published is not counted twice)")
+
+
+BLIP_RESOLVER = """
+import os
+from resolve import Answer, NONE
+def prepare():
+    pass
+def resolve(path, query, cache):
+    name = path.split("/")[2][:11]
+    with open(os.path.join(cache, "asked.log"), "a") as fh:
+        fh.write(name + "\\n")
+    if os.path.exists(os.path.join(cache, "blip", name)):    # not there the first time it is looked for, there after
+        try:
+            os.close(os.open(os.path.join(cache, "blipped", name), os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            return NONE
+        except FileExistsError:
+            pass
+    if os.path.exists(os.path.join(cache, "gone", name)):    # the cache answers none for it every time
+        return NONE
+    other = os.path.join(cache, "other", name + ".webp")     # the cache answers another picture for it every time
+    return Answer("file", 200, other if os.path.exists(other) else os.path.join(cache, name + ".webp"), "image/webp")
+def read(answer):
+    with open(answer.path, "rb") as fh:
+        return fh.read()
+"""
+
+
+def test_ask_again(tmp):
+    """lookups(), as main() runs it, with a stand-in resolver in the worker processes: a picture that reads as none
+    once (12-02: six pictures of a pass, while their cache was merged into) is asked again and published; as a check
+    it no longer sends the run to look every URL up; a none that stays, and a check that answers another picture,
+    still do."""
+    import argparse
+    import collections
+    fake = os.path.join(tmp, "blipres")
+    os.makedirs(fake)
+    with open(os.path.join(fake, "blip_resolver.py"), "w") as fh:
+        fh.write(BLIP_RESOLVER)
+    cache = os.path.join(tmp, "bcache")
+    names = [f"N150000000{n}" for n in range(5)]
+    os.makedirs(cache)
+    for name in names[:4]:   # (the fifth is never in the cache)
+        with open(os.path.join(cache, name + ".webp"), "wb") as fh:
+            fh.write(name.encode())
+    old = {k: os.environ.get(k) for k in ("CASSINI_PUBLISH_RESOLVER", "PYTHONPATH", "CASSINI_PUBLISH_CHECK")}
+    check_was = publish.CHECK
+    os.environ["CASSINI_PUBLISH_RESOLVER"] = "blip_resolver"
+    os.environ["PYTHONPATH"] = os.pathsep.join([fake, HERE] + ([old["PYTHONPATH"]] if old["PYTHONPATH"] else []))
+    sys.path.insert(0, fake)   # (spawned workers start with the parent's sys.path)
+    tags = {f: "t000000000000" for f in publish.FAMILIES}
+    work = [{"family": "frame", "year": 2009, "urls": [f"/frames/{name}_1.webp?size=1024"]} for name in names]
+    spec = "dir:" + os.path.join(tmp, "blip-mirror")
+    state = os.path.join(tmp, "blip-state")
+    os.makedirs(state)
+    mirror = publish.Mirror(spec[4:])
+
+    def run(every, blip=(), gone=("N1500000004",), other=(), lookups=True):
+        """One run. every: each known URL is looked up as a check (CHECK 1), else none is (0). Returns ({name: record},
+        checked, drift, asked, {name: times it was looked up}, what the run said, its args)."""
+        for folder, which in (("blip", blip), ("blipped", ()), ("gone", gone), ("other", other)):
+            shutil.rmtree(os.path.join(cache, folder), ignore_errors=True)
+            os.makedirs(os.path.join(cache, folder))
+            for name in which:
+                with open(os.path.join(cache, folder, name + (".webp" if folder == "other" else "")), "wb") as fh:
+                    fh.write(b"another " + name.encode())
+        if os.path.exists(os.path.join(cache, "asked.log")):
+            os.remove(os.path.join(cache, "asked.log"))
+        publish.CHECK = 1 if every else 0   # (fork: the workers take the parent's; spawn: the environment's)
+        os.environ["CASSINI_PUBLISH_CHECK"] = str(publish.CHECK)
+        args = argparse.Namespace(jobs=2, verify=False, dry_run=False, code="c1")
+        said = []
+        if lookups:
+            recs, checked, drift, asked = publish.lookups(work, args, cache, spec, state, tags, "p", log=said.append)
+        else:   # (what main() did before ask_again: the units, then the busy ones)
+            recs = publish.retry_busy(work, publish.run_units(work, args, cache, spec, state, tags, "p"), args, cache,
+                                      spec, state, tags, "p", log=said.append)
+            checked, drift, asked = None, [r for r in recs if r.get("drift")], None
+        with open(os.path.join(cache, "asked.log")) as fh:
+            times = collections.Counter(fh.read().split())
+        return {r["url"].split("/")[2][:11]: r for r in recs}, checked, drift, asked, dict(times), said, args
+
+    try:
+        # a first publish: one new picture is not there the first time it is looked for
+        out, checked, drift, asked, times, said, args = run(False, blip=("N1500000001",))
+        check([out[n]["outcome"] for n in names] == ["published"] * 4 + ["missing"] and len(out) == 5,
+              "a new picture the cache answers none for once is asked again and published; one that is not there stays missing")
+        with open(os.path.join(mirror.root, out["N1500000001"]["key"]), "rb") as fh:
+            check(fh.read() == b"N1500000001", "the target holds its bytes")
+        check(times == {"N1500000000": 1, "N1500000001": 2, "N1500000002": 1, "N1500000003": 1, "N1500000004": 2},
+              "only the nones are looked up a second time")
+        check(asked["urls"] == 2 and [(c["url"].split("/")[2][:11], c["first"], c["then"]) for c in asked["changed"]]
+              == [("N1500000001", "missing: not in the cache (resolve: none)", "published")]
+              and any("answered otherwise the second time" in m and "--resolve-all" in m for m in said),
+              "the run says which URL answered otherwise the second time, and what to do to be sure of the rest")
+        check(drift == [] and not any("_again" in r for r in out.values()) and not getattr(args, "resolve_all", False),
+              "no drift, no look-up of every URL, and the working field is off the records")
+        quiet = run(False)
+        check(quiet[3] == {"urls": 1, "changed": []} and quiet[4]["N1500000004"] == 2 and len(quiet[4]) == 1
+              and not any("otherwise" in m for m in quiet[5]),
+              "a run where nothing changes asks only its none again, and says nothing more")
+
+        # known pictures looked up as a check: two read as none once
+        was = run(True, blip=("N1500000001", "N1500000002"), lookups=False)
+        check(sorted(r["url"].split("/")[2][:11] for r in was[2]) == ["N1500000001", "N1500000002"]
+              and all("recorded 11, now 0" in r["drift"] for r in was[2]),
+              "(before: a check that reads as none once is a drift, and main() looked every URL up again)")
+        out, checked, drift, asked, times, said, args = run(True, blip=("N1500000001", "N1500000002"))
+        check(drift == [] and checked == 4 and not getattr(args, "resolve_all", False),
+              "asked again, it answers as the ledger recorded: no drift")
+        check(times == {"N1500000000": 1, "N1500000001": 2, "N1500000002": 2, "N1500000003": 1, "N1500000004": 2},
+              "and every URL is not looked up again: the other known URLs were looked up once")
+        check([out[n]["outcome"] for n in names] == ["held"] * 4 + ["missing"]
+              and [out[n]["bytes"] for n in names[:4]] == [11] * 4 and not any(out[n].get("reason") for n in names[:4]),
+              "the records are the ones a quiet run gives")
+        check(asked["urls"] == 3 and sorted((c["url"].split("/")[2][:11], c["first"], c["then"]) for c in asked["changed"])
+              == [("N1500000001", "held: kept from an earlier publish", "held"),
+                  ("N1500000002", "held: kept from an earlier publish", "held")],
+              "and the run still says which answered otherwise the second time")
+
+        # a none that stays: the drift stands
+        out, checked, drift, asked, times, said, args = run(True, gone=("N1500000001", "N1500000004"))
+        check([d["url"].split("/")[2][:11] for d in drift] == ["N1500000001"] and args.resolve_all is True
+              and any("Looking every URL up again" in m for m in said),
+              "a known picture the cache answers none for both times is a drift: every URL is looked up again")
+        check(times == {"N1500000000": 2, "N1500000001": 4, "N1500000002": 2, "N1500000003": 2, "N1500000004": 4}
+              and out["N1500000001"]["outcome"] == "held" and out["N1500000001"]["reason"] == publish.KEPT
+              and asked == {"urls": 4, "changed": []},
+              "(each none asked twice in each round; the target keeps the picture: held from the earlier publish)")
+
+        # a check that answers another picture: written to the target the first time, never asked again
+        out, checked, drift, asked, times, said, args = run(True, other=("N1500000000",))
+        check([d["url"].split("/")[2][:11] for d in drift] == ["N1500000000"] and "other bytes" in drift[0]["why"]
+              and args.resolve_all is True and times["N1500000000"] == 2 and asked["urls"] == 2,
+              "a check that answers another picture is a drift as before: not asked again, every URL looked up again")
+        with open(os.path.join(mirror.root, out["N1500000000"]["key"]), "rb") as fh:
+            check(fh.read() == b"another N1500000000", "(the target holds the picture the cache answers now)")
+    finally:
+        publish.CHECK = check_was
+        sys.path.remove(fake)
+        for k, v in old.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
+
+def test_ask_again_rules():
+    """ask_again on records as one() leaves them, run_units stood in for: which URLs are asked again, which drift is
+    let go, and that each URL is recorded once."""
+    import argparse
+    u = lambda n: f"/frames/N150000000{n}_1.webp?size=1024"
+    centred, held, fresh = ("/frames/processed/N1500000000_1.webp?size=512&center=1",
+                            "/frames/processed/N1500000000_1.webp?size=512", "/frames/processed/N1500000000_1.webp?size=256")
+    work = [{"family": "frame", "year": 2009, "urls": [u(n)]} for n in range(7)] + \
+        [{"family": "processed", "year": 2009, "urls": [centred], "as_is": [held, fresh]}]
+    rec = lambda url, outcome, **k: dict({"url": url, "key": "k" + url, "family": "frame", "year": 2009,
+                                          "outcome": outcome, "bytes": 0}, **k)
+    none, lost = "not in the cache (resolve: none)", "bytes: recorded 4, now 0"
+    recs = [rec(u(0), "held", bytes=4, known=True),
+            rec(u(1), "missing", reason=none, _again=True),
+            rec(u(2), "held", reason=publish.KEPT, checked=True, drift=lost, _again=True),
+            rec(u(3), "held", reason=publish.KEPT, checked=True, drift=lost, _again=True),
+            rec(u(4), "expected", reason="the server's 404: no tile placed", checked=True, _again=True,
+                drift="recorded held, the cache now answers expected"),
+            rec(u(5), "published", bytes=9, checked=True, drift="the target held other bytes or metadata for it"),
+            rec(u(6), "held", reason=publish.KEPT, checked=True, drift=lost, _again=True),
+            rec(centred, "missing", reason=none, _again=True), rec(held, "published", bytes=3)]
+    known = rec(u(6), "held", bytes=4, known=True)   # (as one() records a known URL of a route its pass gave up on)
+    second = {u(1): [rec(u(1), "missing", reason=none, _again=True)],
+              u(2): [rec(u(2), "held", bytes=4, checked=True)],
+              u(3): [rec(u(3), "busy", reason="resolve() busy after 5 s (its work budget)")],
+              u(4): [rec(u(4), "published", bytes=7)],
+              u(6): [known],
+              centred: [rec(centred, "marker")],
+              fresh: [rec(fresh, "missing", reason=none, _again=True), rec(fresh, "published", bytes=3)]}
+    asked = []
+
+    def run_units(again, *a, **k):
+        asked.append(([dict(x) for x in again], k.get("check"), [r["url"] for r in k.get("before", ())]))
+        return [dict(second[x].pop(0)) for un in again for x in un["urls"] + (un.get("as_is") or [])]
+
+    real, publish.run_units = publish.run_units, run_units
+    try:
+        out, count = publish.ask_again(work, [dict(r) for r in recs], argparse.Namespace(jobs=1), "c", "dir:m", "s", {},
+                                       "p", log=lambda m: None)
+        nothing = publish.ask_again(work, [dict(recs[0]), dict(recs[5])], argparse.Namespace(jobs=1), "c", "dir:m", "s",
+                                    {}, "p", log=lambda m: None)
+    finally:
+        publish.run_units = real
+    by = {r["url"]: r for r in out}
+    check([x["urls"] for x in asked[0][0]] == [[u(1)], [u(2)], [u(3)], [u(4)], [u(6)], [centred]]
+          and asked[0][1] == 1 and asked[0][2] == [u(0), u(5), held],
+          "the nones are asked again, each known one as a check; a URL known from the ledger and a check that answered "
+          "another picture are not")
+    check(asked[0][0][5]["as_is"] == [fresh] and len(out) == len(by) == 10
+          and sorted(by) == sorted([u(n) for n in range(7)] + [centred, held, fresh]),
+          "a unit asked again brings only its as-is pictures not yet recorded: each URL is recorded once")
+    check(by[u(1)]["outcome"] == "missing" and by[centred]["outcome"] == "marker" and not any("_again" in r for r in out),
+          "the second answer is the URL's record: a second none is believed, and not asked a third time")
+    check(len(asked) == 2 and [(x["urls"], x["as_is"]) for x in asked[1][0]] == [([fresh], [])]
+          and by[fresh]["outcome"] == "published",
+          "an as-is picture asked for the first time in that round, and answered none, is asked once more in turn")
+    check(by[u(6)]["drift"] == lost and by[u(6)].get("known"),
+          "a record taken from the ledger without a lookup lets no drift go")
+    check("drift" not in by[u(2)] and by[u(2)]["bytes"] == 4,
+          "a check that read as none and now answers as the ledger recorded is no drift")
+    check(by[u(3)]["outcome"] == "held" and by[u(3)]["drift"] == lost,
+          "one that answers busy the second time keeps its first record, drift and all")
+    check(by[u(4)]["outcome"] == "published" and by[u(4)]["drift"] == recs[4]["drift"],
+          "one that then answers a picture the target did not hold keeps its drift")
+    check(by[u(5)]["drift"] == recs[5]["drift"], "a check that answered another picture keeps its drift")
+    check(count["urls"] == 7 and [c["url"] for c in count["changed"]] == [u(2), u(4), u(6), centred, fresh]
+          and count["changed"][0] == {"url": u(2), "key": "k" + u(2), "first": "held: kept from an earlier publish", "then": "held"},
+          "the count names each URL that answered otherwise the second time, with both answers")
+    check(asked[2:] == [] and nothing[1] == {"urls": 0, "changed": []} and len(nothing[0]) == 2,
+          "with no none to ask again, no worker is started")
 
 
 class FakeOM:
@@ -856,6 +1098,8 @@ def main():
         test_code_stamp(tmp)
         test_busy_retry(tmp)
         test_retry_as_is()
+        test_ask_again(tmp)
+        test_ask_again_rules()
         test_pass_units(tmp)
         test_manifest()
         test_stretches(tmp)
