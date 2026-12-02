@@ -1,0 +1,30 @@
+{
+ "pair_ISS_128RH_MUTUALEVE003_PRIME_0_e0_00.jpg": {
+  "A": "before (one range per pass)",
+  "B": "after (per-frame range)"
+ },
+ "pair_ISS_128RH_MUTUALEVE003_PRIME_0_e0_05.jpg": {
+  "A": "before (one range per pass)",
+  "B": "after (per-frame range)"
+ },
+ "pair_ISS_128RH_MUTUALEVE003_PRIME_0_e0_10.jpg": {
+  "A": "before (one range per pass)",
+  "B": "after (per-frame range)"
+ },
+ "pair_ISS_128RH_MUTUALEVE003_PRIME_0_e0_16.jpg": {
+  "A": "before (one range per pass)",
+  "B": "after (per-frame range)"
+ },
+ "pair_ISS_128RH_MUTUALEVE003_PRIME_0_e0_21.jpg": {
+  "A": "before (one range per pass)",
+  "B": "after (per-frame range)"
+ },
+ "pair_ISS_128RH_MUTUALEVE003_PRIME_0_e0_26.jpg": {
+  "A": "after (per-frame range)",
+  "B": "before (one range per pass)"
+ },
+ "clip_ISS_128RH_MUTUALEVE003_PRIME_0_e0.mp4": {
+  "A": "before (one range per pass)",
+  "B": "after (per-frame range)"
+ }
+}
