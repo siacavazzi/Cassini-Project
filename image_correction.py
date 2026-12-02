@@ -545,16 +545,25 @@ def _outline_search(l1, l2, mask1, mask2):
     small = lambda a: cv2.resize(a.astype(np.float32), (a.shape[1] // k, a.shape[0] // k), interpolation=cv2.INTER_AREA)
     s1, s2 = small(l1), small(l2)
     v1 = cv2.erode((small(mask1) > 0.99).astype(np.uint8), np.ones((5, 5), np.uint8), borderValue=0) > 0
-    v2 = (small(mask2) > 0.99).astype(np.float32)
+    v2 = small(mask2) > 0.99
     reach = int(CHECK_REACH // k)
     surface = np.full((2 * reach + 1, 2 * reach + 1), np.nan)
+    H, W = s1.shape
     for j in range(-reach, reach + 1):
         for i in range(-reach, reach + 1):
             if i * i + j * j > reach * reach:
                 continue
-            both = v1 & (shift_image(v2, i, j) > 0.99)
-            if both.sum() * k * k >= 1000:
-                surface[j + reach, i + reach] = float(np.abs(s1 - shift_image(s2, i, j))[both].mean())
+            # The second frame moved by whole pixels: its (x + i, y + j) under the first's (x, y), where that is inside
+            # it. These are shift_image(.., i, j)'s pixels to the bit (a whole-pixel move copies them, and what it
+            # brings in from outside is 0, so never in both), compared over the part the two share only: the same
+            # differences in the same order, so the same mean, in a fifth of the time (two warps of the whole
+            # small frame a try, about 3,900 a search, were 13% of a movie pass's build, 2026-12-01).
+            y0, y1, x0, x1 = max(0, -j), min(H, H - j), max(0, -i), min(W, W - i)
+            if y1 <= y0 or x1 <= x0:
+                continue
+            both = v1[y0:y1, x0:x1] & v2[y0 + j:y1 + j, x0 + i:x1 + i]
+            if np.count_nonzero(both) * k * k >= 1000:
+                surface[j + reach, i + reach] = float(np.abs(s1[y0:y1, x0:x1] - s2[y0 + j:y1 + j, x0 + i:x1 + i])[both].mean())
     return None if np.isnan(surface).all() else (surface, reach)
 
 

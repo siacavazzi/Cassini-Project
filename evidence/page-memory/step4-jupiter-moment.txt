@@ -1,0 +1,45 @@
+### jup-before 21:48:45
+load 1: up in 644 ms, first picture 825 ms; 64 requests and 10.3 MB before it was up, 122 requests and 27.7 MB in all; script 1.37 s
+memory:
+  loaded     heap 12.3 MB, textures 28 = 293.4 MB, canvases 52.9 MB, pictures 20 = 6.4 MB decoded, renderer 817.6 MB, GPU process 316 MB
+    renderer by allocator (MB): webgl/context_0x104026E3AB8 265.7, webgl/context_0x104026E4C00 264.8, malloc/partitions 241.6, shared_memory 213.6, malloc/allocated_objects 208.1, gpu/mapped_memory 152, partition_alloc/allocated_objects/partitions 74.1, partition_alloc/buffer 58.8, webgl/context_0x10402708460 45.2, cc/tile_memory 38.6
+    gpu by allocator (MB): gpu/angle 1318.4, ioaccelerator 368.4, gpu/shared_images 304.2, iosurface 287.9, shared_memory 197.4, gpu/transfer_memory 196.3, gpu/dawn 102.7, skia/gpu_resources 82.1, cc/resource_memory 60, malloc/partitions 36.4
+by kind (requests, MB sent, before the page was up):
+  sky map                   1    10.6 MB  0
+  Huygens landing maps     12     4.7 MB  1
+  tracks and pointing      11     3.5 MB  11
+  surface maps             29     3.2 MB  19
+  page                      1     1.6 MB  1
+  spacecraft models         4     1.5 MB  1
+  shape models             12     1.2 MB  12
+  pictures                 19     0.9 MB  0
+  scripts (other host)      3     0.1 MB  3
+  other                    13     0.1 MB  9
+  data json                 5     0.1 MB  5
+  fonts (other host)        1       0 MB  1
+  tables                   11       0 MB  1
+SUMMARY up 644 ms, first picture 825 ms, script 1.37 s, 122 requests 27.7 MB; loaded: heap 12.3 textures 293.4 renderer 817.6 gpu 316 MB
+no page errors
+### jup-after 21:49:13
+load 1: up in 699 ms, first picture 860 ms; 61 requests and 11.1 MB before it was up, 116 requests and 26.9 MB in all; script 1 s
+memory:
+  loaded     heap 12.5 MB, textures 28 = 293.4 MB, canvases 52.9 MB, pictures 20 = 6.4 MB decoded, renderer 529.2 MB, GPU process 180 MB
+    renderer by allocator (MB): webgl/context_0x104026E1688 265.7, webgl/context_0x104026E27D0 264.8, malloc/partitions 110.2, malloc/allocated_objects 79.7, partition_alloc/allocated_objects/partitions 63.2, shared_memory 57.1, partition_alloc/buffer 47.2, cc/tile_memory 40, blink_gc/main 36.8, gpu/transfer_buffer_memory 36.8
+    gpu by allocator (MB): gpu/angle 1232, ioaccelerator 365.3, gpu/shared_images 290.5, iosurface 274.2, gpu/dawn 81, skia/gpu_resources 60.4, cc/resource_memory 60, shared_memory 52.1, gpu/transfer_memory 51.1, malloc/partitions 37
+by kind (requests, MB sent, before the page was up):
+  sky map                   1    10.6 MB  0
+  Huygens landing maps     12     4.7 MB  3
+  tracks and pointing      11     3.5 MB  11
+  surface maps             23     2.4 MB  13
+  page                      1     1.6 MB  1
+  spacecraft models         4     1.5 MB  2
+  shape models             12     1.2 MB  12
+  pictures                 19     0.9 MB  0
+  scripts (other host)      3     0.1 MB  3
+  other                    13     0.1 MB  9
+  data json                 5     0.1 MB  5
+  fonts (other host)        1       0 MB  1
+  tables                   11       0 MB  1
+SUMMARY up 699 ms, first picture 860 ms, script 1 s, 116 requests 26.9 MB; loaded: heap 12.5 textures 293.4 renderer 529.2 gpu 180 MB
+no page errors
+### end 21:49:42

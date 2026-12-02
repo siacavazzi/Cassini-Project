@@ -1,0 +1,32 @@
+Outline search (5a0257a4 against main bf4feca3): tests, a before and after rebuild, MacBook Pro M5 Pro, 2026-12-01.
+
+A.1 tests at 5a0257a4 (farm Python 3.11, cv2 4.11.0, numpy 1.26.4)
+### test_limb_ridge
+haze limb: limb ridge at 0 deg (outlines differ 0.7 % to 0.0 %, SPICE along it) [18.0, 6.8]
+disk: limb (outlines differ 0.8 % to 0.0 %) [5.8, -4.0]
+338 lit pixels changed: [18.0, 6.76] -> [18.0, 6.76]
+the search's surface: 24 pairs the same to the bit as warping the whole frame
+9 checks ok
+exit 0
+### test_outline_shift
+ok test_shift_cost_matches_warp
+ok test_outline_shift_same_move
+ok test_making_one_at_a_time
+exit 0
+
+A.2 before and after on real passes
+  stretch: prebuild.py movies --from 2013-06-23 --until 2013-06-28 (14 passes, 436 movie frames), one process,
+  --threads 1, no profiler, the MacBook farm machine's env (lean8 data, kernels, spice cache, cisscal, originals,
+  cisscal fix), each run with its own scratch copy of the geometry cache and its own fresh scratch cache, each through
+  heavy -n 1. The runs overlapped for most of their time but did not start together: before got its slot after 100 s,
+  after after 531 s (waiting behind other threads), so after's last ~2.5 minutes ran alone.
+  before (bf4feca3): 1230.85 real  1253.52 user  26.52 sys; max RSS 2,017,198,080 B; 14/14 passes, 0 errors, 436 frames
+  after  (5a0257a4): 1079.23 real  1107.75 user  25.14 sys; max RSS 2,282,618,880 B; 14/14 passes, 0 errors, 436 frames
+  => wall -12.3 %, user CPU -11.6 %; max RSS +0.27 GB (only the peak was measured, so steady vs spike is not known)
+
+A.3 the two caches file by file (sha256 of every file the phase wrote; nothing left out)
+  6,283 paths on each side, the same set
+  6,282 files identical
+  1 differs: slices.json, only in its build record's "at" time (2026-12-01T21:50:24Z against 21:55:04Z)
+
+A.4 image bench: not run (the rebuild above is byte-identical on every picture; per the thread's instruction).

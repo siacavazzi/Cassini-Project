@@ -97,3 +97,72 @@ def limb_halo(p, limit=0.08, share=0.75):
                   f"{share:.0%} of {n} rays past the limb rise at most {v:.3f} of the body's level outward "
                   f"({(rises > limit).mean():.0%} over {limit}; {lit_sky} rays not judged, sky lit out there)",
                   where=f, judged=n)
+
+
+PLATEAU_TOP = 254     # (clipped_plateau) a channel this bright or brighter is at the top
+PLATEAU_STEP = 40     # ... a patch whose inner edge stands this many codes over the light just round it (any channel)
+PLATEAU_LIT = 0.8     # ... with this share of that light lit (over a quarter of white), so it is on a lit surface
+PLATEAU_LEAST = 0.0005   # ... and at least this share of the picture
+
+
+def plateau_patches(a):
+    """(clipped_plateau) The patches of a picture where a channel is at the top (PLATEAU_TOP) that stand over the lit
+    surface round them by a step (PLATEAU_STEP in any channel, their inner 3 px edge against the 3-8 px round them,
+    medians), with the light round them lit (PLATEAU_LIT): [(area, step)], and the lit pixel count."""
+    import cv2
+    import numpy as np
+    rgb = a[..., :3].astype(np.float32)
+    cover = a[..., 3] > 0
+    lit = lit_mask(a)
+    top = (rgb.max(axis=2) >= PLATEAU_TOP) & cover
+    out = []
+    if not top.any():
+        return out, int(lit.sum())
+    n, lab, st, _ = cv2.connectedComponentsWithStats(cv2.dilate(top.astype(np.uint8), np.ones((3, 3), np.uint8)), connectivity=8)
+    least = PLATEAU_LEAST * a.shape[0] * a.shape[1]
+    for i in range(1, n):
+        if st[i, cv2.CC_STAT_AREA] < least:
+            continue
+        patch = (lab == i) & top
+        inner = patch & ~cv2.erode(patch.astype(np.uint8), np.ones((7, 7), np.uint8)).astype(bool)
+        ring = cv2.dilate(patch.astype(np.uint8), np.ones((17, 17), np.uint8)).astype(bool) & \
+            ~cv2.dilate(patch.astype(np.uint8), np.ones((7, 7), np.uint8)).astype(bool) & cover & ~top
+        if inner.sum() < 20 or ring.sum() < 20:
+            continue
+        if float((luminance(a)[ring] > 0.25 * 255).mean()) < PLATEAU_LIT:
+            continue
+        step = max(float(np.median(rgb[..., c][inner]) - np.median(rgb[..., c][ring])) for c in range(3))
+        if step >= PLATEAU_STEP:
+            out.append((int(patch.sum()), round(step, 1)))
+    return out, int(lit.sum())
+
+
+@check("clipped_plateau", kinds=("still", "composite", "movie"), default=False,
+       about="a clipped highlight drawn as a flat white or coloured plateau over the lit surface round it")
+def clipped_plateau(p, max=0.001):
+    """The share of the lit picture in patches at the top of a channel that stand over the lit surface round them by a
+    hard step (plateau_patches): what the camera saturated on a smooth bright surface painted white per filter, as
+    Titan's limb haze at T-93 (2013-07-26, ISS_195TI_EUVFUV001_UVIS) drew as a white streak in Processed, a white blob
+    in Color and violet, white and orange bands in Full. A clipped disc or crescent on black sky has dark sky round it
+    and is not one. The worst of the still, the composite or every movie frame; held to max."""
+    names = [f for f in (p.main(),) if f and not f.startswith("frame")] + p.frames()
+    worst, where, detail = 0.0, None, "no plateau"
+    for f in names:
+        patches, lit = plateau_patches(p.load(f))
+        share = sum(n for n, _ in patches) / lit if lit else 0.0
+        if share > worst:
+            worst, where = share, f
+            detail = f"{share:.2%} of the lit picture in {len(patches)} clipped plateau(s), steps {[s for _, s in patches][:4]} codes"
+    return Result(worst, max, worst <= max, detail + f" (limit {max:.2%})", where=where)
+
+
+ITEMS = [
+    {"name": "titanwac195-composite", "kind": "composite", "frame": "W1753514020_1", "group": "hard",
+     "watch": "T-93 Titan WAC colour set: the limb haze the camera saturated is the light round it, not a white blob (Sam 12-01)",
+     "checks": {"clipped_plateau": {}}},
+    {"name": "titanwac195-movie", "kind": "pass", "frame": "W1753514020_1", "group": "hard",
+     "watch": "T-93 Titan WAC colour movie (195TI EUVFUV001): no violet, white and orange bands on the saturated limb (Sam 12-01)",
+     "checks": {"clipped_plateau": {}}},
+    {"name": "titanwac195-still", "kind": "still", "frame": "W1753514020_1", "group": "plain",
+     "watch": "T-93 Titan WAC RED still: no burnt white streak on the saturated limb haze (Sam 12-01)"},
+]

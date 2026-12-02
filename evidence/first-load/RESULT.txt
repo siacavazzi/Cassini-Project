@@ -1,0 +1,172 @@
+First load, MacBook Pro M5 Pro, Chrome 158.0.8127.38, 2026-12-01.
+Server http://100.76.189.126:8970/ (frame_server at 93958f7a, cache-view-half-93958f7). old = the page built from e7de3089 (the same page sources as main bf4feca3).
+
+== first_load_checks.cjs at 49fb05b3 (PAGE_FILE = 49fb05b3's web/cassini-os/index.html, OLD_FILE = old, T 2013-06-26T12:00:00)
+held: neighbour months, shape models and landing maps kept back for 5000 ms (2013-06-26T12:00:00)
+  ok: the new page is up while they are kept back (1269 ms)
+  ok: with the month on screen alone and no model yet (1 part, 0 models)
+  ok: the neighbours and the models were asked for behind it (8 month files, 12 models waiting)
+  ok: let go, the neighbours and the models come in (5 parts, 12 models)
+  ok: the landing maps are not asked for away from Titan (0 requests, the camera 1423 thousand km from the site, asked within 300)
+  ok: no page errors
+  the old page with the same files kept back: not up in 5000 ms, up at 5464 ms once they came; it asked for 12 landing maps
+shape: Hyperion close up, its model kept back until the page is up
+  ok: up without the model: Hyperion is a sphere (SphereGeometry, shape false)
+  ok: the model in, Hyperion takes it
+  ok: the scene is the old page's ({"differing":0,"of":1024000,"most":0})
+  ok: the lines layer hides lines behind the model, not the sphere (1 occluder with Hyperion's geometry)
+  ok: no page errors
+landing: Titan's landing site close up, January 14, 2005
+  ok: the map shows once its pictures are in (12 asked for, 12 of them before the page was up)
+  ok: every level has its picture (12 of 12)
+  ok: the scene is the old page's ({"differing":0,"of":1024000,"most":0})
+  ok: no page errors
+all ok
+exit 0
+
+== timings: RUNS=3 PLAY_SECS=0 JUMPS=none SETTLE_SECS=0 NO_BREAKDOWN=1, T 2013-06-26T12:00:00
+-- old page (run at 21:53Z on the same server)
+### old desktop NET=80,30,10 21:53:24
+load 1: up in 2555 ms, first picture 3720 ms; 45 requests and 7.6 MB before it was up, 115 requests and 27.5 MB in all; script 1.54 s
+load 2: up in 2502 ms, first picture 3672 ms; 45 requests and 7.6 MB before it was up, 115 requests and 27.5 MB in all; script 1.65 s
+load 3: up in 2535 ms, first picture 3695 ms; 45 requests and 7.6 MB before it was up, 115 requests and 27.5 MB in all; script 1.59 s
+memory:
+  loaded     heap 13.6 MB, textures 23 = 250.7 MB, canvases 52.9 MB, pictures 23 = 4.2 MB decoded, renderer 842.3 MB, GPU process 303.5 MB
+by kind (requests, MB sent, before the page was up):
+  sky map                   1    10.6 MB  0
+  Huygens landing maps     12     4.7 MB  0
+  tracks and pointing      11     3.9 MB  11
+  surface maps             29     3.2 MB  1
+  page                      1     1.6 MB  1
+  spacecraft models         4     1.5 MB  1
+  shape models             12     1.2 MB  12
+  pictures                 17     0.4 MB  0
+  scripts (other host)      3     0.1 MB  3
+  other                    13     0.1 MB  9
+  data json                 5     0.1 MB  5
+  fonts (other host)        1       0 MB  1
+  tables                    6       0 MB  1
+SUMMARY up 2535 ms, first picture 3695 ms, script 1.59 s, 115 requests 27.5 MB; loaded: heap 13.6 textures 250.7 renderer 842.3 gpu 303.5 MB
+no page errors
+### old phone NET=150,10,3 CPU=4 21:53:55
+load 1: up in 7978 ms, first picture 10979 ms; 45 requests and 7.6 MB before it was up, 110 requests and 16.6 MB in all; script 4.89 s
+load 2: up in 6711 ms, first picture 9721 ms; 45 requests and 7.6 MB before it was up, 110 requests and 16.6 MB in all; script 5.16 s
+load 3: up in 6730 ms, first picture 9728 ms; 45 requests and 7.6 MB before it was up, 110 requests and 16.6 MB in all; script 4.99 s
+memory:
+  loaded     heap 13 MB, textures 18 = 33.6 MB, canvases 22.5 MB, pictures 23 = 4.2 MB decoded, renderer 707 MB, GPU process 173.1 MB
+by kind (requests, MB sent, before the page was up):
+  Huygens landing maps     12     4.7 MB  0
+  tracks and pointing      11     3.9 MB  11
+  surface maps             29     3.2 MB  1
+  page                      1     1.6 MB  1
+  spacecraft models         4     1.5 MB  1
+  shape models             12     1.2 MB  12
+  scripts (other host)      3     0.1 MB  3
+  other                    13     0.1 MB  9
+  data json                 5     0.1 MB  5
+  pictures                 14     0.1 MB  0
+  fonts (other host)        1       0 MB  1
+  tables                    5       0 MB  1
+SUMMARY up 6730 ms, first picture 9728 ms, script 4.99 s, 110 requests 16.6 MB; loaded: heap 13 textures 33.6 renderer 707 gpu 173.1 MB
+no page errors
+-- the page-memory page alone (web/cassini-os/index.html at b9306c86 on claude/project-thread-dlowbi-page-memory)
+### pm-only desktop NET=80,30,10 22:29:09
+load 1: up in 2501 ms, first picture 3769 ms; 45 requests and 7.6 MB before it was up, 109 requests and 26.7 MB in all; script 1.13 s
+load 2: up in 2855 ms, first picture 4123 ms; 45 requests and 7.6 MB before it was up, 109 requests and 26.7 MB in all; script 1.21 s
+load 3: up in 2530 ms, first picture 3799 ms; 45 requests and 7.6 MB before it was up, 109 requests and 26.7 MB in all; script 1.14 s
+memory:
+  loaded     heap 13.7 MB, textures 23 = 250.7 MB, canvases 52.9 MB, pictures 23 = 4.2 MB decoded, renderer 597.5 MB, GPU process 178.3 MB
+by kind (requests, MB sent, before the page was up):
+  sky map                   1    10.6 MB  0
+  Huygens landing maps     12     4.7 MB  0
+  tracks and pointing      11     3.9 MB  11
+  surface maps             23     2.4 MB  1
+  page                      1     1.6 MB  1
+  spacecraft models         4     1.5 MB  1
+  shape models             12     1.2 MB  12
+  pictures                 17     0.4 MB  0
+  scripts (other host)      3     0.1 MB  3
+  other                    13     0.1 MB  9
+  data json                 5     0.1 MB  5
+  fonts (other host)        1       0 MB  1
+  tables                    6       0 MB  1
+SUMMARY up 2530 ms, first picture 3799 ms, script 1.14 s, 109 requests 26.7 MB; loaded: heap 13.7 textures 250.7 renderer 597.5 gpu 178.3 MB
+no page errors
+### pm-only phone NET=150,10,3 CPU=4 22:29:41
+load 1: up in 6785 ms, first picture 9315 ms; 45 requests and 7.6 MB before it was up, 103 requests and 15.8 MB in all; script 5.07 s
+load 2: up in 6891 ms, first picture 9425 ms; 46 requests and 7.6 MB before it was up, 104 requests and 15.8 MB in all; script 5.08 s
+load 3: up in 6899 ms, first picture 9458 ms; 46 requests and 7.6 MB before it was up, 104 requests and 15.8 MB in all; script 5.01 s
+memory:
+  loaded     heap 13.7 MB, textures 19 = 76.3 MB, canvases 22.5 MB, pictures 23 = 4.2 MB decoded, renderer 451.8 MB, GPU process 176 MB
+by kind (requests, MB sent, before the page was up):
+  Huygens landing maps     12     4.7 MB  0
+  tracks and pointing      11     3.9 MB  11
+  surface maps             23     2.4 MB  2
+  page                      1     1.6 MB  1
+  spacecraft models         4     1.5 MB  1
+  shape models             12     1.2 MB  12
+  scripts (other host)      3     0.1 MB  3
+  other                    13     0.1 MB  9
+  data json                 5     0.1 MB  5
+  pictures                 14     0.1 MB  0
+  fonts (other host)        1       0 MB  1
+  tables                    5       0 MB  1
+SUMMARY up 6891 ms, first picture 9425 ms, script 5.07 s, 104 requests 15.8 MB; loaded: heap 13.7 textures 76.3 renderer 451.8 gpu 176 MB
+no page errors
+-- new page (968245e2; 49fb05b3 does not change loading)
+### new desktop NET=80,30,10 22:21:37
+load 1: up in 1326 ms, first picture 4210 ms; 31 requests and 4.4 MB before it was up, 98 requests and 22 MB in all; script 1.31 s
+load 2: up in 1377 ms, first picture 3260 ms; 37 requests and 4.6 MB before it was up, 99 requests and 22 MB in all; script 1.19 s
+load 3: up in 1361 ms, first picture 3247 ms; 37 requests and 4.6 MB before it was up, 99 requests and 22 MB in all; script 1.2 s
+memory:
+  loaded     heap 13.7 MB, textures 23 = 250.7 MB, canvases 52.9 MB, pictures 23 = 4.2 MB decoded, renderer 589.5 MB, GPU process 176 MB
+by kind (requests, MB sent, before the page was up):
+  sky map                   1    10.6 MB  0
+  tracks and pointing      11     3.9 MB  3
+  surface maps             23     2.4 MB  1
+  page                      1     1.6 MB  1
+  spacecraft models         4     1.5 MB  1
+  shape models             12     1.2 MB  12
+  pictures                 18     0.4 MB  0
+  scripts (other host)      3     0.1 MB  3
+  other                    13     0.1 MB  9
+  data json                 5     0.1 MB  5
+  fonts (other host)        1       0 MB  1
+  tables                    7       0 MB  1
+SUMMARY up 1361 ms, first picture 3260 ms, script 1.2 s, 99 requests 22 MB; loaded: heap 13.7 textures 250.7 renderer 589.5 gpu 176 MB
+no page errors
+### new phone NET=150,10,3 CPU=4 22:22:08
+load 1: up in 3622 ms, first picture 8650 ms; 37 requests and 4.6 MB before it was up, 94 requests and 13.5 MB in all; script 6.06 s
+load 2: up in 3601 ms, first picture 8611 ms; 37 requests and 4.6 MB before it was up, 94 requests and 13.5 MB in all; script 6.09 s
+load 3: up in 3910 ms, first picture 8920 ms; 37 requests and 4.6 MB before it was up, 94 requests and 13.5 MB in all; script 6.11 s
+memory:
+  loaded     heap 13 MB, textures 19 = 76.3 MB, canvases 22.5 MB, pictures 23 = 4.2 MB decoded, renderer 641.4 MB, GPU process 192.3 MB
+by kind (requests, MB sent, before the page was up):
+  tracks and pointing      11     3.9 MB  3
+  surface maps             23     2.4 MB  1
+  sky map                   1     2.4 MB  0
+  page                      1     1.6 MB  1
+  spacecraft models         4     1.5 MB  1
+  shape models             12     1.2 MB  12
+  pictures                 15     0.2 MB  0
+  scripts (other host)      3     0.1 MB  3
+  other                    13     0.1 MB  9
+  data json                 5     0.1 MB  5
+  fonts (other host)        1       0 MB  1
+  tables                    5       0 MB  1
+SUMMARY up 3622 ms, first picture 8650 ms, script 6.09 s, 94 requests 13.5 MB; loaded: heap 13 textures 76.3 renderer 641.4 gpu 192.3 MB
+no page errors
+### end 22:22:55
+
+== phone memory once settled
+load_memory.cjs at 5c2f77f8, NET=150,10,3 CPU=4, 390x844 at 3, RUNS=1 PLAY_SECS=20 JUMPS=none SETTLE_SECS=30 NO_BREAKDOWN=1, T 2013-06-26T12:00:00, same server
+-- new page (5c2f77f8's web/cassini-os/index.html)
+  loaded     heap 13.1 MB, textures 19 = 76.3 MB, canvases 22.5 MB, pictures 23 = 4.2 MB decoded, renderer 641.4 MB, GPU process 197.7 MB
+  played     heap 13.7 MB, textures 19 = 76.3 MB, canvases 22.5 MB, pictures 23 = 4.2 MB decoded, renderer 739.6 MB, GPU process 208.7 MB
+  settled    heap 13.8 MB, textures 19 = 76.3 MB, canvases 22.5 MB, pictures 23 = 4.2 MB decoded, renderer 739.5 MB, GPU process 208.2 MB
+SUMMARY up 3509 ms, first picture 8551 ms, script 5.26 s, 94 requests 13.5 MB; loaded: heap 13.1 textures 76.3 renderer 641.4 gpu 197.7 MB; played: heap 13.7 textures 76.3 renderer 739.6 gpu 208.7 MB; settled: heap 13.8 textures 76.3 renderer 739.5 gpu 208.2 MB
+-- the page-memory page alone (b9306c86's)
+  loaded     heap 13 MB, textures 18 = 33.6 MB, canvases 22.5 MB, pictures 23 = 4.2 MB decoded, renderer 632.3 MB, GPU process 179.2 MB
+  played     heap 13.6 MB, textures 21 = 97.6 MB, canvases 22.5 MB, pictures 23 = 4.2 MB decoded, renderer 757.5 MB, GPU process 221.2 MB
+  settled    heap 13.8 MB, textures 21 = 97.6 MB, canvases 22.5 MB, pictures 23 = 4.2 MB decoded, renderer 749.5 MB, GPU process 220.6 MB
+SUMMARY up 6851 ms, first picture 9309 ms, script 4.06 s, 103 requests 15.8 MB; loaded: heap 13 textures 33.6 renderer 632.3 gpu 179.2 MB; played: heap 13.6 textures 97.6 renderer 757.5 gpu 221.2 MB; settled: heap 13.8 textures 97.6 renderer 749.5 gpu 220.6 MB

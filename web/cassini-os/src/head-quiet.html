@@ -1451,6 +1451,9 @@ function targetLabel(k) {
       });
     }
     for (const [o, src] of occluders) {
+      // (a moon made as a sphere takes its shape model when that arrives, after the page is up: the occluder takes it
+      // too. Left as the sphere, it sat at the model's largest radius and cut the orbit line short of the moon)
+      if (o.geometry !== src.geometry) o.geometry = src.geometry;
       src.updateMatrixWorld(true); o.matrix.copy(src.matrixWorld); o.matrixWorldNeedsUpdate = true;
       // bodies off stage (Venus after the cruise, Saturn's moons before it) must not block lines
       let vis = true; for (let n = src; n; n = n.parent) vis = vis && n.visible;
@@ -2469,10 +2472,13 @@ function targetLabel(k) {
     const noteAhead = (key, im) => {
       const w = nextViews.get(key);
       if (!csRun || !w || w.here || !colourPic(w) || !CS.strength()) return;
-      try { csRun.note(im, csOf(w)); } catch (e) { return; }
-      if (state.playing || !shown || shown.warm || !colourPic(shown) || csOf(shown).group !== csOf(w).group) return;
-      clearTimeout(csAgain);
-      csAgain = setTimeout(() => { if (!state.playing && want && shown && shownKey === want.key && colourPic(shown)) { shownKey = null; pump(); } }, 400);
+      const p = csOf(w);
+      // (its palette is in once its bytes are read, a moment later: colour-smooth.html's pixels)
+      csRun.note(im, p).then(() => {
+        if (state.playing || !shown || shown.warm || !colourPic(shown) || csOf(shown).group !== p.group) return;
+        clearTimeout(csAgain);
+        csAgain = setTimeout(() => { if (!state.playing && want && shown && shownKey === want.key && colourPic(shown)) { shownKey = null; pump(); } }, 400);
+      }, () => {});
     };
     function viewOf(k, et, sz) {
       // the processing level: Raw, the archive frame; Processed, the frame through the pipeline on its own; Color,
