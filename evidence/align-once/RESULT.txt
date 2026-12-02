@@ -1,0 +1,34 @@
+Align once (ae222359: a frame's edges and agreement worked out once per align_with_masks call; guided_shift works its
+edges out lazily) against main c89fb634. MacBook Pro M5 Pro, 2026-12-02.
+
+Setup: the movie phase for movies 2013-06-23..28 (14 passes), one process, single-worker pools run inline (a wrapper
+that runs prebuild.py via runpy; no profiler), the MacBook farm machine's env (lean8 data, kernels, spice cache,
+cisscal, originals, cisscal fix), each run with its own scratch copy of the geometry cache and its own fresh empty
+scratch cache, through heavy -n 1, /usr/bin/time -l. A and B started together (01:38Z); the test list below ran in a
+third slot alongside; other threads' work also running (grain650 regmap, 2 slots; bench-scope build, 3 slots).
+
+  A (main c89fb634): exit 0; 14/14 passes, 0 errors; 627.78 real  688.01 user  15.89 sys; max RSS 2,660,040,704 B
+  B (ae222359):      exit 0; 14/14 passes, 0 errors; 606.02 real  661.49 user  14.02 sys; max RSS 2,608,578,560 B
+  => wall -3.5 %, user CPU -3.9 %, max RSS -0.05 GB
+
+Files: sha256 of every file under each cache (nothing left out): 6,283 paths on each side, the same set; 6,282
+identical; 1 differs: slices.json, only in its build record's "at" ("2026-12-02T01:48:36Z" in A, "01:48:14Z" in B).
+
+Tests on B in the farm's Python (cv2 4.11.0, numpy 1.26.4), through heavy, one process each (exit code, seconds, last line):
+test_align_once exit 0 (13 s): ok
+test_align_checked exit 0 (4 s): ok
+test_color_register exit 0 (8 s): ok
+test_edge_register exit 0 (10 s): edge registration: ok
+test_filter_register exit 0 (5 s): tuned: moved by exactly the tune; ok
+test_limb_register exit 0 (1 s): ok test_solve_misfit
+test_panel_register exit 0 (9 s): far pointing: ok
+test_register_far exit 0 (5 s): ok
+test_register_spin exit 0 (1 s): a match nearer none than the turn (the limb's) stands as it is: ok
+test_ridge_align exit 0 (3 s): ok
+test_set_matching exit 0 (2 s): ok
+test_per_body exit 0 (1 s): ok
+test_wild_fits exit 0 (3 s): ok
+test_movie_stabilize exit 0 (9 s): ok
+test_track_steady exit 0 (8 s): ok
+test_steady_auto exit 0 (1 s): make_pass: chain before the first frame; ok
+test_movie_redrawn exit 0 (27 s): ok
