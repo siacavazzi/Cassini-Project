@@ -36,6 +36,7 @@ import collections
 import concurrent.futures
 import contextlib
 import contextvars
+import copy
 import hashlib
 import io
 import itertools
@@ -8350,6 +8351,51 @@ def _kept_for_next_size(make, key_of):
     return kept
 
 
+# a step of movie_frame's picture answered from the one this thread made last from the same pixels (_as_before). In a
+# pass playing in colour the frames of a filter cycle each show the same frame's picture in the same colour set
+# (shown_of), so movie_frame drew that picture again for every one of them: the same planes moved onto the same frame,
+# mixed and tinted, then detail() and the WebP, each from the same pixels as the frame before. And exposure_chain draws
+# each tinted frame at two sizes in turn. Of the movie step of six days of 2013 (14 passes, 436 frames, 881 s: 1,976
+# movie_frame calls), 322 of tinted_frame's 427 calls had the inputs of one of its last two, 147 s, and 451 of
+# colour_picture's 541, 39 s; 194 frames were the picture of the frame before, drawn in full, 187 s (2026-12-01).
+REDRAWN = int(os.environ.get("CASSINI_REDRAWN", "2"))   # of a step's last results kept on a thread, one a picture size
+#                                                         (0: none kept, every step worked out as before)
+_redrawn = threading.local()
+
+
+def _as_before(step, make, arrays, rest=()):
+    """make()'s result (an array or bytes), or a copy of what make() gave this thread's step (a name) before for the
+    same inputs, when that is among the REDRAWN results kept of it: arrays (make's pictures: each the same shape, type
+    and values to the bit, None with None) and rest (every plain value make reads beside them, equal), under the same
+    display model (calibration.mode()). make must be those inputs' function alone (and this module's constants as
+    loaded), so what is kept is what it would make again, to the bit. The inputs are kept as copies, so a caller may
+    change its arrays after; a picture over OUT a side is not kept (as _kept_for_next_size). One result is kept for
+    each size of picture (the sizes a pass's frames are drawn at in turn: exposure_chain's two, a window's two WebPs),
+    so a pass's next frame takes the place of the one before it."""
+    held = [a for a in arrays if a is not None]
+    if not REDRAWN or any(a.nbytes > OUT * OUT * 4 for a in held):
+        return make()
+    kept = _redrawn.__dict__.setdefault(step, [])
+    key = (calibration.mode(), rest)
+    for i, (was, pictures, out) in enumerate(kept):
+        try:
+            same = was == key and len(pictures) == len(arrays) and all(
+                (a is None and b is None) or (a is not None and b is not None and a.shape == b.shape
+                                              and a.dtype == b.dtype and np.array_equal(a, b))
+                for a, b in zip(arrays, pictures))
+        except (TypeError, ValueError):   # (values that do not compare: made anew)
+            same = False
+        if same:
+            kept.insert(0, kept.pop(i))
+            return out.copy() if isinstance(out, np.ndarray) else out
+    shapes = [None if a is None else a.shape for a in arrays]
+    mine = (copy.deepcopy(key), [None if a is None else a.copy() for a in arrays])
+    out = make()
+    kept[:] = [mine + (out.copy() if isinstance(out, np.ndarray) else out,)] + \
+        [k for k in kept if [None if a is None else a.shape for a in k[1]] != shapes][:REDRAWN - 1]
+    return out
+
+
 def so_far(u, n, cache, made=None, out=OUT):
     """The pass's mosaic with tiles 0..n, RGBA out px (OUT unless asked for more, up to CANVAS) on its longest
     side, and its report; (None, None) before any tile is placed. made: layout(u, n, cache), when already
@@ -11520,33 +11566,42 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
         # the first cycle's, are covered at their own place only; an unfit clear frame held to the one before, as in
         # the 2009 south pole movie, is covered at the held frame's place.)
         if max(held_cover(at(own), planes, rect, k), held_cover(t, planes, rect, k)) >= HELD_COVER:
-            shown = None
-            if tint and not moved:
-                # each filter's plane moved onto the frame it tints, by its lit outline (_onto_frame): a set's filters a
-                # minute apart are placed by their own pointings and can sit 20 px from each other and from the frame,
-                # and their limbs then crossed the frame's disk as ghost arcs, blue on one side and orange on the other
-                # (133TI CLOUD002, CB3 + MT1; Sam 11-08)
-                shown = _place(u, t, rect, k, W, H, cache, p["display_scale"])
-                planes = [_onto_frame(plane, shown) for plane in planes]
-            rgba = colour_picture(u, p, used, planes, away)
-            if late:
-                rgba = _shade_rgb(rgba, gain, gamma)
+            # (a tinted frame's own picture, placed after the planes)
+            shown = _place(u, t, rect, k, W, H, cache, p["display_scale"]) if tint else None
+            body, speck = None, False
+            if tint and unturn is None and radius > 0:
+                # (the target's disk on the picture, DISK_MARGIN wider for the pointing: where the set's hue is read)
+                yy, xx = np.ogrid[:H, :W]
+                rr = radius * k * (1 + DISK_MARGIN[0]) + DISK_MARGIN[1] * k
+                body = (xx + 0.5 + rect[0] * k) ** 2 + (yy + 0.5 + rect[1] * k) ** 2 <= rr * rr
+                # (a disk off the picture, a ring movie of Saturn's rings: the hue as before, from all that is lit)
+                speck = math.pi * rr * rr < LUM_MATCH_MIN
+                if not speck and not body.any():
+                    body = None
+
+            def in_colour():
+                on = planes
+                if tint and not moved:
+                    # each filter's plane moved onto the frame it tints, by its lit outline (_onto_frame): a set's
+                    # filters a minute apart are placed by their own pointings and can sit 20 px from each other and
+                    # from the frame, and their limbs then crossed the frame's disk as ghost arcs, blue on one side and
+                    # orange on the other (133TI CLOUD002, CB3 + MT1; Sam 11-08)
+                    on = [_onto_frame(plane, shown) for plane in planes]
+                made = colour_picture(u, p, used, on, away)
+                if late:
+                    made = _shade_rgb(made, gain, gamma)
+                if tint:
+                    # frame n's own picture in the set's colour (set_shown): its brightness and detail, the set's hue
+                    made = tinted_frame(made, shown, gamma, tint == "near", body, speck)
+                return made
+            # (the next frames of the filter cycle show this frame in this set again: the same planes, frame and
+            # numbers, so the picture as it was made for the frame before, _as_before)
+            rgba = _as_before("colour", in_colour, [*planes, away, shown, body],
+                              (folder(u, cache), u["key"], p["display_scale"], list(used), tint, bool(moved),
+                               gain if late else None, gamma, speck))
             rep["color"] = used
             rep["ids"] = [newest[f]["id"] for f in used]
             if tint:
-                # frame n's own picture in the set's colour (set_shown): its brightness and detail, the set's hue
-                body, speck = None, False
-                if unturn is None and radius > 0:
-                    # (the target's disk on the picture, DISK_MARGIN wider for the pointing: where the set's hue is read)
-                    yy, xx = np.ogrid[:H, :W]
-                    rr = radius * k * (1 + DISK_MARGIN[0]) + DISK_MARGIN[1] * k
-                    body = (xx + 0.5 + rect[0] * k) ** 2 + (yy + 0.5 + rect[1] * k) ** 2 <= rr * rr
-                    # (a disk off the picture, a ring movie of Saturn's rings: the hue as before, from all that is lit)
-                    speck = math.pi * rr * rr < LUM_MATCH_MIN
-                    if not speck and not body.any():
-                        body = None
-                rgba = tinted_frame(rgba, shown if shown is not None else _place(u, t, rect, k, W, H, cache, p["display_scale"]),
-                                    gamma, tint == "near", body, speck)
                 rep["tint"] = True
         else:
             used = None
@@ -11577,7 +11632,10 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
         on_disk = movie_disk(p["display_scale"], rect, k, radius, unturn)
         rgba = ring_white(rgba, on_disk)
         if sharpens(p["display_scale"]):
-            rgba = detail(rgba, DETAIL_SIGMA * FRAME * k, on_disk)
+            # (a frame showing the picture of the one before it: its detail as made then, _as_before)
+            before = rgba
+            rgba = _as_before("detail", lambda: detail(before, DETAIL_SIGMA * FRAME * k, on_disk), [before],
+                              (on_disk, DETAIL_SIGMA * FRAME * k))
     rep.update({"view": [round(v, 1) for v in rect], "width": W, "height": H})
     im = Image.fromarray(rgba, "RGBA")
     if unturn:
@@ -12019,10 +12077,15 @@ def movie_webp(frame_id, size, cache, trail=0, colour=True, wait=False, ahead=6,
             raise LookupError(rep.get("why"))
         if max(im.size) > size:
             im.thumbnail((size, size), Image.LANCZOS)
-        buf = io.BytesIO()
-        reel.save_webp(im, buf, quality=QUALITY, method=4)
+
+        def webp():
+            buf = io.BytesIO()
+            reel.save_webp(im, buf, quality=QUALITY, method=4)
+            return buf.getvalue()
+        # (a frame showing the picture of the one before it: the same pixels, the WebP made of them then, _as_before)
+        data = _as_before("webp", webp, [np.asarray(im)], (QUALITY, reel.WEBP_FAINT)) if im.mode == "RGBA" else webp()
         keep_picture_map(im, path)
-        return buf.getvalue()
+        return data
 
     try:
         with _making_movie(path):
