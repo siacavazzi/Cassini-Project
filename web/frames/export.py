@@ -72,7 +72,7 @@ import studio_look  # noqa: E402
 import colour_smooth  # noqa: E402
 
 # bumped whenever the way films are made changes, so older ones are not served again
-VERSION = "export-v169"   # v169: a pass the body fills is stretched at most FILLED_GAIN 2.5 times its contrast (filled_black; 195TI REGMAP001 NAC frames were 3.4x)
+VERSION = "export-v169"   # v169: a pass the body fills is stretched at most FILLED_GAIN 3 times its contrast (filled_black; 195TI REGMAP001 NAC frames were 3.4x)
 # before: a giant planet's C8 match has the turn taken off only when it followed the clouds (nearer the predicted turn than none); a match on the limb, the disk's edge or the rings stands (2008 Saturn wind movie 170SA WIND5HR005 hopped 105 px)
 # before: v166: a giant planet's C8 match between frames whose clouds turn over REGISTER_SPIN px has the turn SPICE's spin predicts taken off (the rest is the pointing), and derotation draws the turn, and a movie frame showing another frame's picture shows it derotated to its own time (Jupiter 2000 C23JU FEATURE004's colour movie hop)
 # before: v163: a frame the pictures do not place, in a sequence they place most of, goes between the pictures' places around it, not on SPICE's step (from_pictures: one pointing source end to end); numbered past the speck-veils branch
@@ -130,7 +130,7 @@ LEVEL_EV = 2.0
 EVEN_MOST = 30               # pictures: the most Even out smooths over
 LEVELS_SIDE = 160            # px: the pictures' brightness is measured on them this big (as movie mode's, obs_mosaic)
 LEVELS_LIT = 0.04            # of the brightest: the pixels a brightness is measured on (the body, not the sky's noise)
-LEVELS_VERSION = "levels-v126"   # v126: a pass the body fills is stretched at most FILLED_GAIN 2.5 times its contrast (filled_black; 195TI REGMAP001 NAC frames were 3.4x)
+LEVELS_VERSION = "levels-v126"   # v126: a pass the body fills is stretched at most FILLED_GAIN 3 times its contrast (filled_black; 195TI REGMAP001 NAC frames were 3.4x)
 # before: a giant planet's C8 match has the turn taken off only when it followed the clouds (nearer the predicted turn than none); a match on the limb, the disk's edge or the rings stands (2008 Saturn wind movie 170SA WIND5HR005 hopped 105 px)
 # before: v123: a giant planet's C8 match between frames whose clouds turn over REGISTER_SPIN px has the turn SPICE's spin predicts taken off (the rest is the pointing), and derotation draws the turn, and a movie frame showing another frame's picture shows it derotated to its own time (Jupiter 2000 C23JU FEATURE004's colour movie hop)
 # before: v120: a frame the pictures do not place, in a sequence they place most of, goes between the pictures' places around it, not on SPICE's step (from_pictures: one pointing source end to end); numbered past the speck-veils branch

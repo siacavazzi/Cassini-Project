@@ -96,7 +96,7 @@ import label_handler  # noqa: E402
 # obs-v147/v130/v116 (numbered past #604, #605): a colour set in a stabilized movie moves as one, by the median of its channels' moves (#602's Daphnis fringe)
 # obs-v148/v131/v117: gentler blacks: the balanced black over the sky's grain, not its slow glow (calibration.sky_grain); a low-contrast close-up spread as far as its grain allows (calibration._flat_black); a movie frame's black follows its pass's sky through time, down as well as up (sky_track)
 # obs-v161/v144/v130: lifted skies after #609: night-side passes on gamma 1.5, the net glow test never above the plain one, a colour movie's drawn filters raised together on Full's sky track
-VERSIONS = {"balanced": "obs-v175", "raw": "obs-v158", "eye": "obs-v175-eye", "false": "obs-v175-false", "classic": "obs-v144-classic"}   # v175/v158/v144: a pass the body fills is stretched at most FILLED_GAIN 2.5 times its contrast (filled_black; 195TI REGMAP001 NAC frames were 3.4x)
+VERSIONS = {"balanced": "obs-v175", "raw": "obs-v158", "eye": "obs-v175-eye", "false": "obs-v175-false", "classic": "obs-v144-classic"}   # v175/v158/v144: a pass the body fills is stretched at most FILLED_GAIN 3 times its contrast (filled_black; 195TI REGMAP001 NAC frames were 3.4x)
 # before: a giant planet's C8 match has the turn taken off only when it followed the clouds (nearer the predicted turn than none); a match on the limb, the disk's edge or the rings stands (2008 Saturn wind movie 170SA WIND5HR005 hopped 105 px)
 # before: v172/v155/v141: a giant planet's C8 match between frames whose clouds turn over REGISTER_SPIN px has the turn SPICE's spin predicts taken off (the rest is the pointing), and derotation draws the turn, and a movie frame showing another frame's picture shows it derotated to its own time (Jupiter 2000 C23JU FEATURE004's colour movie hop)
 # before: v169/v152/v138: a frame the pictures do not place, in a sequence they place most of, goes between the pictures' places around it, not on SPICE's step (from_pictures, one pointing source end to end; past the speck-veils branch)
@@ -2938,7 +2938,7 @@ def sky_track(qs, masks, ts, top):
     return [[got[i][0], float(np.median(levels[max(0, i - half):i + half + 1]))] for i in range(len(got))]
 
 
-FILLED_GAIN = 2.5   # pass_scale: a pass the body fills is stretched at most this many times its frames' own contrast
+FILLED_GAIN = 3.0   # pass_scale: a pass the body fills is stretched at most this many times its frames' own contrast
 
 
 def filled_black(low, top):
