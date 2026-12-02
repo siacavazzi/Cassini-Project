@@ -3441,6 +3441,12 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
             if z:
                 km = RADIUS.get(u["key"][0]) or SPECKS.get(u["key"][0], 0)
                 disks.setdefault(f, []).append(_disk_pixels(q, shape, x, y, km / (z * IFOV[u["key"][2]])))
+                mine = own_levels.get(fr[1])
+                if mine and disks[f][-1].size >= DISK_LEAST:
+                    # (a frame's white at least the DISK_WHITE percentile of the body's disk on it, as the pass's is:
+                    # the still's white is on all that is lit, and a bright backdrop (Saturn behind a moon) set it
+                    # under the moon's own top)
+                    own_levels[fr[1]] = (mine[0], max(mine[1], float(np.percentile(disks[f][-1] - mine[0], DISK_WHITE))))
                 if km > 0 and not clouded(u):
                     body = _disk_mask(q.shape, shape, x, y, km / (z * IFOV[u["key"][2]]), inner=True)
             bodies.setdefault(f, []).append(body)
@@ -3596,13 +3602,21 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
         levels_of = frame_levels(recs)
         if sat_white:
             levels_of = {i: dict(v, white=round(v["white"] * saturn_look(u)["headroom"], 7)) for i, v in levels_of.items()}
+        # a frame's range only ever narrows from the pass's (Sam, 12-02): a dim frame is drawn up to its own levels, and
+        # a frame the pass's range did not crush stays as the pass draws it
+        band = {r[0]: r[1] for r in recs}
+
+        def narrowed(i, v):
+            # (black no lower than the pass's, its top no higher than the pass's: inside the pass's range)
+            pb = blacks.get(band[i], v["black"])
+            b = max(v["black"], pb)
+            return {"black": round(b, 7), "white": round(max(min(v["white"], pb + white - b), 1e-9), 7)}
+        levels_of = {i: narrowed(i, v) for i, v in levels_of.items()}
     if calibration.look() == "balanced" and white > 0:
         # a bright subject (a moon's limb, lit rings) sits in the top tenth of the range on the benchmark's gamma 3.0
         # and reads as blown out: the gamma eases toward the single pictures' (calibration.EASE_PASS) by the pass's lit
         # median (its brightest filter's, white = 1), as a single picture's highlights do (calibration.tone)
-        # (a movie on its frames' own scales: on their typical white, which its frames are drawn on)
-        on = float(np.median([v["white"] for v in levels_of.values()])) if levels_of else white
-        lit = max(calibration.lit_median((np.concatenate([i.ravel() for i in iofs]) - blacks[f]) / on)
+        lit = max(calibration.lit_median((np.concatenate([i.ravel() for i in iofs]) - blacks[f]) / white)
                   for f, iofs in by.items())
         pre = gamma
         gamma = calibration.eased_gamma(gamma, lit, calibration.EASE_PASS)
