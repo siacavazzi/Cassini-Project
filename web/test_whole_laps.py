@@ -134,3 +134,12 @@ opt = export.options({"from": ["2000-11-28T00:00"], "until": ["2000-11-29T00:00"
 assert opt["movie"]["whole"] and opt["movie"]["fade"] == 0
 assert export._lap_end(ids[3]) and not export._lap_end(ids[2]) and export._lap_end("N1_1")
 print("whole laps ok")
+
+# a sub-movie: a place filmed frame after frame within a lap (three or more frames of one filter over SUB_SPAN) shows
+# on Whole mosaics too (sub_movies, lap_ends); two repeats in a row, or frames closer than SUB_SPAN in all, do not
+film = [0] * 10 + [1] + [0] * 10 + [1]
+u = unit(film, ["CB2"] * len(film))
+assert om.sub_movies(u) == list(range(10)) + list(range(11, 21)), om.sub_movies(u)
+assert set(om.sub_movies(u)) <= set(om.lap_ends(u)) and 10 in om.lap_ends(u)
+assert om.sub_movies(unit([0, 0, 0, 1, 0, 0, 0, 1], ["CB2"] * 8)) == []   # 60 s of repeats: no sub-movie
+print("sub-movies ok")
