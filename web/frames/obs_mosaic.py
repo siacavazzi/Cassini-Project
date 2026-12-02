@@ -3263,7 +3263,7 @@ def undrawn_blacks(blacks, drawn, tops):
 # drawn on their own black and white instead: the ones the frame's own still takes (calibration.load_linear, what a
 # processed still is drawn on), smoothed through time so the movie does not flicker (frame_levels). Mosaics and mosaic
 # movies keep the one scale: their tiles meet, and a scale of their own shows as a seam.
-FRAME_SCALE = "_fs3"   # the folder suffix (after the others) of a movie pass drawn on its frames' own scales: its plan,
+FRAME_SCALE = "_fs4"   # the folder suffix (after the others) of a movie pass drawn on its frames' own scales: its plan,
                        # tiles, chains and pictures are made again under it, never mixed with the one-scale ones
 FRAME_SCALE_MODE = os.environ.get("CASSINI_FRAME_SCALE", "1")   # 0: every movie on one scale, as before; still: each
 FRAME_SCALE_ON = FRAME_SCALE_MODE != "0"                        # frame drawn as its still is (still_drawn)
@@ -3428,7 +3428,7 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
     gap = u.get("repeat_gap", mosaic_benchmark.REPEAT_GAP)
     stacking.handing(tuple(u["key"]))
     sat_share = {}
-    per_frame, own_levels = frame_scaled(u), {}
+    per_frame, own_levels, quarter = frame_scaled(u), {}, {}
 
     def read(fr):
         with calibration.in_mode(mode):
@@ -3468,6 +3468,8 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
         if got is not None:
             q, shape, exposure = got
             by.setdefault(f, []).append(q)
+            if per_frame:
+                quarter[fr[1]] = q
             each.append((f, q, exposure, on_disk(u, fr), fr[3]))
             body = None
             if z:
@@ -3630,6 +3632,10 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
             if k and usual > 0 and steps[k - 1] > STRETCH_GAP * usual:
                 stretch += 1
             got = own_levels.get(fr[1])
+            if got and filled and not still_drawn() and fr[1] in quarter:
+                # (a filled pass's frame: its white the 99.5th percentile over its black, as the filled pass's is; the
+                # still's white sits under a filled disk's brightest and clipped 4.5% of Titan 125TI's frames)
+                got = (got[0], max(got[1], float(np.percentile(quarter[fr[1]] - got[0], 99.5))))
             recs.append((fr[1], fr[2], got[0] if got else None, got[1] if got else None, stretch))
         if still_drawn():
             # (the still's level, white and margin, each smoothed: drawn by the still's own tone, _tile_made)
