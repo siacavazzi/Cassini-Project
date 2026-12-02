@@ -142,14 +142,11 @@ VIEW_APART = 0.3     # of a frame: (_alternates) a movie frame this far or furth
 VIEW_LEAST = 3       # frames a view needs to count (a lone frame off the others is a stray, not a view)
 VIEW_BACK = 0.5      # a movie whose camera, at least VIEW_RETURNS times and on at least this share of its moves from one
 VIEW_RETURNS = 2     # view to another, comes back to a view it took before alternates between its views: a mosaic movie
-VIEW_DRIFT = 0.2     # of a frame: a view the camera drifts over further than this (a feature track following clouds,
-                     # spokes on the turning rings: 0.28 to 3 of a frame) stays a movie, as a mosaic movie's panels of it
-                     # never meet (Fable 12-01: 191SA/188SA FEATRAK001's WAC a jigsaw of panels, its rings doubled); the
-                     # views of a map or monitor taken again and again drift 0.14 at most (199SA NREGMAP001 0.02)
-VIEW_STAY = 12       # frames: (_alternates) a camera staying longer at each view (the mean over its visits) stares; the
-                     # views of a map or monitor taken again and again take a filter set or two each (199SA NREGMAP001: 8)
-ALTERNATING = "_v1"  # the folder suffix, after the others, of a pass _alternates makes a mosaic movie (its plan and
-                     # pictures are made anew; every other pass keeps its folder)
+VIEW_STAY = 40       # frames: (_alternates) a camera staying longer at each view (the mean over its visits) stares; the
+                     # views of a map or monitor taken again and again take a filter set or two each (199SA NREGMAP001: 8,
+                     # 191SA FEATRAK001's WAC 15, 188SA's 20; 203OT FORROT017's light curve about 150)
+ALTERNATING = "_v2"  # the folder suffix, after the others, of a movie _alternates plays on its main view (its pictures
+                     # are made anew; every other pass keeps its folder)
 STRAY_LINK = 4       # frames of a pass within this many frames of one another are one patch of sky (_drop_strays) ...
 STRAY_SHARE = 0.5    # ... and patches holding less than this share of its frames, away from the rest, are not the pass's
 GROUPING = "_g2"     # the folder suffix of a pass these three rules (_drop_strays, _piece, a 1x2) group anew, so the
@@ -410,6 +407,7 @@ def units(target, obs, cam):
         u["strip"] = u["kind"] in ("mosaic", "mosaic_movie") and _ring(u) and _strip(u)
         if u["strip"]:
             u["kind"], u["movie"], u["mosaic"], u["tossup"], u["alternating"] = "movie", True, False, True, False
+            u["aside_view"] = frozenset()
             u["pair"] = u["slot_laps"] = u["whole"] = False
         stripped = stripped or u["strip"]
         # GROUPING's folder: a pass grouped anew (strays out, or a mosaic only as a 1x2), or every pass of an
@@ -424,6 +422,9 @@ def units(target, obs, cam):
             u["place"] = _place_frames(u)
             for k in ("slots", "lap_of", "_lum", "_lap_prev"):
                 u.pop(k, None)
+            if u.get("alternating"):
+                u["aside_view"] = _aside_views(u)   # (its frames split anew: their views again)
+                u["alternating"] = bool(u["aside_view"])
         del u["all"]
         # the camera turning under a mosaic: its footprint is turned frame by frame (plan); a toss-up's too, which a
         # window draws as a mosaic as well (a ring strip: 033RI_AZDKMRHPH001 turns 135 degrees, 081RI_AZSCANDRK001
@@ -1255,23 +1256,39 @@ def _judge(u):
     u["kind"]: "movie", "mosaic", "mosaic_movie" (a mosaic whose places are taken lap after lap) or None, and
     u["track"] (the camera follows a moving feature: a movie); a pass the later layout rules judge says which
     (u["slot_laps"], u["drift"], u["revisit"]). A movie whose camera goes back and forth between views (_alternates)
-    is a mosaic movie, its views the places its laps go round (u["alternating"]): played as a movie it jumped from view
-    to view every few frames (Sam 12-01, the 2013 hexagon map: 199SA_NREGMAP001's WAC between two views of the
-    north pole every 10 minutes; 095SA_NPOLEDYN001's four views, the 2009 lightning watches' seven). Not a movie centred
-    on its body (_centred_movie: the body holds still), nor one whose views drift past VIEW_DRIFT (a feature track)."""
+    plays its main view (u["aside_view"]: the frames at its other views, which show the picture before them): played
+    whole it jumped from view to view every few frames (Sam 12-01, the 2013 hexagon map: 199SA_NREGMAP001's WAC between two views of the
+    north pole every 10 minutes; 191SA_FEATRAK001's WAC beside the NAC's feature track). Drawn as a mosaic movie instead
+    its panels came out soft, the rings in colour blocks (Fable 12-01). Not a movie centred on its body
+    (_centred_movie: the body holds still)."""
     _judge_kind(u)
-    u["alternating"] = False
-    if u["kind"] != "movie" or u.get("panned") or not _alternates(u) or _centred_movie(u) or _view_drift(u) > VIEW_DRIFT:
+    u["alternating"], u["aside_view"] = False, frozenset()
+    if u["kind"] != "movie" or u.get("panned") or not _alternates(u) or _centred_movie(u):
         return
-    pts = np.array([(-x * z / u["z"], -y * z / u["z"]) for _, _, _, _, _, x, y, z in u["frames"] if z])
-    lo, hi = pts.min(0) - FRAME / 2, pts.max(0) + FRAME / 2
-    if (hi - lo).max() >= MAX_FRAMES * FRAME:
-        return
-    u["movie"], u["mosaic"], u["kind"], u["alternating"] = False, True, "mosaic_movie", True
-    u["pair"] = u["tossup"] = u["stare"] = u["track"] = u["revisit"] = u["drift"] = u["drifting"] = False
-    u["repeats"] = max(u["repeats"], MOVIE_LAPS)
-    radius = RADIUS.get(u["key"][0], 0) / (u["z"] * IFOV[u["key"][2]])
-    u["whole"] = bool(radius and (lo < -radius).all() and (hi > radius).all())
+    # the view the camera spends most frames at plays; a frame at another view shows what the frame before it shows
+    # (held_of), so movie mode and an export step over it as one picture with it (movie_runs, shown_once), and the
+    # strip keeps it as a picture of its own
+    u["aside_view"] = _aside_views(u)
+    u["alternating"] = bool(u["aside_view"])
+
+
+VIEW_MAIN = 0.6   # (_aside_views) the least share of an alternating movie's placed frames its main view must hold
+
+
+def _aside_views(u):
+    """(_judge) The frames (indices into u["frames"]) of alternating movie u at views other than its main one, the
+    view it takes most frames at, when that view holds VIEW_MAIN of them or more; else none (the movie plays every
+    frame, as before). 199SA NREGMAP001's WAC takes 8 frames of the hexagon for each one of its other view (89%); a
+    feature track stepping between views of an hour each (188SA FEATRAK001's WAC: three views, 33% each) would lose
+    two frames in three, and plays whole (each view a movie of its own needs passes that overlap in time)."""
+    at = [k for k in _views(u)]
+    count = collections.Counter(k for k in at if k is not None)
+    if not count:
+        return frozenset()
+    main = max(count, key=lambda k: (count[k], -k))
+    if count[main] < VIEW_MAIN * sum(count.values()):
+        return frozenset()
+    return frozenset(j for j, k in enumerate(at) if k is not None and k != main)
 
 
 def _centred_movie(u):
@@ -1305,16 +1322,6 @@ def _views(u):
             last[k] = p
         out.append(k)
     return out
-
-
-def _view_drift(u):
-    """(_judge) How far (frames, the most over its views of VIEW_LEAST frames or more) the camera drifts over any one of
-    movie u's views (_views)."""
-    at = {}
-    for k, (*_, x, y, z) in zip(_views(u), u["frames"]):
-        if k is not None:
-            at.setdefault(k, []).append((-x * z / u["z"] / FRAME, -y * z / u["z"] / FRAME))
-    return max((float(np.ptp(np.array(v), 0).max()) for v in at.values() if len(v) >= VIEW_LEAST), default=0.0)
 
 
 def _alternates(u):
@@ -9868,7 +9875,7 @@ def _steady_table(u, n, cache, centre=True, colour=False):
     else:
         warm_movie(u, n, 6, cache, exposure=how)
     tile_of = lambda j: tiles.get(j) or {}
-    not_shown = lambda j: unfit(u["frames"], j, tile_of)
+    not_shown = lambda j: unfit(u["frames"], j, tile_of) or j in u.get("aside_view", ())
     # (colour on: the frames a pass playing its grey filter shows another frame of that filter for, step_frame)
     step, tint, server = {}, [], []
     others = other_bodies(u, names=True) if colour and p.get("colour") else {}
@@ -9884,7 +9891,7 @@ def _steady_table(u, n, cache, centre=True, colour=False):
             # (a giant planet's set SPICE can follow, its channels redrawn as at one time: derotated, the server's; a set
             # the geometry cache has no times for is drawn as taken, so the page draws it as before: test_eye_local)
             server.append(m)
-        if not got and s != held_of([fr[2] for fr in u["frames"]], m, not_shown, holds(tile_of, not_shown)):
+        if not got and s != held_of([fr[2] for fr in u["frames"]], m, not_shown, holds(tile_of, not_shown), u.get("aside_view", ())):
             step[str(m)] = s
     dhow = p["display_scale"].get("detail_how") or {}
     # (a pass stabilized by default, auto_steady: its frames are served, and pre-built, at STEADY_SMOOTH, and the page
@@ -9892,6 +9899,7 @@ def _steady_table(u, n, cache, centre=True, colour=False):
     return {"local": True, "fixed": True, "auto": STEADY_SMOOTH if auto_steady(u, cache) else 0,
             "ids": [fr[1] for fr in u["frames"]], "n": ns, "exposure": exposure,
             "partial": [m for m in ns if not_shown(m)], "over": [m for m in ns if over_exposed(tiles[m])], "step": step, "tint": tint,
+            "aside": sorted(u.get("aside_view", ())),
             "server": server, "sets": _colour_recipes(u, p, cache, ns, tiles) if colour and p.get("colour") else None,
             "eye": _eye_recipes(u, p, ns, tiles) if colour and p.get("colour") else None,
             "filters": [fr[2] for fr in u["frames"]], "trail_most": TRAIL,
@@ -9992,7 +10000,7 @@ def _colour_by(u, want, ns, tiles, grey):
     by, placed = {}, set(ns)
     if not plays_colour(u, want, grey):
         return by
-    not_shown = lambda j: j in placed and unfit(u["frames"], j, lambda i: tiles.get(i) or {})
+    not_shown = lambda j: j in placed and (unfit(u["frames"], j, lambda i: tiles.get(i) or {}) or j in u.get("aside_view", ()))
     for n in ns:
         covers = lambda got: set_cover(tiles[n], [tiles[j] for j in got.values()]) >= HELD_COVER
         got, tinted = set_shown(u, n, want, not_shown, lambda j: j in placed, covers)
@@ -11097,7 +11105,7 @@ def unfit(frames, n, tile_of):
     return bool(near) and all(s >= OVER_STEP * tile_of(j).get("saturated", 0.0) for j in near)
 
 
-def held_of(filters, n, is_partial, whole):
+def held_of(filters, n, is_partial, whole, aside=()):
     """The frame a movie shows in frame n's place (pure, ported to the page: steady-local.html heldOf): n, or when n
     is partial (is_partial(n): unfit's frames), the last frame before it of its filter (filters[j]) that is whole
     (whole(j): placed and not partial), as the camera windows hold a colour movie's last set; when its filter has
@@ -11105,7 +11113,13 @@ def held_of(filters, n, is_partial, whole):
     filter's first). With no whole frame before it (a pass whose first frame is over-exposed: 010SA EUVFUV003,
     011RI IMPACT003 opened on a white frame), the first whole frame after it, of its filter, else of any; n when
     there is none, so a pass whose frames all came down partial keeps them. The movie keeps its frame count: only
-    the picture is held."""
+    the picture is held. A frame at another view of a movie playing its main view (aside, u["aside_view"]) shows
+    what the main-view frame before it shows (the first after it, at the pass's start)."""
+    if n in aside:
+        for j in list(range(n - 1, -1, -1)) + list(range(n + 1, len(filters))):
+            if j not in aside:
+                return held_of(filters, j, is_partial, whole, aside)
+        return n
     if not is_partial(n):
         return n
     for j in range(n - 1, -1, -1):
@@ -11481,7 +11495,7 @@ def _shown_of(u, p, n, not_shown, tile_of):
     # 86-92% saturated) is never shown, its colour set or the frame before it is
     hidden = (lambda j: not_shown(j) or over_exposed(tile_of(j))) if colours else not_shown
     whole = holds(tile_of, hidden)
-    s = held_of([fr[2] for fr in frames], n, hidden, whole)
+    s = held_of([fr[2] for fr in frames], n, hidden, whole, u.get("aside_view", ()))
     if colours and s != n and abs(frames[n][3] - frames[s][3]) > HOLD_AGE:
         # a frame not fit to show whose own filter's last whole frame was taken more than HOLD_AGE before it, a cycle
         # or more back, holds the newest whole frame before it of any filter instead, when that one is its moment
@@ -11606,7 +11620,7 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
 
     def not_shown(j):
         if j not in held:
-            held[j] = unfit(frames, j, tile_of)
+            held[j] = unfit(frames, j, tile_of) or j in u.get("aside_view", ())
         return held[j]
     whole = holds(tile_of, not_shown)
     # a partial frame (lines lost in downlink), an uncalibrated, over-exposed or empty one (unfit) shows the last whole
@@ -11616,7 +11630,7 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
     if colour:
         s, got, tint = shown_of(u, p, n, not_shown, tile_of)
     else:
-        s = held_of([fr[2] for fr in frames], n, not_shown, whole)
+        s = held_of([fr[2] for fr in frames], n, not_shown, whole, u.get("aside_view", ()))
     if s != n:
         rep["held"] = frames[s][1]
         t = tile_of(s)
@@ -12041,11 +12055,11 @@ def _movie_twin(u, n, cache, colour, centre, steady, exposure, named):
 
     def not_shown(j):
         if j not in held:
-            held[j] = unfit(frames, j, tile_of)
+            held[j] = unfit(frames, j, tile_of) or j in u.get("aside_view", ())
         return held[j]
     if "offset" not in tile_of(n):
         return None
-    s = held_of([fr[2] for fr in frames], n, not_shown, holds(tile_of, not_shown))
+    s = held_of([fr[2] for fr in frames], n, not_shown, holds(tile_of, not_shown), u.get("aside_view", ()))
     return (twin, rep) if rep.get("held") == (frames[s][1] if s != n else None) else None
 
 
@@ -12400,10 +12414,7 @@ def slots(u):
     for a frame with no place."""
     if "slots" in u:
         return u["slots"]
-    # (a movie made a mosaic movie for going back and forth between its views, _alternates: its views are its slots,
-    # each followed as it drifts, as the places' rule below would split a view drifting across a frame over its laps
-    # into many slots, or take two views half a frame apart for one)
-    u["slots"] = _views(u) if u.get("alternating") else _slot_of(u, places(u))
+    u["slots"] = _slot_of(u, places(u))
     return u["slots"]
 
 

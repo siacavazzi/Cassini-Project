@@ -3,9 +3,9 @@ View check (Sam 2026-12-01, the 2013 hexagon movies on the staging site):
 
   view_hops        a movie whose camera goes back and forth between two or more views plays every frame as it was
                    taken, so the picture jumps from view to view every few frames (199SA NREGMAP001's WAC between
-                   two views of the north pole, 191SA FEATRAK001's WAC beside the NAC's feature track). Such a pass
-                   is a mosaic movie: each view a panel refreshed in place (obs_mosaic._alternates). A movie centred
-                   on its body holds the body still whichever view a frame is at, and does not jump
+                   two views of the north pole). Such a movie plays its main view, the frames at its other views
+                   showing the picture before them (obs_mosaic._aside_views); a movie centred on its body holds the
+                   body still whichever view a frame is at, and does not jump
 
 It reads what the build kept of the pass (its collect hook: its frames' places, worked out here from the frames
 alone, so every commit is judged alike) with the movie's own frame reports (centred).
@@ -61,7 +61,9 @@ def view_hops(p, limit=RETURNS - 1):
     frames = p.frames()
     if frames and all(p.report(f).get("centred") for f in frames):
         return Result(0, limit, True, f"centred on its body in all {len(frames)} frames: the views do not jump")
-    views, back, moves = returns([tuple(x) if x else None for x in got["places"]])
+    # (a frame at another view of a movie playing its main view shows the picture before it: no hop, left out)
+    aside = set(got.get("aside") or ())
+    views, back, moves = returns([tuple(x) if x and j not in aside else None for j, x in enumerate(got["places"])])
     hops = back if views >= 2 and back >= RETURNS and back >= BACK * moves else 0
     return Result(hops, limit, hops <= limit,
                   f"{views} views of {LEAST}+ frames; the camera comes back to a view it left {back} times in {moves} "
@@ -76,13 +78,14 @@ def _places(ctx):
     z = u.get("z")
     places = [None if not (fz and z) else (-x * fz / z / ctx.om.FRAME, -y * fz / z / ctx.om.FRAME)
               for *_, x, y, fz in u["frames"]]
-    return {"kind": u.get("kind"), "places": places}
+    return {"kind": u.get("kind"), "places": places, "aside": sorted(u.get("aside_view") or ())}
 
 
 ITEMS = [
     {"name": "hexagon199-movie", "kind": "pass", "frame": "W1764314558_1", "group": "hard",
-     "watch": "2013 north pole map (199SA NREGMAP001 WAC): two views each lap, panels refreshed in place, no jumping "
-              "back and forth (Sam 2026-12-01)"},
+     "watch": "2013 north pole map (199SA NREGMAP001 WAC): plays the hexagon view, the other view's frame each lap "
+              "stepped over, no jumping back and forth, no repeated picture (Sam 2026-12-01)"},
     {"name": "featrak191w-movie", "kind": "pass", "frame": "W1749054357_1", "group": "hard",
-     "watch": "2013 WAC beside the NAC's hexagon feature track (191SA FEATRAK001): views as panels, no hopping"},
+     "watch": "2013 WAC beside the NAC's hexagon feature track (191SA FEATRAK001): known hops (views of equal share, "
+              "per-view movies a follow-up); must not get worse"},
 ]
