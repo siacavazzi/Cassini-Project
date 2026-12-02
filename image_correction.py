@@ -5,6 +5,9 @@ Created on Sat Apr  9 13:09:54 2022
 @author: Sam I
 """
 
+import contextlib
+import threading
+
 import numpy as np
 import warnings
 
@@ -327,6 +330,7 @@ def align_with_masks(imgs, masks, ref=0, report=None, found=None, use=None, gues
     # the frames as they came, for matching the channels with one another (the loop check below)
     orig, omasks = list(imgs), [m.copy() for m in masks]
     shifts, hows = [None] * len(imgs), [None] * len(imgs)
+    keep = _keep(orig, omasks)   # (what the fallbacks ask for again and again of these frames, worked out once: _once)
     for i in range(0, len(imgs)):
         if i == ref:
             continue
@@ -338,9 +342,11 @@ def align_with_masks(imgs, masks, ref=0, report=None, found=None, use=None, gues
             continue
         g = guess[i] if guess is not None else None
         filled = bool(on_disk is not None and on_disk[ref] and on_disk[i])
-        shifts[i], hows[i] = _match(orig[ref], orig[i], g, omasks[ref], omasks[i], within, filled, len(imgs) > 2)
+        with _once(keep):
+            shifts[i], hows[i] = _match(orig[ref], orig[i], g, omasks[ref], omasks[i], within, filled, len(imgs) > 2)
     if use is None and within is None and len(imgs) == 3:
-        _loop(orig, omasks, ref, shifts, hows, guess, on_disk)
+        with _once(keep):
+            _loop(orig, omasks, ref, shifts, hows, guess, on_disk)
     for i in range(0, len(imgs)):
         if i == ref:
             if report is not None:
@@ -944,16 +950,61 @@ def _loop(orig, masks, ref, shifts, hows, guess, on_disk=None):
 
 
 """
+One alignment's repeats. A frame that phase correlation does not place goes down _match's chain of fallbacks, and most
+of them ask again for what an earlier one worked out: the edges of the same two frames (edges: _match's own edge
+match, checked_shift, ridge_shift's surface, and every _agreement), and how well the frames line up as taken
+(_agreement at no shift: _worse, checked_shift, limb_shift, spice_shift, _match's "as taken") or at one candidate
+(_loop's score). On a movie's stabilization chain that was 3.6 edges() a match, 8 ms each on a 1024 px frame, 71% of
+it one percentile (14 passes of June 2013, 916 matches: 3,314 edges() and 750 _agreement).
+While align_with_masks matches (_once) the edges of each frame it was given and each _agreement of them are kept and
+handed back: the same arrays through the same code, so the same answer to the bit. Only for the frames and masks of
+that call, known by identity (nothing writes to them while it runs; the kept edges are read-only, so a caller that
+wrote to them would fail rather than change the next answer), on this thread, and dropped when the call returns.
+A frame moved for a try (shift_image) is another array and is worked out as before.
+"""
+_ONCE = threading.local()
+
+
+def _keep(frames, masks):
+    return {"of": {id(a): a for a in [*frames, *masks]}, "edges": {}, "agree": {}}
+
+
+@contextlib.contextmanager
+def _once(keep):
+    before = getattr(_ONCE, "keep", None)
+    _ONCE.keep = keep
+    try:
+        yield keep
+    finally:
+        _ONCE.keep = before
+
+
+def _kept(*arrays):
+    """The running alignment's keep (_once) when every one of arrays is one of its own frames or masks, else None"""
+    keep = getattr(_ONCE, "keep", None)
+    if keep is not None and all(keep["of"].get(id(a)) is a for a in arrays):
+        return keep
+    return None
+
+
+"""
 Gradient magnitude of a frame, as a 3 channel 8-bit image for find_shift. Limbs, terminators
 and crater rims sit in the same place through every filter even when their brightness does
 not (bright haze in blue, dark surface in infrared), so edges can match where the frames don't.
 """
 def edges(im):
+    keep = _kept(im)
+    if keep is not None and id(im) in keep["edges"]:
+        return keep["edges"][id(im)]
     gray = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY) if im.ndim == 3 else im
     gray = cv2.GaussianBlur(gray.astype(np.float32), (0, 0), 1.5)
     mag = cv2.magnitude(cv2.Sobel(gray, cv2.CV_32F, 1, 0), cv2.Sobel(gray, cv2.CV_32F, 0, 1))
     mag = np.clip(mag * 255.0 / max(np.percentile(mag, 99.5), 1e-6), 0, 255).astype(np.uint8)
-    return cv2.cvtColor(mag, cv2.COLOR_GRAY2BGR)
+    out = cv2.cvtColor(mag, cv2.COLOR_GRAY2BGR)
+    if keep is not None:
+        out.flags.writeable = False
+        keep["edges"][id(im)] = out
+    return out
 
 
 """
@@ -1011,7 +1062,14 @@ def guided_shift(im1, im2, guess, window=GUESS_WINDOW, weak=False):
     if np.hypot(gx, gy) > GUESS_MAX:
         return None, "not aligned"
     moved = shift_image(im2, gx, gy)
-    for how, a, b in (("phase", im1, moved), ("edges", edges(im1), edges(moved))):
+    edged = []   # (the two frames' edges, worked out when first asked for: a match on the frames never needs them)
+
+    def on_edges():
+        if not edged:
+            edged.extend((edges(im1), edges(moved)))
+        return edged
+    for how in ("phase", "edges"):
+        a, b = (im1, moved) if how == "phase" else on_edges()
         found = find_shift(a, b, window, GUESS_RESPONSE)
         if found is not None:
             dx, dy = gx + found[0], gy + found[1]
@@ -1027,7 +1085,7 @@ def guided_shift(im1, im2, guess, window=GUESS_WINDOW, weak=False):
         # where neither alone is (WAC Grand Finale rings, W1874655257_1: phase and edges both 18,175 px at 0.07 and
         # 0.08 where SPICE says 28,169, which leaves a fringe on every ringlet)
         pa = find_shift(im1, moved, window, GUESS_WEAK)
-        pe = find_shift(edges(im1), edges(moved), window, GUESS_WEAK) if pa is not None else None
+        pe = find_shift(*on_edges(), window, GUESS_WEAK) if pa is not None else None
         if pe is not None and np.hypot(pa[0] - pe[0], pa[1] - pe[1]) <= WEAK_AGREE:
             return (gx + (pa[0] + pe[0]) / 2, gy + (pa[1] + pe[1]) / 2), "phase and edges near SPICE"
     return None, "not aligned"
@@ -1073,6 +1131,17 @@ def spice_shift(im1, im2, mask1, mask2, guess):
 How well im2 moved by shift lines up with im1: the correlation of their edges (edges) over the pixels valid in both
 """
 def _agreement(im1, im2, mask1, mask2, shift):
+    keep = _kept(im1, im2, mask1, mask2)
+    if keep is None:
+        return _agreement_of(im1, im2, mask1, mask2, shift)
+    # (the move as shift_image takes it: its matrix is float32, so two shifts with these bytes are the same move)
+    key = (id(im1), id(im2), id(mask1), id(mask2), np.float32([shift[0], shift[1]]).tobytes())
+    if key not in keep["agree"]:
+        keep["agree"][key] = _agreement_of(im1, im2, mask1, mask2, shift)
+    return keep["agree"][key]
+
+
+def _agreement_of(im1, im2, mask1, mask2, shift):
     a = edges(im1)[..., 0].astype(np.float32)
     b = edges(shift_image(im2, *shift))[..., 0].astype(np.float32)
     both = mask1 & (shift_image(mask2.astype(np.float32), *shift) > 0.99)
