@@ -1,30 +1,142 @@
 {
- "pair_ISS_128RH_MUTUALEVE003_PRIME_0_e0_00.jpg": {
-  "A": "before (one range per pass)",
-  "B": "after (per-frame range)"
+ "triple_ISS_125TI_CLOUD001_PRIME_0_e0_00.jpg": {
+  "A": "v2 (per-frame range inside the pass range)",
+  "B": "v3 (each frame drawn as its still, smoothed range)",
+  "C": "old (one range per pass, main)"
  },
- "pair_ISS_128RH_MUTUALEVE003_PRIME_0_e0_05.jpg": {
-  "A": "before (one range per pass)",
-  "B": "after (per-frame range)"
+ "triple_ISS_125TI_CLOUD001_PRIME_0_e0_10.jpg": {
+  "A": "v2 (per-frame range inside the pass range)",
+  "B": "old (one range per pass, main)",
+  "C": "v3 (each frame drawn as its still, smoothed range)"
  },
- "pair_ISS_128RH_MUTUALEVE003_PRIME_0_e0_10.jpg": {
-  "A": "before (one range per pass)",
-  "B": "after (per-frame range)"
+ "triple_ISS_125TI_CLOUD001_PRIME_0_e0_20.jpg": {
+  "A": "v3 (each frame drawn as its still, smoothed range)",
+  "B": "v2 (per-frame range inside the pass range)",
+  "C": "old (one range per pass, main)"
  },
- "pair_ISS_128RH_MUTUALEVE003_PRIME_0_e0_16.jpg": {
-  "A": "before (one range per pass)",
-  "B": "after (per-frame range)"
+ "triple_ISS_125TI_CLOUD001_PRIME_0_e0_30.jpg": {
+  "A": "v2 (per-frame range inside the pass range)",
+  "B": "old (one range per pass, main)",
+  "C": "v3 (each frame drawn as its still, smoothed range)"
  },
- "pair_ISS_128RH_MUTUALEVE003_PRIME_0_e0_21.jpg": {
-  "A": "before (one range per pass)",
-  "B": "after (per-frame range)"
+ "triple_ISS_125TI_CLOUD001_PRIME_0_e0_40.jpg": {
+  "A": "old (one range per pass, main)",
+  "B": "v2 (per-frame range inside the pass range)",
+  "C": "v3 (each frame drawn as its still, smoothed range)"
  },
- "pair_ISS_128RH_MUTUALEVE003_PRIME_0_e0_26.jpg": {
-  "A": "after (per-frame range)",
-  "B": "before (one range per pass)"
+ "triple_ISS_125TI_CLOUD001_PRIME_0_e0_49.jpg": {
+  "A": "v3 (each frame drawn as its still, smoothed range)",
+  "B": "old (one range per pass, main)",
+  "C": "v2 (per-frame range inside the pass range)"
  },
- "clip_ISS_128RH_MUTUALEVE003_PRIME_0_e0.mp4": {
-  "A": "before (one range per pass)",
-  "B": "after (per-frame range)"
+ "clip3_ISS_125TI_CLOUD001_PRIME_0_e0.mp4": {
+  "A": "old (one range per pass, main)",
+  "B": "v2 (per-frame range inside the pass range)",
+  "C": "v3 (each frame drawn as its still, smoothed range)"
+ },
+ "triple_ISS_135SA_WIND2HR001_PRIME_0_e0_00.jpg": {
+  "A": "v3 (each frame drawn as its still, smoothed range)",
+  "B": "v2 (per-frame range inside the pass range)",
+  "C": "old (one range per pass, main)"
+ },
+ "triple_ISS_135SA_WIND2HR001_PRIME_0_e0_09.jpg": {
+  "A": "v3 (each frame drawn as its still, smoothed range)",
+  "B": "v2 (per-frame range inside the pass range)",
+  "C": "old (one range per pass, main)"
+ },
+ "triple_ISS_135SA_WIND2HR001_PRIME_0_e0_19.jpg": {
+  "A": "v2 (per-frame range inside the pass range)",
+  "B": "v3 (each frame drawn as its still, smoothed range)",
+  "C": "old (one range per pass, main)"
+ },
+ "triple_ISS_135SA_WIND2HR001_PRIME_0_e0_28.jpg": {
+  "A": "v2 (per-frame range inside the pass range)",
+  "B": "old (one range per pass, main)",
+  "C": "v3 (each frame drawn as its still, smoothed range)"
+ },
+ "triple_ISS_135SA_WIND2HR001_PRIME_0_e0_38.jpg": {
+  "A": "v3 (each frame drawn as its still, smoothed range)",
+  "B": "old (one range per pass, main)",
+  "C": "v2 (per-frame range inside the pass range)"
+ },
+ "triple_ISS_135SA_WIND2HR001_PRIME_0_e0_47.jpg": {
+  "A": "v3 (each frame drawn as its still, smoothed range)",
+  "B": "v2 (per-frame range inside the pass range)",
+  "C": "old (one range per pass, main)"
+ },
+ "clip3_ISS_135SA_WIND2HR001_PRIME_0_e0.mp4": {
+  "A": "old (one range per pass, main)",
+  "B": "v2 (per-frame range inside the pass range)",
+  "C": "v3 (each frame drawn as its still, smoothed range)"
+ },
+ "triple_ISS_137RI_BMOVIE001_PRIME_0_e0_00.jpg": {
+  "A": "v2 (per-frame range inside the pass range)",
+  "B": "old (one range per pass, main)",
+  "C": "v3 (each frame drawn as its still, smoothed range)"
+ },
+ "triple_ISS_137RI_BMOVIE001_PRIME_0_e0_07.jpg": {
+  "A": "v3 (each frame drawn as its still, smoothed range)",
+  "B": "old (one range per pass, main)",
+  "C": "v2 (per-frame range inside the pass range)"
+ },
+ "triple_ISS_137RI_BMOVIE001_PRIME_0_e0_14.jpg": {
+  "A": "v2 (per-frame range inside the pass range)",
+  "B": "v3 (each frame drawn as its still, smoothed range)",
+  "C": "old (one range per pass, main)"
+ },
+ "triple_ISS_137RI_BMOVIE001_PRIME_0_e0_21.jpg": {
+  "A": "v2 (per-frame range inside the pass range)",
+  "B": "old (one range per pass, main)",
+  "C": "v3 (each frame drawn as its still, smoothed range)"
+ },
+ "triple_ISS_137RI_BMOVIE001_PRIME_0_e0_28.jpg": {
+  "A": "v2 (per-frame range inside the pass range)",
+  "B": "v3 (each frame drawn as its still, smoothed range)",
+  "C": "old (one range per pass, main)"
+ },
+ "triple_ISS_137RI_BMOVIE001_PRIME_0_e0_34.jpg": {
+  "A": "v2 (per-frame range inside the pass range)",
+  "B": "v3 (each frame drawn as its still, smoothed range)",
+  "C": "old (one range per pass, main)"
+ },
+ "clip3_ISS_137RI_BMOVIE001_PRIME_0_e0.mp4": {
+  "A": "old (one range per pass, main)",
+  "B": "v3 (each frame drawn as its still, smoothed range)",
+  "C": "v2 (per-frame range inside the pass range)"
+ },
+ "triple_ISS_141EN_PLMHPHR001_PIE_0_e0_00.jpg": {
+  "A": "v3 (each frame drawn as its still, smoothed range)",
+  "B": "v2 (per-frame range inside the pass range)",
+  "C": "old (one range per pass, main)"
+ },
+ "triple_ISS_141EN_PLMHPHR001_PIE_0_e0_06.jpg": {
+  "A": "v3 (each frame drawn as its still, smoothed range)",
+  "B": "old (one range per pass, main)",
+  "C": "v2 (per-frame range inside the pass range)"
+ },
+ "triple_ISS_141EN_PLMHPHR001_PIE_0_e0_12.jpg": {
+  "A": "v2 (per-frame range inside the pass range)",
+  "B": "v3 (each frame drawn as its still, smoothed range)",
+  "C": "old (one range per pass, main)"
+ },
+ "triple_ISS_141EN_PLMHPHR001_PIE_0_e0_18.jpg": {
+  "A": "old (one range per pass, main)",
+  "B": "v2 (per-frame range inside the pass range)",
+  "C": "v3 (each frame drawn as its still, smoothed range)"
+ },
+ "triple_ISS_141EN_PLMHPHR001_PIE_0_e0_24.jpg": {
+  "A": "old (one range per pass, main)",
+  "B": "v3 (each frame drawn as its still, smoothed range)",
+  "C": "v2 (per-frame range inside the pass range)"
+ },
+ "triple_ISS_141EN_PLMHPHR001_PIE_0_e0_30.jpg": {
+  "A": "v3 (each frame drawn as its still, smoothed range)",
+  "B": "v2 (per-frame range inside the pass range)",
+  "C": "old (one range per pass, main)"
+ },
+ "clip3_ISS_141EN_PLMHPHR001_PIE_0_e0.mp4": {
+  "A": "old (one range per pass, main)",
+  "B": "v3 (each frame drawn as its still, smoothed range)",
+  "C": "v2 (per-frame range inside the pass range)"
  }
 }
