@@ -13,7 +13,7 @@
      (mosaic, color composite, movie pass or processed frame: plan entry src), and lists them as a filmstrip.
 
      Pictures: what each frame shows in the film: as in the movie (the camera windows' mosaics, color pictures, movie
-     passes), full color only (each three-filter set once, as its composite), every frame processed (each filter on its
+     passes), full color only (each color set once, three-filter or two-filter, as its composite), every frame processed (each filter on its
      own, stacked and calibrated, never put together) or every frame raw (as Cassini took it). The list has every frame
      of the stretch however long it is (plan.json list=1); only a film is capped (export.py MAX_PICTURES). Full color
      only keeps a mosaic pass a mosaic and a mosaic movie a rolling mosaic, in color, at each finished color set.
@@ -261,7 +261,7 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
       <h4><span>Pictures</span></h4>
       <div class="mechips" id="mepics" role="group" aria-label="Pictures in the movie">
         <button class="galbtn" data-v="movie" title="As the camera windows show them: mosaics, color pictures, movie passes, processed frames">As in the movie</button>
-        <button class="galbtn" data-v="color" title="Only the full color pictures: each three-filter set once, as its color composite">Full color only</button>
+        <button class="galbtn" data-v="color" title="Only the color pictures: each color set once (three-filter or two-filter), as its color composite">Full color only</button>
         <button class="galbtn" data-v="processed" title="Every frame in every filter on its own, made by the pipeline (stacked, calibrated), never put together">Every frame, processed</button>
         <button class="galbtn" data-v="raw" title="Every frame in every filter as Cassini took it: nothing stacked, calibrated or put together">Every frame, raw</button>
       </div>

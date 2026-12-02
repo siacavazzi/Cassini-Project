@@ -1,0 +1,16 @@
+### loading_context_check 21:50:10
+shown:
+  ok: the wireframe is drawn (7282 lit pixels)
+    the graphics memory held: {"gpu/angle":105.5,"gpu/shared_images":45.9,"webgl":45.1,"webgl/context_0x12C0215A498":45.1,"gpu/transfer_memory":9.6,"gpu/mapped_memory":6,"gpu/transfer_cache":1}
+hidden:
+  ok: its context is kept at first (a jump a moment later shows it again at once)
+  ok: after it has been hidden a while its context is let go
+  ok: a new canvas of the same size stands in its place (1368 x 720)
+    the graphics memory held: {"gpu/shared_images":24.5,"gpu/angle":16.1,"gpu/transfer_memory":6.3,"gpu/mapped_memory":4,"gpu/transfer_cache":1}
+shown again:
+  ok: the wireframe is drawn again (7281 lit pixels, 7282 the first time)
+  ok: shown again before the wait is over, it keeps its canvas and context
+  ok: and is still drawn
+  ok: no page errors
+all ok
+### end2 21:50:56

@@ -1,0 +1,37 @@
+### before2 21:49:42
+load 1: up in 838 ms, first picture 1001 ms; 71 requests and 14.2 MB before it was up, 114 requests and 27.5 MB in all; script 1.61 s
+memory:
+  loaded     heap 13.6 MB, textures 23 = 250.7 MB, canvases 52.9 MB, pictures 23 = 4.2 MB decoded, renderer 608.1 MB, GPU process 292.1 MB
+    renderer by allocator (MB): webgl/context_0x12402679EC0 264.8, webgl/context_0x12402678D78 263.1, malloc/partitions 241, malloc/allocated_objects 205.9, shared_memory 195.8, gpu/mapped_memory 136, partition_alloc/allocated_objects/partitions 75.4, partition_alloc/buffer 57.9, webgl/context_0x124026FD588 45.2, gpu/transfer_buffer_memory 44.6
+    gpu by allocator (MB): gpu/angle 1252.9, ioaccelerator 325.2, gpu/shared_images 302.1, iosurface 286.4, shared_memory 188.4, gpu/transfer_memory 187.8, gpu/dawn 84.3, skia/gpu_resources 64.3, cc/resource_memory 59.8, malloc/partitions 38.9
+    gpu gpu/angle: 1 x 1252.9 MB; largest gpu/angle/metal
+    gpu ioaccelerator: 1 x 325.2 MB; largest ioaccelerator
+    gpu gpu/shared_images: 10 x 19.8, 4 x 3.8, 3 x 4.9, 3 x 4.7, 10 x 1.4, 12 x 1.1, 2 x 5.4, 6 x 1.2 MB; largest gpu/shared_images/client_0x/mailbox_07:4C:DF:AA:8A:89:24:7E:2F:28:66:A7:AF:18:BB:5D/element_0
+    gpu iosurface: 1 x 286.4 MB; largest iosurface
+    gpu shared_memory: 1 x 128, 2 x 16, 2 x 4, 1 x 8, 7 x 1, 2 x 2, 31 x <1 MB; largest shared_memory/F0D2ED7F1AC47EEE8E0A2E620B66A76C
+    gpu gpu/transfer_memory: 1 x 128, 2 x 16, 2 x 4, 1 x 8, 7 x 1, 2 x 2, 12 x <1 MB; largest gpu/transfer_memory/client_7/buffer_49
+    gpu gpu/dawn: 3 x 6, 3 x 4, 2 x 5.4, 4 x 2, 6 x 1, 2 x 2.7, 1 x 1.5, 1 x 1.2 MB; largest gpu/dawn/device_0x/texture_0x
+    gpu skia/gpu_resources: 3 x 6, 2 x 4, 6 x 1, 3 x 2, 2 x 2.7, 1 x 1.5, 361 x <1 MB; largest skia/gpu_resources/resource_4722
+    renderer webgl/context_0x12402679EC0: 2 x 79.1, 5 x 19.8, 185 x <1 MB; largest webgl/context_0x/drawing_buffer/depth_stencil_buffer
+    renderer webgl/context_0x12402678D78: 2 x 79.1, 5 x 19.8, 198 x <1 MB; largest webgl/context_0x/drawing_buffer/depth_stencil_buffer
+    renderer malloc/partitions: 18 x 8, 1 x 8.4, 2 x 4, 1 x 7.4, 1 x 5.2, 2 x 2.1, 1 x 3.4, 2 x 1.4 MB; largest malloc/partitions/allocator/thread_cache/<unspecified>
+    renderer malloc/allocated_objects: 18 x 8, 2 x 4, 1 x 7.4, 2 x 1.3, 1 x 2.1, 1 x 1.7, 1 x 1.4, 1 x 1.2 MB; largest malloc/allocated_objects/partitions/allocator/buckets/directMap_10
+    renderer shared_memory: 1 x 128, 2 x 16, 3 x 4, 1 x 8, 6 x 1, 2 x 2, 1 x 3.5, 44 x <1 MB; largest shared_memory/F0D2ED7F1AC47EEE8E0A2E620B66A76C
+    renderer gpu/mapped_memory: 1 x 128, 2 x 2, 1 x 4 MB; largest gpu/mapped_memory/manager_0x/chunk_0x
+    renderer partition_alloc/allocated_objects/partitions: 1 x 10.6, 7 x 1.3, 1 x 6.6, 4 x 1.4, 2 x 2.2, 2 x 1.9, 1 x 3.2, 1 x 3.1 MB; largest partition_alloc/allocated_objects/partitions/buffer/buckets/directMap_2
+by kind (requests, MB sent, before the page was up):
+  sky map                   1    10.6 MB  0
+  Huygens landing maps     12     4.7 MB  7
+  tracks and pointing      11     3.9 MB  11
+  surface maps             29     3.2 MB  19
+  page                      1     1.6 MB  1
+  spacecraft models         4     1.5 MB  2
+  shape models             12     1.2 MB  12
+  pictures                 17     0.4 MB  0
+  scripts (other host)      3     0.1 MB  3
+  other                    13     0.1 MB  9
+  data json                 5     0.1 MB  5
+  fonts (other host)        1       0 MB  1
+  tables                    5       0 MB  1
+SUMMARY up 838 ms, first picture 1001 ms, script 1.61 s, 114 requests 27.5 MB; loaded: heap 13.6 textures 250.7 renderer 608.1 gpu 292.1 MB
+no page errors

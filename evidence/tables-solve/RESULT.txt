@@ -1,0 +1,38 @@
+Tables step, after (968da39c: pass_tables solves a mosaic pass once before its maps). Mac Mini (M4), 2026-12-01.
+Pass SATURN_ISS_193SA_NPOLMOV001_VIMS_W_0 (cache folder obs-v173-q95/SATURN_ISS_193SA_NPOLMOV001_VIMS_W_0_g3_sl3),
+an APFS clone (cp -c -R) of that one folder from cache-half-93958f7. Code: a worktree at 93958f7a (the cache's
+commit) with 968da39c cherry-picked --no-commit (clean: tables.py, test_prebuild_tables.py). One process,
+--threads 1, no profiler, the Mini farm env with a scratch copy of the geometry cache, through heavy -n 1.
+
+Step 2, the run
+  prebuild.py tables --cache <clone> --tables-out <scratch> --only one.txt (W1750904325_1) --threads 1 --live '' --disk ''
+  printed:
+    1 items use the listed frames
+    Unloading all kernels... / Loading 2013 kernels... / Done!
+    1 items use the listed frames
+    {"passes": 1, "written": 1, "shards": 1, "frames": 728, "parts": {"info": 1, "kind": 1, "steady": 0, "fade": 2, "maps": 571}}
+  wall 1780.28 s (21:03:42Z to 21:33:22Z), user 1941.44 s, sys 18.72 s, max RSS 5.65 GB
+  the solve: rings-redrawn16-rings1-plan4.json kept at 21:15:37Z, the global solve
+    rings-redrawn16-edges4-ringed-global2-panels2-plan4.json at 21:33:06Z: about 29 min, nearly the whole run
+  maps: 571 maps-1 files, all written 21:33:06Z to 21:33:21Z (15 s); 571 map parts in the table output
+  before (Job 5, 93958f7a): 4.5 to 6 maps a minute at the start and slowing (108 maps in 23.7 min, 120 in
+    27.3 min, 81 in 13.9 min under the profiler, max RSS 2.2 to 2.4 GB); the 2013 publish took 9.5 h for this
+    pass's 555 maps.
+
+Step 3, against the 2013 publish's tables (cf-deploy/public-tables, read only), frame by frame through the alias entries
+  alias frames: new 728, old 728, all 728 in common; every frame has a map in both
+  pointings (n, ids, tiles): the same in all 728 frames
+  poly corners: largest difference 0.00000 of the picture (0.00 px at 1024), median 0.00000 (152,880 corners)
+  centers: largest difference 0.01587 of the picture (16.25 px at 1024), median 0.00046 (0.47 px) (38,220 centers)
+  distinct map files: new 571, old 555 (names carry the solve's hash, as expected)
+  no other map key differs
+  info.json IDENTICAL; kind.json IDENTICAL; fade/l1_1016x1024.json IDENTICAL; fade/l1_508x512.json IDENTICAL
+
+Step 4, pictures
+  the 2,144 .webp/.png files in the clone before the run: sha256 identical after it (2,144 same, 0 changed)
+  files the run added: 571 maps-1/*.json (13 MB); the kept solve rings-redrawn16-rings1-plan4.json and
+    rings-redrawn16-edges4-ringed-global2-panels2-plan4.json; and 728 tiles-a3c005b8/rings-redrawn16/<n>.png
+    with their 728 .png.json (494 MB), the solve's ring-redrawn tiles, written 21:04:19Z to 21:08:16Z
+
+Step 5
+  python web/frames/test_prebuild_tables.py at 968da39c on the Mini (real modules, farm env): all passed

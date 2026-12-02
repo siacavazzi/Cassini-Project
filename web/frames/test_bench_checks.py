@@ -214,6 +214,17 @@ def test_judged_set_moved_by_the_change():
     assert verdict("limb_halo", {"value": 0.03, "ok": True, "limit": 0.08, "judged": 100},
                    {"value": 0.0, "ok": True, "limit": 0.08, "judged": 5}) == "REGRESSION"
 
+def test_full_own_black(tmp_path):
+    frames = {f"frame{j:03d}.webp": disk(100 + j) for j in range(4)}
+    # 196SA COMPSIT003: tile 40's black 0.040 I/F over a sky track of 0.0029, the rings under it in Full
+    meta = {**MOVIE_META, "collected": {"full_own_black": {"tiles": [[40, 13.9], [41, 1.4]], "of": 72}}}
+    r = judge(str(tmp_path / "x"), MOVIE, frames, meta)["full_own_black"]
+    assert not r["ok"] and r["where"] == "tile 40", r
+    meta = {**MOVIE_META, "collected": {"full_own_black": {"tiles": [[41, 1.4]], "of": 72}}}
+    r = judge(str(tmp_path / "y"), MOVIE, frames, meta)["full_own_black"]
+    assert r["ok"], r
+
+
 if __name__ == "__main__":
     import pathlib
     n = 0

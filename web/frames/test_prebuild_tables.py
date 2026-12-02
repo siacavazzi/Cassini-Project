@@ -82,11 +82,14 @@ def offline():
         return b.getvalue()
     fake.rolling_webp = lambda f, size, c, laps=1: (webp(size, size * 3 // 4), {})
     fake.fade_table = lambda f, c, laps, W, H: {"local": True, "laps": laps, "W": W, "H": H, "frames": []}
-    fake.layout = lambda u_, n, c: (None, None, None, None, None, f"CL1{n + 1}_0_0_100_80")
+    asked = []   # (the order the solve and the layouts are asked in)
+    fake.solve_places = lambda u_, c: asked.append("solve")
+    fake.layout = lambda u_, n, c: asked.append(n) or (None, None, None, None, None, f"CL1{n + 1}_0_0_100_80")
     fake.tile_map = lambda f, c: {"observation": "O", "pointings": [{"n": 1}], "for": n_of[f]}
     fake.folder = lambda u_, c: "/nowhere"
     fake.MAPS_DIR = "maps-1"
     parts, alias, notes, missing = tables.pass_tables(u, "/nowhere")
+    ok(asked == ["solve", 0, 1, 2], f"the pass is solved on all its tiles once, before any frame's layout: {asked}")
     names = sorted(k.split("/", 3)[3] for k in parts)
     ok(names == ["fade/l1_1024x768.json", "fade/l1_512x384.json", "info.json", "kind.json", "maps/CL11_0_0_100_80.json",
                  "maps/CL12_0_0_100_80.json", "maps/CL13_0_0_100_80.json"], f"parts of a mosaic movie: {names}")
@@ -104,7 +107,9 @@ def offline():
         else {"working": True}
     m = dict(u, kind="movie", mosaic=False, movie=True)
     fake.unit_of = lambda f: (m, n_of[f]) if f in n_of else None
+    del asked[:]
     parts, alias, notes, missing = tables.pass_tables(m, "/nowhere", movie=True, uncentred=True)
+    ok(not asked, f"a movie pass has no solve and no layout: {asked}")
     names = sorted(k.split("/", 3)[3] for k in parts)
     ok(names == ["info.json", "kind.json", "steady/c0k0.json", "steady/c0k1.json", "steady/c1k0.json", "steady/c1k1.json"],
        f"parts of an uncentred movie: {names}")

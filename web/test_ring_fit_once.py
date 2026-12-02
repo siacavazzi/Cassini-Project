@@ -1,8 +1,9 @@
 """obs_mosaic.ring_places (ring registration's fit of every tile to the pass's reference ring profile) against the
 form it replaced, copied below as it was at 58502ad: the same answers and the same reference, to the last digit, with
 each tile's profiles kept from one round for the next, kept only in part, or not kept at all (RING_PROFILES_MB), with
-a reference too thin to match anything answered without a search, and with each tile's radius grid let go as soon as
-its bins are made. Made-up tiles: a ring pattern seen through
+a reference too thin to match anything answered without a search, with each tile's radius grid let go as soon as
+its bins are made, and with the tiles' samples held as read, all packed, or some of each (RING_HELD_MB: a packed tile
+comes back the same arrays, and is unpacked once each time the fit comes to it). Made-up tiles: a ring pattern seen through
 radius grids of their own, each put a few pixels off; tiles with rings at other radii; tiles fixed beforehand; a
 reference given (later tiles fitted to it alone); fewer tiles than a fit needs.
 Run: python web/test_ring_fit_once.py"""
@@ -143,16 +144,39 @@ def run(tiles, **kw):
     exec(BEFORE, ns)
     listed = [{"n": n, "offset": [0.0, 0.0]} for n in sorted(tiles)] + [{"n": 999}]
     want = ns["ring_places_before"]({}, listed, lambda n: True, **kw)
-    got = {}
-    for mb in (192, 0, 1):
-        om.RING_PROFILES_MB = mb
-        got[mb] = om.ring_places({}, listed, lambda n: True, **kw)
-        assert same(want, got[mb]), (mb, kw.keys())
+    # (profiles kept, not kept, kept in part; the tiles' samples held as read, all packed, or the first few held)
+    try:
+        for held, mb in ((256, 192), (256, 0), (256, 1), (0, 192), (0, 0), (0.2, 1)):
+            om.RING_HELD_MB, om.RING_PROFILES_MB = held, mb
+            assert same(want, om.ring_places({}, listed, lambda n: True, **kw)), (held, mb, kw.keys())
+    finally:
+        om.RING_HELD_MB = held_mb
     return want
 
 
-geometry, samples, mb = om._ring_geometry, om._tile_ring_samples, om.RING_PROFILES_MB
+geometry, samples, mb, held_mb = om._ring_geometry, om._tile_ring_samples, om.RING_PROFILES_MB, om.RING_HELD_MB
 try:
+    # a tile's samples packed and unpacked: the same arrays, to the bit and the type; a full frame's, a fifth the size
+    side, other = om.FRAME + 2 * REACH + 1, np.random.default_rng(59)
+    yy, xx = np.mgrid[0:side, 0:side].astype(np.float64)
+    for km_px, tilt, r0 in ((6.0, 0.4, 90000.0), (40.0, 0.3, 75000.0), (400.0, 0.2, -100000.0)):
+        radius = np.hypot((xx * 0.8 + yy * 0.6) * km_px + r0, (yy * 0.8 - xx * 0.6) * km_px / math.sin(tilt))
+        bins, nb = om._ring_bins(radius)
+        sy, sx = np.mgrid[REACH:REACH + om.FRAME:om.RING_STEP, REACH:REACH + om.FRAME:om.RING_STEP]
+        use = other.random(sy.size) > 0.1
+        sy, sx = sy.ravel()[use], sx.ravel()[use]
+        v = other.normal(100, 20, sy.size).astype(np.float32)
+        one = (v.astype(np.float64), bins, nb, sy.astype(np.int64) * side + sx, side)
+        packed = om._ring_pack(v, *one[1:])
+        back = om._ring_unpack(packed)
+        assert len(back) == len(one) and back[2] == nb and back[4] == side
+        for a, b in zip((one[0], one[1], one[3]), (back[0], back[1], back[3])):
+            assert a.dtype == b.dtype and a.shape == b.shape and a.tobytes() == b.tobytes(), (km_px, a.dtype, b.dtype)
+        as_read = sum(a.nbytes for a in (one[0], one[1], one[3]))
+        small = packed[0].nbytes + len(packed[1]) + len(packed[4])
+        assert small < 0.25 * as_read, (km_px, as_read, small)
+    print(f"a full tile's samples packed and unpacked: the same arrays ({as_read / 2 ** 20:.1f} MB as read, "
+          f"{small / 2 ** 20:.2f} MB packed)")
     # a pass whose tiles share their radii: most are fitted
     tiles = make_tiles(9, 90000.0, 40.0, 900.0)
     out, ref = run(tiles)
@@ -212,6 +236,22 @@ try:
     print("radius grids held while a pass's tiles are sampled: every one before, one now")
     # fewer ring tiles than a fit needs
     assert run(make_tiles(om.RING_FIT_MIN - 1, 90000.0, 40.0, 900.0)) == ({}, None)
+    # packed tiles are unpacked once each time the fit comes to them (the reference and the search of each round), not
+    # at every place tried; tiles held as read, never
+    om._ring_geometry = lambda u: object()
+    om._tile_ring_samples = lambda u, t, im, rings, reach: tuple(x.copy() for x in tiles[t["n"]])
+    listed = [{"n": n, "offset": [0.0, 0.0]} for n in sorted(tiles)]
+    unpack, opened = om._ring_unpack, []
+    om._ring_unpack = lambda packed: opened.append(1) or unpack(packed)
+    try:
+        for held, most in ((256, 0), (0, 2 * om.RING_FIT_ROUNDS * len(tiles))):
+            om.RING_HELD_MB, om.RING_PROFILES_MB = held, 0
+            del opened[:]
+            om.ring_places({}, listed, lambda n: True)
+            assert len(opened) == most, (held, len(opened), most)
+    finally:
+        om._ring_unpack, om.RING_HELD_MB, om.RING_PROFILES_MB = unpack, held_mb, mb
+    print(f"a pass of {len(tiles)} tiles all packed: unpacked {most} times, twice a tile a round; held as read: never")
     # a round's profiles are read back in the next: the samples are binned about half as often
     binned = []
     count = np.bincount
@@ -235,5 +275,5 @@ try:
     assert binned[1] < 0.56 * binned[0], binned
     print(f"bincount calls for that pass: {binned[0]} making every profile again, {binned[1]} reading a round's back")
 finally:
-    om._ring_geometry, om._tile_ring_samples, om.RING_PROFILES_MB = geometry, samples, mb
+    om._ring_geometry, om._tile_ring_samples, om.RING_PROFILES_MB, om.RING_HELD_MB = geometry, samples, mb, held_mb
 print("ok")

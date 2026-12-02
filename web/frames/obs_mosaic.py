@@ -36,6 +36,7 @@ import collections
 import concurrent.futures
 import contextlib
 import contextvars
+import copy
 import hashlib
 import io
 import itertools
@@ -46,6 +47,7 @@ import re
 import sys
 import threading
 import time
+import zlib
 
 import cv2
 import numpy as np
@@ -97,6 +99,7 @@ import label_handler  # noqa: E402
 # obs-v148/v131/v117: gentler blacks: the balanced black over the sky's grain, not its slow glow (calibration.sky_grain); a low-contrast close-up spread as far as its grain allows (calibration._flat_black); a movie frame's black follows its pass's sky through time, down as well as up (sky_track)
 # obs-v161/v144/v130: lifted skies after #609: night-side passes on gamma 1.5, the net glow test never above the plain one, a colour movie's drawn filters raised together on Full's sky track
 VERSIONS = {"balanced": "obs-v175", "raw": "obs-v158", "eye": "obs-v175-eye", "false": "obs-v175-false", "classic": "obs-v144-classic"}   # v175/v158/v144: a pass the body fills is stretched at most FILLED_GAIN 3 times its contrast (filled_black; 195TI REGMAP001 NAC frames were 3.4x)
+# before: v174/v157/v143: a movie frame's whole-codes black is spread over the sky alone (NEAR_SKY, SMOOTH_SKY: structured light such as rings left out): 196SA COMPSIT003's rings, taken for sky, were drawn black in Full at 0.040 I/F over a sky of 0.0012 (Sam 12-01)
 # before: a giant planet's C8 match has the turn taken off only when it followed the clouds (nearer the predicted turn than none); a match on the limb, the disk's edge or the rings stands (2008 Saturn wind movie 170SA WIND5HR005 hopped 105 px)
 # before: v172/v155/v141: a giant planet's C8 match between frames whose clouds turn over REGISTER_SPIN px has the turn SPICE's spin predicts taken off (the rest is the pointing), and derotation draws the turn, and a movie frame showing another frame's picture shows it derotated to its own time (Jupiter 2000 C23JU FEATURE004's colour movie hop)
 # before: v169/v152/v138: a frame the pictures do not place, in a sequence they place most of, goes between the pictures' places around it, not on SPICE's step (from_pictures, one pointing source end to end; past the speck-veils branch)
@@ -1840,6 +1843,8 @@ def _filters(u):
     return count, nms, aside, colour
 
 
+PAIR_FIRST = {"TITAN": ("MT1", "IR1", "RED")}   # (_pair_colour) the surface window's partners, most taken first (Titan's
+                # cloud watches take CB3 with MT1): of pairs inside larger sets taken as often, the first of these
 PAIR_SETS = 2   # sets of a pair (_pair_colour) a pass takes at least, as a movie's colour takes (COLOUR_STEPS)
 
 
@@ -1850,16 +1855,40 @@ def _pair_colour(u, count, nms):
     set play, its frames shown (none lost past MOVIE_HOLD_LOST, unfit): the pair taken most; None without one. 579
     Titan passes, most a cloud watch's one CB3, CB3, CB3, MT1 visit, took their pair once and stayed grey (Sam
     2026-11-16)."""
-    seen, whole = {}, {}
+    seen, whole, two = {}, {}, {}
     frames = u["frames"]
     for run in colour_sets(frames):
-        fs = tuple(sorted({f for f, _ in run}, key=lambda f: -nms[f]))
-        if len(fs) == 2 and all(f in count for f in fs) and \
-                calibration.approximate_pair(u["key"][2], list(fs), u["key"][0]):
+        took = sorted({f for f, _ in run if f in count}, key=lambda f: -nms[f])
+        # (a set of more filters takes each pair among them too: Titan's cloud watch 199TI_CLOUD001 takes MT1, CB3
+        # three times, then CB1, CB2, MT2 one visit and RED, GRN, BL1 the next, so neither colour set came round
+        # twice, no set was a pair alone, and its second pass played all 14 frames grey, Sam 12-01; its CB3 and MT1
+        # are in both sets, as in its first pass's pairs)
+        for fs in itertools.combinations(took, 2):
+            if not calibration.approximate_pair(u["key"][2], list(fs), u["key"][0]):
+                continue
             seen[fs] = seen.get(fs, 0) + 1
-            if all(lost_share(frames[j][1]) <= MOVIE_HOLD_LOST for _, j in run):
-                whole[fs] = whole.get(fs, 0) + 1
-    best = max(seen, key=seen.get) if seen else None
+            two[fs] = two.get(fs, 0) + (len(took) == 2)
+            if len(took) == 2 and all(lost_share(frames[j][1]) <= MOVIE_HOLD_LOST for f, j in run if f in fs):
+                whole[fs] = whole.get(fs, 0) + 1   # (sets of the pair alone: one_pair's rule, as before 12-01)
+    # (a pair taken alone, the rule before 12-01, keeps its answer: the pair taken alone most often; else, for a movie,
+    # the pair taken in most of the larger sets, of as many the surface window's usual partner, PAIR_FIRST)
+    alone = {fs: n for fs, n in two.items() if n}
+    if alone:
+        best = max(alone, key=alone.get)
+        if alone[best] < PAIR_SETS and not (whole.get(best) and count.get(max(count, key=count.get), 0) < STEP_FRAMES):
+            best = None
+        seen, whole = (alone, whole) if best else (seen, whole)
+    else:
+        best = None
+    if best is None and seen and u.get("kind") == "movie":
+        # (only for a movie, and only a pair taken in PAIR_SETS sets or more: a mosaic, or one larger set in a short
+        # pass, keeps what the rule above says, 009TI 1X1WND10001's mosaic grey)
+        first = PAIR_FIRST.get(u["key"][0], ())
+        rank = lambda fs: first.index(fs[1]) if fs[1] in first else len(first)
+        best = max(seen, key=lambda fs: (seen[fs], -rank(fs), count[fs[1]]))
+        if seen[best] < PAIR_SETS:
+            return None
+        return list(best)
     if best and seen[best] >= PAIR_SETS:
         return list(best)
     if best and whole.get(best) and count.get(max(count, key=count.get), 0) < STEP_FRAMES:
@@ -2663,6 +2692,9 @@ SKY_TOE = 1.0    # ... and the soft toe above those blacks, this many times the 
 LONG_EXPOSURE = 10   # pass_scale: frames of a pass exposed this many times longer than the frame that sets its white ...
 LONG_FAINT = 0.2     # ... off the body's disk, all fainter than this share of that white (a faint plume's 22 s frames among
                      # a lit crescent's 0.26 s ones, ISS_155EN_PLMHPHR001_PIE), take a white of their own (tile_scale)
+SMOOTH_SKY = 3      # tile_scale: ... and a pixel within this many times the sky's noise of its own SKY_SMOOTH mean is sky too
+NEAR_SKY = 8        # tile_scale: the whole-codes rule's spread is measured on the sky within this many times its spread
+                    # over its level of its median (faint real light in the mask, rings, is left out)
 SKY_SPREAD = 98     # tile_scale: a movie frame's sky in whole codes (the median rule): its black at least this percentile
                     # of it, as a single picture's (color_image's sky_percentile)
 SKY_OUTLIER = 6  # a movie frame's own sky (tile_scale): pixels further under its median than the sky's threshold (5% of
@@ -2841,7 +2873,17 @@ def tile_scale(scale, f, own_sky=False, seen=None, disk=None, on_body=False, exp
             # noise measure misses), as a single picture's black sits: the sky's blocks and column stripes over its
             # median, and the faint stray light round the moon they show in, are under black, as in the frame alone
             # (089MI's 2 s UV3 drew its columns as stripes round the moon on the median alone)
-            spread = float(np.percentile(q[m], SKY_SPREAD)) - median
+            # (on the sky alone: pixels within NEAR_SKY times the sky's own spread over its level of its median. Faint
+            # real light in what passes for sky, Saturn's rings under 5% of its lit limb, is far over that, and its
+            # spread to SKY_SPREAD set the black on the rings: 196SA COMPSIT003's BL1 frames at 0.040 I/F over a sky of
+            # 0.0012, the rings black in Full while Processed and Color kept them, Sam 12-01. A sky of noise or whole
+            # codes alone is all within it, as before)
+            # (a smooth glow, within SMOOTH_SKY noise of its own mean over SKY_SMOOTH pixels, counts as sky as before:
+            # the 279EN plume movie's first two frames' scattered-light wedge came up gray without it; rings' ringlets
+            # are not smooth, 8% of the ring pixels in 196SA COMPSIT003's frame)
+            dev = np.abs(q - cv2.blur(q, (SKY_SMOOTH, SKY_SMOOTH)))
+            near = m & ((q <= median + NEAR_SKY * max(median - before, noise)) | (dev <= SMOOTH_SKY * max(noise, 1e-9)))
+            spread = float(np.percentile(q[near if near.any() else m], SKY_SPREAD)) - median
             if seen is not None:
                 seen["whole_codes"] = True
         if glow:
@@ -4375,6 +4417,9 @@ GLOBAL_NOISE = 0.7     # px: a believed match's own spread
 GLOBAL_HUBER = 1.0     # px: residuals past this are weighted down (Huber), before ...
 GLOBAL_PARTNERS = 8    # pointings each pointing is measured against at most (those it overlaps most, its filter first)
 GLOBAL_FILTERS = 4     # ... on this many of their filters at most, tile against tile of one filter
+# tiles' pictures a solve keeps read at a time (global_places): 128 of 1024 px are 0.5 GB. A pass of more tiles reads
+# one again when a later match asks for it; a pass of no more than that reads each once and keeps them all
+SOLVE_PICTURES = 128
 if GLOBAL_PANELS:
     # (2: ring pairs and anchors, limb anchors; the switches that change the solve in the name, so a solve kept with one
     # setting is never served for another: t turns, nl no limb anchors, nf no ring filters)
@@ -4641,6 +4686,27 @@ RING_FIT_ROUNDS = 2     # the reference profile is made again from the tiles as 
 # (ring_places) each tile's profiles kept from one round for the next, up to this much of them (a profile over the
 # tile's own bins is 12 bytes a bin; a tile's ~1,100 places 0.5 to 9 MB)
 RING_PROFILES_MB = int(os.environ.get("CASSINI_RING_PROFILES_MB", "192"))
+# (ring_places) a pass's tiles' samples held as the fit reads them, up to this much (a full tile's are 4.2 MB: its
+# values, its radius grid's bins, and where its samples lie in the grid; 61 such tiles). A tile past that is held
+# packed (_ring_pack: 0.5 to 0.8 MB) and unpacked, to the same arrays, each time the fit comes to it: 193SA
+# NPOLMOV001's 728 tiles were all held at once through the fit, the tables run's peak (2026-12-01)
+RING_HELD_MB = int(os.environ.get("CASSINI_RING_HELD_MB", "256"))
+
+
+def _ring_pack(v, bins, nb, at, width):
+    """(ring_places) A tile's samples packed, for _ring_unpack to give back as they were: the values as sampled (the
+    fit's doubles are made from them), the bins of its radius grid deflated (a smooth field: 9 to 80 times smaller,
+    5 to 9 ms), and its samples' places in the grid as their steps, deflated (they rise by RING_STEP along a row)."""
+    return (v, zlib.compress(np.ascontiguousarray(bins), 1), bins.dtype, nb,
+            zlib.compress(np.ascontiguousarray(np.diff(at, prepend=at.dtype.type(0))), 1), at.dtype, width)
+
+
+def _ring_unpack(packed):
+    """(ring_places) _ring_pack's tile as the fit reads it: (values as doubles, bins, number of bins, the samples' flat
+    places, the grid's width), each array equal to the one packed, to the bit (2 to 5 ms)."""
+    v, bins, kind, nb, steps, places, width = packed
+    return (v.astype(np.float64), np.frombuffer(zlib.decompress(bins), kind), nb,
+            np.cumsum(np.frombuffer(zlib.decompress(steps), places), dtype=places), width)
 
 
 def _tile_ring_samples(u, t, im, rings, reach):
@@ -4710,7 +4776,10 @@ def ring_places(u, tiles, picture, fixed=None, ref=None):
     if rings is None:
         return {}, None
     reach = int(round(RING_SEARCH * FRAME))
-    data = {}
+    # each tile's samples: (packed, them). Held as the fit reads them while RING_HELD_MB has room, packed past that
+    # (_ring_pack), so a pass of hundreds of ring tiles holds a sixth of what it did; span: the bins a tile's radius
+    # grid holds at all, and the number of bins
+    data, span, room = {}, {}, int(RING_HELD_MB * (1 << 20))
     for t in tiles:
         if "offset" not in t or ref is not None and t["n"] in fixed:
             continue
@@ -4721,9 +4790,18 @@ def ring_places(u, tiles, picture, fixed=None, ref=None):
             # sampled, the grids of a whole pass were held at once, 1.3 GB for 132 tiles and 3 GB for 316; the
             # values as the doubles bincount sums)
             v, radius, on, sy, sx = got
-            data[t["n"]] = (v.astype(np.float64),) + _ring_bins(radius) + (sy.astype(np.int64) * radius.shape[1] + sx,
-                                                                           radius.shape[1])
+            bins, nb = _ring_bins(radius)
+            at, width = sy.astype(np.int64) * radius.shape[1] + sx, radius.shape[1]
             del got, radius, on
+            there = bins[bins < nb]
+            span[t["n"]] = (int(there.min()), int(there.max()) + 1, nb) if there.size else (0, 0, nb)
+            size = v.size * 8 + bins.nbytes + at.nbytes
+            if room >= size:
+                room -= size
+                data[t["n"]] = (False, (v.astype(np.float64), bins, nb, at, width))
+            else:
+                data[t["n"]] = (True, _ring_pack(v, bins, nb, at, width))
+            del v, bins, at, there
     if ref is None and len(data) < RING_FIT_MIN:
         return {}, None
     moves = {n: tuple(fixed[n][:2]) if n in fixed else (0, 0) for n in data}
@@ -4740,24 +4818,29 @@ def ring_places(u, tiles, picture, fixed=None, ref=None):
     # pass's fit (2026-11-16: 519 s of a 132 tile toss-up ring pass, 116RI EQXSHADOW018). Up to RING_PROFILES_MB of
     # them; past that a profile is made again as before
     keep = not given and RING_FIT_ROUNDS > 1
-    span = {}
-    for n, (_, bins, nb, _, _) in data.items():
-        there = bins[bins < nb]
-        span[n] = (int(there.min()), int(there.max()) + 1) if there.size else (0, 0)
     kept, room = {}, [RING_PROFILES_MB << 20]
+    last = [None, None]   # the packed tile unpacked last, and its samples: a tile's places are tried one after another
+
+    def samples(n):
+        packed, one = data[n]
+        if not packed:
+            return one
+        if last[0] != n:
+            last[:] = n, _ring_unpack(one)
+        return last[1]
 
     def prof(n, d):
-        v, bins, nb, at, width = data[n]
         dx, dy = int(round(d[0])), int(round(d[1]))
         # (never past the margin the samples were taken with, reach: there the flat index would read another row's
         # bins without a word, where the 2-D index it replaces raised or wrapped)
         assert abs(dx) <= reach and abs(dy) <= reach, (n, dx, dy, reach)
-        lo, hi = span[n]
+        lo, hi, nb = span[n]
         got = kept.get((n, dx, dy))
         if got is not None:
             tot, cnt = np.zeros(nb), np.zeros(nb, np.intp)
             tot[lo:hi], cnt[lo:hi] = got
             return tot, cnt
+        v, bins, nb, at, width = samples(n)
         b = bins.take(at + (dy * width + dx))
         tot, cnt = np.bincount(b, weights=v, minlength=nb + 1)[:nb], np.bincount(b, minlength=nb + 1)[:nb]
         if keep and room[0] >= (hi - lo) * 12:
@@ -6245,18 +6328,35 @@ def global_places(u, cache, p, tiles, pic=None, report=None, anchors=None):
         if kept and set(by_n) <= set(kept.get("tiles", ())):
             return {int(n): v for n, v in kept["moves"].items() if int(n) in by_n and v != [0, 0]}
         there = _tiles(u, cache, p["display_scale"])
-        pics = {}
+        # the tiles' pictures as the solve reads them, the SOLVE_PICTURES last asked: a pass of more tiles reads one
+        # again when a later match asks for it (the same file, so the same picture). Kept until the solve was done, a
+        # solve held every tile's picture at once, 4 MB a tile and more for a redrawn one (193SA NPOLMOV001's 728
+        # tiles: a tables process at 5.65 GB, 2026-12-01). A pass of no more tiles than that reads each once, as before
+        pics, absent, pics_lock = collections.OrderedDict(), set(), threading.Lock()
 
         def picture(j):
             if pic is not None:
                 return pic(j)
-            if j not in pics:
-                fp = by_n[j].get("pic") or os.path.join(there, f"{j}.png")
-                with _lock:
-                    pics[j] = _made_pictures.get(fp)
-                if pics[j] is None:
-                    pics[j] = np.asarray(Image.open(fp).convert("RGBA")) if os.path.exists(fp) else None
-            return pics[j]
+            with pics_lock:
+                if j in absent:
+                    return None
+                got = pics.get(j)
+                if got is not None:
+                    pics.move_to_end(j)
+                    return got
+            fp = by_n[j].get("pic") or os.path.join(there, f"{j}.png")
+            with _lock:
+                got = _made_pictures.get(fp)
+            if got is None and os.path.exists(fp):
+                got = np.asarray(Image.open(fp).convert("RGBA"))
+            with pics_lock:
+                if got is None:
+                    absent.add(j)   # (a tile with no picture when first asked has none for the whole solve, as before)
+                else:
+                    pics[j] = got
+                    while len(pics) > SOLVE_PICTURES:
+                        pics.popitem(last=False)
+            return got
         rootmap = {}
         for t in tiles:
             if "offset" in t:
@@ -6311,8 +6411,19 @@ def global_places(u, cache, p, tiles, pic=None, report=None, anchors=None):
         before = {k: v for k, v in before.items() if not (isinstance(v, str) and v.startswith("no picture"))}
         again = [pr for pr in todo if f"{pr[0]}-{pr[1]}" in before]
         todo = [pr for pr in todo if f"{pr[0]}-{pr[1]}" not in before]
-        for n in {n for pr in todo for n in pr}:
-            picture(n)
+        asked = {n for pr in todo for n in pr}
+        if pic is None and len(asked) > SOLVE_PICTURES:
+            # (more tiles than are kept: each is read when its match asks for it; which of them have no picture is
+            # still found here, before any match, as when every one was read here)
+            for n in asked:
+                fp = by_n[n].get("pic") or os.path.join(there, f"{n}.png")
+                with _lock:
+                    made = fp in _made_pictures
+                if not made and not os.path.exists(fp):
+                    absent.add(n)
+        else:
+            for n in asked:
+                picture(n)
 
         rings = _ring_geometry(u) if anchors is not None else None
         if rings is not None:
@@ -7771,14 +7882,22 @@ def _shift_cost(x, y, m):
     r0, r1, c0, c1 = int(rows[0]), int(rows[-1]) + 1, int(cols[0]), int(cols[-1]) + 1
     H, W = y.shape
     xb, mb = x[r0:r1, c0:c1], m[r0:r1, c0:c1]
+    # (one search's tries share their two work pictures, and a mask that fills its box (a whole frame's, eroded) is not
+    # picked out of each try's differences: they are every pixel of the box in the same order. A fifth to a third off a
+    # try, 2026-12-01; the search was 10% of a movie pass's build.)
+    whole = bool(mb.all())
+    moved, differ = np.empty(xb.shape, y.dtype), np.empty(xb.shape, np.result_type(x.dtype, y.dtype))
 
     def cost(dx, dy):
-        moved = np.zeros(xb.shape, y.dtype)
         # moved[i, j] = y[r0 + i + dy, c0 + j + dx], where that is inside y
         sr0, sr1, sc0, sc1 = max(r0 + dy, 0), min(r1 + dy, H), max(c0 + dx, 0), min(c1 + dx, W)
-        if sr1 > sr0 and sc1 > sc0:
+        inside = sr1 > sr0 and sc1 > sc0
+        if not inside or (sr1 - sr0, sc1 - sc0) != xb.shape:
+            moved[:] = 0
+        if inside:
             moved[sr0 - dy - r0:sr1 - dy - r0, sc0 - dx - c0:sc1 - dx - c0] = y[sr0:sr1, sc0:sc1]
-        return float(np.abs(xb - moved)[mb].mean())
+        np.abs(np.subtract(xb, moved, out=differ), out=differ)
+        return float((differ.reshape(-1) if whole else differ[mb]).mean())
     return cost
 
 
@@ -8361,6 +8480,51 @@ def _kept_for_next_size(make, key_of):
         return im, rep
     kept.__doc__ = make.__doc__
     return kept
+
+
+# a step of movie_frame's picture answered from the one this thread made last from the same pixels (_as_before). In a
+# pass playing in colour the frames of a filter cycle each show the same frame's picture in the same colour set
+# (shown_of), so movie_frame drew that picture again for every one of them: the same planes moved onto the same frame,
+# mixed and tinted, then detail() and the WebP, each from the same pixels as the frame before. And exposure_chain draws
+# each tinted frame at two sizes in turn. Of the movie step of six days of 2013 (14 passes, 436 frames, 881 s: 1,976
+# movie_frame calls), 322 of tinted_frame's 427 calls had the inputs of one of its last two, 147 s, and 451 of
+# colour_picture's 541, 39 s; 194 frames were the picture of the frame before, drawn in full, 187 s (2026-12-01).
+REDRAWN = int(os.environ.get("CASSINI_REDRAWN", "2"))   # of a step's last results kept on a thread, one a picture size
+#                                                         (0: none kept, every step worked out as before)
+_redrawn = threading.local()
+
+
+def _as_before(step, make, arrays, rest=()):
+    """make()'s result (an array or bytes), or a copy of what make() gave this thread's step (a name) before for the
+    same inputs, when that is among the REDRAWN results kept of it: arrays (make's pictures: each the same shape, type
+    and values to the bit, None with None) and rest (every plain value make reads beside them, equal), under the same
+    display model (calibration.mode()). make must be those inputs' function alone (and this module's constants as
+    loaded), so what is kept is what it would make again, to the bit. The inputs are kept as copies, so a caller may
+    change its arrays after; a picture over OUT a side is not kept (as _kept_for_next_size). One result is kept for
+    each size of picture (the sizes a pass's frames are drawn at in turn: exposure_chain's two, a window's two WebPs),
+    so a pass's next frame takes the place of the one before it."""
+    held = [a for a in arrays if a is not None]
+    if not REDRAWN or any(a.nbytes > OUT * OUT * 4 for a in held):
+        return make()
+    kept = _redrawn.__dict__.setdefault(step, [])
+    key = (calibration.mode(), rest)
+    for i, (was, pictures, out) in enumerate(kept):
+        try:
+            same = was == key and len(pictures) == len(arrays) and all(
+                (a is None and b is None) or (a is not None and b is not None and a.shape == b.shape
+                                              and a.dtype == b.dtype and np.array_equal(a, b))
+                for a, b in zip(arrays, pictures))
+        except (TypeError, ValueError):   # (values that do not compare: made anew)
+            same = False
+        if same:
+            kept.insert(0, kept.pop(i))
+            return out.copy() if isinstance(out, np.ndarray) else out
+    shapes = [None if a is None else a.shape for a in arrays]
+    mine = (copy.deepcopy(key), [None if a is None else a.copy() for a in arrays])
+    out = make()
+    kept[:] = [mine + (out.copy() if isinstance(out, np.ndarray) else out,)] + \
+        [k for k in kept if [None if a is None else a.shape for a in k[1]] != shapes][:REDRAWN - 1]
+    return out
 
 
 def so_far(u, n, cache, made=None, out=OUT):
@@ -11533,33 +11697,42 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
         # the first cycle's, are covered at their own place only; an unfit clear frame held to the one before, as in
         # the 2009 south pole movie, is covered at the held frame's place.)
         if max(held_cover(at(own), planes, rect, k), held_cover(t, planes, rect, k)) >= HELD_COVER:
-            shown = None
-            if tint and not moved:
-                # each filter's plane moved onto the frame it tints, by its lit outline (_onto_frame): a set's filters a
-                # minute apart are placed by their own pointings and can sit 20 px from each other and from the frame,
-                # and their limbs then crossed the frame's disk as ghost arcs, blue on one side and orange on the other
-                # (133TI CLOUD002, CB3 + MT1; Sam 11-08)
-                shown = _place(u, t, rect, k, W, H, cache, p["display_scale"])
-                planes = [_onto_frame(plane, shown) for plane in planes]
-            rgba = colour_picture(u, p, used, planes, away)
-            if late:
-                rgba = _shade_rgb(rgba, gain, gamma)
+            # (a tinted frame's own picture, placed after the planes)
+            shown = _place(u, t, rect, k, W, H, cache, p["display_scale"]) if tint else None
+            body, speck = None, False
+            if tint and unturn is None and radius > 0:
+                # (the target's disk on the picture, DISK_MARGIN wider for the pointing: where the set's hue is read)
+                yy, xx = np.ogrid[:H, :W]
+                rr = radius * k * (1 + DISK_MARGIN[0]) + DISK_MARGIN[1] * k
+                body = (xx + 0.5 + rect[0] * k) ** 2 + (yy + 0.5 + rect[1] * k) ** 2 <= rr * rr
+                # (a disk off the picture, a ring movie of Saturn's rings: the hue as before, from all that is lit)
+                speck = math.pi * rr * rr < LUM_MATCH_MIN
+                if not speck and not body.any():
+                    body = None
+
+            def in_colour():
+                on = planes
+                if tint and not moved:
+                    # each filter's plane moved onto the frame it tints, by its lit outline (_onto_frame): a set's
+                    # filters a minute apart are placed by their own pointings and can sit 20 px from each other and
+                    # from the frame, and their limbs then crossed the frame's disk as ghost arcs, blue on one side and
+                    # orange on the other (133TI CLOUD002, CB3 + MT1; Sam 11-08)
+                    on = [_onto_frame(plane, shown) for plane in planes]
+                made = colour_picture(u, p, used, on, away)
+                if late:
+                    made = _shade_rgb(made, gain, gamma)
+                if tint:
+                    # frame n's own picture in the set's colour (set_shown): its brightness and detail, the set's hue
+                    made = tinted_frame(made, shown, gamma, tint == "near", body, speck)
+                return made
+            # (the next frames of the filter cycle show this frame in this set again: the same planes, frame and
+            # numbers, so the picture as it was made for the frame before, _as_before)
+            rgba = _as_before("colour", in_colour, [*planes, away, shown, body],
+                              (folder(u, cache), u["key"], p["display_scale"], list(used), tint, bool(moved),
+                               gain if late else None, gamma, speck))
             rep["color"] = used
             rep["ids"] = [newest[f]["id"] for f in used]
             if tint:
-                # frame n's own picture in the set's colour (set_shown): its brightness and detail, the set's hue
-                body, speck = None, False
-                if unturn is None and radius > 0:
-                    # (the target's disk on the picture, DISK_MARGIN wider for the pointing: where the set's hue is read)
-                    yy, xx = np.ogrid[:H, :W]
-                    rr = radius * k * (1 + DISK_MARGIN[0]) + DISK_MARGIN[1] * k
-                    body = (xx + 0.5 + rect[0] * k) ** 2 + (yy + 0.5 + rect[1] * k) ** 2 <= rr * rr
-                    # (a disk off the picture, a ring movie of Saturn's rings: the hue as before, from all that is lit)
-                    speck = math.pi * rr * rr < LUM_MATCH_MIN
-                    if not speck and not body.any():
-                        body = None
-                rgba = tinted_frame(rgba, shown if shown is not None else _place(u, t, rect, k, W, H, cache, p["display_scale"]),
-                                    gamma, tint == "near", body, speck)
                 rep["tint"] = True
         else:
             used = None
@@ -11590,7 +11763,10 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
         on_disk = movie_disk(p["display_scale"], rect, k, radius, unturn)
         rgba = ring_white(rgba, on_disk)
         if sharpens(p["display_scale"]):
-            rgba = detail(rgba, DETAIL_SIGMA * FRAME * k, on_disk)
+            # (a frame showing the picture of the one before it: its detail as made then, _as_before)
+            before = rgba
+            rgba = _as_before("detail", lambda: detail(before, DETAIL_SIGMA * FRAME * k, on_disk), [before],
+                              (on_disk, DETAIL_SIGMA * FRAME * k))
     rep.update({"view": [round(v, 1) for v in rect], "width": W, "height": H})
     im = Image.fromarray(rgba, "RGBA")
     if unturn:
@@ -12032,10 +12208,15 @@ def movie_webp(frame_id, size, cache, trail=0, colour=True, wait=False, ahead=6,
             raise LookupError(rep.get("why"))
         if max(im.size) > size:
             im.thumbnail((size, size), Image.LANCZOS)
-        buf = io.BytesIO()
-        reel.save_webp(im, buf, quality=QUALITY, method=4)
+
+        def webp():
+            buf = io.BytesIO()
+            reel.save_webp(im, buf, quality=QUALITY, method=4)
+            return buf.getvalue()
+        # (a frame showing the picture of the one before it: the same pixels, the WebP made of them then, _as_before)
+        data = _as_before("webp", webp, [np.asarray(im)], (QUALITY, reel.WEBP_FAINT)) if im.mode == "RGBA" else webp()
         keep_picture_map(im, path)
-        return buf.getvalue()
+        return data
 
     try:
         with _making_movie(path):

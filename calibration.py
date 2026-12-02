@@ -1968,15 +1968,20 @@ def load_channels(labels, images=None, sky_fraction=0.1, sky_percentile=98, gamm
             # HIPHASEFA001's lone 3.8 s RED, W1865188311_1, saturated over 80% of the frame with a hard edge: still a
             # white block, since nothing round it says how bright it was)
             if full is not None and full.any():
+                # (a movie's frame, shown alone: a patch at the top of a smooth lit surface, climbing, drawn as that light)
+                climb = climbing(iof, full) if scale.get("sat_white_all") else None
+                plain = picture[climb] if climb is not None and climb.any() else None
                 picture[full] = saturated_code(iof, full, lambda v: display(v, black, scale.get("sat_white") or scale["white"], gamma,
                                                                             scale.get("shoulder"), toe)[..., 0])
+                if plain is not None:
+                    picture[climb] = plain
                 if scale.get("sat_white_all"):
                     # (a movie's frame, shown alone: a body's clipped disc, a solid patch sat_white_all of the frame or
                     # more with a lit edge, is white, as draw_saturated draws a one frame picture's; obs_mosaic.tile.
                     # Only that patch: a hot pixel or star the frame also saturated keeps saturated_code, as do star
                     # trails and junk round a dark frame. White as a whole it was a bright speck on the sky, 188EN
                     # PLMMPMR001's frame 13, ENCSET 293's frame 30)
-                    disc = _white_patch(full, picture, scale["sat_white_all"])
+                    disc = _white_patch(full if plain is None else full & ~climb, picture, scale["sat_white_all"])
                     if disc is not None:
                         picture[disc] = 255
         sink = _hdr_sink.get()
@@ -2098,6 +2103,63 @@ def saturated_code(iof, full, draw):
     codes = codes + (255 - codes) * (w * w * (3 - 2 * w))
     codes = 255 - (255 - codes) * smooth   # (a patch with an edge: white)
     return (codes[labels[full]] + 0.5).astype(np.uint8)[:, None]
+
+
+"""
+The patches of mask full (what the camera saturated) that are the top of a smooth lit surface, not a body of their own:
+nearly all of the pixels just round a patch (CLIMB_SHARE of its SAT_RING px ring) and most of a wider band round it
+(the median of its CLIMB_WIDE px band) read within CLIMB_NEAR of its own clipped value (its median), so the light
+climbs right up to the camera's limit and the patch is only a little brighter than it. Such a patch is drawn as that
+light, its own clipped value, never white: painted white, each filter's patch (each saturated over its own part of
+the limb, the exposures running from 0.08 to 12 s) was a flat white plateau far over the lit haze beside it, 60-75% of
+white, and in colour the plateaus that do not line up drew Titan's bright limb as hard violet, white and orange bands
+(T-93, 2013-07-26, ISS_195TI_EUVFUV001_UVIS: WAC RED, GRN, BL1 and VIO saturated over 1 to 4% of each frame, every
+patch's ring within 2-6% of its clip; Sam, 12-01: "titan processing on WAC can be very harsh", "mainly on color pics").
+A clipped disc or crescent against the sky or its night side (Enceladus, a moon's lit cap) has dark sky in its band
+and stays white. iof: the picture the patches are measured on (linear, any scale with its black at 0 or near it),
+full: bool mask of the same shape. Returns a bool mask (all False when no patch is one).
+"""
+CLIMB_SHARE = 0.9   # (climbing) of a patch's ring within CLIMB_NEAR of its clipped value
+CLIMB_NEAR = 0.85   # ... the share of its clipped value the light round it reads
+CLIMB_WIDE = 15     # (climbing) px (of 1024) round the patch in its wider band, whose median is within CLIMB_NEAR too
+CLIMB_LEAST = 4     # (climbing) px: patches smaller than this are left as they are (a hot pixel, a cosmic ray)
+
+
+def climbing(iof, full):
+    full = np.asarray(full, bool)
+    out = np.zeros(full.shape, bool)
+    if not full.any():
+        return out
+    iof = np.asarray(iof, np.float32)
+    if iof.shape != full.shape:
+        iof = cv2.resize(iof, full.shape[::-1], interpolation=cv2.INTER_AREA)
+    k = max(1.0, full.shape[1] / 1024)
+    side = 2 * max(1, int(round(SAT_RING * k))) + 1
+    wide = 2 * max(1, int(round(CLIMB_WIDE * k))) + 1
+    # (the specks along a patch's ragged edge, where the light hovers at the clip, are one patch with it: alone, each
+    # speck's ring is its patch's and they were left white, a dotted outline round the patch drawn as its light)
+    grouped = cv2.dilate(full.astype(np.uint8), np.ones((side, side), np.uint8))
+    count, labels, stats, _ = cv2.connectedComponentsWithStats(grouped, connectivity=8)
+    labels = np.where(full, labels, 0)
+    for i in range(1, count):
+        x, y, w, h = (int(v) for v in stats[i, :4])
+        pad = wide
+        y0, y1, x0, x1 = max(0, y - pad), min(full.shape[0], y + h + pad), max(0, x - pad), min(full.shape[1], x + w + pad)
+        patch = labels[y0:y1, x0:x1] == i
+        if patch.sum() < CLIMB_LEAST:
+            continue
+        other = full[y0:y1, x0:x1]
+        v = iof[y0:y1, x0:x1]
+        level = float(np.median(v[patch]))
+        if level <= 0:
+            continue
+        ring = cv2.dilate(patch.astype(np.uint8), np.ones((side, side), np.uint8)).astype(bool) & ~other
+        band = cv2.dilate(patch.astype(np.uint8), np.ones((wide, wide), np.uint8)).astype(bool) & ~other
+        if ring.sum() < 4 or band.sum() < 4:
+            continue
+        if (v[ring] >= CLIMB_NEAR * level).mean() >= CLIMB_SHARE and float(np.median(v[band])) >= CLIMB_NEAR * level:
+            out[y0:y1, x0:x1] |= patch
+    return out
 
 
 """
@@ -2404,7 +2466,7 @@ def tone(channels, margin, mix=None, shoulder=SHOULDER, gamma=2.2, saturated=Non
     if shoulder:
         _shoulder(x, shoulder)
     if every is not None:
-        x[:, every] = 1.0
+        x[:, every & ~climbing(x.max(axis=0), every)] = 1.0
     x = np.clip(x, 0, 1)
     drawn = [cv2.cvtColor((encode_eased(c, gamma, eased) * 255 + 0.5).astype(np.uint8), cv2.COLOR_GRAY2BGR) for c in x]
     if sink is not None:
@@ -2925,7 +2987,9 @@ def draw_saturated(channels, margin, masks):
     for c, full in zip(channels, masks):
         if not full.any():
             continue
-        c[full] = np.maximum(c[full], np.float32(margin + SATURATED))
+        # (not a patch at the top of a smooth lit surface: drawn as that light, climbing)
+        white = full & ~climbing(c, full)
+        c[white] = np.maximum(c[white], np.float32(margin + SATURATED))
         share = max(share, float(full.mean()))
     return share
 

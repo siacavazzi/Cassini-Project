@@ -73,6 +73,7 @@ import colour_smooth  # noqa: E402
 
 # bumped whenever the way films are made changes, so older ones are not served again
 VERSION = "export-v169"   # v169: a pass the body fills is stretched at most FILLED_GAIN 3 times its contrast (filled_black; 195TI REGMAP001 NAC frames were 3.4x)
+# before: v168: a movie frame's whole-codes black is spread over the sky alone (NEAR_SKY, SMOOTH_SKY: structured light such as rings left out): 196SA COMPSIT003's rings, taken for sky, were drawn black in Full at 0.040 I/F over a sky of 0.0012 (Sam 12-01)
 # before: a giant planet's C8 match has the turn taken off only when it followed the clouds (nearer the predicted turn than none); a match on the limb, the disk's edge or the rings stands (2008 Saturn wind movie 170SA WIND5HR005 hopped 105 px)
 # before: v166: a giant planet's C8 match between frames whose clouds turn over REGISTER_SPIN px has the turn SPICE's spin predicts taken off (the rest is the pointing), and derotation draws the turn, and a movie frame showing another frame's picture shows it derotated to its own time (Jupiter 2000 C23JU FEATURE004's colour movie hop)
 # before: v163: a frame the pictures do not place, in a sequence they place most of, goes between the pictures' places around it, not on SPICE's step (from_pictures: one pointing source end to end); numbered past the speck-veils branch
@@ -131,6 +132,7 @@ EVEN_MOST = 30               # pictures: the most Even out smooths over
 LEVELS_SIDE = 160            # px: the pictures' brightness is measured on them this big (as movie mode's, obs_mosaic)
 LEVELS_LIT = 0.04            # of the brightest: the pixels a brightness is measured on (the body, not the sky's noise)
 LEVELS_VERSION = "levels-v126"   # v126: a pass the body fills is stretched at most FILLED_GAIN 3 times its contrast (filled_black; 195TI REGMAP001 NAC frames were 3.4x)
+# before: v125: a movie frame's whole-codes black is spread over the sky alone (NEAR_SKY, SMOOTH_SKY: structured light such as rings left out): 196SA COMPSIT003's rings, taken for sky, were drawn black in Full at 0.040 I/F over a sky of 0.0012 (Sam 12-01)
 # before: a giant planet's C8 match has the turn taken off only when it followed the clouds (nearer the predicted turn than none); a match on the limb, the disk's edge or the rings stands (2008 Saturn wind movie 170SA WIND5HR005 hopped 105 px)
 # before: v123: a giant planet's C8 match between frames whose clouds turn over REGISTER_SPIN px has the turn SPICE's spin predicts taken off (the rest is the pointing), and derotation draws the turn, and a movie frame showing another frame's picture shows it derotated to its own time (Jupiter 2000 C23JU FEATURE004's colour movie hop)
 # before: v120: a frame the pictures do not place, in a sequence they place most of, goes between the pictures' places around it, not on SPICE's step (from_pictures: one pointing source end to end); numbered past the speck-veils branch
@@ -272,7 +274,7 @@ def options(q):
     if get("ctr", "") in ("0", "1"):
         movie["center"] = get("ctr", "") == "1"
     # which picture each frame shows (the Movie Editor's Pictures): as the camera windows show it (movie), only the
-    # full color pictures (color: the frames completing a three-filter set, each its composite), every frame on its
+    # full color pictures (color: the frames completing a colour set, three-filter or two-filter, each its composite), every frame on its
     # own made by the pipeline (processed: stacked and calibrated, never composited) or every frame as Cassini took it
     # (raw: the archive frame, nothing stacked)
     pictures = get("pictures", "movie") if get("pictures", "movie") in PICTURES else "movie"
@@ -471,7 +473,8 @@ def plan(opt, cache=None, work=False, progress=None):
             # a mosaic pass stays its mosaic and a mosaic movie its rolling mosaic (in color, every tile and filter
             # so far), as in the movie, not each pointing's own color picture on its own: at each finished color set,
             # or with Whole mosaics at each lap's end (only those got here)
-            full = comp and len(st["use"]) >= 3
+            # (every colour set: two-filter colour too, Sam 12-01, which this left out, 16,100 sets)
+            full = comp and len(st["use"]) >= 2
             lap = kind == "mosaic_movie" and opt["movie"].get("whole") and st is not None
             if not full and not lap:
                 continue
