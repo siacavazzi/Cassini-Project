@@ -1,71 +1,5 @@
 [
 {
-"pass_": "ISS_125TI_CLOUD001_PRIME_0",
-"side": "base",
-"e": 0,
-"n": 50,
-"p90": 0.0,
-"mx": 2.5,
-"lit": 178.0,
-"clip": 0.43,
-"crush": 21.7
-},
-{
-"pass_": "ISS_125TI_CLOUD001_PRIME_0",
-"side": "base",
-"e": 8,
-"n": 50,
-"p90": 0.0,
-"mx": 1.2,
-"lit": 178.0,
-"clip": 0.42,
-"crush": 21.7
-},
-{
-"pass_": "ISS_125TI_CLOUD001_PRIME_0",
-"side": "new",
-"e": 0,
-"n": 50,
-"p90": 1.4,
-"mx": 3.4,
-"lit": 195.0,
-"clip": 4.47,
-"crush": 20.9
-},
-{
-"pass_": "ISS_125TI_CLOUD001_PRIME_0",
-"side": "new",
-"e": 8,
-"n": 50,
-"p90": 1.1,
-"mx": 3.4,
-"lit": 194.0,
-"clip": 4.42,
-"crush": 20.9
-},
-{
-"pass_": "ISS_125TI_CLOUD001_PRIME_0",
-"side": "v3",
-"e": 0,
-"n": 50,
-"p90": 1.1,
-"mx": 4.5,
-"lit": 198.0,
-"clip": 4.46,
-"crush": 13.0
-},
-{
-"pass_": "ISS_125TI_CLOUD001_PRIME_0",
-"side": "v3",
-"e": 8,
-"n": 50,
-"p90": 1.1,
-"mx": 4.5,
-"lit": 198.0,
-"clip": 4.36,
-"crush": 13.0
-},
-{
 "pass_": "ISS_128RH_MUTUALEVE003_PRI",
 "side": "base",
 "e": 0,
@@ -95,8 +29,8 @@
 "p90": 10.3,
 "mx": 16.1,
 "lit": 213.0,
-"clip": 0.03,
-"crush": 17.2
+"clip": 0.04,
+"crush": 17.3
 },
 {
 "pass_": "ISS_128RH_MUTUALEVE003_PRI",
@@ -106,30 +40,8 @@
 "p90": 8.8,
 "mx": 10.1,
 "lit": 210.0,
-"clip": 0.01,
-"crush": 17.2
-},
-{
-"pass_": "ISS_128RH_MUTUALEVE003_PRI",
-"side": "v3",
-"e": 0,
-"n": 27,
-"p90": 9.1,
-"mx": 16.3,
-"lit": 207.0,
-"clip": 0.05,
-"crush": 15.3
-},
-{
-"pass_": "ISS_128RH_MUTUALEVE003_PRI",
-"side": "v3",
-"e": 8,
-"n": 27,
-"p90": 7.7,
-"mx": 10.7,
-"lit": 202.0,
-"clip": 0.07,
-"crush": 15.3
+"clip": 0.02,
+"crush": 17.3
 },
 {
 "pass_": "ISS_135SA_WIND2HR001_PRIME",
@@ -176,28 +88,6 @@
 "crush": 1.3
 },
 {
-"pass_": "ISS_135SA_WIND2HR001_PRIME",
-"side": "v3",
-"e": 0,
-"n": 48,
-"p90": 1.1,
-"mx": 4.2,
-"lit": 207.0,
-"clip": 0.07,
-"crush": 0.1
-},
-{
-"pass_": "ISS_135SA_WIND2HR001_PRIME",
-"side": "v3",
-"e": 8,
-"n": 48,
-"p90": 1.1,
-"mx": 2.1,
-"lit": 207.0,
-"clip": 0.07,
-"crush": 0.1
-},
-{
 "pass_": "ISS_137RI_BMOVIE001_PRIME_",
 "side": "base",
 "e": 0,
@@ -240,28 +130,6 @@
 "lit": 162.0,
 "clip": 0.0,
 "crush": 11.2
-},
-{
-"pass_": "ISS_137RI_BMOVIE001_PRIME_",
-"side": "v3",
-"e": 0,
-"n": 35,
-"p90": 1.5,
-"mx": 2.9,
-"lit": 150.0,
-"clip": 0.0,
-"crush": 5.2
-},
-{
-"pass_": "ISS_137RI_BMOVIE001_PRIME_",
-"side": "v3",
-"e": 8,
-"n": 35,
-"p90": 1.5,
-"mx": 3.0,
-"lit": 151.0,
-"clip": 0.0,
-"crush": 5.2
 },
 {
 "pass_": "ISS_141EN_PLMHPHR001_PIE_0",
@@ -290,44 +158,22 @@
 "side": "new",
 "e": 0,
 "n": 31,
-"p90": 69.7,
-"mx": 221.6,
-"lit": 57.0,
-"clip": 0.11,
-"crush": 63.2
+"p90": 82.5,
+"mx": 228.8,
+"lit": 48.0,
+"clip": 0.09,
+"crush": 44.4
 },
 {
 "pass_": "ISS_141EN_PLMHPHR001_PIE_0",
 "side": "new",
 "e": 8,
 "n": 31,
-"p90": 39.3,
-"mx": 182.8,
-"lit": 58.0,
-"clip": 0.1,
-"crush": 62.8
-},
-{
-"pass_": "ISS_141EN_PLMHPHR001_PIE_0",
-"side": "v3",
-"e": 0,
-"n": 31,
-"p90": 104.6,
-"mx": 207.2,
-"lit": 24.0,
-"clip": 0.0,
-"crush": 25.5
-},
-{
-"pass_": "ISS_141EN_PLMHPHR001_PIE_0",
-"side": "v3",
-"e": 8,
-"n": 31,
-"p90": 43.8,
-"mx": 195.8,
-"lit": 23.0,
-"clip": 0.0,
-"crush": 25.5
+"p90": 36.5,
+"mx": 149.9,
+"lit": 48.0,
+"clip": 0.09,
+"crush": 44.3
 },
 {
 "pass_": "ISS_141HY_FLYBY002_PRIME_0",
@@ -356,43 +202,65 @@
 "side": "new",
 "e": 0,
 "n": 41,
-"p90": 2.1,
+"p90": 3.0,
 "mx": 13.8,
 "lit": 215.0,
 "clip": 0.0,
-"crush": 92.7
+"crush": 92.1
 },
 {
 "pass_": "ISS_141HY_FLYBY002_PRIME_0",
 "side": "new",
 "e": 8,
 "n": 41,
-"p90": 2.0,
+"p90": 1.1,
 "mx": 7.5,
 "lit": 216.0,
 "clip": 0.0,
-"crush": 92.7
+"crush": 92.1
 },
 {
-"pass_": "ISS_141HY_FLYBY002_PRIME_0",
-"side": "v3",
+"pass_": "ISS_125TI_CLOUD001_PRIME_0",
+"side": "base",
 "e": 0,
-"n": 41,
-"p90": 3.1,
-"mx": 6.3,
-"lit": 213.0,
-"clip": 0.0,
-"crush": 84.5
+"n": 50,
+"p90": 0.0,
+"mx": 2.5,
+"lit": 178.0,
+"clip": 0.43,
+"crush": 21.7
 },
 {
-"pass_": "ISS_141HY_FLYBY002_PRIME_0",
-"side": "v3",
+"pass_": "ISS_125TI_CLOUD001_PRIME_0",
+"side": "base",
 "e": 8,
-"n": 41,
-"p90": 1.2,
-"mx": 6.2,
-"lit": 214.0,
-"clip": 0.0,
-"crush": 84.5
+"n": 50,
+"p90": 0.0,
+"mx": 1.2,
+"lit": 178.0,
+"clip": 0.42,
+"crush": 21.7
+},
+{
+"pass_": "ISS_125TI_CLOUD001_PRIME_0",
+"side": "new",
+"e": 0,
+"n": 50,
+"p90": 0.0,
+"mx": 1.2,
+"lit": 178.0,
+"clip": 0.34,
+"crush": 20.9
+},
+{
+"pass_": "ISS_125TI_CLOUD001_PRIME_0",
+"side": "new",
+"e": 8,
+"n": 50,
+"p90": 0.0,
+"mx": 1.2,
+"lit": 178.0,
+"clip": 0.4,
+"crush": 20.9
 }
 ]
