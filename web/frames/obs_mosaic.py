@@ -3263,7 +3263,7 @@ def undrawn_blacks(blacks, drawn, tops):
 # drawn on their own black and white instead: the ones the frame's own still takes (calibration.load_linear, what a
 # processed still is drawn on), smoothed through time so the movie does not flicker (frame_levels). Mosaics and mosaic
 # movies keep the one scale: their tiles meet, and a scale of their own shows as a seam.
-FRAME_SCALE = "_fs1"   # the folder suffix (after the others) of a movie pass drawn on its frames' own scales: its plan,
+FRAME_SCALE = "_fs3"   # the folder suffix (after the others) of a movie pass drawn on its frames' own scales: its plan,
                        # tiles, chains and pictures are made again under it, never mixed with the one-scale ones
 FRAME_SCALE_MODE = os.environ.get("CASSINI_FRAME_SCALE", "1")   # 0: every movie on one scale, as before; still: each
 FRAME_SCALE_ON = FRAME_SCALE_MODE != "0"                        # frame drawn as its still is (still_drawn)
@@ -3645,11 +3645,23 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
         # a frame's range only ever narrows from the pass's (Sam, 12-02): a dim frame is drawn up to its own levels, and
         # a frame the pass's range did not crush stays as the pass draws it
         band = {r[0]: r[1] for r in recs}
+        # one range for a colour set (Fable 12-02: v2's per-filter blacks drew a salmon patch over Titan's disk and a
+        # green cast on Saturn): every filter's black is the pass's moved up by one lift, the frames' lifts over their
+        # own pass blacks smoothed as one sequence through all filters (at each frame the least of the last cycle of
+        # filters, so a set rises only as far as all of its bands do and keeps the pass's colour balance)
+        lifts = {i: max(v["black"] - blacks.get(band[i], v["black"]), 0.0) for i, v in levels_of.items()}
+        for s in dict.fromkeys(r[4] for r in recs):
+            ids = [r[0] for r in recs if r[4] == s and r[0] in lifts]
+            if not ids:
+                continue
+            cycle = max(1, len({band[i] for i in ids}))
+            low = [min(lifts[j] for j in ids[max(0, k - cycle + 1):k + 1]) for k in range(len(ids))]
+            lifts.update(zip(ids, (max(float(v), 0.0) for v in _smoothed(low, EXPOSURE_SMOOTH))))
 
         def narrowed(i, v):
-            # (black no lower than the pass's, its top no higher than the pass's: inside the pass's range)
+            # (inside the pass's range: black no lower than the pass's, its top no higher than the pass's)
             pb = blacks.get(band[i], v["black"])
-            b = max(v["black"], pb)
+            b = pb + lifts[i]
             return {"black": round(b, 7), "white": round(max(min(v["white"], pb + white - b), 1e-9), 7)}
         levels_of = {i: narrowed(i, v) for i, v in levels_of.items()}
     if calibration.look() == "balanced" and white > 0:
