@@ -1114,6 +1114,27 @@ def test_mirror_of_cache(cache, mirror, server):
     shutil.rmtree(second_state, ignore_errors=True)
 
 
+def test_need_geometry(tmp):
+    """The families whose pictures depend on SPICE's places are not published without the geometry cache."""
+    there = os.path.join(tmp, "geometry.sqlite")
+    open(there, "w").close()
+
+    def stops(families, env):
+        try:
+            publish.need_geometry(families, env)
+        except SystemExit as e:
+            return str(e)
+        return None
+    for fam in publish.GEOMETRY_FAMILIES:
+        check("is not set" in (stops([fam], {}) or ""), f"need_geometry: {fam} stops with no CASSINI_GEOMETRY_CACHE")
+    gone = stops(["frame", "pass"], {"CASSINI_GEOMETRY_CACHE": there + ".gone"})
+    check(gone is not None and "not there" in gone and "pass" in gone and "frame" not in gone.split(":")[0],
+          "need_geometry: a file that is not there stops it too, and names the families that need it")
+    check(stops(list(publish.FAMILIES), {"CASSINI_GEOMETRY_CACHE": there}) is None, "need_geometry: with the file there, every family goes on")
+    others = [f for f in publish.FAMILIES if f not in publish.GEOMETRY_FAMILIES]
+    check(bool(others) and stops(others, {}) is None, f"need_geometry: {', '.join(others)} need none")
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="test-publish-")
     try:
@@ -1130,6 +1151,7 @@ def main():
         test_pass_units(tmp)
         test_manifest()
         test_stretches(tmp)
+        test_need_geometry(tmp)
         cache, mirror = os.environ.get("CASSINI_PUBLISH_CACHE"), os.environ.get("CASSINI_PUBLISH_MIRROR")
         if cache and mirror:
             test_mirror_of_cache(os.path.abspath(cache), os.path.abspath(mirror), os.environ.get("CASSINI_PUBLISH_SERVER"))

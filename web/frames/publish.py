@@ -473,6 +473,23 @@ def url(path, **q):
     return path + ("?" + urllib.parse.urlencode(q, safe=",") if q else "")
 
 
+GEOMETRY_FAMILIES = ("processed", "composite", "pass", "thumb")
+
+
+def need_geometry(families, env=None):
+    """Stops a publish of pictures that depend on where SPICE puts the frames when the geometry cache
+    (CASSINI_GEOMETRY_CACHE, as for the build) is not there. Without it the pipeline still answers, but otherwise: no
+    pass is a mosaic or a movie ("passes in the stretch: 0", none listed, and no thumbnail of one), the filter sets end
+    elsewhere, and Auto center leaves every frame as it is (its marker published in place of the picture: all 11,475
+    centred URLs of a 13 day test run, 2026-12-01, started without the build's environment). That run printed no error."""
+    needs = [f for f in GEOMETRY_FAMILIES if f in families]
+    geometry = (os.environ if env is None else env).get("CASSINI_GEOMETRY_CACHE")
+    if needs and not (geometry and os.path.exists(geometry)):
+        raise SystemExit(f"the {', '.join(needs)} famil{'y needs' if len(needs) == 1 else 'ies need'} the geometry cache: "
+                         "CASSINI_GEOMETRY_CACHE " + (f"names {geometry}, which is not there" if geometry else "is not set")
+                         + ". Export the archive environment as for the build (or publish other families with --families)")
+
+
 def units(cache, spans, site=None, families=FAMILIES, log=print):
     """Every unit of work, as {"family", "year", "urls": [...], "as_is": [...]}: urls are published as they resolve;
     as_is (composites and processed frames) only when the first url's answer is Auto center's 404, which the page
@@ -483,6 +500,7 @@ def units(cache, spans, site=None, families=FAMILIES, log=print):
     import reel
     global EVENED
     EVENED = obs_mosaic.EXPOSURE_SMOOTH
+    need_geometry(families)
     idx, _ = reel.load_index()
     time_of = dict(zip(idx["id"].tolist(), idx["seconds_1970"].astype(float).tolist()))
 
