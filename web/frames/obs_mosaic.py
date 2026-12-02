@@ -1272,7 +1272,8 @@ def _judge(u):
     u["alternating"] = bool(u["aside_view"])
 
 
-VIEW_MAIN = 0.6   # (_aside_views) the least share of an alternating movie's placed frames its main view must hold
+VIEW_MAIN = 0.75  # (_aside_views) the least share of an alternating movie's placed frames its main view must hold:
+                  # 284SA LIMBINT002's five colour sets at their own pointings (60%) are no main view with interruptions
 
 
 def _aside_views(u):
@@ -1288,7 +1289,14 @@ def _aside_views(u):
     main = max(count, key=lambda k: (count[k], -k))
     if count[main] < VIEW_MAIN * sum(count.values()):
         return frozenset()
-    return frozenset(j for j, k in enumerate(at) if k is not None and k != main)
+    # (only a pass whose other views take the main view's own filters: 150SA EQUATMAP001's WAC takes its other views
+    # through CB2 alone, an hour apart, between bursts of clear frames of a limb: those are the storm map, not
+    # interruptions, and it plays whole)
+    took = {fr[2] for fr, k in zip(u["frames"], at) if k == main}
+    aside = [j for j, k in enumerate(at) if k is not None and k != main]
+    if any(u["frames"][j][2] not in took for j in aside):
+        return frozenset()
+    return frozenset(aside)
 
 
 def _centred_movie(u):
@@ -9881,7 +9889,9 @@ def _steady_table(u, n, cache, centre=True, colour=False):
     others = other_bodies(u, names=True) if colour and p.get("colour") else {}
     for m in ns if colour else ():
         s, got, tinted = shown_of(u, p, m, not_shown, tile_of)
-        if held_back(u, p, m, not_shown, tile_of):
+        if m in u.get("aside_view", ()):
+            server.append(m)   # (a frame at another view showing the main view's picture: the server's, shown_of)
+        elif held_back(u, p, m, not_shown, tile_of):
             server.append(m)   # (a held band's frame showing a neighbour's picture, shown_of: the server's picture)
         elif tinted:
             tint.append(m)   # (a frame drawn in its set's colour, set_shown: the server draws it, steady-local.html want)
@@ -11452,6 +11462,13 @@ def shown_of(u, p, n, not_shown, tile_of):
     gray one counts only where the gray filter is the body's surface window: elsewhere it is its own moment, and plays;
     a held band's frame counts everywhere: Methone's polarized MT2, Enceladus' UV1). A run of more than
     STEP_RUN such frames plays on its own (a pass that takes its pictures that way)."""
+    aside = u.get("aside_view", ())
+    if n in aside:
+        # (a frame at another view of a movie playing its main view: whatever the main-view frame it holds shows,
+        # so it plays as one picture with it, never its own, at the pass's start too)
+        m = held_of([fr[2] for fr in u["frames"]], n, lambda j: False, lambda j: True, aside)
+        if m != n:
+            return shown_of(u, p, m, not_shown, tile_of)
     got = _shown_of(u, p, n, not_shown, tile_of)
     if not got[3]:
         return got[:3]
