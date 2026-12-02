@@ -1,0 +1,117 @@
+Movie repeats (5fcf463f: a picture's colour step, detail and WebP made once, not again for each frame that shows it)
+against main 00d74fdc. MacBook Pro M5 Pro, 2026-12-02.
+
+Setup: the movie phase for movies 2013-06-23..28 (14 passes), one process, single-worker pools run inline (a wrapper
+that runs prebuild.py via runpy; no profiler), the MacBook farm machine's env (lean8 data, kernels, spice cache,
+cisscal, originals, cisscal fix), each run with its own scratch copy of the geometry cache and its own fresh empty
+scratch cache, through heavy -n 1, /usr/bin/time -l. A and B started together (00:22:59Z and 5 s later); nothing else
+heavy on the MacBook (all other limiter slots free), load about 2-3, Spotlight's mds at about one core.
+
+  A (main 00d74fdc): exit 0; 14/14 passes, 0 errors; 846.04 real  906.23 user  17.07 sys; max RSS 2,633,678,848 B
+  B (5fcf463f):      exit 0; 14/14 passes, 0 errors; 533.60 real  593.78 user  14.54 sys; max RSS 2,781,904,896 B
+  => wall -36.9 %, user CPU -34.5 %, max RSS +0.15 GB
+
+Files: sha256 of every file under each cache (nothing left out): 6,283 paths on each side, the same set; 6,282
+identical; 1 differs: slices.json, only in its build record's "at" ("2026-12-02T00:36:58Z" in A, "00:31:51Z" in B).
+
+The split (stepwatch, inclusive times; SA and SB run together, the test list below ran alongside from 00:46Z, so
+their walls do not count: SA 961.00 real, SB 620.37 real, both exit 0):
+-- SA (main 00d74fdc)
+reel._cached: 5802 calls, 685.6 s
+movie_webp: 1808 calls, 653.9 s
+movie_frame: 1976 calls, 525.4 s
+tinted_frame: 427 calls, 225.1 s
+exposure_gains: 1158 calls, 183.2 s
+_movie_twin: 1808 calls, 183.2 s
+exposure_chain: 1158 calls, 182.9 s
+_onto_frame: 1708 calls, 133.3 s
+reel.save_webp: 1450 calls, 106.1 s
+plan: 3016 calls, 97.6 s
+tile: 212445 calls, 79.3 s
+detail: 425 calls, 73.2 s
+_place: 2999 calls, 57.0 s
+colour_picture: 541 calls, 49.7 s
+keep_picture_map: 1450 calls, 18.0 s
+hdr_map: 1508 calls, 10.4 s
+_despiked: 147 calls, 6.4 s
+held_cover: 1082 calls, 1.1 s
+_shade_rgb: 52 calls, 0.6 s
+shown_of: 2253 calls, 0.5 s
+steady_places: 928 calls, 0.2 s
+derotated: 72 calls, 0.1 s
+_per_body_planes: 251 calls, 0.1 s
+_unturn: 168 calls, 0.1 s
+ring_white: 1444 calls, 0.0 s
+-- SB (5fcf463f)
+reel._cached: 5802 calls, 347.5 s
+movie_webp: 1808 calls, 315.7 s
+movie_frame: 1976 calls, 220.2 s
+_as_before colour made: 136 calls, 99.9 s
+plan: 3016 calls, 97.0 s
+tile: 212445 calls, 78.9 s
+reel.save_webp: 1010 calls, 72.9 s
+_as_before webp made: 974 calls, 70.6 s
+exposure_gains: 1158 calls, 62.8 s
+_movie_twin: 1808 calls, 62.8 s
+exposure_chain: 1158 calls, 62.5 s
+tinted_frame: 106 calls, 60.6 s
+_place: 2999 calls, 55.7 s
+_as_before detail made: 251 calls, 44.1 s
+detail: 251 calls, 44.0 s
+_onto_frame: 424 calls, 35.0 s
+keep_picture_map: 1450 calls, 17.9 s
+colour_picture: 136 calls, 13.1 s
+hdr_map: 1508 calls, 10.1 s
+_despiked: 147 calls, 6.3 s
+held_cover: 1082 calls, 1.1 s
+shown_of: 2253 calls, 0.5 s
+_as_before colour kept: 405 calls, 0.3 s
+steady_places: 928 calls, 0.2 s
+_shade_rgb: 15 calls, 0.2 s
+derotated: 72 calls, 0.1 s
+_as_before webp kept: 440 calls, 0.1 s
+_per_body_planes: 251 calls, 0.1 s
+_unturn: 168 calls, 0.1 s
+_as_before detail kept: 174 calls, 0.0 s
+ring_white: 1444 calls, 0.0 s
+
+Tests in the farm's Python (cv2 4.11.0, numpy 1.26.4), through heavy, one process each (exit code, seconds, last line):
+B test_movie_redrawn exit 0 (25 s): ok
+B test_movie_twins exit 0 (2 s): ok
+B test_movie_colour exit 0 (5 s): ok
+B test_exposure_tinted exit 0 (6 s): ok
+B test_movie_complete_sets exit 0 (10 s): a set's long exposure among short ones gives way to its filter's short frame; ok
+B test_color_register exit 0 (9 s): ok
+B test_movie_flash_hops exit 0 (2 s): ok test_veil_is_not_a_lit_frame
+B test_tint_match_bright exit 0 (1 s): ok
+B test_tint_reach exit 0 (7 s): ok: 40 tinted frames the same to the byte as before; the wide reach skipped in 16 of them
+B test_movie_strip exit 0 (1 s): ok
+B test_prebuild_planes exit 0 (14 s): ok
+B test_prebuild_evened exit 0 (1 s): ok
+B test_movie_own_moments exit 0 (1 s): ok
+B test_export_no_repeats exit 0 (7 s): ok
+B test_page_evens_tint exit 0 (1 s): ok
+B test_eye_local exit 0 (15 s): ok
+B test_movie_exposure exit 0 (7 s): ok
+B test_movie_stabilize exit 0 (9 s): ok
+B test_pass_once exit 0 (6 s): 13 checks ok
+B test_track_steady exit 0 (7 s): ok
+B test_partial_frames exit 0 (10 s): ok
+B test_mosaic_movie_footprint exit 0 (9 s): ok
+B test_segment_limit exit 0 (5 s): ok stop
+B test_steady_auto exit 0 (1 s): make_pass: chain before the first frame; ok
+B test_steady_local exit 0 (364 s): ok
+B test_prebuild_slices exit 0 (2 s): 4 of 4 ok
+main test_calibration_let_go exit 1: IndexError: tuple index out of range
+        nms[fr[2]] = fr[4]
+                     ~~^^^
+    IndexError: tuple index out of range
+main test_segment_progress exit 1: IndexError: tuple index out of range
+        nms[fr[2]] = fr[4]
+                     ~~^^^
+    IndexError: tuple index out of range
+main test_tossup_both exit 1: IndexError: tuple index out of range
+        nms[fr[2]] = fr[4]
+                     ~~^^^
+    IndexError: tuple index out of range
+(the three at main fail in obs_mosaic._filters, nms[fr[2]] = fr[4], reached from folder() -> _set_coloured(); the same IndexError as in the cloud)
