@@ -2254,6 +2254,11 @@ def load_linear(labels, images=None, iofs=None, floor=1.0, glow=1.0, off_disk=No
         # frames the planners exposed past full well on purpose: white from what the camera did not saturate
         white = unsaturated_white(iofs, levels, margin, white,
                                   [saturated_of(lbl, iof.shape[:2]) for lbl, iof in zip(labels, iofs)])
+    forced = still_range.get()
+    if forced is not None and len(iofs) == 1:
+        # a movie frame drawn as its still on its pass's smoothed range (obs_mosaic.frame_levels, CASSINI_FRAME_SCALE=
+        # still): the level, white and margin (I/F) given instead of the ones measured; everything else as the still's
+        levels, white, margin = [forced[0]], forced[1], forced[2]
     if white <= 0:
         return None
     channels = [(iof - np.float32(level)) / np.float32(white) for iof, level in zip(iofs, levels)]
@@ -2405,6 +2410,8 @@ not is filled from those (fill_saturated), so channels that clipped at different
 cyan (a saturated limb, Hyperion's bright side) and the surface the others saw stays; where every channel saturated,
 neutral white.
 """
+# (obs_mosaic's still-drawn movie frames: (level, white, margin) in I/F that load_linear draws one frame on, or None)
+still_range = contextvars.ContextVar("still_range", default=None)
 still_look = contextvars.ContextVar("still_look", default=None)   # color_image.load_aligned: a Saturn picture's look
 
 
