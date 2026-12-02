@@ -506,14 +506,26 @@ def test_known(tmp):
                         code="c1", gave_up={})
     check(quick[0]["outcome"] == "missing" and quick[0].get("_again") is True and quick[0]["reason"] == "not in the cache (resolve: none)",
           "a quick none for a URL the target does not hold is listed missing, and asked again")
-    slow_was, publish.SLOW = publish.SLOW, -1
+    quick_was, publish.QUICK = publish.QUICK, -1
     try:
         slow = publish.one(new, tags=tags, cache=cache, resolve_fn=none, target=mirror, ledger=led, read_fn=read, check=1,
                            code="c1", gave_up={})
+        lost_slowly = publish.one(work[1], tags=tags, cache=cache, resolve_fn=none, target=mirror, ledger=led,
+                                  read_fn=read, check=1, code="c1")
     finally:
-        publish.SLOW = slow_was
-    check(slow[0]["outcome"] == "missing" and "_again" not in slow[0] and ", after " in slow[0]["reason"],
-          "a none that took long (work the cache does not keep) is not asked again")
+        publish.QUICK = quick_was
+    check(slow[0]["outcome"] == "missing" and "_again" not in slow[0],
+          "a none that did not come at once (work the cache does not keep) is not asked again")
+    check(lost_slowly[0]["outcome"] == "held" and "drift" in lost_slowly[0] and "_again" not in lost_slowly[0],
+          "nor is a known URL's: that drift stands")
+    publish._W["budget"] = 30
+    try:
+        late = publish.one(new, tags=tags, cache=cache, resolve_fn=none, target=mirror, ledger=led, read_fn=read, check=1,
+                           code="c1", gave_up={})
+    finally:
+        del publish._W["budget"]
+    check(late[0]["outcome"] == "missing" and "_again" not in late[0],
+          "nor one that came in a busy round's larger budget: it is what the work came to")
     gu = {publish.keys.canonical("GET", work[3]["urls"][0], tags)["route"]: "not asked: slow"}
     kept = [r for r in publish.one(work[3], tags=tags, cache=cache, resolve_fn=fake, target=mirror, ledger=led,
                                    read_fn=read, check=1, gave_up=gu, code="c1")]
@@ -628,6 +640,13 @@ def test_busy_retry(tmp):
         every = short(publish.run_units(work, args, cache, spec, state, tags, "p"))
         check(every["N1500000000"] == ("held", False) and every["N1500000001"] == ("busy", False),
               "--resolve-all asks every URL again in the worker processes")
+        fresh = argparse.Namespace(jobs=2, verify=False, dry_run=False, code="c1")
+        os.makedirs(state + "-2")
+        recs, checked, drift, asked = publish.lookups(work, fresh, cache, "dir:" + os.path.join(tmp, "busy-mirror-2"),
+                                                      state + "-2", tags, "p", log=lambda m: None)
+        check({r["url"].split("/")[2][:11]: r["outcome"] for r in recs} == out and asked == {"urls": 0, "changed": []}
+              and not any("_again" in r for r in recs),
+              "through lookups() the same: a none a busy round's larger budget came to is not asked again")
     finally:
         publish.CHECK = check_was
         sys.path.remove(fake)
