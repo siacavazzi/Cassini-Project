@@ -1,0 +1,110 @@
+One view per pass: before and after on the real cache
+=====================================================
+Mac Mini, 2026-12-02. Cache: cache-half-93958f7 (July 2013: 2013-07-01 to 2013-08-01), a copy of the geometry
+cache, the same tables and environment in every run. Publisher runs: --jobs 1, into a scratch mirror, --no-manifest,
+one heavy slot each. Nothing was written to the build caches, the deploy folders, R2 or the live site.
+Before: public-release 10df8f35 (and the commits named). After: 715cdccb (10df8f35 + this change).
+
+1. Three lookups, each case in its own fresh process, after resolve.prepare()
+----------------------------------------------------------------------------
+Paths are folders of the cache. "Raw" is off=all (every step off), as the camera windows' Raw with Auto center asks.
+
+P1: the Raw still first, then the processed one (the order a second publish run has)
+P2: the processed still first, then the Raw one (the order of a first run, and of a cold lookup)
+P3: the Raw still of the pass's FIRST frame (W1753228139_1), then the processed still of W1753229420_1
+
+BEFORE
+  P1  /frames/processed/W1753229420_1.webp?size=512&off=all&center=1
+        -> none 404 | no file proc-v50-off-stack-hdr-fill-calibrate-twohz-twohzsky-skysmooth-dark-darksky-pairs-flat-hotpix-geom-align-stretch-detail-sharpen-q95-ctr13h1-s1024/512/W1753229420_1_sl3.webp
+      /frames/processed/W1753229420_1.webp?size=512&center=1
+        -> none 404 | no file proc-v50-q95-ctr13h1-s1024/512/W1753229420_1_sl3.webp
+      centre_view: {'centre': False, 'pass': ['SATURN', 'ISS_195SA_NPOLMOV001_VIMS', 'W', '0'], 'why': 'the body is
+        too big for the view, no frame looks at its centre, or a view centred on it would cut the frames',
+        'north': True, 'turn': -9.99, 'axes': 80.01, 'side': 1024, 'hold': [252.1, -252.5], 'at': [-283.1, -286.8]}
+      unit ('SATURN', 'ISS_195SA_NPOLMOV001_VIMS', 'W', 0), 128 frames, the frame is its 23rd; first three (id, x, y, z):
+        W1753228139_1 790.6577252953349 220.56538447727382 930371.4542244264
+        W1753228158_1 791.1861031883741 220.85574577630638 930366.6780792251
+        W1753228176_1 790.8676405113872 220.1716118795714 930361.929205606
+  P2  /frames/processed/W1753229420_1.webp?size=512&center=1
+        -> file 200 proc-v50-q95-ctr13-s1024/512/W1753229420_1_sl3.webp
+      /frames/processed/W1753229420_1.webp?size=512&off=all&center=1
+        -> none 404 | no file proc-v50-off-stack-...-sharpen-q95-ctr13-s1024/512/W1753229420_1_sl3.webp
+      centre_view: the same without 'hold' and 'at'
+      unit: the same key, 128 frames; first three:
+        W1753228139_1 791.3902168872308 220.76972357929492 930371.4542244264
+        W1753228158_1 791.9190842871092 221.0603538786842 930366.6780792251
+        W1753228176_1 791.6003265757151 220.3755861775721 930361.929205606
+  P3  /frames/processed/W1753228139_1.webp?size=512&off=all&center=1
+        -> none 404 | no file proc-v50-off-stack-...-sharpen-q95-ctr13h1-s1024/512/W1753228139_1_sl3.webp
+      /frames/processed/W1753229420_1.webp?size=512&center=1
+        -> none 404 | no file proc-v50-q95-ctr13h1-s1024/512/W1753229420_1_sl3.webp
+      centre_view, unit and frames: as P1 (hold [252.1, -252.5], at [-283.1, -286.8]; frames at 790.6577...)
+
+  stacking.places(["W1753229420_1"])
+      with every step on:   (288.3260574799894, -282.01435152651857, 930049.4046825491)
+      with every step off:  (288.0591898736911, -281.75332588217884, 930049.4046825491)
+      x and y differ by a factor of 1.000926 (200.956 mm over 200.77 mm); z is the same.
+
+AFTER
+  P1  /frames/processed/W1753229420_1.webp?size=512&off=all&center=1
+        -> none 404 | no file proc-v50-off-stack-hdr-fill-calibrate-twohz-twohzsky-skysmooth-dark-darksky-pairs-flat-hotpix-geom-align-stretch-detail-sharpen-q95-ctr13-s1024/512/W1753229420_1_sl3.webp
+      /frames/processed/W1753229420_1.webp?size=512&center=1
+        -> file 200 proc-v50-q95-ctr13-s1024/512/W1753229420_1_sl3.webp
+      centre_view: {'centre': False, 'pass': ['SATURN', 'ISS_195SA_NPOLMOV001_VIMS', 'W', '0'], 'why': (the same),
+        'north': True, 'turn': -9.99, 'axes': 80.01, 'side': 1024}
+      unit: the same key, 128 frames; first three:
+        W1753228139_1 791.3902168872308 220.76972357929492 930371.4542244264
+        W1753228158_1 791.9190842871092 221.0603538786842 930366.6780792251
+        W1753228176_1 791.6003265757151 220.3755861775721 930361.929205606
+  P2  /frames/processed/W1753229420_1.webp?size=512&center=1
+        -> file 200 proc-v50-q95-ctr13-s1024/512/W1753229420_1_sl3.webp
+      /frames/processed/W1753229420_1.webp?size=512&off=all&center=1
+        -> none 404 | no file proc-v50-off-stack-...-sharpen-q95-ctr13-s1024/512/W1753229420_1_sl3.webp
+      centre_view, unit and frames: as P1 after
+  P3  /frames/processed/W1753228139_1.webp?size=512&off=all&center=1
+        -> none 404 | no file proc-v50-off-stack-...-sharpen-q95-ctr13-s1024/512/W1753228139_1_sl3.webp
+      /frames/processed/W1753229420_1.webp?size=512&center=1
+        -> file 200 proc-v50-q95-ctr13-s1024/512/W1753229420_1_sl3.webp
+      centre_view, unit and frames: as P1 after (no hold, no at; frames at 791.3902...)
+
+  (The Raw stills answer none in every case: this cache has none made yet. After the change they are looked for in
+  the ctr13 folder in every order, which is where the pre-build's rawplaced phase writes them: prebuild.centred
+  decides their view with every step on.)
+
+  web/test_one_view.py on the Mini at 715cdccb: ok.
+
+2. The publisher on July 2013
+-----------------------------
+43,847 objects (1.27 GB) and 6,130 URLs the cache has nothing for in every run (6,129 of them the Raw stills).
+
+ run  code      what                                         done in  wall     max RSS  checked  drift  asked again  changed  known from the ledger
+ R0   9bbbeb4f  first run                                    202 s    204.4 s  1.25 GB  0        0      -            -        0
+ B0   9bbbeb4f  second run (a stand-in resolver planting 6)  155 s    157.5 s  1.72 GB  352      9 (*)  -            -        0
+ A1   104169fd  first run (PR 648's code)                    162 s    164.1 s  1.71 GB  0        0      6,129        0        0
+ A2   104169fd  second run on A1's state                     157 s    158.4 s  1.48 GB  358      5      12,341       0        0
+ A3   104169fd  third run (the stand-in again)               119 s    120.3 s  1.42 GB  401      6      12,270       6 (**)   0
+ A4   10df8f35  first run, fresh state                       160 s    162.4 s  1.52 GB  0        0      6,129        0        0
+ A5   10df8f35  first run, fresh state                       148 s    150.1 s  1.32 GB  0        0      6,129        0        0
+ F1   715cdccb  first run, fresh state                       157 s    158.3 s  1.25 GB  0        0      6,129        0        0
+ F2   715cdccb  second run on F1's state                     55 s     56.7 s   1.68 GB  372      0      6,129        0        35,671
+ F3   715cdccb  third run on the same state                  53 s     54.4 s   1.40 GB  376      0      6,129        0        35,667
+
+ (*)  6 planted by the stand-in and 3 real. (**) the stand-in's planted stills: "held, kept from an earlier publish"
+      then "held"; the text of the reason, not the answer.
+
+ Every drift before the change reads "bytes: recorded N, now 0" (the cache answered none where the ledger has a
+ picture), and every one is a still or a colour set of pass SATURN ISS_195SA_NPOLMOV001_VIMS W 0 (2013-07-23):
+   B0 (the 3 real): processed W1753229420_1 512, W1753233268_1 256; colour W1753231243_1,W1753231260_1,W1753231189_1 full
+   A2: processed W1753228799_1 512, W1753236839_1 512; colour W1753234384/4401/4328 full, W1753235723/5740/5669 512,
+       W1753236253/6270/6199 1024
+   A3: processed W1753229288 1024, W1753229327 512, W1753231243 256, W1753234443 1024, W1753235782 256, W1753237446 1024
+   (and the whole of 2013 on 12-02: 3,838 checked, 6 drifted, all of this pass)
+ A drift sends the run to look every URL up again, so a second run took as long as a first (A2: 157 s, "0 URLs known
+ from the ledger"). Asking the nones again in fresh workers (PR 648) did not help here: those workers ask the Raw
+ stills first too (A2: 12,341 asked again, 0 answered otherwise).
+
+ After the change a second run has no drift and takes the known URLs from the ledger:
+   F2: 55 s against A2's 157 s (2.9 times faster); F3: 53 s.
+ What a second run still looks up are the 6,129 URLs the cache has nothing for, and the 1 in 100 it checks.
+
+ What asking again costs (PR 648): 7 s for 6,129 URLs on a 162 s first run (A1).

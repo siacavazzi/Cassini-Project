@@ -287,8 +287,18 @@ def shots(target):
 def geometry(ids):
     """Where SPICE puts the body in each of the frames ids, from the geometry cache (bootleg_autonav,
     CASSINI_GEOMETRY_CACHE): {id: (x, y, z)}, find_target's centring shift in full resolution pixels and
-    the distance in km. Frames that are not cached, or that SPICE could not place, are left out."""
-    return stacking.places(ids)
+    the distance in km. Frames that are not cached, or that SPICE could not place, are left out.
+    On the frame as the pipeline draws it with every step on, whatever steps the request has off (stacking.places
+    answers for the request: a WAC frame's place is 0.09% smaller with "calibrate" or "geom" off,
+    bootleg_autonav.linear_ratio). What is worked out from these places is kept for every request after it (the filter
+    sets, obs_mosaic.units' passes, centre_view's views), so it must not depend on which request asks first: a Raw
+    still (off=all) asked before a pass's other pictures gave 195SA NPOLMOV001's frames SPICE's own places, their
+    pointings just inside hold_of's 256 px where as drawn they are just outside it, and every still of the pass was
+    then looked for in the held stills' folder, where there is none (the publisher read them as missing on each
+    second run and looked every URL up again, 2026-12-02). The pre-build decides a Raw still's view with every step
+    on too (prebuild.centred, outside its stepping)."""
+    with calibration.stepping(()):
+        return stacking.places(ids)
 
 
 def north_angles(ids):
