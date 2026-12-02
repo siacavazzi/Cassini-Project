@@ -3263,11 +3263,12 @@ def undrawn_blacks(blacks, drawn, tops):
 # drawn on their own black and white instead: the ones the frame's own still takes (calibration.load_linear, what a
 # processed still is drawn on), smoothed through time so the movie does not flicker (frame_levels). Mosaics and mosaic
 # movies keep the one scale: their tiles meet, and a scale of their own shows as a seam.
-FRAME_SCALE = "_fs5"   # the folder suffix (after the others) of a movie pass drawn on its frames' own scales: its plan,
+FRAME_SCALE = "_fs6"   # the folder suffix (after the others) of a movie pass drawn on its frames' own scales: its plan,
                        # tiles, chains and pictures are made again under it, never mixed with the one-scale ones
 FRAME_SCALE_MODE = os.environ.get("CASSINI_FRAME_SCALE", "1")   # 0: every movie on one scale, as before; still: each
 FRAME_SCALE_ON = FRAME_SCALE_MODE != "0"                        # frame drawn as its still is (still_drawn)
 STILL_DRAWN = "_fs2"   # the folder suffix of a movie pass drawn as its stills (CASSINI_FRAME_SCALE=still)
+FRAME_DEADBAND = (0.2, 0.4)   # (pass_scale) a frame's own white this far under the pass's: from the pass's range to its own
 FILLED_LIFT = 0.0       # (pass_scale) a filled pass's black is the pass's: its range is the disk's own already
 STRETCH_GAP = 5.0       # (pass_scale, frame_levels) a pause this many times a movie's usual step starts a new stretch
 
@@ -3666,6 +3667,13 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
             # (a filled pass keeps the pass's top: its frames' own 99.5th percentiles, a band at a time, still put the
             # set's brightest band over white, 4.4% of Titan 125TI's pictures clipped against 0.4% on the pass's)
             top = pb + white if filled else min(pb + white, b + v["white"])
+            # a deadband (Fable 12-02: Rhea and Saturn, which the pass's range did not crush, came out paler): a frame
+            # whose own white is within FRAME_DEADBAND[0] of the pass's keeps the pass's range; one under it by
+            # FRAME_DEADBAND[1] or more takes its own; eased between, so no frame snaps from one to the other
+            r = v["white"] / white if white > 0 else 1.0
+            k = min(max((1 - FRAME_DEADBAND[0] - r) / (FRAME_DEADBAND[1] - FRAME_DEADBAND[0]), 0.0), 1.0)
+            k = k * k * (3 - 2 * k)
+            b, top = pb + k * (b - pb), pb + white + k * (top - pb - white)
             return {"black": round(b, 7), "white": round(max(top - b, 1e-9), 7)}
         levels_of = {i: narrowed(i, v) for i, v in levels_of.items()}
     if calibration.look() == "balanced" and white > 0:
