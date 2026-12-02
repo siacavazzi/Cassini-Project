@@ -1842,6 +1842,8 @@ def _filters(u):
     return count, nms, aside, colour
 
 
+PAIR_FIRST = {"TITAN": ("MT1", "IR1", "RED")}   # (_pair_colour) the surface window's partners, most taken first (Titan's
+                # cloud watches take CB3 with MT1): of pairs inside larger sets taken as often, the first of these
 PAIR_SETS = 2   # sets of a pair (_pair_colour) a pass takes at least, as a movie's colour takes (COLOUR_STEPS)
 
 
@@ -1852,16 +1854,40 @@ def _pair_colour(u, count, nms):
     set play, its frames shown (none lost past MOVIE_HOLD_LOST, unfit): the pair taken most; None without one. 579
     Titan passes, most a cloud watch's one CB3, CB3, CB3, MT1 visit, took their pair once and stayed grey (Sam
     2026-11-16)."""
-    seen, whole = {}, {}
+    seen, whole, two = {}, {}, {}
     frames = u["frames"]
     for run in colour_sets(frames):
-        fs = tuple(sorted({f for f, _ in run}, key=lambda f: -nms[f]))
-        if len(fs) == 2 and all(f in count for f in fs) and \
-                calibration.approximate_pair(u["key"][2], list(fs), u["key"][0]):
+        took = sorted({f for f, _ in run if f in count}, key=lambda f: -nms[f])
+        # (a set of more filters takes each pair among them too: Titan's cloud watch 199TI_CLOUD001 takes MT1, CB3
+        # three times, then CB1, CB2, MT2 one visit and RED, GRN, BL1 the next, so neither colour set came round
+        # twice, no set was a pair alone, and its second pass played all 14 frames grey, Sam 12-01; its CB3 and MT1
+        # are in both sets, as in its first pass's pairs)
+        for fs in itertools.combinations(took, 2):
+            if not calibration.approximate_pair(u["key"][2], list(fs), u["key"][0]):
+                continue
             seen[fs] = seen.get(fs, 0) + 1
-            if all(lost_share(frames[j][1]) <= MOVIE_HOLD_LOST for _, j in run):
-                whole[fs] = whole.get(fs, 0) + 1
-    best = max(seen, key=seen.get) if seen else None
+            two[fs] = two.get(fs, 0) + (len(took) == 2)
+            if len(took) == 2 and all(lost_share(frames[j][1]) <= MOVIE_HOLD_LOST for f, j in run if f in fs):
+                whole[fs] = whole.get(fs, 0) + 1   # (sets of the pair alone: one_pair's rule, as before 12-01)
+    # (a pair taken alone, the rule before 12-01, keeps its answer: the pair taken alone most often; else, for a movie,
+    # the pair taken in most of the larger sets, of as many the surface window's usual partner, PAIR_FIRST)
+    alone = {fs: n for fs, n in two.items() if n}
+    if alone:
+        best = max(alone, key=alone.get)
+        if alone[best] < PAIR_SETS and not (whole.get(best) and count.get(max(count, key=count.get), 0) < STEP_FRAMES):
+            best = None
+        seen, whole = (alone, whole) if best else (seen, whole)
+    else:
+        best = None
+    if best is None and seen and u.get("kind") == "movie":
+        # (only for a movie, and only a pair taken in PAIR_SETS sets or more: a mosaic, or one larger set in a short
+        # pass, keeps what the rule above says, 009TI 1X1WND10001's mosaic grey)
+        first = PAIR_FIRST.get(u["key"][0], ())
+        rank = lambda fs: first.index(fs[1]) if fs[1] in first else len(first)
+        best = max(seen, key=lambda fs: (seen[fs], -rank(fs), count[fs[1]]))
+        if seen[best] < PAIR_SETS:
+            return None
+        return list(best)
     if best and seen[best] >= PAIR_SETS:
         return list(best)
     if best and whole.get(best) and count.get(max(count, key=count.get), 0) < STEP_FRAMES:
