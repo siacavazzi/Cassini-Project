@@ -1739,7 +1739,8 @@ def folder(u, cache):
               + (POLARIZED if _polarized_pass(u) else "")
               + (REPOINTED if _repointed(u) else "")
               + (ALTERNATING if u.get("alternating") else "")
-              + (SATURN_TAG if saturn_look(u) and calibration.look() == "balanced" else ""))
+              + (SATURN_TAG if saturn_look(u) and calibration.look() == "balanced" else "")
+              + (FRAME_SCALE if frame_scaled(u) else ""))
     return os.path.join(cache, f"{VERSIONS[calibration.style()]}{calibration.variant()}-q{QUALITY}", "_".join(map(str, u["key"])) + suffix)
 
 
@@ -2078,7 +2079,8 @@ def plan(u, cache):
         picks = []
         for f in count:
             mine = [fr for fr in frames if fr[2] == f]
-            picks += mine[::max(1, math.ceil(len(mine) / SCALE_FRAMES))]
+            # (every frame of a movie drawn on its frames' own scales: each frame's levels are read here, frame_levels)
+            picks += mine if frame_scaled(u) else mine[::max(1, math.ceil(len(mine) / SCALE_FRAMES))]
         levels = {}
         scale = pass_scale(sorted(picks, key=frames.index), u, colour or [max(count, key=count.get)],
                            bool(colour and len(colour) == 3 and colour[1] == "GRN" and colour[2] in reel.TRUE_BLUES),
@@ -3255,6 +3257,129 @@ def undrawn_blacks(blacks, drawn, tops):
     return {f: max(v, least) if f not in drawn and tops.get(f, np.inf) <= least else v for f, v in blacks.items()}
 
 
+# ---------- a movie's brightness range frame by frame (Sam, 12-02) ----------
+# A movie pass was drawn on one display scale for the whole pass: one bright frame (a limb glint, a close approach, a
+# long exposure) set the white of every frame, and the rest came out dim and crushed. A movie pass's frames are each
+# drawn on their own black and white instead: the ones the frame's own still takes (calibration.load_linear, what a
+# processed still is drawn on), smoothed through time so the movie does not flicker (frame_levels). Mosaics and mosaic
+# movies keep the one scale: their tiles meet, and a scale of their own shows as a seam.
+FRAME_SCALE = "_fs1"   # the folder suffix (after the others) of a movie pass drawn on its frames' own scales: its plan,
+                       # tiles, chains and pictures are made again under it, never mixed with the one-scale ones
+FRAME_SCALE_ON = os.environ.get("CASSINI_FRAME_SCALE", "1") != "0"   # (0: every movie on one scale, as before)
+STRETCH_GAP = 5.0       # (pass_scale, frame_levels) a pause this many times a movie's usual step starts a new stretch
+
+
+def frame_scaled(u):
+    """Whether pass u's frames are drawn each on its own smoothed scale (frame_levels): a movie pass (kind "movie",
+    and a toss-up played as a movie), in the balanced look; never a mosaic or a mosaic movie."""
+    return bool(FRAME_SCALE_ON and (u.get("kind") == "movie" or (u.get("movie") and not u.get("mosaic")))
+                and u.get("kind") != "mosaic_movie" and calibration.look() == "balanced")
+
+
+def still_levels(lbl, iof, share=0.0):
+    """(black, white) in I/F of one frame as its own still draws it (calibration.load_linear, the processed still's
+    first step: the sky level plus the noise margin as black, white above it), or None where it draws none. iof: the
+    frame's merged I/F (stacking.load_hdr), share: the share of it the camera saturated (load_linear's floor and glow).
+    load_linear hands back the picture normalized, (iof - level) / white; its level and white are read off two of its
+    pixels, so nothing of its rule is written again here."""
+    try:
+        got = calibration.load_linear([lbl], [None], [iof], floor=calibration.saturated_floor(share),
+                                      glow=calibration.saturated_glow(share))
+    except Exception:   # noqa: BLE001  (a frame the still cannot draw keeps the pass's scale)
+        return None
+    if got is None:
+        return None
+    a = np.asarray(iof, np.float64).ravel()
+    c = np.asarray(got[0][0], np.float64).ravel()
+    if a.shape != c.shape:
+        return None
+    ok = np.isfinite(a) & np.isfinite(c)
+    if ok.sum() < 2:
+        return None
+    hi, lo = int(np.argmax(np.where(ok, a, -np.inf))), int(np.argmin(np.where(ok, a, np.inf)))
+    if not a[hi] > a[lo] or not c[hi] > c[lo]:
+        return None
+    white = (a[hi] - a[lo]) / (c[hi] - c[lo])
+    level = a[hi] - c[hi] * white
+    margin = float(got[1])
+    if not white > 0 or not 0 <= margin < 1:
+        return None
+    return float(level + margin * white), float(white * (1 - margin))
+
+
+def _smoothed(values, smooth):
+    """A frame quantity through a stretch of a movie, as exposure_gains smooths brightness (_evened_targets without its
+    rolling scale): a change lasting under EXPOSURE_FLASH frames taken out by a running median, then a line through the
+    frames round each, Gaussian weighted over smooth frames (_gaussian_line)."""
+    L = np.asarray(values, float)
+    if len(L) < EXPOSURE_FLASH:
+        return np.full(len(L), float(np.median(L))) if len(L) else L
+    h = EXPOSURE_FLASH // 2
+    pad = np.concatenate([np.repeat(L[:1], h), L, np.repeat(L[-1:], h)])
+    steady = np.array([np.median(pad[k:k + EXPOSURE_FLASH]) for k in range(len(L))])
+    return _gaussian_line(steady, smooth) if smooth > 0 else steady
+
+
+def frame_levels(recs, smooth=None):
+    """Each movie frame's black and white (I/F), from the ones its own still takes (still_levels), smoothed through
+    time (_smoothed) so one bright or dark frame moves neither itself nor its neighbours and a slow change (a body
+    growing, coming into sunlight) is followed. recs: (id, filter, black, white, stretch) per frame in time order, a
+    frame the still draws none for with black and white None; stretch: which run of one scene it is in, each smoothed
+    on its own. Blacks each filter's own (the sky's level differs band to band), smoothed in I/F (a black is near 0
+    and can be under it); whites one for all filters of the stretch (a colour set's bands on one white, as the pass's
+    one white kept them, so its colour holds): at each frame the brightest of the last cycle of the stretch's
+    filters, smoothed in log. {id: {"black", "white"}}; a frame of a stretch with no levels at all is left out
+    (drawn on the pass's scale)."""
+    smooth = EXPOSURE_SMOOTH if smooth is None else smooth
+    out = {}
+    for s in dict.fromkeys(r[4] for r in recs):
+        mine = [r for r in recs if r[4] == s]
+        known = [k for k, r in enumerate(mine) if r[2] is not None]
+        if not known:
+            continue
+        cycle = max(1, len({r[1] for r in mine}))
+        # whites: the brightest of the last cycle of filters at each frame (a dim band's own frame would otherwise pull
+        # the set's white down), then smoothed in log
+        ws = [mine[k][3] for k in known]
+        top = [max(ws[max(0, i - cycle + 1):i + 1]) for i in range(len(ws))]
+        white = np.exp(_smoothed(np.log(np.maximum(top, 1e-12)), smooth))
+        whites = {mine[k][0]: float(w) for k, w in zip(known, white)}
+        blacks = {}
+        for f in dict.fromkeys(mine[k][1] for k in known):
+            band = [k for k in known if mine[k][1] == f]
+            blacks.update(zip((mine[k][0] for k in band), (float(b) for b in _smoothed([mine[k][2] for k in band], smooth))))
+        # (a frame the still drew nothing for: the nearest frame's white, and the nearest of its own filter's black)
+        for k, r in enumerate(mine):
+            if r[0] in whites:
+                continue
+            near = sorted(known, key=lambda q: abs(q - k))
+            whites[r[0]] = whites[mine[near[0]][0]]
+            blacks[r[0]] = next((blacks[mine[q][0]] for q in near if mine[q][1] == r[1]), blacks[mine[near[0]][0]])
+        out.update({fid: {"black": round(blacks[fid], 7), "white": round(whites[fid], 7)} for fid in whites})
+    return out
+
+
+def frame_scale(scale, fid, f):
+    """The display scale frame fid (filter f) is drawn on: the pass's, with the frame's own smoothed black and white
+    (pass_scale's "frames", frame_levels) where it has them. What the one scale did for the whole pass that the frame's
+    own levels do now is left out (the sky track's raised black, the long exposures' white). The Saturn look's headroom
+    and a ring movie's are on the frame's white as they were on the pass's; a filled pass's toe is the share of the
+    frame's white it was of the pass's."""
+    own = ((scale or {}).get("frames") or {}).get(fid)
+    if not own:
+        return scale
+    out = {k: v for k, v in scale.items() if k not in ("frames", "sky_track", "track_set", "long")}
+    black, white = own["black"], own["white"]
+    if scale.get("sat_white") and scale.get("headroom"):
+        out["sat_white"] = white / scale["headroom"]
+    if scale.get("filled") and scale.get("toe") and not scale.get("sky_tops"):
+        out["toe"] = FILLED_TOE * white
+        black -= out["toe"] / 2
+    out["blacks"] = {**scale["blacks"], f: black}
+    out["white"] = white
+    return out
+
+
 def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_levels=None):
     """The display scale of every tile of the pass (calibration.shared_scale over its frames merged in I/F, as
     mosaic_benchmark.display_scale): {"blacks": {filter: I/F}, "white": I/F, "gamma"}. Where the body fills
@@ -3274,6 +3399,7 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
     gap = u.get("repeat_gap", mosaic_benchmark.REPEAT_GAP)
     stacking.handing(tuple(u["key"]))
     sat_share = {}
+    per_frame, own_levels = frame_scaled(u), {}
 
     def read(fr):
         with calibration.in_mode(mode):
@@ -3297,6 +3423,9 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
                 # (the share of the frame the camera saturated, for the Saturn look's headroom: saturn_clipped)
                 clip = whole[4] if whole is not None and not note.get("differ") and len(whole) > 4 else None
                 sat_share[fr[1]] = float(np.mean(clip)) if clip is not None else 0.0
+                if per_frame:
+                    # (the black and white its own still takes: frame_levels smooths them into the frame's scale)
+                    own_levels[fr[1]] = still_levels(lbl, iof, sat_share[fr[1]])
             if whole is not None:
                 stacking.hand_on(fr[0], gap, whole)   # (after this look at it: the tile's own from here on)
         return got
@@ -3450,11 +3579,30 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
         # filter saturated came out a stronger tint once it was no longer at white, 150SA NHEMMOVIE001's lime top)
         sat_white = white
         white *= saturn_look(u)["headroom"]
+    levels_of = None
+    if per_frame and any(v for v in own_levels.values()):
+        # each frame's own black and white (its still's, still_levels), smoothed through time (frame_levels), with the
+        # Saturn look's headroom on the white as its still has it (calibration.tone's still_look). A stretch is cut where
+        # the pass pauses for more than STRETCH_GAP times its usual step (another scene: the units' GAP keeps the
+        # rest of a pass together)
+        steps = np.diff([fr[3] for fr in frames])
+        usual = float(np.median(steps)) if len(steps) else 0.0
+        recs, stretch = [], 0
+        for k, fr in enumerate(frames):
+            if k and usual > 0 and steps[k - 1] > STRETCH_GAP * usual:
+                stretch += 1
+            got = own_levels.get(fr[1])
+            recs.append((fr[1], fr[2], got[0] if got else None, got[1] if got else None, stretch))
+        levels_of = frame_levels(recs)
+        if sat_white:
+            levels_of = {i: dict(v, white=round(v["white"] * saturn_look(u)["headroom"], 7)) for i, v in levels_of.items()}
     if calibration.look() == "balanced" and white > 0:
         # a bright subject (a moon's limb, lit rings) sits in the top tenth of the range on the benchmark's gamma 3.0
         # and reads as blown out: the gamma eases toward the single pictures' (calibration.EASE_PASS) by the pass's lit
         # median (its brightest filter's, white = 1), as a single picture's highlights do (calibration.tone)
-        lit = max(calibration.lit_median((np.concatenate([i.ravel() for i in iofs]) - blacks[f]) / white)
+        # (a movie on its frames' own scales: on their typical white, which its frames are drawn on)
+        on = float(np.median([v["white"] for v in levels_of.values()])) if levels_of else white
+        lit = max(calibration.lit_median((np.concatenate([i.ravel() for i in iofs]) - blacks[f]) / on)
                   for f, iofs in by.items())
         pre = gamma
         gamma = calibration.eased_gamma(gamma, lit, calibration.EASE_PASS)
@@ -3478,6 +3626,8 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
         gamma = min(float(gamma), NIGHT_GAMMA)
     out = {"blacks": blacks, "white": white, "gamma": gamma, "filled": filled, "floor": round(floor, 3),
            "detail": bool(filled and not small)}
+    if levels_of:
+        out["frames"] = levels_of
     if track:
         out["sky_track"] = track
         if len(set(drawn or [])) > 1:
@@ -3693,7 +3843,11 @@ def _tile_made(u, n, cache, scale, base):
         with (calibration.hdr_capture() if HDR_ON else contextlib.nullcontext(None)) as sink:
             body = on_disk(u, u["frames"][n])
             sky_tile = mosaic_sky_tile(u, scale, disk, u["frames"][n])
-            drawn = tile_scale(scale, f, bool(u.get("movie") or disk or sky_tile is not None), seen, disk, body, exposure, t,
+            # (a movie on its frames' own scales: this frame's, frame_scale; its white kept in its report, one_white)
+            own = frame_scale(scale, fid, f)
+            if own is not scale:
+                seen["white"] = own["white"]
+            drawn = tile_scale(own, f, bool(u.get("movie") or disk or sky_tile is not None), seen, disk, body, exposure, t,
                                not _ring(u), u["key"][0] in SPECKS, u["key"][2] == "N",
                                mosaic_sky_most(scale) if sky_tile else None, sky_tile)
             if u.get("movie"):
@@ -10009,7 +10163,13 @@ def one_white(tiles, scale):
     white 0.086 I/F) with 0.1-0.18 s GRN and BL1 frames (pass white 0.31): RED drawn 3.6 times as bright, the rings
     pink. scale None: only whether they are mixed (a gain of 1 per long tile)."""
     long = [t for t in tiles if t.get("white")]
-    if not long or len(long) == len(tiles):
+    if long and len(long) == len(tiles):
+        # a movie on its frames' own scales (frame_levels): every tile on its own white, the set's put on the brightest
+        # of them (gains at most 1), so its bands keep their balance; scale None: whether they differ
+        top = max(t["white"] for t in long)
+        apart = {id(t): t["white"] / top for t in long if abs(t["white"] / top - 1) > 1e-4}
+        return {k: 1.0 for k in apart} if scale is None else apart
+    if not long:
         return {}
     white = (scale or {}).get("white")
     return {id(t): (t["white"] / white if white else 1.0) for t in long}
