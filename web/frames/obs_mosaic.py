@@ -3343,7 +3343,10 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
         # low-contrast haze filling the frames was spread over the whole range, its grain, specks and line bands with
         # it: 195TI REGMAP001's NAC frames black at 0.053 I/F under a top of 0.075, 3.4 times (Sam and the Titan thread
         # 12-01; the still and composite calm)
-        lows = {f: filled_black(lows[f], tops[f]) for f in lows}
+        # (every filter down by the same amount, the most any needs: each to its own cap shifted the bands' balance,
+        # and 195TI REGMAP001's vignetted corner, where MT1 sits under CB3, came up as a pink smudge)
+        cut = max(lows[f] - filled_black(lows[f], tops[f]) for f in lows)
+        lows = {f: lows[f] - cut for f in lows}
         mine = [f for f in (drawn or by) if f in by] or list(by)
         gamma = 1.5
         if true_colour:
