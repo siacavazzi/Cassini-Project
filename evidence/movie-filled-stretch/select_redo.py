@@ -1,9 +1,9 @@
 """Frames to remake for PR 650 (filled_black, FILLED_GAIN 3) without a global version bump.
 
 Reads a cache's pass plans (obs-vNNN-q95/*/plan4.json, written as the farm builds) and prints the frame ids of every
-pass the change can touch: a balanced filled pass (display_scale "filled", gamma 1.5) with some filter's black over
-half its white range. The rule changes a pass only when a filter's black is over 2/3 of its top, i.e. over twice its
-own range; a filter's range is at most the pass's white, so black over half the white is a superset with room to spare.
+pass the change can touch: every balanced filled pass (display_scale "filled", gamma 1.5). The plan keeps only the
+widest band's range (white), so a low-contrast band beside a wide one (review: CB3 .0526-.0745 beside MT1 .010-.20)
+cannot be told from it; every such pass is listed.
 Ids come from the pass's tile reports (tiles-*/N.json "id"), so it needs no repository or data access.
 
     python select_redo.py <cache root> [<cache root> ...] > frames.txt
@@ -21,10 +21,6 @@ for root in sys.argv[1:]:
         except (OSError, ValueError):
             continue
         if not isinstance(s, dict) or not s.get("filled") or s.get("gamma") != 1.5:
-            continue
-        white = float(s.get("white") or 0.0)
-        blacks = [float(v) for v in (s.get("blacks") or {}).values()]
-        if not blacks or white <= 0 or max(blacks) <= 0.5 * white:
             continue
         for t in glob.glob(os.path.join(os.path.dirname(plan), "tiles-*", "*.json")):
             try:
