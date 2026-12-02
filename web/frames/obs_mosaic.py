@@ -12188,7 +12188,8 @@ ROLLING_RUNS_KEEP = 64
 
 def _runs_path(u, cache, laps, fade):
     fade = fade_style(*fade)
-    return os.path.join(folder(u, cache), f"rolling-runs-{LAP_RULE}-l{laps}-f{fade[0]}p{fade[1]}.json")
+    # (r2: runs join pictures made the same, _same_pictures, 12-01; a pass's older runs file is worked out again)
+    return os.path.join(folder(u, cache), f"rolling-runs-{LAP_RULE}-r2-l{laps}-f{fade[0]}p{fade[1]}.json")
 
 
 def keep_rolling_runs(u, cache, laps=1, fade=(0, 0)):
@@ -12201,6 +12202,7 @@ def keep_rolling_runs(u, cache, laps=1, fade=(0, 0)):
         return {}
     there = _tiles(u, cache, plan(u, cache)["display_scale"])
     out = _rolling_runs_of(u, cache, laps, fade_style(*fade), there)
+    out = _same_pictures(u, cache, laps, fade, out)
     path = _runs_path(u, cache, laps, fade)
     tmp = f"{path}.{os.getpid()}.{threading.get_ident()}.part"
     with open(tmp, "w") as fh:
@@ -12209,16 +12211,44 @@ def keep_rolling_runs(u, cache, laps=1, fade=(0, 0)):
     return out
 
 
+RUNS_SIZE = 512   # (_same_pictures) the size whose made pictures are compared
+
+
+def _same_pictures(u, cache, laps, fade, runs):
+    """runs (rolling_runs') with frames in a row whose pictures, as made at RUNS_SIZE, are byte for byte the same
+    joined into one run, though laid out under other names: a tile under the others that changes no pixel (2007's
+    lightning watch 046SA WALGTNG11001 WAC, clear frames under its colour, three pictures shown again on Whole
+    mosaics, Sam 12-01). Only pictures already made are read (the pre-build's step, after it made them); nothing is
+    drawn."""
+    out, prev, prev_id = dict(runs), None, None
+    for n, fr in enumerate(u["frames"]):
+        try:
+            made = _rolling_picture(u, n, RUNS_SIZE, cache, laps, None, "webp", OUT, made_only=True, skipped=[],
+                                    fade=fade_style(*fade))
+        except Exception:   # noqa: BLE001  (a picture not to be had: a picture of its own)
+            made = None
+        data = made[0] if made else None
+        if data is not None and data == prev:
+            # (frames in a row are compared in order, so a run joined here carries on through its own followers)
+            out[prev_id] = out[fr[1]] = out.get(prev_id, prev_id)
+        prev, prev_id = data, fr[1]
+    return out
+
+
 def kept_rolling_runs(u, cache, laps=1, fade=(0, 0)):
     """A mosaic movie's runs in a style as the pre-build kept them (keep_rolling_runs); None when it has not (a cold
     pass, a style it did not draw). Only read: nothing is laid out."""
     if cache is None or u.get("kind") != "mosaic_movie":
         return None
-    try:
-        with open(_runs_path(u, cache, laps, fade)) as fh:
-            return json.load(fh)
-    except (OSError, ValueError):
-        return None
+    path = _runs_path(u, cache, laps, fade)
+    # (a cache built before r2 keeps its runs by layout name alone, read until the pre-build works them out again)
+    for p in (path, path.replace(f"{LAP_RULE}-r2-", f"{LAP_RULE}-")):
+        try:
+            with open(p) as fh:
+                return json.load(fh)
+        except (OSError, ValueError):
+            continue
+    return None
 
 
 def _rolling_runs_of(u, cache, laps, fade, there):
@@ -12562,7 +12592,8 @@ def lap_ends(u):
     stopped short, or missed a filter's tile, is not whole). At one of them every tile is new, so the rolling
     picture there (rolling_layout) is a whole new mosaic (Settings > Movie > Mosaic movie frames: Whole mosaics),
     rather than new tiles over the last lap's, which Jupiter has turned a sixth of a turn away from. When no lap
-    is whole, the pass's last frame. [] for a pass that is not a mosaic movie."""
+    is whole, the pass's last frame. And every frame of a sub-movie (sub_movies: a place filmed frame after frame within
+    a lap), so Whole mosaics leaves none of it out. [] for a pass that is not a mosaic movie."""
     if u.get("kind") != "mosaic_movie" or not u["frames"]:
         return []
     lap = lap_of(u)
@@ -12574,7 +12605,40 @@ def lap_ends(u):
     filters = {f for t in took.values() for f in t}
     need = {f: float(np.median([len(t.get(f, ())) for t in took.values()])) for f in filters}
     whole = [j for j in ends if all(len(took[lap[j]].get(f, ())) >= need[f] for f in filters)]
-    return whole or ends[-1:]
+    return sorted(set(whole or ends[-1:]) | set(sub_movies(u)))
+
+
+SUB_MOVIE = 3        # frames of one filter at one slot within one lap, one after another ... (sub_movies)
+SUB_SPAN = 2 * mosaic_benchmark.REPEAT_GAP   # s: ... taken over this long or longer: a movie of that place, not
+                     # exposures taken again in a row (stacked, or a lap's piece running on at one place)
+
+
+def sub_movies(u):
+    """The frames (indices into u["frames"]) of mosaic movie u's sub-movies: a run of frames at one slot in one lap
+    (slots, lap_of) that takes one filter SUB_MOVIE times or more over SUB_SPAN or longer, the camera filming that
+    place before it moves on. Whole mosaics shows each of them too, as its lap's end (lap_ends): on its laps alone it
+    showed 921 pictures of the 15,178 frames of the mission's 170 mosaic movies holding such runs (Sam 12-01: "it
+    looks like there's way less frames than there actually are"; 023SA 1X2PLRNCQ001, 852 frames of two places, played
+    as 24 mosaics)."""
+    if u.get("kind") != "mosaic_movie" or not u["frames"]:
+        return []
+    out, run = [], []
+
+    def filmed(run):
+        ts = {}
+        for _, _, f, t in run:
+            ts.setdefault(f, []).append(t)
+        return any(len(v) >= SUB_MOVIE and v[-1] - v[0] >= SUB_SPAN for v in ts.values())
+    for j, (fr, i, n) in enumerate(zip(u["frames"], slots(u), lap_of(u))):
+        if run and (i is None or (i, n) != run[0][1]):
+            if filmed(run):
+                out += [k for k, *_ in run]
+            run = []
+        if i is not None:
+            run.append((j, (i, n), fr[2], fr[3]))
+    if run and filmed(run):
+        out += [k for k, *_ in run]
+    return out
 
 
 def lap_end(frame_id):
