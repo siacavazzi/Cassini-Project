@@ -149,7 +149,7 @@ LOOK_VIEW = os.environ.get("MOVIE_LOOK_VIEW", "frame2") in ("frame", "frame2")
 LOOK_VIEW2 = os.environ.get("MOVIE_LOOK_VIEW", "frame2") == "frame2"   # V2: never past native, body's disk kept, stays
 LOOK_SHARP = os.environ.get("MOVIE_LOOK_SHARP", "still2") in ("still", "still2")
 LOOK_SHARP2 = os.environ.get("MOVIE_LOOK_SHARP", "still2") == "still2"   # S2: the still's steps only where main has no detail()
-LOOK_TAG = ("_lk" + "".join(c for c, on in (("T", LOOK_TONE), ("V3" if LOOK_VIEW2 else "V", LOOK_VIEW), ("S2" if LOOK_SHARP2 else "S", LOOK_SHARP)) if on)
+LOOK_TAG = ("_lk" + "".join(c for c, on in (("T", LOOK_TONE), ("V3b" if LOOK_VIEW2 else "V", LOOK_VIEW), ("S2" if LOOK_SHARP2 else "S", LOOK_SHARP)) if on)
             if (LOOK_TONE or LOOK_VIEW or LOOK_SHARP) else "")
 LOOK_SMOOTH = 4.0    # frames (Gaussian sigma) a MOVIE_LOOK_VIEW view is smoothed over
 LOOK_SMOOTH2 = 10.0  # frames: V2's zoom (log of the view's side) smoothed over, so the scale never jumps
@@ -11971,7 +11971,9 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
     if sharpen:
         on_disk = movie_disk(p["display_scale"], rect, k, radius, unturn)
         rgba = ring_white(rgba, on_disk)
-        if LOOK_SHARP and not (LOOK_SHARP2 and sharpens(p["display_scale"])):
+        if LOOK_SHARP and not (LOOK_SHARP2 and (sharpens(p["display_scale"]) or 0 < 2 * radius < LOOK_SPECK * FRAME)):
+            # (S2: nor on a speck moon (LOOK_SPECK), where the fine sharpening's noise moved the lit area's middle:
+            # adj-m-io00-pass-yr's frame-to-frame jump p90 29.7 -> 44.9 px on an identical view)
             # (MOVIE_LOOK_SHARP=still2: a pass main ends in detail() (filled: Saturn's look, Titan) keeps it;
             # MOVIE_LOOK_SHARP=still: the still's detail_on_disk and fine sharpening in place of detail())
             before = rgba
@@ -12117,7 +12119,7 @@ def _smooth_on(a, sigma):
     return np.convolve(pad, w / w.sum(), mode="valid")
 
 
-LOOK_FILL = 0.5      # of a V3 view's area its frame fills at least: a stay whose frames drift further keeps a window this
+LOOK_FILL = 0.75     # of a V3 view's area its frame fills at least: a stay whose frames drift further keeps a window this
 #                      big that eases along with them (LOOK_EASE frames) instead of one view over all of them
 LOOK_EASE = 10.0     # frames: how gently a V3 window too small for its whole stay eases along main's canvas
 LOOK_SPECK = 0.08    # of a frame: a body smaller across than this (a speck moon, Himalia, Mundilfari) keeps main's view,
