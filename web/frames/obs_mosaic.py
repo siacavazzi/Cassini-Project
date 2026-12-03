@@ -3270,13 +3270,14 @@ def undrawn_blacks(blacks, drawn, tops):
 # pass's black, its sky track and gentle blacks (the image bench of 12-03: a frame's own black crushed the F ring's
 # glow), and a frame's white stays inside the pass's range. Mosaics, mosaic movies and toss-ups keep the one scale:
 # their tiles meet, and a scale of their own shows as a seam.
-FRAME_SCALE = "_fw6"   # the folder suffix (after the others) of a movie pass whose frames have whites of their own: its
+FRAME_SCALE = "_fw7"   # the folder suffix (after the others) of a movie pass whose frames have whites of their own: its
                        # plan, tiles, chains and pictures are made again under it, never mixed with the one-scale ones
 FRAME_SCALE_ON = os.environ.get("CASSINI_FRAME_SCALE", "1") != "0"   # 0: every movie on one scale, as before
 FRAME_DEADBAND = (0.2, 0.4)   # a frame's own white this far under the pass's: from the pass's white (0.2) to its own (0.4)
 FRAME_NARROW = 0.5     # a frame's white never under this share of the pass's (the bench of 12-03: frames clipped 50-60%)
 FRAME_SKY_MOST = 0.4   # (frame_whites) a frame with more than this share of sky keeps the pass's white ...
 FRAME_SKY_LEVEL = 0.02  # ... sky: at most this share of the pass's white over its black (its grain, faint glow)
+FRAME_TOP_PCT = 99.5   # (frame_whites) a frame's top at least this percentile of it (no more than 0.5% of it over white)
 STRETCH_GAP = 5.0      # (frame_whites) a pause this many times a movie's usual step starts a new stretch
 
 
@@ -3368,6 +3369,11 @@ def frame_whites(u, scale, smooth=None):
                 # (a frame mostly sky at the pass's black, a Full-black or F ring movie's, keeps the pass's white: a
                 # narrower white lifts its sky's grain off black, the bench of 12-03's full_black and full_banding)
                 top = still_top(lbl, iof, float(np.mean(clip)) if clip is not None else 0.0)
+                if top is not None:
+                    # (never under the frame's own FRAME_TOP_PCT percentile: a still's white is on its lit pixels and a
+                    # frame lit all over, a ring close-up, went over it in a third of its picture, the bench of 12-03:
+                    # rz-saturn17-movie3's bright-filter frames 34% at white)
+                    top = max(top, float(np.percentile(iof[::4, ::4], FRAME_TOP_PCT)))
                 if top is not None and fr[7] and km > 0:
                     q = iof[::4, ::4].astype(np.float32)
                     disk = _disk_pixels(q, iof.shape, fr[5], fr[6], km / (fr[7] * IFOV[cam]))
