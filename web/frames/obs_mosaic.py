@@ -3270,7 +3270,7 @@ def undrawn_blacks(blacks, drawn, tops):
 # pass's black, its sky track and gentle blacks (the image bench of 12-03: a frame's own black crushed the F ring's
 # glow), and a frame's white stays inside the pass's range. Mosaics, mosaic movies and toss-ups keep the one scale:
 # their tiles meet, and a scale of their own shows as a seam.
-FRAME_SCALE = "_fw4"   # the folder suffix (after the others) of a movie pass whose frames have whites of their own: its
+FRAME_SCALE = "_fw5"   # the folder suffix (after the others) of a movie pass whose frames have whites of their own: its
                        # plan, tiles, chains and pictures are made again under it, never mixed with the one-scale ones
 FRAME_SCALE_ON = os.environ.get("CASSINI_FRAME_SCALE", "1") != "0"   # 0: every movie on one scale, as before
 FRAME_DEADBAND = (0.2, 0.4)   # a frame's own white this far under the pass's: from the pass's white (0.2) to its own (0.4)
@@ -3966,7 +3966,10 @@ def _tile_made(u, n, cache, scale, base):
             _keep_made(base + ".png", crop)
             _keep_tile_map(sink, image, side, crop, base)
             if not rep.get("blown"):
-                _register(u, n, out, crop, cache, scale)
+                # (registered on the picture as the pass's white draws it: a frame's own white must not move the
+                # stabilization, the bench of 12-03: daphnis17's pointing_jitter 0 -> 4.2 px)
+                _register(u, n, out, crop if own is scale else _shade_rgb(crop, own["white"] / scale["white"],
+                                                                          scale.get("gamma", 2.2)), cache, scale)
             out["outline"] = _corners(out, crop[..., 3])
             if out.get("lost", 0.0) > MOVIE_LOST:
                 out["lost_inside"] = lost_inside(crop[..., 3])
