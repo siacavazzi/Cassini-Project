@@ -3270,7 +3270,7 @@ def undrawn_blacks(blacks, drawn, tops):
 # pass's black, its sky track and gentle blacks (the image bench of 12-03: a frame's own black crushed the F ring's
 # glow), and a frame's white stays inside the pass's range. Mosaics, mosaic movies and toss-ups keep the one scale:
 # their tiles meet, and a scale of their own shows as a seam.
-FRAME_SCALE = "_fw1"   # the folder suffix (after the others) of a movie pass whose frames have whites of their own: its
+FRAME_SCALE = "_fw2"   # the folder suffix (after the others) of a movie pass whose frames have whites of their own: its
                        # plan, tiles, chains and pictures are made again under it, never mixed with the one-scale ones
 FRAME_SCALE_ON = os.environ.get("CASSINI_FRAME_SCALE", "1") != "0"   # 0: every movie on one scale, as before
 FRAME_DEADBAND = (0.2, 0.4)   # a frame's own white this far under the pass's: from the pass's white (0.2) to its own (0.4)
@@ -3396,6 +3396,10 @@ def frame_whites(u, scale, smooth=None):
         smoothed = dict(zip(known, np.exp(_smoothed(np.log(top), smooth))))
         for k in ks:
             w = float(smoothed[k] if k in smoothed else smoothed[min(known, key=lambda q: abs(q - k))])
+            if own[k] is not None and own[k] > 0:
+                # (never under the frame's own top: the running median takes a lone bright frame's white down to its
+                # neighbours', and that frame clipped (the bench of 12-03: adj-rz-enceladus06's disk 0.03% -> 37%))
+                w = max(w, own[k])
             narrowed = min(white, max(w, FRAME_NARROW * white))
             t = min(max((1 - FRAME_DEADBAND[0] - w / white) / (FRAME_DEADBAND[1] - FRAME_DEADBAND[0]), 0.0), 1.0)
             t = t * t * (3 - 2 * t)
