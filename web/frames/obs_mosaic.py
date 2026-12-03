@@ -3270,11 +3270,12 @@ def undrawn_blacks(blacks, drawn, tops):
 # pass's black, its sky track and gentle blacks (the image bench of 12-03: a frame's own black crushed the F ring's
 # glow), and a frame's white stays inside the pass's range. Mosaics, mosaic movies and toss-ups keep the one scale:
 # their tiles meet, and a scale of their own shows as a seam.
-FRAME_SCALE = "_fw2"   # the folder suffix (after the others) of a movie pass whose frames have whites of their own: its
+FRAME_SCALE = "_fw3"   # the folder suffix (after the others) of a movie pass whose frames have whites of their own: its
                        # plan, tiles, chains and pictures are made again under it, never mixed with the one-scale ones
 FRAME_SCALE_ON = os.environ.get("CASSINI_FRAME_SCALE", "1") != "0"   # 0: every movie on one scale, as before
 FRAME_DEADBAND = (0.2, 0.4)   # a frame's own white this far under the pass's: from the pass's white (0.2) to its own (0.4)
 FRAME_NARROW = 0.5     # a frame's white never under this share of the pass's (the bench of 12-03: frames clipped 50-60%)
+FRAME_SKY_MOST = 0.5   # (frame_whites) a frame with more than this share at or under the pass's black keeps the pass's white
 STRETCH_GAP = 5.0      # (frame_whites) a pause this many times a movie's usual step starts a new stretch
 
 
@@ -3360,7 +3361,11 @@ def frame_whites(u, scale, smooth=None):
                 lbl, iof, _ = stacking.load_hdr(fr[0], gap)
                 clip = None
             top = None
-            if iof is not None and fr[2] in blacks:
+            if iof is not None and fr[2] in blacks and float(np.mean(iof[::4, ::4] <= blacks[fr[2]])) > FRAME_SKY_MOST:
+                top = math.inf   # (kept on the pass's white, below)
+            elif iof is not None and fr[2] in blacks:
+                # (a frame mostly sky at the pass's black, a Full-black or F ring movie's, keeps the pass's white: a
+                # narrower white lifts its sky's grain off black, the bench of 12-03's full_black and full_banding)
                 top = still_top(lbl, iof, float(np.mean(clip)) if clip is not None else 0.0)
                 if top is not None and fr[7] and km > 0:
                     q = iof[::4, ::4].astype(np.float32)
@@ -3369,14 +3374,14 @@ def frame_whites(u, scale, smooth=None):
                         top = max(top, float(np.percentile(disk, DISK_WHITE)))
             if whole is not None:
                 stacking.hand_on(fr[0], gap, whole)   # (the tile's own from here on)
-        return None if top is None else top - blacks[fr[2]]
+        return None if top is None else top if top == math.inf else top - blacks[fr[2]]
     with concurrent.futures.ThreadPoolExecutor(MOVIE_WORKERS) as pool:
         own = list(pool.map(read, frames))
-    if not any(w is not None and w > 0 for w in own):
+    if not any(w is not None and 0 < w < math.inf for w in own):
         return {}
     if scale.get("sat_white") and scale.get("headroom"):
         # (the Saturn look's headroom on a frame's white as on the pass's)
-        own = [None if w is None else w * scale["headroom"] for w in own]
+        own = [None if w is None or w == math.inf else w * scale["headroom"] for w in own]
     steps = np.diff([fr[3] for fr in frames])
     usual = float(np.median(steps)) if len(steps) else 0.0
     stretch, stretches = 0, []
@@ -3388,13 +3393,15 @@ def frame_whites(u, scale, smooth=None):
     out = {}
     for s in dict.fromkeys(stretches):
         ks = [k for k in range(len(frames)) if stretches[k] == s]
-        known = [k for k in ks if own[k] is not None and own[k] > 0]
+        known = [k for k in ks if own[k] is not None and 0 < own[k] < math.inf]
         if not known:
             continue
         ws = [own[k] for k in known]
         top = [max(ws[max(0, i - cycle + 1):i + 1]) for i in range(len(ws))]
         smoothed = dict(zip(known, np.exp(_smoothed(np.log(top), smooth))))
         for k in ks:
+            if own[k] == math.inf:
+                continue   # (mostly sky: the pass's white)
             w = float(smoothed[k] if k in smoothed else smoothed[min(known, key=lambda q: abs(q - k))])
             if own[k] is not None and own[k] > 0:
                 # (never under the frame's own top: the running median takes a lone bright frame's white down to its
