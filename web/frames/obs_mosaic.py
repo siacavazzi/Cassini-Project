@@ -3270,12 +3270,13 @@ def undrawn_blacks(blacks, drawn, tops):
 # pass's black, its sky track and gentle blacks (the image bench of 12-03: a frame's own black crushed the F ring's
 # glow), and a frame's white stays inside the pass's range. Mosaics, mosaic movies and toss-ups keep the one scale:
 # their tiles meet, and a scale of their own shows as a seam.
-FRAME_SCALE = "_fw3"   # the folder suffix (after the others) of a movie pass whose frames have whites of their own: its
+FRAME_SCALE = "_fw4"   # the folder suffix (after the others) of a movie pass whose frames have whites of their own: its
                        # plan, tiles, chains and pictures are made again under it, never mixed with the one-scale ones
 FRAME_SCALE_ON = os.environ.get("CASSINI_FRAME_SCALE", "1") != "0"   # 0: every movie on one scale, as before
 FRAME_DEADBAND = (0.2, 0.4)   # a frame's own white this far under the pass's: from the pass's white (0.2) to its own (0.4)
 FRAME_NARROW = 0.5     # a frame's white never under this share of the pass's (the bench of 12-03: frames clipped 50-60%)
-FRAME_SKY_MOST = 0.5   # (frame_whites) a frame with more than this share at or under the pass's black keeps the pass's white
+FRAME_SKY_MOST = 0.4   # (frame_whites) a frame with more than this share of sky keeps the pass's white ...
+FRAME_SKY_LEVEL = 0.02  # ... sky: at most this share of the pass's white over its black (its grain, faint glow)
 STRETCH_GAP = 5.0      # (frame_whites) a pause this many times a movie's usual step starts a new stretch
 
 
@@ -3361,7 +3362,7 @@ def frame_whites(u, scale, smooth=None):
                 lbl, iof, _ = stacking.load_hdr(fr[0], gap)
                 clip = None
             top = None
-            if iof is not None and fr[2] in blacks and float(np.mean(iof[::4, ::4] <= blacks[fr[2]])) > FRAME_SKY_MOST:
+            if iof is not None and fr[2] in blacks and float(np.mean(iof[::4, ::4] <= blacks[fr[2]] + FRAME_SKY_LEVEL * white)) > FRAME_SKY_MOST:
                 top = math.inf   # (kept on the pass's white, below)
             elif iof is not None and fr[2] in blacks:
                 # (a frame mostly sky at the pass's black, a Full-black or F ring movie's, keeps the pass's white: a
