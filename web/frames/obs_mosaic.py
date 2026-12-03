@@ -1740,7 +1740,7 @@ def folder(u, cache):
               + (REPOINTED if _repointed(u) else "")
               + (ALTERNATING if u.get("alternating") else "")
               + (SATURN_TAG if saturn_look(u) and calibration.look() == "balanced" else "")
-              + ((STILL_DRAWN if still_drawn() else FRAME_SCALE) if frame_scaled(u) else ""))
+              + (FRAME_SCALE if frame_scaled(u) else ""))
     return os.path.join(cache, f"{VERSIONS[calibration.style()]}{calibration.variant()}-q{QUALITY}", "_".join(map(str, u["key"])) + suffix)
 
 
@@ -2079,12 +2079,17 @@ def plan(u, cache):
         picks = []
         for f in count:
             mine = [fr for fr in frames if fr[2] == f]
-            # (every frame of a movie drawn on its frames' own scales: each frame's levels are read here, frame_levels)
-            picks += mine if frame_scaled(u) else mine[::max(1, math.ceil(len(mine) / SCALE_FRAMES))]
+            picks += mine[::max(1, math.ceil(len(mine) / SCALE_FRAMES))]
         levels = {}
         scale = pass_scale(sorted(picks, key=frames.index), u, colour or [max(count, key=count.get)],
                            bool(colour and len(colour) == 3 and colour[1] == "GRN" and colour[2] in reel.TRUE_BLUES),
                            lit_levels=levels)
+        if frame_scaled(u) and not scale.get("filled"):
+            # (a movie pass's frames that its one white crushes get whites of their own; the pass's scale, measured on
+            # the same frames as ever, is left as it is)
+            whites = frame_whites(u, scale)
+            if whites:
+                scale["frame_white"] = whites
         # the rotation from the camera's frame to north up: the angle between where the geometry cache puts
         # the body and where processed_frame does, from the first tile placed well off the body's centre
         angle, ref = 0.0, None
@@ -3258,43 +3263,39 @@ def undrawn_blacks(blacks, drawn, tops):
 
 
 # ---------- a movie's brightness range frame by frame (Sam, 12-02) ----------
-# A movie pass was drawn on one display scale for the whole pass: one bright frame (a limb glint, a close approach, a
-# long exposure) set the white of every frame, and the rest came out dim and crushed. A movie pass's frames are each
-# drawn on their own black and white instead: the ones the frame's own still takes (calibration.load_linear, what a
-# processed still is drawn on), smoothed through time so the movie does not flicker (frame_levels). Mosaics and mosaic
-# movies keep the one scale: their tiles meet, and a scale of their own shows as a seam.
-FRAME_SCALE = "_fs7"   # the folder suffix (after the others) of a movie pass drawn on its frames' own scales: its plan,
-                       # tiles, chains and pictures are made again under it, never mixed with the one-scale ones
-FRAME_SCALE_MODE = os.environ.get("CASSINI_FRAME_SCALE", "1")   # 0: every movie on one scale, as before; still: each
-FRAME_SCALE_ON = FRAME_SCALE_MODE != "0"                        # frame drawn as its still is (still_drawn)
-STILL_DRAWN = "_fs2"   # the folder suffix of a movie pass drawn as its stills (CASSINI_FRAME_SCALE=still)
-FRAME_DEADBAND = (0.2, 0.4)   # (pass_scale) a frame's own white this far under the pass's: from the pass's range to its own
-FRAME_NARROW = 0.5      # (pass_scale) a frame's white never under this share of the pass's (bench 12-03: frames clipped 50-60%)
-STRETCH_GAP = 5.0       # (pass_scale, frame_levels) a pause this many times a movie's usual step starts a new stretch
+# A movie pass is drawn on one display scale (pass_scale): one bright frame (a limb glint, a close approach, a long
+# exposure) sets the white of every frame, and a dim frame comes out grey and flat. A movie pass's frame whose own white
+# (the top its own still draws to, calibration.load_linear) sits well under the pass's is drawn on its own white
+# instead, smoothed through time so the movie does not flicker (frame_whites). Only the white: every frame keeps the
+# pass's black, its sky track and gentle blacks (the image bench of 12-03: a frame's own black crushed the F ring's
+# glow), and a frame's white stays inside the pass's range. Mosaics, mosaic movies and toss-ups keep the one scale:
+# their tiles meet, and a scale of their own shows as a seam.
+FRAME_SCALE = "_fw1"   # the folder suffix (after the others) of a movie pass whose frames have whites of their own: its
+                       # plan, tiles, chains and pictures are made again under it, never mixed with the one-scale ones
+FRAME_SCALE_ON = os.environ.get("CASSINI_FRAME_SCALE", "1") != "0"   # 0: every movie on one scale, as before
+FRAME_DEADBAND = (0.2, 0.4)   # a frame's own white this far under the pass's: from the pass's white (0.2) to its own (0.4)
+FRAME_NARROW = 0.5     # a frame's white never under this share of the pass's (the bench of 12-03: frames clipped 50-60%)
+STRETCH_GAP = 5.0      # (frame_whites) a pause this many times a movie's usual step starts a new stretch
 
 
 def frame_scaled(u):
-    """Whether pass u's frames are drawn each on its own smoothed scale (frame_levels): a movie pass (kind "movie",
-    and a toss-up played as a movie), in the balanced look; never a mosaic or a mosaic movie."""
+    """Whether pass u's frames may each have a white of their own (frame_whites): a movie pass (kind "movie", or a
+    movie that is no mosaic) in the balanced look; never a mosaic, a mosaic movie or a toss-up (a toss-up's mosaic is
+    drawn from the same tiles), nor a filled pass (its frames' own tops, a band at a time, put a colour set's brightest
+    band over white: Titan 125TI clipped 4.4% against 0.4%; plan decides that one)."""
     return bool(FRAME_SCALE_ON and (u.get("kind") == "movie" or (u.get("movie") and not u.get("mosaic")))
-                and u.get("kind") != "mosaic_movie" and calibration.look() == "balanced")
+                and u.get("kind") != "mosaic_movie" and not u.get("mosaic") and not u.get("tossup")
+                and calibration.look() == "balanced")
 
 
-def still_drawn():
-    """Whether a movie pass on its frames' own scales (frame_scaled) draws each frame as its still is (CASSINI_FRAME_SCALE=
-    still): the still's own calibration.load_linear and tone (its 2.2 curve, highlight easing, toe, Saturn look) on
-    the still's black and white smoothed through the pass (frame_levels), then the still's detail on the body's disk
-    and fine sharpening (frame_server's centred processed still) in place of the movie's detail filter."""
-    return FRAME_SCALE_MODE == "still"
-
-
-def still_range_of(lbl, iof, share=0.0):
-    """(level, white, margin) in I/F that one frame's own still draws it on (calibration.load_linear), or None. Read off
-    load_linear's normalized picture, (iof - level) / white, at two of its pixels; nothing of its rule written again."""
+def still_top(lbl, iof, share=0.0):
+    """The top (I/F) one frame's own still draws to: calibration.load_linear's level plus its white, read off its
+    normalized picture, (iof - level) / white, at two of its pixels (nothing of its rule written again here); None where
+    the still draws none. share: the share of the frame the camera saturated (load_linear's floor and glow)."""
     try:
         got = calibration.load_linear([lbl], [None], [iof], floor=calibration.saturated_floor(share),
                                       glow=calibration.saturated_glow(share))
-    except Exception:   # noqa: BLE001
+    except Exception:   # noqa: BLE001  (a frame the still cannot draw keeps the pass's white)
         return None
     if got is None:
         return None
@@ -3309,23 +3310,7 @@ def still_range_of(lbl, iof, share=0.0):
     if not a[hi] > a[lo] or not c[hi] > c[lo]:
         return None
     white = (a[hi] - a[lo]) / (c[hi] - c[lo])
-    margin = float(got[1])
-    if not white > 0 or not 0 <= margin < 1:
-        return None
-    return float(a[hi] - c[hi] * white), float(white), float(margin * white)
-
-
-def still_levels(lbl, iof, share=0.0):
-    """(black, white) in I/F of one frame as its own still draws it (calibration.load_linear, the processed still's
-    first step: the sky level plus the noise margin as black, white above it), or None where it draws none. iof: the
-    frame's merged I/F (stacking.load_hdr), share: the share of it the camera saturated (load_linear's floor and glow).
-    load_linear hands back the picture normalized, (iof - level) / white; its level and white are read off two of its
-    pixels, so nothing of its rule is written again here."""
-    got = still_range_of(lbl, iof, share)
-    if got is None:
-        return None
-    level, white, margin = got
-    return level + margin, white - margin
+    return float(a[hi] - c[hi] * white + white) if white > 0 else None
 
 
 def _smoothed(values, smooth):
@@ -3341,73 +3326,95 @@ def _smoothed(values, smooth):
     return _gaussian_line(steady, smooth) if smooth > 0 else steady
 
 
-def frame_levels(recs, smooth=None):
-    """Each movie frame's black and white (I/F), from the ones its own still takes (still_levels), smoothed through
-    time (_smoothed) so one bright or dark frame moves neither itself nor its neighbours and a slow change (a body
-    growing, coming into sunlight) is followed. recs: (id, filter, black, white, stretch) per frame in time order, a
-    frame the still draws none for with black and white None; stretch: which run of one scene it is in, each smoothed
-    on its own. Blacks each filter's own (the sky's level differs band to band), smoothed in I/F (a black is near 0
-    and can be under it); whites one for all filters of the stretch (a colour set's bands on one white, as the pass's
-    one white kept them, so its colour holds): at each frame the brightest of the last cycle of the stretch's
-    filters, smoothed in log. {id: {"black", "white"}}; a frame of a stretch with no levels at all is left out
-    (drawn on the pass's scale)."""
+def frame_whites(u, scale, smooth=None):
+    """{frame id: white (I/F over the pass's black for its filter)} of a movie pass whose frames have whites of their
+    own (frame_scaled): each frame read as pass_scale reads it (merged in I/F, handed on to its tile), its own still's
+    top (still_top), at least the DISK_WHITE percentile of the body's disk on it as the pass's white is; over the pass's
+    black for its filter; at each frame the highest of the last cycle of the pass's filters (a colour set's bands on one
+    white, so its colour holds), smoothed in log through each stretch (_smoothed); then kept inside the pass's range,
+    never under FRAME_NARROW of the pass's white, and eased from the pass's white to its own across FRAME_DEADBAND, so
+    a frame the pass's range does not crush keeps it. A frame with no top of its own takes its stretch's nearest. Only
+    frames whose white differs from the pass's are listed. The pass's scale itself is never changed by it."""
     smooth = EXPOSURE_SMOOTH if smooth is None else smooth
+    frames, cam = u["frames"], u["key"][2]
+    blacks, white = scale.get("blacks") or {}, float(scale.get("white") or 0.0)
+    if white <= 0 or not frames:
+        return {}
+    gap = u.get("repeat_gap", mosaic_benchmark.REPEAT_GAP)
+    mode = calibration.mode()
+    km = RADIUS.get(u["key"][0]) or SPECKS.get(u["key"][0], 0)
+    stacking.handing(tuple(u["key"]))
+
+    def read(fr):
+        with calibration.in_mode(mode):
+            whole, note = None, {}
+            if stacking.hand_room():
+                try:
+                    whole = stacking.load_hdr(fr[0], gap, valid=True, clipped=True, note=note)
+                except Exception:   # noqa: BLE001
+                    whole = None
+            if whole is not None and not note.get("differ"):
+                lbl, iof = whole[0], whole[1]
+                clip = whole[4] if len(whole) > 4 else None
+            else:
+                lbl, iof, _ = stacking.load_hdr(fr[0], gap)
+                clip = None
+            top = None
+            if iof is not None and fr[2] in blacks:
+                top = still_top(lbl, iof, float(np.mean(clip)) if clip is not None else 0.0)
+                if top is not None and fr[7] and km > 0:
+                    q = iof[::4, ::4].astype(np.float32)
+                    disk = _disk_pixels(q, iof.shape, fr[5], fr[6], km / (fr[7] * IFOV[cam]))
+                    if disk.size >= DISK_LEAST:
+                        top = max(top, float(np.percentile(disk, DISK_WHITE)))
+            if whole is not None:
+                stacking.hand_on(fr[0], gap, whole)   # (the tile's own from here on)
+        return None if top is None else top - blacks[fr[2]]
+    with concurrent.futures.ThreadPoolExecutor(MOVIE_WORKERS) as pool:
+        own = list(pool.map(read, frames))
+    if not any(w is not None and w > 0 for w in own):
+        return {}
+    if scale.get("sat_white") and scale.get("headroom"):
+        # (the Saturn look's headroom on a frame's white as on the pass's)
+        own = [None if w is None else w * scale["headroom"] for w in own]
+    steps = np.diff([fr[3] for fr in frames])
+    usual = float(np.median(steps)) if len(steps) else 0.0
+    stretch, stretches = 0, []
+    for k in range(len(frames)):
+        if k and usual > 0 and steps[k - 1] > STRETCH_GAP * usual:
+            stretch += 1
+        stretches.append(stretch)
+    cycle = max(1, len({fr[2] for fr in frames}))
     out = {}
-    for s in dict.fromkeys(r[4] for r in recs):
-        mine = [r for r in recs if r[4] == s]
-        known = [k for k, r in enumerate(mine) if r[2] is not None]
+    for s in dict.fromkeys(stretches):
+        ks = [k for k in range(len(frames)) if stretches[k] == s]
+        known = [k for k in ks if own[k] is not None and own[k] > 0]
         if not known:
             continue
-        cycle = max(1, len({r[1] for r in mine}))
-        # whites: the brightest of the last cycle of filters at each frame (a dim band's own frame would otherwise pull
-        # the set's white down), then smoothed in log
-        ws = [mine[k][3] for k in known]
+        ws = [own[k] for k in known]
         top = [max(ws[max(0, i - cycle + 1):i + 1]) for i in range(len(ws))]
-        white = np.exp(_smoothed(np.log(np.maximum(top, 1e-12)), smooth))
-        whites = {mine[k][0]: float(w) for k, w in zip(known, white)}
-        blacks = {}
-        for f in dict.fromkeys(mine[k][1] for k in known):
-            band = [k for k in known if mine[k][1] == f]
-            blacks.update(zip((mine[k][0] for k in band), (float(b) for b in _smoothed([mine[k][2] for k in band], smooth))))
-        # (a frame the still drew nothing for: the nearest frame's white, and the nearest of its own filter's black)
-        for k, r in enumerate(mine):
-            if r[0] in whites:
-                continue
-            near = sorted(known, key=lambda q: abs(q - k))
-            whites[r[0]] = whites[mine[near[0]][0]]
-            blacks[r[0]] = next((blacks[mine[q][0]] for q in near if mine[q][1] == r[1]), blacks[mine[near[0]][0]])
-        out.update({fid: {"black": round(blacks[fid], 7), "white": round(whites[fid], 7)} for fid in whites})
+        smoothed = dict(zip(known, np.exp(_smoothed(np.log(top), smooth))))
+        for k in ks:
+            w = float(smoothed[k] if k in smoothed else smoothed[min(known, key=lambda q: abs(q - k))])
+            narrowed = min(white, max(w, FRAME_NARROW * white))
+            t = min(max((1 - FRAME_DEADBAND[0] - w / white) / (FRAME_DEADBAND[1] - FRAME_DEADBAND[0]), 0.0), 1.0)
+            t = t * t * (3 - 2 * t)
+            mine = white + t * (narrowed - white)
+            if abs(mine / white - 1) > 1e-4:
+                out[frames[k][1]] = round(mine, 7)
     return out
 
 
-@contextlib.contextmanager
-def _still_range(ranged):
-    """calibration.load_linear draws the one frame of the picture made inside on ranged's level, white and margin."""
-    token = calibration.still_range.set((ranged["level"], ranged["white"], ranged["margin"]))
-    try:
-        yield
-    finally:
-        calibration.still_range.reset(token)
-
-
-def frame_scale(scale, fid, f):
-    """The display scale frame fid (filter f) is drawn on: the pass's, with the frame's own smoothed black and white
-    (pass_scale's "frames", frame_levels) where it has them. What the one scale did for the whole pass that the frame's
-    own levels do now is left out (the sky track's raised black, the long exposures' white). The Saturn look's headroom
-    and a ring movie's are on the frame's white as they were on the pass's; a filled pass's toe is the share of the
-    frame's white it was of the pass's."""
-    own = ((scale or {}).get("frames") or {}).get(fid)
-    if not own or "level" in own:   # (a frame drawn as its still: _tile_made)
+def frame_scale(scale, fid):
+    """The display scale frame fid is drawn on: the pass's, with its own white where frame_whites gave it one (the
+    pass's black, sky track and the rest as they are; the long exposures' white, which a frame's own white stands for,
+    left out); the pass's scale itself, untouched, for every other frame."""
+    white = ((scale or {}).get("frame_white") or {}).get(fid)
+    if not white:
         return scale
-    # (the pass's black and its sky track kept: main's faint-light rules stand; only the long exposures' white goes)
-    out = {k: v for k, v in scale.items() if k not in ("frames", "long")}
-    black, white = own["black"], own["white"]
+    out = {k: v for k, v in scale.items() if k not in ("frame_white", "long")}
     if scale.get("sat_white") and scale.get("headroom"):
         out["sat_white"] = white / scale["headroom"]
-    if scale.get("filled") and scale.get("toe") and not scale.get("sky_tops"):
-        out["toe"] = FILLED_TOE * white
-        black -= out["toe"] / 2
-    out["blacks"] = {**scale["blacks"], f: black}
     out["white"] = white
     return out
 
@@ -3431,7 +3438,6 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
     gap = u.get("repeat_gap", mosaic_benchmark.REPEAT_GAP)
     stacking.handing(tuple(u["key"]))
     sat_share = {}
-    per_frame, own_levels = frame_scaled(u), {}
 
     def read(fr):
         with calibration.in_mode(mode):
@@ -3455,12 +3461,6 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
                 # (the share of the frame the camera saturated, for the Saturn look's headroom: saturn_clipped)
                 clip = whole[4] if whole is not None and not note.get("differ") and len(whole) > 4 else None
                 sat_share[fr[1]] = float(np.mean(clip)) if clip is not None else 0.0
-                if per_frame:
-                    # (the black and white its own still takes: frame_levels smooths them into the frame's scale)
-                    if still_drawn():
-                        own_levels[fr[1]] = still_range_of(lbl, iof, sat_share[fr[1]])
-                    else:
-                        own_levels[fr[1]] = still_levels(lbl, iof, sat_share[fr[1]])
             if whole is not None:
                 stacking.hand_on(fr[0], gap, whole)   # (after this look at it: the tile's own from here on)
         return got
@@ -3476,12 +3476,6 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
             if z:
                 km = RADIUS.get(u["key"][0]) or SPECKS.get(u["key"][0], 0)
                 disks.setdefault(f, []).append(_disk_pixels(q, shape, x, y, km / (z * IFOV[u["key"][2]])))
-                mine = own_levels.get(fr[1])
-                if mine and not still_drawn() and disks[f][-1].size >= DISK_LEAST:
-                    # (a frame's white at least the DISK_WHITE percentile of the body's disk on it, as the pass's is:
-                    # the still's white is on all that is lit, and a bright backdrop (Saturn behind a moon) set it
-                    # under the moon's own top)
-                    own_levels[fr[1]] = (mine[0], max(mine[1], float(np.percentile(disks[f][-1] - mine[0], DISK_WHITE))))
                 if km > 0 and not clouded(u):
                     body = _disk_mask(q.shape, shape, x, y, km / (z * IFOV[u["key"][2]]), inner=True)
             bodies.setdefault(f, []).append(body)
@@ -3620,53 +3614,6 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
         # filter saturated came out a stronger tint once it was no longer at white, 150SA NHEMMOVIE001's lime top)
         sat_white = white
         white *= saturn_look(u)["headroom"]
-    levels_of = None
-    if per_frame and any(v for v in own_levels.values()):
-        # each frame's own black and white (its still's, still_levels), smoothed through time (frame_levels), with the
-        # Saturn look's headroom on the white as its still has it (calibration.tone's still_look). A stretch is cut where
-        # the pass pauses for more than STRETCH_GAP times its usual step (another scene: the units' GAP keeps the
-        # rest of a pass together)
-        steps = np.diff([fr[3] for fr in frames])
-        usual = float(np.median(steps)) if len(steps) else 0.0
-        recs, stretch = [], 0
-        for k, fr in enumerate(frames):
-            if k and usual > 0 and steps[k - 1] > STRETCH_GAP * usual:
-                stretch += 1
-            got = own_levels.get(fr[1])
-            recs.append((fr[1], fr[2], got[0] if got else None, got[1] if got else None, stretch))
-        if still_drawn():
-            # (the still's level, white and margin, each smoothed: drawn by the still's own tone, _tile_made)
-            levels_of = frame_levels(recs)
-            margins = frame_levels([(i, f, (own_levels.get(i) or (None, None, None))[2], w, s) for i, f, _, w, s in recs])
-            levels_of = {i: {"level": v["black"], "white": v["white"], "margin": round(max(margins[i]["black"], 0.0), 7)}
-                         for i, v in levels_of.items()}
-        else:
-            levels_of = frame_levels(recs)
-        if sat_white and not still_drawn():
-            levels_of = {i: dict(v, white=round(v["white"] * saturn_look(u)["headroom"], 7)) for i, v in levels_of.items()}
-    if levels_of and not still_drawn():
-        # a frame's range only ever narrows from the pass's (Sam, 12-02): a dim frame is drawn up to its own levels, and
-        # a frame the pass's range did not crush stays as the pass draws it
-        band = {r[0]: r[1] for r in recs}
-        def narrowed(i, v):
-            # (inside the pass's range: black no lower than the pass's, its top no higher than the pass's)
-            pb = blacks.get(band[i], v["black"])
-            # (the pass's black, always (bench 12-03: a frame's own black, its still's sky plus noise margin, sat far
-            # over the pass's sky-tracked black on faint frames and crushed the F ring's glow, 55% of saturn07's light);
-            # only the white narrows)
-            b = pb
-            # (a filled pass keeps the pass's top: its frames' own 99.5th percentiles, a band at a time, still put the
-            # set's brightest band over white, 4.4% of Titan 125TI's pictures clipped against 0.4% on the pass's)
-            top = pb + white if filled else min(pb + white, b + max(v["white"], FRAME_NARROW * white))
-            # a deadband (Fable 12-02: Rhea and Saturn, which the pass's range did not crush, came out paler): a frame
-            # whose own white is within FRAME_DEADBAND[0] of the pass's keeps the pass's range; one under it by
-            # FRAME_DEADBAND[1] or more takes its own; eased between, so no frame snaps from one to the other
-            r = v["white"] / white if white > 0 else 1.0
-            k = min(max((1 - FRAME_DEADBAND[0] - r) / (FRAME_DEADBAND[1] - FRAME_DEADBAND[0]), 0.0), 1.0)
-            k = k * k * (3 - 2 * k)
-            b, top = pb + k * (b - pb), pb + white + k * (top - pb - white)
-            return {"black": round(b, 7), "white": round(max(top - b, 1e-9), 7)}
-        levels_of = {i: narrowed(i, v) for i, v in levels_of.items()}
     if calibration.look() == "balanced" and white > 0:
         # a bright subject (a moon's limb, lit rings) sits in the top tenth of the range on the benchmark's gamma 3.0
         # and reads as blown out: the gamma eases toward the single pictures' (calibration.EASE_PASS) by the pass's lit
@@ -3695,12 +3642,6 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
         gamma = min(float(gamma), NIGHT_GAMMA)
     out = {"blacks": blacks, "white": white, "gamma": gamma, "filled": filled, "floor": round(floor, 3),
            "detail": bool(filled and not small)}
-    if levels_of:
-        out["frames"] = levels_of
-        if still_drawn():
-            # (its frames drawn on the still's 2.2 curve (calibration.tone): what a colour set's mix, an exposure gain and
-            # the page decode them with)
-            out["gamma"], out["still"] = 2.2, True
     if track:
         out["sky_track"] = track
         if len(set(drawn or [])) > 1:
@@ -3916,10 +3857,10 @@ def _tile_made(u, n, cache, scale, base):
         with (calibration.hdr_capture() if HDR_ON else contextlib.nullcontext(None)) as sink:
             body = on_disk(u, u["frames"][n])
             sky_tile = mosaic_sky_tile(u, scale, disk, u["frames"][n])
-            # (a movie on its frames' own scales: this frame's, frame_scale; its white kept in its report, one_white)
-            own = frame_scale(scale, fid, f)
+            # (a frame with a white of its own, frame_whites: drawn on it, kept in its report for one_white)
+            own = frame_scale(scale, fid)
             if own is not scale:
-                seen["white"] = own["white"]
+                seen["frame_white"] = own["white"]
             drawn = tile_scale(own, f, bool(u.get("movie") or disk or sky_tile is not None), seen, disk, body, exposure, t,
                                not _ring(u), u["key"][0] in SPECKS, u["key"][2] == "N",
                                mosaic_sky_most(scale) if sky_tile else None, sky_tile)
@@ -3929,20 +3870,10 @@ def _tile_made(u, n, cache, scale, base):
                 # is at least each frame's own (WHITE_EACH), so a long exposure's clipped disk drawn at its clipped
                 # value came out a flat gray (061EN FP3HOTSPT001's frame 2: Enceladus at 158)
                 drawn = {**drawn, "sat_white_all": SAT_WHITE_SHARE}
-            ranged = ((scale or {}).get("frames") or {}).get(fid) if (scale or {}).get("still") else None
-            if ranged and "level" in ranged:
-                # a movie frame drawn as its still (still_drawn): the still's own drawing (scale None) on the still's range
-                # smoothed through the pass (frame_levels), its white kept for a colour set's one white (one_white)
-                seen["white"] = ranged["white"]
-                with _still_range(ranged):
-                    image, _, rep = color_image.processed_frame([path], hdr=True, scale=None,
-                                                                repeat_window=u.get("repeat_gap", mosaic_benchmark.REPEAT_GAP),
-                                                                around=_around(u, n), turn=view_turn(u))
-            else:
-                image, _, rep = color_image.processed_frame([path], hdr=True, scale=drawn,
-                                                            repeat_window=u.get("repeat_gap", mosaic_benchmark.REPEAT_GAP),
-                                                            around=_around(u, n) if u.get("movie") else _same_pointing(u, n),
-                                                            turn=view_turn(u))
+            image, _, rep = color_image.processed_frame([path], hdr=True, scale=drawn,
+                                                        repeat_window=u.get("repeat_gap", mosaic_benchmark.REPEAT_GAP),
+                                                        around=_around(u, n) if u.get("movie") else _same_pointing(u, n),
+                                                        turn=view_turn(u))
     except Exception as e:
         image, rep, sink = None, {"why": f"{type(e).__name__}: {e}"[:200]}, None
     if (image is not None and u.get("mosaic") and rep.get("calibrated") is False and calibration.step("calibrate")
@@ -10245,14 +10176,16 @@ def one_white(tiles, scale):
     (2017-03-04) alternates short and long exposures through each filter, and its sets took a 2 s RED frame (long
     white 0.086 I/F) with 0.1-0.18 s GRN and BL1 frames (pass white 0.31): RED drawn 3.6 times as bright, the rings
     pink. scale None: only whether they are mixed (a gain of 1 per long tile)."""
+    if any(t.get("frame_white") for t in tiles):
+        # a movie whose frames have whites of their own (frame_whites): the set's tiles put on the highest of them
+        # (gains at most 1), so its bands keep their balance; scale None: whether they differ
+        if scale is None:
+            return {id(t): 1.0 for t in tiles} if len({t.get("frame_white") for t in tiles}) > 1 else {}
+        ws = [t.get("frame_white") or scale.get("white") for t in tiles]
+        top = max(ws)
+        return {id(t): w / top for t, w in zip(tiles, ws) if top and abs(w / top - 1) > 1e-4}
     long = [t for t in tiles if t.get("white")]
-    if long and len(long) == len(tiles):
-        # a movie on its frames' own scales (frame_levels): every tile on its own white, the set's put on the brightest
-        # of them (gains at most 1), so its bands keep their balance; scale None: whether they differ
-        top = max(t["white"] for t in long)
-        apart = {id(t): t["white"] / top for t in long if abs(t["white"] / top - 1) > 1e-4}
-        return {k: 1.0 for k in apart} if scale is None else apart
-    if not long:
+    if not long or len(long) == len(tiles):
         return {}
     white = (scale or {}).get("white")
     return {id(t): (t["white"] / white if white else 1.0) for t in long}
@@ -12136,11 +12069,7 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
         drawn = (W, H)
         rgba = _unturn(rgba, *unturn)
         H, W = rgba.shape[:2]
-    if sharpen and p["display_scale"].get("still"):
-        # a movie drawn as its stills (still_drawn): the still's last steps (frame_server's centred processed still),
-        # its detail on the body's disk where the picture has it, then noise-aware fine sharpening
-        rgba = _still_sharpened(u, rgba, rect, k, radius, unturn, rep)
-    elif sharpen:
+    if sharpen:
         on_disk = movie_disk(p["display_scale"], rect, k, radius, unturn)
         rgba = ring_white(rgba, on_disk)
         if sharpens(p["display_scale"]):
@@ -12153,23 +12082,6 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
     if unturn:
         im.info["unturn"] = (unturn, drawn)   # (its recovery map turned back the same way, _with_hdr_map)
     return im, rep
-
-
-def _still_sharpened(u, rgba, rect, k, radius, unturn, rep):
-    """A movie frame's last steps as its centred processed still takes them (frame_server.centred: detail_on_disk on the
-    target's disk where SPICE puts it on the picture, unless the body is one DISK_DETAIL_SKIP leaves or a haze; then
-    frame_server._sharpened), the frame's own ids for its haze and lossy rules."""
-    import frame_server   # (frame_server imports this module)
-    target = u["key"][0]
-    ids = rep.get("ids") or [rep.get("held") or rep.get("id")]
-    haze = target in DISK_DETAIL_HAZE and not any(calibration.SURFACE_WINDOW.get(target) in f for f in
-                                                   {fr[2] for fr in u["frames"] if fr[1] in ids})
-    if radius and not unturn and target not in DISK_DETAIL_SKIP and not haze and calibration.step("detail"):
-        rgba = detail_on_disk(rgba, -rect[0] * k, -rect[1] * k, radius * k, target=target, haze=target in DISK_DETAIL_HAZE)
-    sharp = {}
-    out = frame_server._sharpened(np.ascontiguousarray(rgba), [i for i in ids if i], sharp)
-    rep["still_sharpen"] = sharp.get("sharpen")
-    return out
 
 
 def _with_hdr_map(make):
