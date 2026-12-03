@@ -141,12 +141,20 @@ MOVIE_SAMPLES = 6    # tiles a movie's footprint is measured on
 #                           other the frame's own box; both smoothed over LOOK_SMOOTH frames so the view never jumps
 #   MOVIE_LOOK_SHARP=still  the still's last steps (frame_server.centred): detail_on_disk on a centred body and the
 #                           noise-aware fine sharpening (sharpen.adaptive_sharpen, with its denoise), in place of detail()
+#   MOVIE_LOOK_SHARP=still2 (S2) the same only on a pass main does not end in detail() (sharpens): a filled pass
+#                           (Saturn's look, Titan's maps) keeps main's detail()
 LOOK_TONE = os.environ.get("MOVIE_LOOK_TONE", "") == "still"
-LOOK_VIEW = os.environ.get("MOVIE_LOOK_VIEW", "") == "frame"
-LOOK_SHARP = os.environ.get("MOVIE_LOOK_SHARP", "") == "still"
-LOOK_TAG = ("_lk" + "".join(c for c, on in (("T", LOOK_TONE), ("V", LOOK_VIEW), ("S", LOOK_SHARP)) if on)
+LOOK_VIEW = os.environ.get("MOVIE_LOOK_VIEW", "") in ("frame", "frame2")
+LOOK_VIEW2 = os.environ.get("MOVIE_LOOK_VIEW", "") == "frame2"   # V2: never past native, body's disk kept, steadier zoom
+LOOK_SHARP = os.environ.get("MOVIE_LOOK_SHARP", "") in ("still", "still2")
+LOOK_SHARP2 = os.environ.get("MOVIE_LOOK_SHARP", "") == "still2"   # S2: the still's steps only where main has no detail()
+LOOK_TAG = ("_lk" + "".join(c for c, on in (("T", LOOK_TONE), ("V2" if LOOK_VIEW2 else "V", LOOK_VIEW), ("S2" if LOOK_SHARP2 else "S", LOOK_SHARP)) if on)
             if (LOOK_TONE or LOOK_VIEW or LOOK_SHARP) else "")
 LOOK_SMOOTH = 4.0    # frames (Gaussian sigma) a MOVIE_LOOK_VIEW view is smoothed over
+LOOK_SMOOTH2 = 10.0  # frames: V2's zoom (log of the view's side) smoothed over, so the scale never jumps
+#   MOVIE_LOOK_VIEW=frame2  (V2) as frame, and: no frame drawn past its native pixels at OUT (the view at least OUT camera
+#                           pixels across: a SUM2 frame two frames), a centred body's whole disk with CENTRE_MARGIN kept,
+#                           never wider than main's own view, every view square, its side smoothed over LOOK_SMOOTH2
 TRAIL = 12           # most earlier frames a movie's rolling trail keeps under the newest
 SAT_WHITE_SHARE = 0.01   # tile: a movie frame with one saturated patch this much of it or more draws what it saturated white
 WHITE_EACH = 99.5    # pass_scale: a movie's white is at least each frame's this percentile (less its black)
@@ -11761,7 +11769,7 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
     unturn = None
     if LOOK_VIEW and not track and not trail and u.get("movie") and not u.get("mosaic"):
         # (MOVIE_LOOK_VIEW=frame: the frame's own view, smoothed through the pass, look_views)
-        own_view = look_views(u, rep["centred"]).get(n)
+        own_view = look_views(u, rep["centred"], rect, radius).get(n)
         if own_view:
             rect = own_view
             k = out / max(rect[2], rect[3])
@@ -11930,8 +11938,9 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
     if sharpen:
         on_disk = movie_disk(p["display_scale"], rect, k, radius, unturn)
         rgba = ring_white(rgba, on_disk)
-        if LOOK_SHARP:
-            # (MOVIE_LOOK_SHARP=still: the still's detail_on_disk and fine sharpening in place of detail())
+        if LOOK_SHARP and not (LOOK_SHARP2 and sharpens(p["display_scale"])):
+            # (MOVIE_LOOK_SHARP=still2: a pass main ends in detail() (filled: Saturn's look, Titan) keeps it;
+            # MOVIE_LOOK_SHARP=still: the still's detail_on_disk and fine sharpening in place of detail())
             before = rgba
             shown_ids = rep.get("ids") or [t.get("id")]
             rgba = _as_before("look_sharp", lambda: look_sharpened(u, before, rect, k, radius, unturn, shown_ids, rep),
@@ -11948,13 +11957,15 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
     return im, rep
 
 
-def look_views(u, centred):
+def look_views(u, centred, main_rect=None, radius=0.0):
     """MOVIE_LOOK_VIEW=frame: {frame n: its view (x0, y0, w, h, reference pixels from the body's centre)} for every
     frame SPICE places. centred (movie_rect centred the pass): a square one frame across at the frame's own scale
     (its distance against the pass's reference distance) round the body's centre, as the still's centred view (one
     frame, the frame's own scale); otherwise the frame's own box (frames_boxes). Each number smoothed through the pass
     (Gaussian over LOOK_SMOOTH frames, frames SPICE does not place taking their nearest), so the view zooms and pans
     gently with the pointing instead of jumping."""
+    if LOOK_VIEW2:
+        return _look_views2(u, centred, main_rect, radius)
     key = ("look", u["key"], len(u["frames"]), bool(centred))
     with _lock:
         if key in _boxes:
@@ -11984,6 +11995,59 @@ def look_views(u, centred):
                 full[:, 2] = full[:, 3] = np.maximum(full[:, 2], full[:, 3])
                 full[:, 0] = full[:, 1] = -full[:, 2] / 2
             out = {j: tuple(float(v) for v in full[j]) for j in range(len(frames))}
+    with _lock:
+        _boxes[key] = out
+    return out
+
+
+def _summing(fr):
+    """A frame's camera pixels across one of its 1024 picture pixels (calibration.summing_of its label), 1 without one."""
+    try:
+        return calibration.summing_of(label_handler.label(fr[0], as_png=True).info)
+    except Exception:   # noqa: BLE001
+        return 1
+
+
+def _look_views2(u, centred, main_rect, radius):
+    """MOVIE_LOOK_VIEW=frame2: look_views made safe. Every view a square whose side is at least OUT of the frame's own
+    camera pixels (a frame's pixel is summing x fz / z reference pixels: a frame is never drawn past its native
+    resolution) and, for a centred pass, the body's disk with CENTRE_MARGIN round it; at most main's own view (main_rect:
+    never wider than the movie as it is); the side smoothed through the pass on its log (LOOK_SMOOTH2), the centre (a
+    pass not centred: the frame's box's middle) over LOOK_SMOOTH."""
+    key = ("look2", u["key"], len(u["frames"]), bool(centred), tuple(main_rect or ()), round(radius, 1))
+    with _lock:
+        if key in _boxes:
+            return _boxes[key]
+    frames = u["frames"]
+    placed = [j for j, fr in enumerate(frames) if fr[7]]
+    out = {}
+    b = None if centred else pass_boxes(u)
+    if placed and u.get("z") and (centred or (b is not None and len(b) == len(placed))):
+        native = np.array([OUT * _summing(frames[j]) * frames[j][7] / u["z"] for j in placed])
+        if centred:
+            side = np.maximum(native, 2 * radius * (1 + CENTRE_MARGIN)) if radius else native
+            mid = np.zeros((len(placed), 2))
+        else:
+            side = np.maximum(native, np.maximum(b[:, 2] - b[:, 0], b[:, 3] - b[:, 1]))
+            mid = np.stack([(b[:, 0] + b[:, 2]) / 2, (b[:, 1] + b[:, 3]) / 2], 1)
+        if main_rect:
+            side = np.minimum(side, max(main_rect[2], main_rect[3]))
+        idx = np.array(placed)
+        near = np.array([placed[int(np.argmin(np.abs(idx - j)))] for j in range(len(frames))])
+        at = np.searchsorted(idx, near)
+        side, mid = np.log(side[at]), mid[at]
+
+        def smooth(a, sigma):
+            if len(a) < 2:
+                return a
+            r = int(3 * sigma)
+            w = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2)
+            pad = np.pad(a, (r, r), mode="edge")
+            return np.convolve(pad, w / w.sum(), mode="valid")
+        side = np.exp(smooth(side, LOOK_SMOOTH2))
+        mx, my = smooth(mid[:, 0], LOOK_SMOOTH), smooth(mid[:, 1], LOOK_SMOOTH)
+        out = {j: (float(mx[j] - side[j] / 2), float(my[j] - side[j] / 2), float(side[j]), float(side[j]))
+               for j in range(len(frames))}
     with _lock:
         _boxes[key] = out
     return out
