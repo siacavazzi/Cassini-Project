@@ -1,15 +1,15 @@
 {
  "pair_ISS_128RH_MUTUALEVE003_PRIME_0_e0_00.jpg": {
-  "A": "before (one range per pass)",
-  "B": "after (per-frame range)"
+  "A": "after (per-frame range)",
+  "B": "before (one range per pass)"
  },
  "pair_ISS_128RH_MUTUALEVE003_PRIME_0_e0_05.jpg": {
   "A": "after (per-frame range)",
   "B": "before (one range per pass)"
  },
  "pair_ISS_128RH_MUTUALEVE003_PRIME_0_e0_10.jpg": {
-  "A": "before (one range per pass)",
-  "B": "after (per-frame range)"
+  "A": "after (per-frame range)",
+  "B": "before (one range per pass)"
  },
  "pair_ISS_128RH_MUTUALEVE003_PRIME_0_e0_16.jpg": {
   "A": "after (per-frame range)",
@@ -20,20 +20,20 @@
   "B": "after (per-frame range)"
  },
  "pair_ISS_128RH_MUTUALEVE003_PRIME_0_e0_26.jpg": {
-  "A": "before (one range per pass)",
-  "B": "after (per-frame range)"
+  "A": "after (per-frame range)",
+  "B": "before (one range per pass)"
  },
  "clip_ISS_128RH_MUTUALEVE003_PRIME_0_e0.mp4": {
-  "A": "before (one range per pass)",
-  "B": "after (per-frame range)"
+  "A": "after (per-frame range)",
+  "B": "before (one range per pass)"
  },
  "pair_ISS_137RI_BMOVIE001_PRIME_0_e0_00.jpg": {
   "A": "after (per-frame range)",
   "B": "before (one range per pass)"
  },
  "pair_ISS_137RI_BMOVIE001_PRIME_0_e0_07.jpg": {
-  "A": "before (one range per pass)",
-  "B": "after (per-frame range)"
+  "A": "after (per-frame range)",
+  "B": "before (one range per pass)"
  },
  "pair_ISS_137RI_BMOVIE001_PRIME_0_e0_14.jpg": {
   "A": "before (one range per pass)",
@@ -44,32 +44,32 @@
   "B": "before (one range per pass)"
  },
  "pair_ISS_137RI_BMOVIE001_PRIME_0_e0_28.jpg": {
-  "A": "after (per-frame range)",
-  "B": "before (one range per pass)"
+  "A": "before (one range per pass)",
+  "B": "after (per-frame range)"
  },
  "pair_ISS_137RI_BMOVIE001_PRIME_0_e0_34.jpg": {
-  "A": "after (per-frame range)",
-  "B": "before (one range per pass)"
+  "A": "before (one range per pass)",
+  "B": "after (per-frame range)"
  },
  "clip_ISS_137RI_BMOVIE001_PRIME_0_e0.mp4": {
   "A": "after (per-frame range)",
   "B": "before (one range per pass)"
  },
  "pair_ISS_141EN_PLMHPHR001_PIE_0_e0_00.jpg": {
-  "A": "after (per-frame range)",
-  "B": "before (one range per pass)"
- },
- "pair_ISS_141EN_PLMHPHR001_PIE_0_e0_06.jpg": {
   "A": "before (one range per pass)",
   "B": "after (per-frame range)"
+ },
+ "pair_ISS_141EN_PLMHPHR001_PIE_0_e0_06.jpg": {
+  "A": "after (per-frame range)",
+  "B": "before (one range per pass)"
  },
  "pair_ISS_141EN_PLMHPHR001_PIE_0_e0_12.jpg": {
   "A": "after (per-frame range)",
   "B": "before (one range per pass)"
  },
  "pair_ISS_141EN_PLMHPHR001_PIE_0_e0_18.jpg": {
-  "A": "before (one range per pass)",
-  "B": "after (per-frame range)"
+  "A": "after (per-frame range)",
+  "B": "before (one range per pass)"
  },
  "pair_ISS_141EN_PLMHPHR001_PIE_0_e0_24.jpg": {
   "A": "after (per-frame range)",
@@ -80,7 +80,7 @@
   "B": "before (one range per pass)"
  },
  "clip_ISS_141EN_PLMHPHR001_PIE_0_e0.mp4": {
-  "A": "after (per-frame range)",
-  "B": "before (one range per pass)"
+  "A": "before (one range per pass)",
+  "B": "after (per-frame range)"
  }
 }
