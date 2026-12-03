@@ -128,6 +128,25 @@ CENTRE_FILL = 0.5    # of a view centred on the body that its frames' footprint 
 CENTRE_KEEP = 0.95   # of the frames' area a view centred on the body must keep, or the pass is not centred (centre_half)
 SEEN_GRID = 16       # points across a frame that centre_half measures that share on (SEEN_GRID x SEEN_GRID per frame)
 MOVIE_SAMPLES = 6    # tiles a movie's footprint is measured on
+
+# ---- movie look experiment (claude/project-thread-mnsfn4-look): env-var switches, all off by default = main exactly.
+# Each reuses the stills' own code; a pass drawn with any of them goes in a folder of its own (LOOK_TAG), so nothing
+# drawn the main way is served or overwritten.
+#   MOVIE_LOOK_TONE=still   a movie pass's (not filled) gamma starts from the stills' 2.2 and eases toward the stills'
+#                           highlight gamma (calibration.EASE_GAMMA) by its lit median, as calibration.tone eases a
+#                           still's, instead of starting at the benchmark's 3.0 and easing no lower than EASE_PASS
+#   MOVIE_LOOK_VIEW=frame   a movie pass's reference distance is its nearest frame's (no frame drawn smaller than
+#                           taken), and each frame's view is the frame's own: a centred pass a square one frame across
+#                           at the frame's own scale round the body's centre (SPICE), as the still's centre_view; any
+#                           other the frame's own box; both smoothed over LOOK_SMOOTH frames so the view never jumps
+#   MOVIE_LOOK_SHARP=still  the still's last steps (frame_server.centred): detail_on_disk on a centred body and the
+#                           noise-aware fine sharpening (sharpen.adaptive_sharpen, with its denoise), in place of detail()
+LOOK_TONE = os.environ.get("MOVIE_LOOK_TONE", "") == "still"
+LOOK_VIEW = os.environ.get("MOVIE_LOOK_VIEW", "") == "frame"
+LOOK_SHARP = os.environ.get("MOVIE_LOOK_SHARP", "") == "still"
+LOOK_TAG = ("_lk" + "".join(c for c, on in (("T", LOOK_TONE), ("V", LOOK_VIEW), ("S", LOOK_SHARP)) if on)
+            if (LOOK_TONE or LOOK_VIEW or LOOK_SHARP) else "")
+LOOK_SMOOTH = 4.0    # frames (Gaussian sigma) a MOVIE_LOOK_VIEW view is smoothed over
 TRAIL = 12           # most earlier frames a movie's rolling trail keeps under the newest
 SAT_WHITE_SHARE = 0.01   # tile: a movie frame with one saturated patch this much of it or more draws what it saturated white
 WHITE_EACH = 99.5    # pass_scale: a movie's white is at least each frame's this percentile (less its black)
@@ -1739,7 +1758,8 @@ def folder(u, cache):
               + (POLARIZED if _polarized_pass(u) else "")
               + (REPOINTED if _repointed(u) else "")
               + (ALTERNATING if u.get("alternating") else "")
-              + (SATURN_TAG if saturn_look(u) and calibration.look() == "balanced" else ""))
+              + (SATURN_TAG if saturn_look(u) and calibration.look() == "balanced" else "")
+              + LOOK_TAG)
     return os.path.join(cache, f"{VERSIONS[calibration.style()]}{calibration.variant()}-q{QUALITY}", "_".join(map(str, u["key"])) + suffix)
 
 
@@ -3457,7 +3477,12 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
         lit = max(calibration.lit_median((np.concatenate([i.ravel() for i in iofs]) - blacks[f]) / white)
                   for f, iofs in by.items())
         pre = gamma
-        gamma = calibration.eased_gamma(gamma, lit, calibration.EASE_PASS)
+        if LOOK_TONE and u.get("movie") and not u.get("mosaic") and not filled and not isinstance(gamma, str):
+            # (MOVIE_LOOK_TONE=still: the stills' gamma, eased toward their highlight gamma as calibration.tone does)
+            gamma = pre = 2.2
+            gamma = calibration.eased_gamma(gamma, lit, calibration.EASE_GAMMA)
+        else:
+            gamma = calibration.eased_gamma(gamma, lit, calibration.EASE_PASS)
         if sat_white and saturn_look(u).get("match") and 0 < lit < 1 and not isinstance(gamma, str):
             # the Saturn look's brightness kept: the gamma that draws the disk's lit median (lit, on the white with
             # headroom) at the level the pass's own white and gamma drew it, so the headroom spreads the disk's bright
@@ -11734,7 +11759,16 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
     # a movie following the frame: the frame drawn as Cassini took it, filling the picture (follow_view); with a
     # rolling trail asked for, the window MOVIE_FIT frames across as before, so the frames before it show round it
     unturn = None
-    if not track and not trail and follows(fp, rect, _inside_body(u)):
+    if LOOK_VIEW and not track and not trail and u.get("movie") and not u.get("mosaic"):
+        # (MOVIE_LOOK_VIEW=frame: the frame's own view, smoothed through the pass, look_views)
+        own_view = look_views(u, rep["centred"]).get(n)
+        if own_view:
+            rect = own_view
+            k = out / max(rect[2], rect[3])
+            rep["look_view"] = True
+    if rep.get("look_view"):
+        pass
+    elif not track and not trail and follows(fp, rect, _inside_body(u)):
         rect, k, turn = follow_view(u, s, t, out, _pic(u, cache, p["display_scale"], t))
         mx, my = follow_middle(t, rect, k)
         unturn = (turn, (mx, my), out, out)
@@ -11896,7 +11930,13 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
     if sharpen:
         on_disk = movie_disk(p["display_scale"], rect, k, radius, unturn)
         rgba = ring_white(rgba, on_disk)
-        if sharpens(p["display_scale"]):
+        if LOOK_SHARP:
+            # (MOVIE_LOOK_SHARP=still: the still's detail_on_disk and fine sharpening in place of detail())
+            before = rgba
+            shown_ids = rep.get("ids") or [t.get("id")]
+            rgba = _as_before("look_sharp", lambda: look_sharpened(u, before, rect, k, radius, unturn, shown_ids, rep),
+                              [before], (u["key"], rect, k, radius, tuple(i for i in shown_ids if i)))
+        elif sharpens(p["display_scale"]):
             # (a frame showing the picture of the one before it: its detail as made then, _as_before)
             before = rgba
             rgba = _as_before("detail", lambda: detail(before, DETAIL_SIGMA * FRAME * k, on_disk), [before],
@@ -11906,6 +11946,82 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
     if unturn:
         im.info["unturn"] = (unturn, drawn)   # (its recovery map turned back the same way, _with_hdr_map)
     return im, rep
+
+
+def look_views(u, centred):
+    """MOVIE_LOOK_VIEW=frame: {frame n: its view (x0, y0, w, h, reference pixels from the body's centre)} for every
+    frame SPICE places. centred (movie_rect centred the pass): a square one frame across at the frame's own scale
+    (its distance against the pass's reference distance) round the body's centre, as the still's centred view (one
+    frame, the frame's own scale); otherwise the frame's own box (frames_boxes). Each number smoothed through the pass
+    (Gaussian over LOOK_SMOOTH frames, frames SPICE does not place taking their nearest), so the view zooms and pans
+    gently with the pointing instead of jumping."""
+    key = ("look", u["key"], len(u["frames"]), bool(centred))
+    with _lock:
+        if key in _boxes:
+            return _boxes[key]
+    frames = u["frames"]
+    placed = [j for j, fr in enumerate(frames) if fr[7]]
+    out = {}
+    if placed and u.get("z"):
+        if centred:
+            half = np.array([FRAME / 2 * frames[j][7] / u["z"] for j in placed])
+            rows = np.stack([-half, -half, 2 * half, 2 * half], 1)
+        else:
+            b = pass_boxes(u)
+            rows = np.stack([b[:, 0], b[:, 1], b[:, 2] - b[:, 0], b[:, 3] - b[:, 1]], 1) if b is not None else None
+        if rows is not None and len(rows) == len(placed):
+            # every frame's row (its nearest placed frame's where SPICE has none), smoothed through the pass
+            idx = np.array(placed)
+            near = np.array([placed[int(np.argmin(np.abs(idx - j)))] for j in range(len(frames))])
+            full = rows[np.searchsorted(idx, near)]
+            if len(frames) > 1:
+                r = int(3 * LOOK_SMOOTH)
+                w = np.exp(-0.5 * (np.arange(-r, r + 1) / LOOK_SMOOTH) ** 2)
+                pad = np.pad(full, ((r, r), (0, 0)), mode="edge")
+                full = np.stack([np.convolve(pad[:, c], w / w.sum(), mode="valid") for c in range(4)], 1)
+            if centred:
+                # (still a square centred on the body: its side smoothed, its corner from it)
+                full[:, 2] = full[:, 3] = np.maximum(full[:, 2], full[:, 3])
+                full[:, 0] = full[:, 1] = -full[:, 2] / 2
+            out = {j: tuple(float(v) for v in full[j]) for j in range(len(frames))}
+    with _lock:
+        _boxes[key] = out
+    return out
+
+
+def look_sharpened(u, rgba, rect, k, radius, unturn, ids, rep):
+    """MOVIE_LOOK_SHARP=still: a movie picture through the still's last steps, as frame_server.centred ends a still:
+    detail_on_disk where the body is centred (not Saturn, not a hazy body unless a frame is in its surface window),
+    then the noise-aware fine sharpening (sharpen.adaptive_sharpen, gentler on lossy frames, none on a hazy body:
+    frame_server._sharpened)."""
+    import sharpen as _sharpen
+    target = str(u["key"][0]).upper()
+    by_id = {fr[1]: fr for fr in u["frames"]}
+    shown = [by_id[i] for i in ids if i in by_id]
+    filters = {x for fr in shown for x in str(fr[2]).split("/")}
+    haze = target in DISK_DETAIL_HAZE and calibration.SURFACE_WINDOW.get(target) not in filters
+    centred = rect[0] == -rect[2] / 2 and rect[1] == -rect[3] / 2
+    if centred and unturn is None and radius and target not in DISK_DETAIL_SKIP and not haze and calibration.step("detail"):
+        rgba = detail_on_disk(rgba, -rect[0] * k, -rect[1] * k, radius * k, target=target,
+                              haze=target in DISK_DETAIL_HAZE)
+        rep["disk_detail"] = {"radius": round(float(radius * k), 1)}
+    if not calibration.step("sharpen"):
+        rep["sharpen"] = {"skipped": "off"}
+        return rgba
+    if target in DISK_DETAIL_HAZE:
+        rep["sharpen"] = {"skipped": "haze"}
+        return rgba
+
+    def lossy(fr):
+        try:
+            info = label_handler.label(fr[0], as_png=True).info
+            return str(info.get("INST_CMPRS_TYPE", "")).replace('"', "").strip().upper() == "LOSSY"
+        except Exception:   # noqa: BLE001
+            return False
+    got = {}
+    rgba = _sharpen.adaptive_sharpen(rgba, lossy=any(lossy(fr) for fr in shown), report=got)
+    rep["sharpen"] = {k2: got[k2] for k2 in ("grain", "denoise", "amount", "changed") if k2 in got}
+    return rgba
 
 
 def _with_hdr_map(make):
@@ -14090,6 +14206,22 @@ def warm_frame(frame_id, cache, ahead=4):
     found = unit_of(frame_id)
     if found and found[0]["mosaic"]:
         tiles_ahead(found[0], max(found[1], 0), cache)
+
+
+if LOOK_VIEW:
+    # (MOVIE_LOOK_VIEW=frame: a movie pass's reference distance is its nearest frame's, so no frame's tile is drawn
+    # smaller than Cassini took it; every place, footprint and view is worked out on it as before)
+    _units_main = units
+
+    def units(target, obs, cam):
+        out = _units_main(target, obs, cam)
+        for u in out:
+            if u.get("movie") and not u.get("mosaic") and not u.get("look_z"):
+                zs = [fr[7] for fr in u["frames"] if fr[7]]
+                if zs:
+                    u["z"], u["look_z"] = min(zs), True
+        return out
+    units.__doc__ = _units_main.__doc__
 
 
 def main():
