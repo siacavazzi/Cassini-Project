@@ -149,7 +149,7 @@ LOOK_VIEW = os.environ.get("MOVIE_LOOK_VIEW", "frame2") in ("frame", "frame2")
 LOOK_VIEW2 = os.environ.get("MOVIE_LOOK_VIEW", "frame2") == "frame2"   # V2: never past native, body's disk kept, stays
 LOOK_SHARP = os.environ.get("MOVIE_LOOK_SHARP", "still2") in ("still", "still2")
 LOOK_SHARP2 = os.environ.get("MOVIE_LOOK_SHARP", "still2") == "still2"   # S2: the still's steps only where main has no detail()
-LOOK_TAG = ("_lk" + "".join(c for c, on in (("T", LOOK_TONE), ("V2f" if LOOK_VIEW2 else "V", LOOK_VIEW), ("S2" if LOOK_SHARP2 else "S", LOOK_SHARP)) if on)
+LOOK_TAG = ("_lk" + "".join(c for c, on in (("T", LOOK_TONE), ("V3" if LOOK_VIEW2 else "V", LOOK_VIEW), ("S2" if LOOK_SHARP2 else "S", LOOK_SHARP)) if on)
             if (LOOK_TONE or LOOK_VIEW or LOOK_SHARP) else "")
 LOOK_SMOOTH = 4.0    # frames (Gaussian sigma) a MOVIE_LOOK_VIEW view is smoothed over
 LOOK_SMOOTH2 = 10.0  # frames: V2's zoom (log of the view's side) smoothed over, so the scale never jumps
@@ -12056,6 +12056,11 @@ def _look_views2(u, centred, main_rect, radius):
     frames = u["frames"]
     placed = [j for j, fr in enumerate(frames) if fr[7]]
     out = {}
+    if 0 < 2 * radius < LOOK_SPECK * FRAME:
+        # (a speck moon: main's view, LOOK_SPECK)
+        with _lock:
+            _boxes[key] = out
+        return out
     b = None if centred else pass_boxes(u)
     if placed and u.get("z") and not centred and b is not None and len(b) == len(placed):
         out = _look_stays(u, frames, placed, b, main_rect)
@@ -12081,7 +12086,12 @@ def _look_views2(u, centred, main_rect, radius):
             w = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2)
             pad = np.pad(a, (r, r), mode="edge")
             return np.convolve(pad, w / w.sum(), mode="valid")
-        side = np.exp(smooth(side, LOOK_SMOOTH2))
+        # (V3: one side for the whole pass, so the scene never rescales: the disk with its margin at its biggest, a
+        # frame at its median scale)
+        side = np.full(len(side), max(float(np.median(side)), float(np.log(2 * radius * (1 + CENTRE_MARGIN))) if radius else -np.inf))
+        if main_rect:
+            side = np.minimum(side, math.log(max(main_rect[2], main_rect[3])))
+        side = np.exp(side)
         mx, my = smooth(mid[:, 0], LOOK_SMOOTH), smooth(mid[:, 1], LOOK_SMOOTH)
         out = {j: (float(mx[j] - side[j] / 2), float(my[j] - side[j] / 2), float(side[j]), float(side[j]))
                for j in range(len(frames))}
@@ -12107,48 +12117,48 @@ def _smooth_on(a, sigma):
     return np.convolve(pad, w / w.sum(), mode="valid")
 
 
+LOOK_FILL = 0.5      # of a V3 view's area its frame fills at least: a stay whose frames drift further keeps a window this
+#                      big that eases along with them (LOOK_EASE frames) instead of one view over all of them
+LOOK_EASE = 10.0     # frames: how gently a V3 window too small for its whole stay eases along main's canvas
+LOOK_SPECK = 0.08    # of a frame: a body smaller across than this (a speck moon, Himalia, Mundilfari) keeps main's view,
+#                      whose light (the sky's glow, other bodies) a crop round the frame would black out
+
+
+def _overlaps(p, q):
+    """Whether boxes p and q (x0, y0, x1, y1) share any area."""
+    return min(p[2], q[2]) > max(p[0], q[0]) and min(p[3], q[3]) > max(p[1], q[1])
+
+
 def _look_stays(u, frames, placed, b, main_rect):
-    """V2's views of a pass not centred on the body: the pass cut into stays at every repointing (the frame's middle moves
-    over LOOK_STEP of a frame from one frame to the next), one view for the whole of each stay, so the view never pans
-    between pointings or wanders with SPICE's drift: what every frame of the stay shows (the intersection of their boxes,
-    LOOK_EDGE in from each edge so the stabilization's moves stay outside), or, when the stay drifts so far that that is
-    under 70% of a frame, the box round all its frames (capped at main's view, then each frame kept inside it). Every
-    frame (and one SPICE does not place, its nearest placed frame's stay) gets its stay's view."""
-    k = np.array([frames[j][7] / u["z"] for j in placed])
-    mid = np.stack([(b[:, 0] + b[:, 2]) / 2, (b[:, 1] + b[:, 3]) / 2], 1)
-    step = np.r_[np.inf, np.hypot(*np.diff(mid, axis=0).T)]
-    starts = [i for i in range(len(placed)) if step[i] > LOOK_STEP * FRAME * k[i]]
+    """V3's views of a pass main does not centre: fixed boxes on main's own canvas, so the scene holds still as main
+    holds it and only the view is tighter. The pass is cut into stays only where one frame does not overlap the next
+    at all (a real jump to another subject); each stay's view is the box round all its frames, LOOK_EDGE in from its
+    edges, so a drifting stay shows its frame moving within one still view. A stay that drifts so far that its frame
+    would fill under LOOK_FILL of that box gets a window LOOK_FILL / frame big instead, kept inside the box and eased
+    along with the frame (Gaussian over LOOK_EASE frames, ends carried on along their slope), never jumping."""
+    starts = [0] + [i for i in range(1, len(placed)) if not _overlaps(b[i - 1], b[i])]
     stays = [range(a, z) for a, z in zip(starts, starts[1:] + [len(placed)])]
-    most = max(main_rect[2], main_rect[3]) if main_rect else None
     view = {}
     for st in stays:
-        bb = b[list(st)]
-        x0, y0, x1, y1 = bb[:, 0].max(), bb[:, 1].max(), bb[:, 2].min(), bb[:, 3].min()
-        frame = FRAME * float(np.median(k[list(st)]))
-        if x1 - x0 >= 0.7 * frame and y1 - y0 >= 0.7 * frame:
-            e = LOOK_EDGE * max(x1 - x0, y1 - y0)
-            rects = {i: (x0 + e, y0 + e, x1 - x0 - 2 * e, y1 - y0 - 2 * e) for i in st}
+        ii = list(st)
+        bb = b[ii]
+        X0, Y0, X1, Y1 = bb[:, 0].min(), bb[:, 1].min(), bb[:, 2].max(), bb[:, 3].max()
+        fw, fh = float(np.median(bb[:, 2] - bb[:, 0])), float(np.median(bb[:, 3] - bb[:, 1]))
+        W, H = X1 - X0, Y1 - Y0
+        if W * H * LOOK_FILL <= fw * fh * 1.0001:
+            e = LOOK_EDGE * max(W, H)
+            for i in ii:
+                view[i] = (X0 + e, Y0 + e, W - 2 * e, H - 2 * e)
         else:
-            # (a stay that drifts, 137RI BMOVIE001's ring scan 400 px over 35 frames: the view follows its frame, each
-            # frame's box LOOK_EDGE in from its edges, its middle smoothed over LOOK_SMOOTH and its size (log) over
-            # LOOK_SMOOTH2 within the stay, the ends carried on along their own slope instead of held)
-            ii = list(st)
-            w = (bb[:, 2] - bb[:, 0]) * (1 - 2 * LOOK_EDGE)
-            h = (bb[:, 3] - bb[:, 1]) * (1 - 2 * LOOK_EDGE)
-            mx, my = (bb[:, 0] + bb[:, 2]) / 2, (bb[:, 1] + bb[:, 3]) / 2
-            mx, my = _smooth_on(mx, LOOK_SMOOTH), _smooth_on(my, LOOK_SMOOTH)
-            w, h = np.exp(_smooth_on(np.log(w), LOOK_SMOOTH2)), np.exp(_smooth_on(np.log(h), LOOK_SMOOTH2))
-            rects = {i: (mx[q] - w[q] / 2, my[q] - h[q] / 2, w[q], h[q]) for q, i in enumerate(ii)}
-        # (never past the frame's native pixels: at least OUT of its camera pixels across, round the same middle,
-        # within main's view)
-        # (the still's scale: a frame's 1024 px picture, as the still shows it, a summed frame's too)
-        for i, (rx, ry, rw, rh) in rects.items():
-            native = OUT * float(k[i])
-            native = (min(native, most) if most else native) * (1 - 2 * LOOK_EDGE)   # (the edge crop's few % aside)
-            if max(rw, rh) < native:
-                g = native / max(rw, rh)
-                rects[i] = (rx + rw / 2 - rw * g / 2, ry + rh / 2 - rh * g / 2, rw * g, rh * g)
-        view.update(rects)
+            g = math.sqrt(fw * fh / LOOK_FILL / (W * H))
+            w, h = min(W, max(fw, W * g)), min(H, max(fh, H * g))
+            mx = _smooth_on((bb[:, 0] + bb[:, 2]) / 2, LOOK_EASE)
+            my = _smooth_on((bb[:, 1] + bb[:, 3]) / 2, LOOK_EASE)
+            e = LOOK_EDGE * max(w, h)
+            for q, i in enumerate(ii):
+                x0 = min(max(mx[q] - w / 2, X0), X1 - w)
+                y0 = min(max(my[q] - h / 2, Y0), Y1 - h)
+                view[i] = (x0 + e, y0 + e, w - 2 * e, h - 2 * e)
     idx = np.array(placed)
     return {j: tuple(float(v) for v in view[int(np.argmin(np.abs(idx - j)))]) for j in range(len(frames))}
 
