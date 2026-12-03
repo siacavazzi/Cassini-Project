@@ -3263,13 +3263,13 @@ def undrawn_blacks(blacks, drawn, tops):
 # drawn on their own black and white instead: the ones the frame's own still takes (calibration.load_linear, what a
 # processed still is drawn on), smoothed through time so the movie does not flicker (frame_levels). Mosaics and mosaic
 # movies keep the one scale: their tiles meet, and a scale of their own shows as a seam.
-FRAME_SCALE = "_fs6"   # the folder suffix (after the others) of a movie pass drawn on its frames' own scales: its plan,
+FRAME_SCALE = "_fs7"   # the folder suffix (after the others) of a movie pass drawn on its frames' own scales: its plan,
                        # tiles, chains and pictures are made again under it, never mixed with the one-scale ones
 FRAME_SCALE_MODE = os.environ.get("CASSINI_FRAME_SCALE", "1")   # 0: every movie on one scale, as before; still: each
 FRAME_SCALE_ON = FRAME_SCALE_MODE != "0"                        # frame drawn as its still is (still_drawn)
 STILL_DRAWN = "_fs2"   # the folder suffix of a movie pass drawn as its stills (CASSINI_FRAME_SCALE=still)
 FRAME_DEADBAND = (0.2, 0.4)   # (pass_scale) a frame's own white this far under the pass's: from the pass's range to its own
-FILLED_LIFT = 0.0       # (pass_scale) a filled pass's black is the pass's: its range is the disk's own already
+FRAME_NARROW = 0.5      # (pass_scale) a frame's white never under this share of the pass's (bench 12-03: frames clipped 50-60%)
 STRETCH_GAP = 5.0       # (pass_scale, frame_levels) a pause this many times a movie's usual step starts a new stretch
 
 
@@ -3399,7 +3399,8 @@ def frame_scale(scale, fid, f):
     own = ((scale or {}).get("frames") or {}).get(fid)
     if not own or "level" in own:   # (a frame drawn as its still: _tile_made)
         return scale
-    out = {k: v for k, v in scale.items() if k not in ("frames", "sky_track", "track_set", "long")}
+    # (the pass's black and its sky track kept: main's faint-light rules stand; only the long exposures' white goes)
+    out = {k: v for k, v in scale.items() if k not in ("frames", "long")}
     black, white = own["black"], own["white"]
     if scale.get("sat_white") and scale.get("headroom"):
         out["sat_white"] = white / scale["headroom"]
@@ -3647,26 +3648,16 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
         # a frame's range only ever narrows from the pass's (Sam, 12-02): a dim frame is drawn up to its own levels, and
         # a frame the pass's range did not crush stays as the pass draws it
         band = {r[0]: r[1] for r in recs}
-        # one range for a colour set (Fable 12-02: v2's per-filter blacks drew a salmon patch over Titan's disk and a
-        # green cast on Saturn): every filter's black is the pass's moved up by one lift, the frames' lifts over their
-        # own pass blacks smoothed as one sequence through all filters (at each frame the least of the last cycle of
-        # filters, so a set rises only as far as all of its bands do and keeps the pass's colour balance)
-        lifts = {i: max(v["black"] - blacks.get(band[i], v["black"]), 0.0) for i, v in levels_of.items()}
-        for s in dict.fromkeys(r[4] for r in recs):
-            ids = [r[0] for r in recs if r[4] == s and r[0] in lifts]
-            if not ids:
-                continue
-            cycle = max(1, len({band[i] for i in ids}))
-            low = [min(lifts[j] for j in ids[max(0, k - cycle + 1):k + 1]) for k in range(len(ids))]
-            lifts.update(zip(ids, (max(float(v), 0.0) for v in _smoothed(low, EXPOSURE_SMOOTH))))
-
         def narrowed(i, v):
             # (inside the pass's range: black no lower than the pass's, its top no higher than the pass's)
             pb = blacks.get(band[i], v["black"])
-            b = pb + lifts[i] if not filled else pb + min(lifts[i], FILLED_LIFT * white)
+            # (the pass's black, always (bench 12-03: a frame's own black, its still's sky plus noise margin, sat far
+            # over the pass's sky-tracked black on faint frames and crushed the F ring's glow, 55% of saturn07's light);
+            # only the white narrows)
+            b = pb
             # (a filled pass keeps the pass's top: its frames' own 99.5th percentiles, a band at a time, still put the
             # set's brightest band over white, 4.4% of Titan 125TI's pictures clipped against 0.4% on the pass's)
-            top = pb + white if filled else min(pb + white, b + v["white"])
+            top = pb + white if filled else min(pb + white, b + max(v["white"], FRAME_NARROW * white))
             # a deadband (Fable 12-02: Rhea and Saturn, which the pass's range did not crush, came out paler): a frame
             # whose own white is within FRAME_DEADBAND[0] of the pass's keeps the pass's range; one under it by
             # FRAME_DEADBAND[1] or more takes its own; eased between, so no frame snaps from one to the other
