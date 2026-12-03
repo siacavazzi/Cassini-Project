@@ -3270,7 +3270,7 @@ def undrawn_blacks(blacks, drawn, tops):
 # pass's black, its sky track and gentle blacks (the image bench of 12-03: a frame's own black crushed the F ring's
 # glow), and a frame's white stays inside the pass's range. Mosaics, mosaic movies and toss-ups keep the one scale:
 # their tiles meet, and a scale of their own shows as a seam.
-FRAME_SCALE = "_fw5"   # the folder suffix (after the others) of a movie pass whose frames have whites of their own: its
+FRAME_SCALE = "_fw6"   # the folder suffix (after the others) of a movie pass whose frames have whites of their own: its
                        # plan, tiles, chains and pictures are made again under it, never mixed with the one-scale ones
 FRAME_SCALE_ON = os.environ.get("CASSINI_FRAME_SCALE", "1") != "0"   # 0: every movie on one scale, as before
 FRAME_DEADBAND = (0.2, 0.4)   # a frame's own white this far under the pass's: from the pass's white (0.2) to its own (0.4)
@@ -3383,6 +3383,10 @@ def frame_whites(u, scale, smooth=None):
     if scale.get("sat_white") and scale.get("headroom"):
         # (the Saturn look's headroom on a frame's white as on the pass's)
         own = [None if w is None or w == math.inf else w * scale["headroom"] for w in own]
+    if _ring(u):
+        # (and a ring movie's (pass_scale's RING_HEADROOM): its frames' own tops without it put the brightest ringlets
+        # over white, the bench of 12-03: rz-saturn17-movie3 drawn near white, clipped 0% -> 3.4%)
+        own = [None if w is None or w == math.inf else w * RING_HEADROOM for w in own]
     steps = np.diff([fr[3] for fr in frames])
     usual = float(np.median(steps)) if len(steps) else 0.0
     stretch, stretches = 0, []
