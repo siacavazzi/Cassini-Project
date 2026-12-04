@@ -5,7 +5,7 @@
 
   "stores": {
     "r2": "a picture object under its canonical key (keys.json); a miss is a 404",
-    "marker": "an empty object at the picture's key whose metadata holds a status and headers (headers.json markers); the Worker answers that status with those headers. Written by the publisher where the server's answer is a deliberate negative one, today only Auto center's 404 with X-Center",
+    "marker": "an empty object at the picture's key whose metadata holds a status and headers (headers.json markers); the Worker answers that status with those headers. Written by the publisher where the server's answer is a deliberate negative one, Auto center's 404 with X-Center, and a mosaic movie's 404 before any tile is drawn",
     "table": "per-frame JSON answered from the frame's pass table through its alias (keys.json tables, tables.schema.json)",
     "manifest": "answered by the Worker from the published manifest (manifest.schema.json)",
     "worker": "answered by the Worker's own code, no object read",
@@ -80,7 +80,7 @@
      }},
     {"id": "pass_info", "method": "GET", "pattern": "^/frames/movie/([NW]\\d{10}_\\d+)\\.json$", "groups": ["id"], "store": "table", "part": "info", "params": {}},
 
-    {"id": "mosaic_movie", "method": "GET", "pattern": "^/frames/movie/([NW]\\d{10}_\\d+)\\.webp$", "groups": ["id"], "match_query": {"mode": "rolling"}, "store": "r2", "family": "pass", "header": "X-Movie",
+    {"id": "mosaic_movie", "method": "GET", "pattern": "^/frames/movie/([NW]\\d{10}_\\d+)\\.webp$", "groups": ["id"], "match_query": {"mode": "rolling"}, "store": "r2", "family": "pass", "header": "X-Movie", "markers": true,
      "params": {
        "mode": {"type": "enum", "default": "rolling", "allowed": ["rolling"], "keep": true},
        "size": {"type": "size", "default": 512, "built": [512, 1024], "full": "full", "decision": "D3: full is the full-view picture at every frame (up to 2048 px, frame_server.full_out), as prebuild's mosaics and fullview phases make it"},
