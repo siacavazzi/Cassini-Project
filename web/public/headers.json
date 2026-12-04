@@ -40,7 +40,7 @@
     "about": "A negative answer that carries information (policy store marker). The publisher writes an empty object at the picture's key with this metadata; the Worker answers the status with the headers and the body given.",
     "metadata": {"x-status": "the HTTP status, e.g. '404'", "x-center": "the X-Center JSON, compact", "x-body": "the response body, at most 512 bytes (the server sends the X-Center JSON as the body too)"},
     "content_type": "application/json",
-    "today": ["Auto center's 404 with X-Center {\"centre\": false, \"why\": ...} for a pass it leaves as it is, and with \"frame\": true for one frame SPICE has no place for (frame_server.not_centred), on color and processed routes with center=1"]
+    "today": ["Auto center's 404 with X-Center {\"centre\": false, \"why\": ...} for a pass it leaves as it is, and with \"frame\": true for one frame SPICE has no place for (frame_server.not_centred), on color and processed routes with center=1", "a mosaic movie's 404 \"no tile placed yet\" (obs_mosaic.rolling_webp: no tile of the pass drawn through that frame, its first frames saturated or unplaced), body {\"why\": \"no tile placed yet\"}, on the mosaic_movie route; the page shows the frame as it is, as it does on the server's 404"]
   },
 
   "worker_adds": {

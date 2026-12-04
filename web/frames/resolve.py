@@ -236,6 +236,11 @@ def _file(path, fmt, header=None, report=None):
     return Answer("file", 200, path, "image/png" if fmt == "png" else "image/webp", headers)
 
 
+def _no_tile():
+    """A mosaic movie's frame before any of its pass's tiles is drawn: the server's 404 "no tile placed yet"."""
+    return Answer("negative", 404, body=json.dumps({"why": "no tile placed yet"}).encode())
+
+
 def _negative(view):
     status, headers, body = _fs().not_centred_answer(view)
     return Answer("negative", status, headers={k: v for k, v in headers.items() if k.startswith("X-")}, body=body)
@@ -385,8 +390,13 @@ def _rolling(fs, frame_id, query, cache):
         return NONE   # (the server answers 503 "working out the pass")
     skipped = []
     made = om.rolling_layout(u, n, cache, laps, made_only=True, skipped=skipped, fade=fade)
+    if not made and not skipped:
+        # every tile through frame n is made and none is drawn (frames left out: saturated, unplaced, patchy): the
+        # server's deliberate 404 "no tile placed yet" (obs_mosaic.rolling_webp), published as a marker so the Worker
+        # answers it as the server does and does not count it a miss; the page then shows the frame as it is
+        return _no_tile()
     if not made or skipped:
-        return NONE   # (no tile placed yet, or drawn without tiles not made yet: a stand-in the server asks again for)
+        return NONE   # (drawn without tiles not made yet: a stand-in the server asks again for)
     path = om.rolling_path(u, made, size, cache, fmt, out)
     if not os.path.isfile(path):
         return known("blank mosaic (its .blank mark)") if om.is_blank(path) else NONE
