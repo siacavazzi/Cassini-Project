@@ -677,6 +677,9 @@
       [/^\/frames\/movie\/[NW]\d{10}_\d+\.steady\.json$/, null, { center: [flag("not0"), "1"], color: [flag("not0"), "0"] }],
       [/^\/frames\/movie\/[NW]\d{10}_\d+\.json$/, null, {}],
       [/^\/frames\/movie\/[NW]\d{10}_\d+\.webp$/, "mode", { size: [size([512, 1024], 512, 1024), "512"], laps: [int(1, 12), "1"], fade: [int(0, 120), "0"] }, ROLL_DROP],
+      // detail=0: only the plane before detail is published (policy movie_plane: 1024 px, colour off; the rest refused)
+      [/^\/frames\/movie\/[NW]\d{10}_\d+\.webp$/, "detail=0", { size: [size([1024], 1024, 1024), null], color: [flag("not0"), "1"], center: [flag("not0"), "1"],
+        trail: [int(0, 12), "0"], steady: [int(0, 60), "0"], exposure: [int(0, 30), "0"], detail: [flag("not0"), "1"], mode: [as, ""] }, MOVIE_DROP],
       [/^\/frames\/movie\/[NW]\d{10}_\d+\.webp$/, null, { size: [size([128, 512, 1024], 512, 1024), "512"], color: [flag("not0"), "1"], center: [flag("not0"), "1"],
         trail: [int(0, 12), "0"], steady: [int(0, 60), "0"], exposure: [int(0, 30), "0"], detail: [flag("not0"), "1"], mode: [as, ""] }, MOVIE_DROP],
       [/^\/frames\/mosaic\/[NW]\d{10}_\d+\.webp$/, "warm", {}],
@@ -697,7 +700,7 @@
         const k = dec(part.slice(0, i)), v = dec(part.slice(i + 1));
         if (v !== "" && !(k in q)) q[k] = v;
       }
-      const r = ROUTES.find(([re, by]) => re.test(path) && (!by || (by === "mode" ? q.mode === "rolling" : by in q)));
+      const r = ROUTES.find(([re, by]) => re.test(path) && (!by || (by === "mode" ? q.mode === "rolling" : by === "detail=0" ? q.detail === "0" : by in q)));
       if (!r) return url;
       const [, by, params, drop = []] = r, out = [];
       for (const [k, v] of Object.entries(q)) {
@@ -707,7 +710,7 @@
         if (val !== dflt) out.push([k, val]);
       }
       out.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
-      if (by) out.unshift([by, q[by]]);
+      if (by && by in q) out.unshift([by, q[by]]);
       return head + (out.length ? "?" + out.map(([k, v]) => `${k}=${enc(v)}`).join("&") : "") + frag;
     };
   };
