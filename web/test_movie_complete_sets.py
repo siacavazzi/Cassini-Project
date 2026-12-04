@@ -299,6 +299,11 @@ assert om.set_cover(here, old) < om.HELD_COVER                            # the 
 assert om.set_cover(here, [_turned(1, 1), _turned(2, 0), _turned(0, 2)]) > 0.9
 assert om.set_cover(here, [here]) > 0.999
 print("a colour set covers a frame's place only where all its frames do at once (%.2f); ok" % om.set_cover(here, old))
+# a tile left out of the mosaic (can't be calibrated) has no place and covers nothing, never a KeyError (which
+# movie_webp read as "no picture": 000PH HIRESC001's UV1/UV2 frames answered 404, 12-04)
+left_out = {"n": 8, "id": "N1465677776_2", "filter": "IR4", "calibrated": False, "why": "can't be calibrated"}
+assert om.set_cover(here, [here, left_out]) == 0.0 and om.set_cover(left_out, [here]) == 0.0
+print("a left-out tile covers nothing; ok")
 
 # a colour set mixing a tile drawn on a long run's white with tiles on the pass's (263RI HIPHASE001: a 2 s RED on
 # white 0.086 with 0.1 s GRN and BL1 on 0.31) puts the long one on the pass's white; one white needs nothing
