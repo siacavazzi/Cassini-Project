@@ -150,7 +150,7 @@ LOOK_VIEW = os.environ.get("MOVIE_LOOK_VIEW", "frame2") in ("frame", "frame2")
 LOOK_VIEW2 = os.environ.get("MOVIE_LOOK_VIEW", "frame2") == "frame2"   # V2: never past native, body's disk kept, stays
 LOOK_SHARP = os.environ.get("MOVIE_LOOK_SHARP", "still2") in ("still", "still2")
 LOOK_SHARP2 = os.environ.get("MOVIE_LOOK_SHARP", "still2") == "still2"   # S2: the still's steps only where main has no detail()
-LOOK_TAG = ("_lk" + "".join(c for c, on in (("T", LOOK_TONE), ("V3d" if LOOK_VIEW2 else "V", LOOK_VIEW), ("S2" if LOOK_SHARP2 else "S", LOOK_SHARP)) if on)
+LOOK_TAG = ("_lk" + "".join(c for c, on in (("T", LOOK_TONE), ("V3e" if LOOK_VIEW2 else "V", LOOK_VIEW), ("S2" if LOOK_SHARP2 else "S", LOOK_SHARP)) if on)
             + ("C" if LOOK_CROPDRAW else "") if (LOOK_TONE or LOOK_VIEW or LOOK_SHARP) else "")
 LOOK_SMOOTH = 4.0    # frames (Gaussian sigma) a MOVIE_LOOK_VIEW view is smoothed over
 LOOK_SMOOTH2 = 10.0  # frames: V2's zoom (log of the view's side) smoothed over, so the scale never jumps
@@ -12170,22 +12170,29 @@ def _look_stays(u, frames, placed, b, main_rect):
         else:
             g = math.sqrt(fw * fh / LOOK_FILL / (W * H))
             w, h = min(W, max(fw, W * g)), min(H, max(fh, H * g))
-            # (a dead-band: the window holds still while its frame (its middle smoothed over LOOK_EASE frames, so the
-            # pointing's shake does not push it) stays inside it, and moves only as far as keeps the frame in, so the
-            # scene stands still between pushes and glides with the drift during them: the F ring's and the hexagon's
-            # windows had eased along with every frame, frame-to-frame jump p90 1.1 -> 3.0 px)
+            # (a dead-band, smoothed: the window holds still while its frame (its middle smoothed over LOOK_EASE
+            # frames) stays inside it and moves only as far as keeps the frame in, and that path is then smoothed
+            # over LOOK_EASE frames, so a push starts and stops gently. Eased along with every frame, the hexagon
+            # (199SA NREGMAP001) slid, frame-to-frame jump p90 1.0 -> 3.0 px; a dead-band alone started and stopped
+            # the F ring's scan (183RF FMOVIE001) at every push, 0.7 -> 6.4)
             mx = _smooth_on((bb[:, 0] + bb[:, 2]) / 2, LOOK_EASE)
             my = _smooth_on((bb[:, 1] + bb[:, 3]) / 2, LOOK_EASE)
             hw, hh = (bb[:, 2] - bb[:, 0]) / 2, (bb[:, 3] - bb[:, 1]) / 2
             x0 = min(max(mx[0] - w / 2, X0), X1 - w)
             y0 = min(max(my[0] - h / 2, Y0), Y1 - h)
-            e = LOOK_EDGE * max(w, h)
-            for q, i in enumerate(ii):
+            px, py = [], []
+            for q in range(len(ii)):
                 if w >= 2 * hw[q]:
                     x0 = min(max(x0, mx[q] + hw[q] - w), mx[q] - hw[q])
                 if h >= 2 * hh[q]:
                     y0 = min(max(y0, my[q] + hh[q] - h), my[q] - hh[q])
                 x0, y0 = min(max(x0, X0), X1 - w), min(max(y0, Y0), Y1 - h)
+                px.append(x0)
+                py.append(y0)
+            px, py = _smooth_on(px, LOOK_EASE), _smooth_on(py, LOOK_EASE)
+            e = LOOK_EDGE * max(w, h)
+            for q, i in enumerate(ii):
+                x0, y0 = min(max(px[q], X0), X1 - w), min(max(py[q], Y0), Y1 - h)
                 view[i] = (x0 + e, y0 + e, w - 2 * e, h - 2 * e)
     idx = np.array(placed)
     return {j: tuple(float(v) for v in view[int(np.argmin(np.abs(idx - j)))]) for j in range(len(frames))}
