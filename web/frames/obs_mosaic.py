@@ -1774,11 +1774,56 @@ def folder(u, cache):
     return os.path.join(cache, f"{VERSIONS[calibration.style()]}{calibration.variant()}-q{QUALITY}", "_".join(map(str, u["key"])) + suffix)
 
 
-def look_tag(u):
-    """LOOK_TAG for a pass the movie look draws (a movie, not a mosaic): its movie pictures and the brightness chains
-    measured on them go in folders of their own; its tiles, plan, footprint and stabilization, which the look does not
-    change, stay where main keeps them. "" for every other pass."""
-    return LOOK_TAG if u.get("movie") and not u.get("mosaic") else ""
+_look_changes = {}   # pass folder -> look_changes' answer
+
+
+def look_changes(u, cache):
+    """True when the movie look draws pass u's movie differently from main: a movie (not a mosaic, not a feature
+    track) whose own view differs from main's (a stare cut to its frames' box, a centred body's square tighter than
+    main's), or a body main centres and does not end in detail() (not a speck), which S2 sharpens. Decided once a
+    pass from main's own plan and footprint, with the view main picks (movie_rect, centred as the windows ask). Every
+    other pass is drawn exactly as main draws it, in main's folders (look_tag)."""
+    if not (LOOK_TONE or LOOK_VIEW or LOOK_SHARP) or not u.get("movie") or u.get("mosaic") or u.get("track") or cache is None:
+        return False
+    key = folder(u, cache)
+    with _lock:
+        if key in _look_changes:
+            return _look_changes[key]
+    try:
+        got = _look_changes_of(u, cache)
+    except Exception as e:   # noqa: BLE001  (a pass whose plan cannot be made: drawn as main draws it)
+        print(f"Movie look: {u['key']} drawn as main ({e})", flush=True)
+        got = False
+    with _lock:
+        _look_changes[key] = got
+    return got
+
+
+def _look_changes_of(u, cache):
+    if LOOK_TONE or (LOOK_SHARP and not LOOK_SHARP2):
+        return True
+    p = plan(u, cache)
+    fp = movie_footprint(u, cache, p)
+    radius = RADIUS.get(u["key"][0], 0) / (u["z"] * IFOV[u["key"][2]]) if u.get("z") else 0.0
+    rect = movie_rect(fp, {"offset": [0.0, 0.0]}, radius, True, pass_seen(u))
+    centred = rect[0] == -rect[2] / 2 and rect[1] == -rect[3] / 2
+    if LOOK_SHARP2 and centred and not sharpens(p["display_scale"]) and not 0 < 2 * radius < LOOK_SPECK * FRAME:
+        return True
+    if not LOOK_VIEW or (not centred and follows(fp, rect, _inside_body(u))):
+        return False
+    views = look_views(u, centred, rect, radius)
+    if not centred:
+        # (a pass whose view moves with its frame, wider than MOVIE_FIT: main's window centred on each frame, the
+        # look's own only on stares, which do not move)
+        return any(max(abs(v[i] - rect[i]) for i in range(4)) > 1e-6 for v in views.values())
+    return any(max(abs(v[i] - rect[i]) for i in range(4)) > 1e-6 for v in views.values())
+
+
+def look_tag(u, cache=None):
+    """LOOK_TAG for a pass the movie look draws differently from main (look_changes): its movie pictures and the
+    brightness chains measured on them go in folders of their own; its tiles, plan, footprint and stabilization, which
+    the look does not change, stay where main keeps them. "" for every other pass, whose pictures are main's own."""
+    return LOOK_TAG if look_changes(u, cache) else ""
 
 
 def drawn(u, cache):
@@ -9807,7 +9852,7 @@ def exposure_chain(u, cache, p=None, colour=True, centre=True, steady=0):
     kept = (rec.get("exposure") or {}).get(key) if rec is not None else None
     if kept is not None:
         return kept
-    path = os.path.join(folder(u, cache), look_tag(u) + _exposure_name(colour, centre, steady))
+    path = os.path.join(folder(u, cache), look_tag(u, cache) + _exposure_name(colour, centre, steady))
     with _ulock(u):
         if not os.path.exists(path):
             logs, hows = work()
@@ -11789,7 +11834,7 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
     # rolling trail asked for, the window MOVIE_FIT frames across as before, so the frames before it show round it
     unturn = None
     look_crop = None
-    if LOOK_VIEW and not track and not trail and u.get("movie") and not u.get("mosaic") \
+    if LOOK_VIEW and not track and not trail and u.get("movie") and not u.get("mosaic") and look_changes(u, cache) \
             and not (LOOK_VIEW2 and fp_follow(rect)):
         # (MOVIE_LOOK_VIEW=frame: the frame's own view, smoothed through the pass, look_views)
         own_view = look_views(u, rep["centred"], rect, radius).get(s)
@@ -11992,8 +12037,9 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
     if sharpen:
         on_disk = movie_disk(p["display_scale"], rect, k, radius, unturn)
         rgba = ring_white(rgba, on_disk)
-        if LOOK_SHARP and not (LOOK_SHARP2 and (sharpens(p["display_scale"]) or 0 < 2 * radius < LOOK_SPECK * FRAME
-                                                 or not rep.get("centred"))):
+        if LOOK_SHARP and look_changes(u, cache) and not (LOOK_SHARP2 and (sharpens(p["display_scale"])
+                                                                           or 0 < 2 * radius < LOOK_SPECK * FRAME
+                                                                           or not rep.get("centred"))):
             # (S2: only on a body main centres: on rings and scenes the fine sharpening raised each frame's own grain,
             # which plays as flicker: 232RI RINGCAL001's odd_frame 3.7 -> 4.5)
             # (S2: nor on a speck moon (LOOK_SPECK), where the fine sharpening's noise moved the lit area's middle:
@@ -12418,7 +12464,7 @@ def _exposure_ready(u, cache, rec, how):
     """True when the pass's brightness chain for this way of drawing it (how: colour, centre, steady) is in memory
     or in the cache."""
     return (rec is not None and ("exposure",) + tuple(how) in (rec.get("exposure") or {})) or \
-        os.path.exists(os.path.join(folder(u, cache), look_tag(u) + _exposure_name(*how)))
+        os.path.exists(os.path.join(folder(u, cache), look_tag(u, cache) + _exposure_name(*how)))
 
 
 def _steady_ready(u, cache, rec):
@@ -12500,7 +12546,7 @@ def _movie_name(u, n, size, cache, trail, colour, centre, steady, exposure, shar
     # (a feature track's frames, at their steady places, are named apart from the frames it played before, and so
     # are a stabilized movie's, by its smoothing; a filled pass's frame before detail() by _d0)
     filled = not sharpen and sharpens(plan(u, cache)["display_scale"])
-    return os.path.join(folder(u, cache), MOVIE_DIR + look_tag(u), str(size),
+    return os.path.join(folder(u, cache), MOVIE_DIR + look_tag(u, cache), str(size),
                         f"{n}_{trail}_{int(bool(colour))}{'_c2' if centre else ''}{'_k2' if u.get('track') else ''}"
                         f"{f'_s{steady}' if steady else ''}{f'_e{exposure}r{EXPOSURE_RULE}' if exposure else ''}{'_d0' if not sharpen and filled else ''}.webp")
 
@@ -12657,7 +12703,7 @@ def movie_runs(u, cache, colour):
     or worked out here)."""
     if cache is None or not u.get("movie") or _plan_if_made(u, cache) is None:
         return {}
-    root, c, kept = os.path.join(folder(u, cache), MOVIE_DIR + look_tag(u)), str(int(bool(colour))), {}
+    root, c, kept = os.path.join(folder(u, cache), MOVIE_DIR + look_tag(u, cache)), str(int(bool(colour))), {}
     try:
         sizes = sorted(os.listdir(root))
     except OSError:
@@ -12738,7 +12784,7 @@ def movie_webp(frame_id, size, cache, trail=0, colour=True, wait=False, ahead=6,
         # a strip (smaller than the sizes a window plays) of a frame already kept at one of them is that picture
         # shrunk (both are movie_frame at OUT, shrunk): the pass's tiles are not read again
         for big in MOVIE_SIZES:
-            kept = os.path.join(folder(u, cache), MOVIE_DIR + look_tag(u), str(big), os.path.basename(path))
+            kept = os.path.join(folder(u, cache), MOVIE_DIR + look_tag(u, cache), str(big), os.path.basename(path))
             if size < MOVIE_SIZES[0] and os.path.exists(kept) and os.path.exists(kept[:-4] + "json"):
                 im, rep = Image.open(kept), reel.report_of(kept[:-4] + "json")
                 im.load()
