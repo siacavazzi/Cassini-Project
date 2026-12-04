@@ -244,7 +244,7 @@ def items(phase):
     if phase == "evened":
         # (and a movie pass's colours-off frames, make_grey, which a cache built before had none of)
         movies = {tuple(u["key"]) for u in movie_passes()}
-        return [("_".join(map(str, u["key"])), lambda c, u=u: make_evened(u, c, every=True)
+        return [("_".join(map(str, u["key"])), lambda c, u=u: make_evened(u, c, (1024, 512, 128), every=True)
                  + (make_grey(u, c) if tuple(u["key"]) in movies else 0)) for u in evened_passes()]
     if phase == "site":
         return site_items(_site[0])
@@ -614,7 +614,8 @@ def make_evened(u, cache, sizes=(1024, 512), centre=True, every=False):
     every: for every pass (the evened phase). The camera windows even those passes themselves, but the Movie Editor's
     pictures, a Pre-process (make_pass with the page's style) and a film ask the server for the evened frame, and
     with none kept it drew each on the request: opening a stretch of 999 frames in the editor took 131 s on a finished
-    cache (2026-11-15). The same pictures by the same maker, kept ahead. Returns 0: make_pass has counted the pass's
+    cache (2026-11-15). The same pictures by the same maker, kept ahead. The evened phase adds 128, the movie strip under
+    a window evened (the 12-04 zero-render check drew every one it asked: 40 of 40). Returns 0: make_pass has counted the pass's
     frames."""
     if not every and obs_mosaic.page_evens(u, cache, True, centre):
         return 0
