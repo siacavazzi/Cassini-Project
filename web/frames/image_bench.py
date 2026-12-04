@@ -70,6 +70,7 @@ INPUTS = ("CASSINI_DATA", "CASSINI_KERNELS", "CASSINI_GEOMETRY_CACHE", "CASSINI_
 SHARD_FROM = 40     # tiles: a pass with more is tiled by several processes first
 SHARD_MIN = 12      # tiles: the least a process is given
 SIZE = 1024
+SCRATCH = os.path.expanduser(os.environ.get("CASSINI_SCRATCH", "~/claude-scratch"))   # the disposable zone (CLAUDE.md)
 MIN_FREE_GB = float(os.environ.get("CASSINI_BENCH_MIN_FREE_GB", "60"))   # a build will not start under this much free disk
 TOOL_VERSION = "bench-v3"   # bump when what a result holds or how it is built changes (older results are rebuilt); v2: a private geometry cache per build; v3: checks' collected data, items' "colors"
 
@@ -139,7 +140,7 @@ def machine_config(name="local"):
             cfg = json.load(fh).get("hosts", {}).get(name, {})
     if name == "local":
         cfg.setdefault("python", sys.executable)
-        cfg.setdefault("root", os.path.expanduser("~/cassini-build/image-bench"))
+        cfg.setdefault("root", os.path.join(SCRATCH, "image-bench"))
         env = {k: os.environ[k] for k in INPUTS if os.environ.get(k)}
         env.update({k: os.path.expanduser(v) for k, v in cfg.get("env", {}).items()})
         cfg["env"] = env
@@ -1212,7 +1213,7 @@ def main():
         p.add_argument("--keep-cache", action="store_true")
         p.add_argument("--keep-worktree", action="store_true", help="keep the commit's checkout after the build")
         p.add_argument("--items", help="only these items (comma separated)")
-        p.add_argument("--root", help="where worktrees, scratch caches and results go (default ~/cassini-build/image-bench)")
+        p.add_argument("--root", help="where worktrees, scratch caches and results go (default ~/claude-scratch/image-bench, or $CASSINI_SCRATCH/image-bench)")
         p.add_argument("--python", help="the Python with the pipeline's packages (default: this one)")
         p.add_argument("--hosts", default="local", help="local,mini: split the items between this Mac and the Mini")
         if name == "build":

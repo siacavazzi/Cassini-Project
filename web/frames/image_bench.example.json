@@ -2,7 +2,7 @@
  "hosts": {
   "local": {
    "python": "~/Development/Cassini-Project/.venv/bin/python",
-   "root": "~/cassini-build/image-bench",
+   "root": "~/claude-scratch/image-bench",
    "env": {
     "CASSINI_DATA": "~/cassini-build/inputs/cassini_lut8.zip",
     "CASSINI_KERNELS": "~/cassini-build/inputs/cassiniprojectJAN05.zip",
@@ -15,7 +15,7 @@
   "mini": {
    "ssh": "mini",
    "repo": "/Users/lazarus/dev/Cassini-Project",
-   "root": "/Volumes/SAM_IAC_PHOTO/cassini-work/image-bench",
+   "root": "/Volumes/SAM_IAC_PHOTO/claude-scratch/image-bench",
    "python": "/Users/lazarus/dev/Cassini-Project/.venv/bin/python",
    "env": {
     "CASSINI_DATA": "/Volumes/SAM_IAC_PHOTO/cassini-work/archives/cassini_lut8.zip",

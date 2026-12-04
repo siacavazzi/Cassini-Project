@@ -9,7 +9,7 @@ up to MOSAIC_POINTS to an observation that built a mosaic, by the same rule the 
 that built a big mosaic scores well. The largest mosaic of any one filter counts: a Titan mosaic
 taking four filters at each of 31 tiles is a 31 tile mosaic, not 124.
 
-  CASSINI_GEOMETRY_CACHE=/Volumes/LaCie/claude_scratch_spk/geometry.sqlite \\
+  CASSINI_GEOMETRY_CACHE=/Volumes/SAM_IAC_PHOTO/cassini-work/archives/geometry-usgs.sqlite \\
   python web/replay/score_mosaics.py --scores observations_scored.csv --encounters <export dir>/encounters.json
 
 Writes observations_scored.csv and encounters_ranked.csv next to --out (default: next to --scores)
