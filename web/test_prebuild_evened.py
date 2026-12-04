@@ -37,8 +37,9 @@ assert {m[0] for m in colour} == {f[1] for u in (movie, tossup) for f in u["fram
 # ... and a movie pass's colours-off frames (make_grey: color=0 at 512 plain, evened at 1024 and 512), none for a
 # toss-up mosaic (its windows play it in colour)
 grey = [m for m in made if not m[3]]
-assert len(grey) == 3 * 3 and {m[0] for m in grey} == {f[1] for f in movie["frames"]}, made
-assert sorted((m[1], m[4].get("exposure", 0)) for m in grey) == sorted([(512, 0), (1024, om.EXPOSURE_SMOOTH), (512, om.EXPOSURE_SMOOTH)] * 3), grey
+# (the evened phase adds the strip's 128, plain and evened)
+assert len(grey) == 3 * 5 and {m[0] for m in grey} == {f[1] for f in movie["frames"]}, made
+assert sorted((m[1], m[4].get("exposure", 0)) for m in grey) == sorted([(512, 0), (128, 0), (1024, om.EXPOSURE_SMOOTH), (512, om.EXPOSURE_SMOOTH), (128, om.EXPOSURE_SMOOTH)] * 3), grey
 
 # make_evened alone still leaves a pass the page evens to the page (the planes and plain frames it starts from)
 made.clear()
