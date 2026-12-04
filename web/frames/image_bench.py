@@ -6,7 +6,11 @@ made by two commits through the pre-build's own makers, then compared picture by
 docs/image-benchmark.md: every change to how pictures are made attaches this report to its pull request.
 
   python web/frames/image_bench.py run --base origin/main --candidate HEAD [--target ringsFB-mosaic,...]
-                                        [--notes NOTES.json] [--hosts local,mini] [--out DIR]
+                                        [--notes NOTES.json] [--hosts local,mini] [--out DIR] [--full] [--spot N]
+
+A run is scoped (bench_scope.py): it builds only the items the change can affect, judged from each item's code trace
+(the functions it ran and the repo files it read, recorded by every build and kept with its results) against the
+change read as Python; the targets always; and --spot of the rest as a check on the selection. --full builds them all.
 
 Nothing here makes a picture itself. Each commit gets a detached worktree of its own (never a server's or the
 farm's) and a scratch cache of its own, and each item is made in a fresh process running that commit's code:
@@ -42,6 +46,7 @@ Other commands:
   build --rev REV [--items a,b]      one commit's results (cached), on this machine
   compare A B --out DIR              the report from two results folders
   items [--rev REV]                  the item list as that commit's code resolves it (passes, frames, kinds)
+  scope --base B --candidate C        which items a run would build, and why (builds nothing)
 """
 import argparse
 import concurrent.futures
@@ -70,9 +75,10 @@ INPUTS = ("CASSINI_DATA", "CASSINI_KERNELS", "CASSINI_GEOMETRY_CACHE", "CASSINI_
 SHARD_FROM = 40     # tiles: a pass with more is tiled by several processes first
 SHARD_MIN = 12      # tiles: the least a process is given
 SIZE = 1024
+SPOT = 2            # skipped items a scoped run builds anyway, as a check on the selection (bench_scope.spot_pick)
 SCRATCH = os.path.expanduser(os.environ.get("CASSINI_SCRATCH", "~/claude-scratch"))   # the disposable zone (CLAUDE.md)
 MIN_FREE_GB = float(os.environ.get("CASSINI_BENCH_MIN_FREE_GB", "60"))   # a build will not start under this much free disk
-TOOL_VERSION = "bench-v3"   # bump when what a result holds or how it is built changes (older results are rebuilt); v2: a private geometry cache per build; v3: checks' collected data, items' "colors"
+TOOL_VERSION = "bench-v4"   # bump when what a result holds or how it is built changes (older results are rebuilt); v2: a private geometry cache per build; v3: checks' collected data, items' "colors"; v4: each item's code trace (bench_scope)
 
 # What counts as a picture changed, and as worse by measure (docs/image-benchmark.md). A picture whose bytes are the
 # same is identical; one whose pixels differ by at most PIXEL_NOISE levels nowhere is "same" (an encoder's rounding).
@@ -104,6 +110,20 @@ def checks_module():
     sys.modules["bench_checks"] = m
     spec.loader.exec_module(m)
     m.load()
+    return m
+
+
+def scope_module():
+    """This tool's own bench_scope (beside this file), loaded by path like checks_module."""
+    m = sys.modules.get("bench_scope")
+    want = os.path.join(HERE, "bench_scope.py")
+    if m is not None and os.path.abspath(m.__file__) == want:
+        return m
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("bench_scope", want)
+    m = importlib.util.module_from_spec(spec)
+    sys.modules["bench_scope"] = m
+    spec.loader.exec_module(m)
     return m
 
 
@@ -157,9 +177,17 @@ TRANSIENT = ("FILEOPENFAIL", "NOMOREUNITS", "TOOMANYFILES", "NOSUCHFILE", "NOLOA
 
 
 def set_key(items, env):
-    """The hash naming a commit's results: the item list and the inputs' sizes (a different archive or calibration
-    folder makes different pictures from the same code)."""
+    """The hash naming a commit's results: the item list and the inputs (inputs_key)."""
     h = hashlib.sha256(json.dumps(items, sort_keys=True).encode())
+    h.update(inputs_key(env).encode())
+    return h.hexdigest()[:10]
+
+
+def inputs_key(env):
+    """The hash of what a build reads besides the code and the item list: the inputs' sizes (a different archive or
+    calibration folder makes different pictures from the same code), the geometry's rows, this tool's version and
+    the checks' collect hooks. A code trace (bench_scope) counts only on the same inputs."""
+    h = hashlib.sha256()
     # (the archives and the calibration files, as farm.fingerprint has them; not the geometry and SPICE caches,
     # whose files differ in size between machines holding the same rows)
     for k in ("CASSINI_DATA", "CASSINI_KERNELS"):
@@ -303,6 +331,15 @@ def work_resolve(args):
     json.dump(out, open(args.out, "w"), indent=1)
 
 
+def work_refresh(args):
+    """The private geometry copy refreshed at this commit (bootleg_autonav.refresh_stale, where the commit has it)."""
+    sys.path.insert(0, os.path.abspath(os.path.join(args.code, "..", "..")))
+    import bootleg_autonav as ba
+    f = getattr(ba, "refresh_stale", None)
+    n = f() if f else 0
+    print(f"private geometry: {n} stale frames worked out again")
+
+
 def work_plan(args):
     prebuild, om, fs = _setup(args.code)
     om.plan(_pass(om, args.frame), args.cache)
@@ -437,7 +474,9 @@ class Builder:
         held = int(os.environ.get("HEAVY_SLOTS", "0") or 0)
         if held:
             self.slots = min(self.slots, held)   # (never more processes than the limiter's slots, whatever --slots says)
+        self.inputs = inputs_key(cfg["env"])
         self.result = os.path.join(self.root, "results", f"{self.sha[:12]}-{self.key}")
+        self.setup_trace = os.path.join(self.result, "setup-trace")
         self.wt = os.path.join(self.root, "wt", self.sha[:12])
         self.cache = os.path.join(self.root, "cache", self.sha[:12])
         self.tool = os.path.abspath(__file__)
@@ -446,7 +485,7 @@ class Builder:
         """A copy of this tool (and seam_bench, which it loads beside it) for the workers to run, so an edit to the
         checkout during a build cannot reach a build half way."""
         there = tempfile.mkdtemp(prefix="image-bench-tool-")
-        for f in ("image_bench.py", "seam_bench.py", "image_bench_items.json"):
+        for f in ("image_bench.py", "seam_bench.py", "bench_scope.py", "image_bench_items.json"):
             shutil.copy2(os.path.join(HERE, f), there)
         shutil.copytree(os.path.join(HERE, "bench_checks"), os.path.join(there, "bench_checks"),
                         ignore=shutil.ignore_patterns("__pycache__"))
@@ -479,11 +518,10 @@ class Builder:
         # the copy refreshed at this commit, once, before any item is built: frames stored with other pointing than
         # the commit's worked out again (bootleg_autonav.refresh_stale, where the commit has it), so the commit plans
         # the same in a cold build and a warm one
-        code = os.path.join(self.wt, "web", "frames")
         if os.path.exists(os.path.join(self.wt, "bootleg_autonav.py")):
-            subprocess.run([self.cfg["python"], "-c", "import bootleg_autonav as ba; f = getattr(ba, 'refresh_stale', None); "
-                            "n = f() if f else 0; print(f'private geometry: {n} stale frames worked out again')"],
-                           cwd=self.wt, env=job_env(self.cfg), check=False)
+            rc, s, tail = self.worker("refresh", trace=self.setup_trace)
+            if tail:
+                print("\n".join(tail[-2:]), flush=True)
 
     def done_items(self):
         """Items build.json lists AND whose folder still holds meta.json.
@@ -518,12 +556,18 @@ class Builder:
             shutil.rmtree(os.path.dirname(self.tool), ignore_errors=True)
             self.tool = os.path.abspath(__file__)
 
-    def worker(self, *args, timeout=None):
-        """Run a worker command (this file, the commit's code) in a fresh process; (rc, seconds, last lines)."""
+    def worker(self, *args, timeout=None, trace=None):
+        """Run a worker command (this file, the commit's code) in a fresh process; (rc, seconds, last lines). With
+        trace, the process (and every process it starts) records the commit's code it runs into that folder."""
         cmd = [self.cfg["python"], self.tool, "work", *args, "--code", os.path.join(self.wt, "web", "frames"),
                "--cache", self.cache]
+        env = job_env(self.cfg)
+        sc = scope_module()
+        env.pop(sc.TRACE_ENV, None)
+        if trace and os.environ.get(sc.TRACE_ENV) != "0":   # (CASSINI_BENCH_TRACE=0: no traces)
+            env[sc.TRACE_ENV], env[sc.TRACE_ROOT_ENV] = trace, self.wt
         t0 = time.time()
-        p = subprocess.run(cmd, cwd=self.wt, env=job_env(self.cfg), capture_output=True, text=True, timeout=timeout)
+        p = subprocess.run(cmd, cwd=self.wt, env=env, capture_output=True, text=True, timeout=timeout)
         tail = (p.stdout + p.stderr).strip().splitlines()[-12:]
         return p.returncode, time.time() - t0, tail
 
@@ -586,7 +630,7 @@ class Builder:
         res = os.path.join(self.result, "resolve.json")
         with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as fh:
             json.dump({"items": todo}, fh)
-        rc, s, tail = self.worker("resolve", "--items", fh.name, "--out", res)
+        rc, s, tail = self.worker("resolve", "--items", fh.name, "--out", res, trace=self.setup_trace)
         os.remove(fh.name)
         if rc:
             raise RuntimeError(f"resolve failed on {self.sha[:12]}:\n" + "\n".join(tail))
@@ -594,6 +638,7 @@ class Builder:
         self.log(f"{self.sha[:12]}: {len(todo)} items resolved in {s:.0f} s; {self.slots} processes")
         jobs = self._jobs(todo, resolved["items"])
         failures = self._run(jobs)
+        self.keep_traces([it for it in todo if it["name"] not in failures])
         built = sorted(have | {it["name"] for it in todo if it["name"] not in failures})
         info = {"commit": self.sha, "set": self.key, "tool": TOOL_VERSION, "versions": resolved["versions"],
                 "resolved": {**self._old_resolved(), **resolved["items"]}, "built": built, "failed": failures,
@@ -604,6 +649,19 @@ class Builder:
         self.log(f"{self.sha[:12]}: built {len(todo) - len(failures)} of {len(todo)} items in {info['seconds'] / 60:.1f} min"
                  + (f"; failed: {', '.join(failures)}" if failures else ""))
         return self.result
+
+    def keep_traces(self, built):
+        """Each built item's trace parts as one trace.json beside its pictures, and the setup steps' as
+        setup-trace.json (grown with each build of the commit): what bench_scope reads to leave unaffected items out
+        of later runs."""
+        sc = scope_module()
+        extra = {"commit": self.sha, "inputs": self.inputs}
+        for it in built:
+            d = os.path.join(self.result, it["name"])
+            if os.path.isdir(os.path.join(d, "trace")):
+                sc.compact(os.path.join(d, "trace"), os.path.join(d, "trace.json"), {**extra, "item": sc.item_key(it)})
+        if os.path.isdir(self.setup_trace):
+            sc.compact(self.setup_trace, self.setup_trace + ".json", extra, merge=True)
 
     def _old_resolved(self):
         try:
@@ -653,7 +711,8 @@ class Builder:
                     while ready and len(running) < self.slots:
                         j = ready.pop(0)
                         pending.pop(j[0])
-                        running[pool.submit(self.worker, *j[3])] = j
+                        trace = os.path.join(self.result, j[0].split(":")[0], "trace")
+                        running[pool.submit(self.worker, *j[3], trace=trace)] = j
                 if not running:
                     break
                 fin, _ = concurrent.futures.wait(list(running), return_when=concurrent.futures.FIRST_COMPLETED)
@@ -682,6 +741,7 @@ def remote_build(host, sha, names, log=print):
     tool = f"{root}/tool"
     subprocess.run(["ssh", ssh, f"mkdir -p {shlex.quote(tool)}"], check=True)
     subprocess.run(["rsync", "-a", "--delete", "--exclude", "__pycache__", __file__, ITEMS, os.path.join(HERE, "seam_bench.py"),
+                    os.path.join(HERE, "bench_scope.py"),
                     os.path.join(HERE, "bench_checks"), f"{ssh}:{tool}/"], check=True)
     subprocess.run(["ssh", ssh, f"git -C {shlex.quote(repo)} cat-file -e {sha}^{{commit}} 2>/dev/null || "
                                 f"git -C {shlex.quote(repo)} fetch -q origin {sha}"], check=True)
@@ -724,6 +784,18 @@ def merge_result(into, src):
         a["failed"] = {**{k: v for k, v in a.get("failed", {}).items() if k not in b["built"]}, **b.get("failed", {})}
         a.setdefault("machines", [a.get("machine")]).append(b.get("machine"))
         a["seconds"] = max(a.get("seconds", 0), b.get("seconds", 0))
+    # (the other machine's setup trace joins this one's: bench_scope reads one per commit)
+    st = os.path.join(src, "setup-trace.json")
+    if os.path.exists(st):
+        sc = scope_module()
+        parts = tempfile.mkdtemp(prefix="bench-trace-")
+        t = sc.load_trace(st)
+        if t:
+            with open(os.path.join(parts, "far.txt"), "w") as fh:
+                fh.writelines([f"C\t{c[0]}\t{c[1]}\t{c[2]}\n" for c in t["codes"]] + [f"F\t{f}\n" for f in t["files"]])
+            sc.compact(parts, os.path.join(into, "setup-trace.json"),
+                       {k: t[k] for k in ("commit", "inputs") if k in t}, merge=True)
+        shutil.rmtree(parts, ignore_errors=True)
     with open(os.path.join(into, "build.json"), "w") as fh:
         json.dump(a or b, fh, indent=1)
 
@@ -768,6 +840,30 @@ def build_commit(rev, hosts, cfg, names=None, slots=None, keep_cache=False, log=
         b.names = set(missing)
         b.build()
     return b.result
+
+
+def choose_scope(base, cand, cfg, targets=(), spot=None, log=print):
+    """A scoped run's items (bench_scope.select): the targets, every item whose kept code trace ran or read
+    something the change touches, every item with no trace yet on these inputs, and `spot` of the rest as a check.
+    {"mode": "scoped", "included": {item: why}, "skipped": {item: why}, "spot": [...], ...}."""
+    t0 = time.time()
+    items = load_items()
+    unknown = sorted(set(targets) - {it["name"] for it in items} - {"all"})
+    if unknown:
+        raise SystemExit(f"--target names items not in image_bench_items.json: {', '.join(unknown)}")
+    b, c = git("rev-parse", base + "^{commit}"), git("rev-parse", cand + "^{commit}")
+    if c == git("rev-parse", "HEAD") and git("status", "--porcelain", "--untracked-files=no"):
+        raise SystemExit(f"{REPO} has uncommitted changes: the benchmark compares {cand} as committed. Commit them first.")
+    sc = scope_module()
+    sel = sc.select(REPO, cfg["root"], b, c, items, inputs_key(cfg["env"]), targets)
+    sel["spot"] = sc.spot_pick(sel["skipped"], items, c, SPOT if spot is None else spot)
+    sel.update(mode="scoped", base=b, candidate=c, seconds=round(time.time() - t0, 1))
+    first = sum(w.startswith("no trace") for w in sel["included"].values())
+    log(f"scope: {len(sel['included'])} of {len(items)} items can change ({first} with no trace yet), "
+        f"{len(sel['spot'])} spot checks, {len(sel['skipped']) - len(sel['spot'])} left out ({sel['seconds']} s)")
+    for n, w in sel["included"].items():
+        log(f"  {n}: {w[:200]}")
+    return sel
 
 
 # ---------------------------------------------------------------- measuring and comparing
@@ -1010,11 +1106,23 @@ def check_row(it, bd, cd, bm=None, cm=None):
     return out
 
 
-def compare(base_dir, cand_dir, out, targets=(), notes=None, log=print, procs=None):
+def _build_info(d):
+    """A results folder's build.json; an empty one for a commit that had nothing to build (a scoped run whose change
+    can affect no item)."""
+    p = os.path.join(d, "build.json")
+    if os.path.exists(p):
+        with open(p) as fh:
+            return json.load(fh)
+    return {"commit": os.path.basename(d).split("-")[0], "versions": {}, "resolved": {}, "built": [], "failed": {},
+            "seconds": 0}
+
+
+def compare(base_dir, cand_dir, out, targets=(), notes=None, log=print, procs=None, scope=None):
     """The report: summary.json, report.md and index.html in out, with a sheet for every changed picture (the
-    items measured side by side over the free cores)."""
+    items measured side by side over the free cores). With scope (a scoped run, bench_scope.select), only the items
+    it built are compared, and the report says which were left out and why."""
     os.makedirs(os.path.join(out, "sheets"), exist_ok=True)
-    B, C = (json.load(open(os.path.join(d, "build.json"))) for d in (base_dir, cand_dir))
+    B, C = (_build_info(d) for d in (base_dir, cand_dir))
     notes = notes or {}
     items = load_items()
     names = {it["name"] for it in items}
@@ -1024,10 +1132,22 @@ def compare(base_dir, cand_dir, out, targets=(), notes=None, log=print, procs=No
         raise SystemExit(f"--target/--notes name items not in image_bench_items.json: {', '.join(unknown)}")
     if "all" in targets:   # a change meant to touch every picture (docs/image-benchmark.md)
         targets = names
+    if scope and scope.get("mode") == "scoped":
+        built = set(scope["included"]) | set(scope.get("spot", []))
+        items = [it for it in items if it["name"] in built]
     tasks = [(it, base_dir, cand_dir, out, targets, notes, B, C) for it in items]
-    with concurrent.futures.ProcessPoolExecutor(procs or min(len(tasks), free_slots())) as pool:
-        rows = list(pool.map(compare_item, tasks))
+    rows = []
+    if tasks:
+        with concurrent.futures.ProcessPoolExecutor(procs or min(len(tasks), free_slots())) as pool:
+            rows = list(pool.map(compare_item, tasks))
     summary = verdict(rows)
+    summary["scope"] = scope or {"mode": "full"}
+    missed = [r["name"] for r in rows if scope and r["name"] in scope.get("spot", []) and r["status"] != "identical"]
+    if missed:
+        # (a skipped item built as a spot check came out different: the selection missed what reaches it)
+        summary["fails"].append(f"the scope left out items this change does reach (spot check: {', '.join(missed)}); "
+                                "run again with --full and report it")
+        summary["verdict"] = "FAIL"
     summary.update(base=B["commit"], candidate=C["commit"], base_versions=B["versions"], candidate_versions=C["versions"],
                    seconds={"base": B.get("seconds"), "candidate": C.get("seconds")}, tool=TOOL_VERSION,
                    at=datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), targets=sorted(targets), rows=rows)
@@ -1101,6 +1221,7 @@ def report_md(s):
         L.append(f"- target items with a measure worse (look at them): {', '.join(s['worse_target'])}")
     if s.get("no_seams"):
         L.append(f"- no seam numbers (the seam guard is off) for: {', '.join(s['no_seams'])}")
+    L += scope_md(s)
     L += ["", f"Built in {(s['seconds']['base'] or 0) / 60:.0f} min (base) and {(s['seconds']['candidate'] or 0) / 60:.0f} min "
                f"(candidate). Targets: {', '.join(s['targets']) or 'none named'}.", "",
           "| item | group | status | pictures changed | moved >8 levels (worst) | largest change (levels) | worse by measure | note |", "|---|---|---|---|---|---|---|---|"]
@@ -1114,6 +1235,29 @@ def report_md(s):
     L += ["", "Sheets: `sheets/<item>.jpg` (base | candidate | difference x4, with 1:1 crops of the place that changed most).", ""]
     L += checks_md(s)
     return "\n".join(L)
+
+
+def scope_md(s):
+    """The report's scope: a full run, items chosen by hand, or a scoped run with why each item is in or out."""
+    sc = s.get("scope") or {"mode": "full"}
+    if sc.get("mode") == "full":
+        return ["", "Scope: **full** (every item in the list was built and compared)."]
+    if sc.get("mode") == "chosen":
+        return ["", f"Scope: **chosen by hand** (--items): {', '.join(sc.get('items', []))}. Not a scoped run: what "
+                    "this leaves out was not checked against the change."]
+    inc, skip, spot = sc.get("included", {}), sc.get("skipped", {}), sc.get("spot", [])
+    L = ["", f"Scope: **scoped** to what the change can affect (`--full` builds everything): {len(inc)} items built, "
+             f"{len(spot)} more built as a spot check, {len(skip) - len(spot)} left out as unaffected, "
+             f"selected in {sc.get('seconds', 0)} s.", "", "<details><summary>Why each item is in</summary>", "",
+         "| item | why |", "|---|---|"]
+    L += [f"| {n} | {html.escape(w)[:300]} |" for n, w in inc.items()]
+    L += [f"| {n} | spot check: {html.escape(skip.get(n, ''))[:200]} |" for n in spot]
+    L += ["", "</details>", "", "<details><summary>Left out (their code and files did not change)</summary>", "",
+          ", ".join(n for n in skip if n not in spot) or "none", "", "</details>"]
+    if sc.get("changed_files"):
+        L += ["", f"Changed files ({len(sc['changed_files'])}): " + ", ".join(
+            f"`{f.split(chr(9))[-1]}`" for f in sc["changed_files"][:40]) + (" ..." if len(sc["changed_files"]) > 40 else "")]
+    return L
 
 
 def checks_md(s):
@@ -1172,7 +1316,22 @@ tr.chg td:first-child{{border-left:4px solid #db3}}tr.bad td:first-child{{border
 <p><b>{e(s['verdict'])}</b>. {s['items']} items: {s['identical']} identical, {len(s['changed'])} changed ({len(s['collateral'])} outside the
 target), {len(s['unbuilt'])} not built. Targets: {e(', '.join(s['targets']) or 'none named')}.</p><ul>{fails}</ul>
 {('<p class=w>No seam numbers (the seam guard is off) for: ' + e(', '.join(s['no_seams'])) + '</p>') if s.get('no_seams') else ''}
+{scope_html(s)}
 <table>{''.join(rows)}</table>"""
+
+
+def scope_html(s):
+    e = html.escape
+    sc = s.get("scope") or {"mode": "full"}
+    if sc.get("mode") != "scoped":
+        return f"<p>Scope: <b>{e(sc.get('mode', 'full'))}</b>{(': ' + e(', '.join(sc.get('items', [])))) if sc.get('items') else ''}</p>"
+    inc, skip, spot = sc.get("included", {}), sc.get("skipped", {}), sc.get("spot", [])
+    rows = "".join(f"<tr><td>{e(n)}</td><td><small>{e(w)}</small></td></tr>" for n, w in inc.items())
+    rows += "".join(f"<tr><td>{e(n)}</td><td><small>spot check: {e(skip.get(n, ''))}</small></td></tr>" for n in spot)
+    out = ", ".join(e(n) for n in skip if n not in spot) or "none"
+    return (f"<p>Scope: <b>scoped</b> ({len(inc)} built, {len(spot)} spot checks, {len(skip) - len(spot)} left out as "
+            f"unaffected; --full builds everything)</p><details><summary>Why each item is in</summary><table>{rows}"
+            f"</table></details><details><summary>Left out</summary><p><small>{out}</small></p></details>")
 
 
 def check_result(folder, names=None, out=None):
@@ -1202,12 +1361,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     w = sub.add_parser("work", help=argparse.SUPPRESS)
-    w.add_argument("what", choices=("resolve", "plan", "tiles", "item"))
+    w.add_argument("what", choices=("resolve", "refresh", "plan", "tiles", "item"))
     for k in ("--code", "--cache", "--items", "--out", "--frame", "--item"):
         w.add_argument(k)
     w.add_argument("--start", type=int)
     w.add_argument("--stop", type=int)
-    for name in ("build", "run"):
+    for name in ("build", "run", "scope"):
         p = sub.add_parser(name)
         p.add_argument("--slots", type=int, help="processes at once (default: the free cores)")
         p.add_argument("--keep-cache", action="store_true")
@@ -1224,6 +1383,10 @@ def main():
             p.add_argument("--target", default="", help="the items this change means to change (comma separated)")
             p.add_argument("--notes", help="JSON {item: why it changed} for changes outside the target")
             p.add_argument("--out", help="the report's folder (default <root>/reports/<base>-<candidate>)")
+            p.add_argument("--full", action="store_true",
+                           help="build and compare every item, not only those the change can affect (the old default)")
+            p.add_argument("--spot", type=int, default=SPOT,
+                           help=f"skipped items built anyway as a check on the selection (default {SPOT})")
     c = sub.add_parser("compare")
     c.add_argument("base")
     c.add_argument("candidate")
@@ -1239,7 +1402,9 @@ def main():
     args = ap.parse_args()
 
     if args.cmd == "work":
-        {"resolve": work_resolve, "plan": work_plan, "tiles": work_tiles, "item": work_item}[args.what](args)
+        scope_module().start_from_env()   # (the item's code trace, when the build asks for one)
+        {"resolve": work_resolve, "refresh": work_refresh, "plan": work_plan, "tiles": work_tiles,
+         "item": work_item}[args.what](args)
         return
     if os.environ.get("CASSINI_BENCH_REPO"):
         global REPO
@@ -1274,14 +1439,29 @@ def main():
         print(f"RESULT {path}", flush=True)
         return
     t0 = time.time()
+    targets = set(filter(None, args.target.split(",")))
+    if names:
+        scope = {"mode": "chosen", "items": sorted(names)}
+    elif args.full or "all" in targets:
+        scope = {"mode": "full"}
+    else:
+        scope = choose_scope(args.base, args.candidate, cfg, targets, args.spot, log)
+        names = set(scope["included"]) | set(scope["spot"])
+    if args.cmd == "scope":
+        print(json.dumps(scope, indent=1))
+        return
     base = build_commit(args.base, hosts, cfg, names, args.slots, args.keep_cache, log, args.keep_worktree)
     cand = build_commit(args.candidate, hosts, cfg, names, args.slots, args.keep_cache, log, args.keep_worktree)
     out = args.out or os.path.join(cfg["root"], "reports", f"{os.path.basename(base)[:12]}-{os.path.basename(cand)[:12]}")
     notes = json.load(open(args.notes)) if args.notes else {}
-    s = compare(base, cand, out, set(filter(None, args.target.split(","))), notes, log)
+    s = compare(base, cand, out, targets, notes, log, scope=scope)
     log(f"done in {(time.time() - t0) / 60:.1f} min: {s['verdict']}")
     sys.exit(1 if s["verdict"] == "FAIL" else 0)
 
+
+if __name__ == "__mp_main__":
+    # (a pool process a worker spawned runs this file first: it records into the worker's trace too)
+    scope_module().start_from_env()
 
 if __name__ == "__main__":
     main()
