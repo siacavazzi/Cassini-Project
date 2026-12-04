@@ -4118,6 +4118,9 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
       [/^\/frames\/movie\/[NW]\d{10}_\d+\.steady\.json$/, null, { center: [flag("not0"), "1"], color: [flag("not0"), "0"] }],
       [/^\/frames\/movie\/[NW]\d{10}_\d+\.json$/, null, {}],
       [/^\/frames\/movie\/[NW]\d{10}_\d+\.webp$/, "mode", { size: [size([512, 1024], 512, 1024), "512"], laps: [int(1, 12), "1"], fade: [int(0, 120), "0"] }, ROLL_DROP],
+      // detail=0: only the plane before detail is published (policy movie_plane: 1024 px, colour off; the rest refused)
+      [/^\/frames\/movie\/[NW]\d{10}_\d+\.webp$/, "detail=0", { size: [size([1024], 1024, 1024), null], color: [flag("not0"), "1"], center: [flag("not0"), "1"],
+        trail: [int(0, 12), "0"], steady: [int(0, 60), "0"], exposure: [int(0, 30), "0"], detail: [flag("not0"), "1"], mode: [as, ""] }, MOVIE_DROP],
       [/^\/frames\/movie\/[NW]\d{10}_\d+\.webp$/, null, { size: [size([128, 512, 1024], 512, 1024), "512"], color: [flag("not0"), "1"], center: [flag("not0"), "1"],
         trail: [int(0, 12), "0"], steady: [int(0, 60), "0"], exposure: [int(0, 30), "0"], detail: [flag("not0"), "1"], mode: [as, ""] }, MOVIE_DROP],
       [/^\/frames\/mosaic\/[NW]\d{10}_\d+\.webp$/, "warm", {}],
@@ -4138,7 +4141,7 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
         const k = dec(part.slice(0, i)), v = dec(part.slice(i + 1));
         if (v !== "" && !(k in q)) q[k] = v;
       }
-      const r = ROUTES.find(([re, by]) => re.test(path) && (!by || (by === "mode" ? q.mode === "rolling" : by in q)));
+      const r = ROUTES.find(([re, by]) => re.test(path) && (!by || (by === "mode" ? q.mode === "rolling" : by === "detail=0" ? q.detail === "0" : by in q)));
       if (!r) return url;
       const [, by, params, drop = []] = r, out = [];
       for (const [k, v] of Object.entries(q)) {
@@ -4148,7 +4151,7 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
         if (val !== dflt) out.push([k, val]);
       }
       out.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
-      if (by) out.unshift([by, q[by]]);
+      if (by && by in q) out.unshift([by, q[by]]);
       return head + (out.length ? "?" + out.map(([k, v]) => `${k}=${enc(v)}`).join("&") : "") + frag;
     };
   };
@@ -7897,6 +7900,9 @@ function targetLabel(k) {
       if (moviePass(k)) return toss ? ["movie", "mosaic"] : ["movie"];
       return [];
     };
+    // public: whether the pass's /frames/mosaic picture is published (publish.pass_units: a mosaic pass's, and a
+    // toss-up's forced one; never a mosaic movie's or a plain movie's, which the server only draws on request)
+    const pubMosaic = k => storedModes(k).includes("mosaic");
     const modeOf = k => { const m = passChoice.get(passOf(k)) || S.get("cameras.passes") || "auto"; return m === "auto" || storedModes(k).includes(m) ? m : "auto"; };
     const playsAs = k => { const m = modeOf(k); return m !== "auto" ? m : lapPass(k) ? "mosaic_movie" : mosaicPass(k) ? "mosaic" : moviePass(k) ? "movie" : ""; };
     const NAMES = { auto: "AUTO", mosaic: "MOSAIC", movie: "MOVIE", mosaic_movie: "MOSAIC MOVIE" };
@@ -8102,6 +8108,9 @@ function targetLabel(k) {
       // public: a frame is asked of /frames/mosaic only in a pass the pass table calls a mosaic (the note's answer,
       // mosaicPass); the pre-build makes mosaics of mosaic passes only, so any other frame would be a miss
       if (PUB && !pass && !mosaicPass(w.k)) return;
+      // and a mosaic asked for (force=1) only where the build stores one (pubMosaic): a movie pass's mosaic is drawn
+      // on request, never pre-built (cache completeness check 2026-12-04: 38 of 40 missing), so it stays the movie
+      if (PUB && pass && !pubMosaic(w.k)) return;
       const sz = size(), id = catalog.id[w.set >= 0 && !pass ? catalog.sets[w.set].use[0] : w.k], ask = `${id}:${sz}`;
       // public: a frame its pass's list (/frames/movie/<id>.json) leaves out is no tile (a second exposure at a
       // pointing), so the pre-build made no mosaic at it: not asked (the window keeps the frame, as on the 404)
@@ -8383,7 +8392,9 @@ function targetLabel(k) {
     well.appendChild(openM);
     function lone() {
       const k = lastK, on = !hold && k >= 0 && !!shown && !shown.movie && well.classList.contains("has-frame") && !well.classList.contains("mosaic")
-        && mosaicPass(k) && (playsAs(k) !== "mosaic" || !S.get("cameras.mosaics") || window.cassiniMosaics === false);
+        && mosaicPass(k) && (playsAs(k) !== "mosaic" || !S.get("cameras.mosaics") || window.cassiniMosaics === false)
+        // public: only where the pass's mosaic is published (pubMosaic): a mosaic movie's is not (it rolls)
+        && (!PUB || pubMosaic(k));
       openM.hidden = !on;
       return on;
     }
@@ -16212,7 +16223,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"34d49854dcd3";
+  const BUILD = /*BUILD*/"2372bc5d1015";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
