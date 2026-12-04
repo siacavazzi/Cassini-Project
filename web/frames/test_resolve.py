@@ -29,6 +29,7 @@ import glob
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -466,6 +467,23 @@ def test_known_404():
     got = resolve._rolling(fs, "N1638935166_1", q, cache)
     check(got.kind == "none" and not got.why, f"a rolling frame drawn without tiles not made yet stays none ({got})")
     which["skipped"] = []
+    # a centred composite SPICE cannot place (2010 N1648397726_1 set, no Janus ephemeris): drawn in memory, its
+    # LookupError is the server's Auto center 404 with X-Center frame true; one that draws is simply not built
+    def raises(ids, centre):
+        raise LookupError("SpiceSPKINSUFFDATA: insufficient ephemeris data")
+    for draw, kind in ((raises, "negative"), (lambda ids, centre: ("im", {}), "none")):
+        cfs = types.SimpleNamespace(FRAME_ID=re.compile(r"^[NW]\d{10}_\d+$"), size_of=lambda q, d: 512,
+                                    picture_format=lambda q: "webp", centre_decision=lambda q, i: {"centre": True, "side": 1024},
+                                    obs_mosaic=types.SimpleNamespace(view_shown=lambda v: True),
+                                    color_base=lambda ids, *a: p("nocolour"), _recent_composite=draw,
+                                    not_centred_answer=lambda v: (404, {"X-Center": json.dumps(v)}, json.dumps(v).encode()))
+        old_fs, resolve._fs = resolve._fs, (lambda: cfs)
+        try:
+            got = resolve._color(cfs, {"ids": ["N1648397726_1,N1648397760_1,N1648397795_1"], "center": ["1"]}, cache)
+        finally:
+            resolve._fs = old_fs
+        check(got.kind == kind and (kind != "negative" or json.loads(got.headers["X-Center"])["frame"] is True),
+              f"a centred composite missing from the cache: {kind} ({got})")
     which["frame"] = "162"
     got = resolve._movie(fs, "N1742507640_4", q, cache)
     check(got.kind == "none" and "SPICE" in (got.why or ""), f"a movie frame kept only as a report: its why ({got})")
