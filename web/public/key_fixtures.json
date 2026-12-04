@@ -3002,11 +3002,13 @@
    "url": "/frames/movie/N1500060789_2.webp?size=1024&color=0&detail=0",
    "note": "movie: plane before detail (filled passes)",
    "expect": {
-    "route": "movie",
+    "route": "movie_plane",
     "store": "r2",
     "refused": null,
     "key": "pass/{tag}/frames/movie/N1500060789_2.webp~color=0&detail=0&size=1024",
-    "fallback": [],
+    "fallback": [
+     "pass/{tag}/frames/movie/N1500060789_2.webp~color=0&size=1024"
+    ],
     "params": {
      "size": "1024",
      "color": "0",
@@ -3830,6 +3832,90 @@
      "movie": false,
      "kind": null
     }
+   }
+  },
+  {
+   "method": "GET",
+   "url": "/frames/movie/N1500060789_2.webp?size=512&color=0&detail=0",
+   "note": "movie plane: any size answers the 1024 px plane",
+   "expect": {
+    "route": "movie_plane",
+    "store": "r2",
+    "refused": null,
+    "key": "pass/{tag}/frames/movie/N1500060789_2.webp~color=0&detail=0&size=1024",
+    "fallback": [
+     "pass/{tag}/frames/movie/N1500060789_2.webp~color=0&size=1024"
+    ],
+    "params": {
+     "size": "1024",
+     "color": "0",
+     "detail": "0"
+    },
+    "download": false,
+    "family": "pass"
+   }
+  },
+  {
+   "method": "GET",
+   "url": "/frames/movie/N1500060789_2.webp?size=128&detail=0",
+   "note": "movie plane: detail off in colour refused (not pre-built, Sam 2026-12-04)",
+   "expect": {
+    "route": "movie_plane",
+    "store": "refused",
+    "refused": "param color: 1 is not offered on the public site",
+    "key": null,
+    "fallback": [],
+    "params": {},
+    "download": false
+   }
+  },
+  {
+   "method": "GET",
+   "url": "/frames/movie/N1500060789_2.webp?size=1024&color=0&exposure=8&detail=0",
+   "note": "movie plane: evened before detail refused (not pre-built)",
+   "expect": {
+    "route": "movie_plane",
+    "store": "refused",
+    "refused": "param exposure: 8 is not offered on the public site",
+    "key": null,
+    "fallback": [],
+    "params": {},
+    "download": false
+   }
+  },
+  {
+   "method": "GET",
+   "url": "/frames/movie/N1500060789_2.webp?size=1024&color=0&center=0&detail=0",
+   "note": "movie plane: center=0 refused (planes are pre-built centred)",
+   "expect": {
+    "route": "movie_plane",
+    "store": "refused",
+    "refused": "param center: 0 is not offered on the public site",
+    "key": null,
+    "fallback": [],
+    "params": {},
+    "download": false
+   }
+  },
+  {
+   "method": "GET",
+   "url": "/frames/movie/N1500060789_2.webp?size=1024&color=0&detail=0&laps=3",
+   "note": "movie plane: laps dropped",
+   "expect": {
+    "route": "movie_plane",
+    "store": "r2",
+    "refused": null,
+    "key": "pass/{tag}/frames/movie/N1500060789_2.webp~color=0&detail=0&size=1024",
+    "fallback": [
+     "pass/{tag}/frames/movie/N1500060789_2.webp~color=0&size=1024"
+    ],
+    "params": {
+     "size": "1024",
+     "color": "0",
+     "detail": "0"
+    },
+    "download": false,
+    "family": "pass"
    }
   }
  ]
