@@ -145,12 +145,13 @@ MOVIE_SAMPLES = 6    # tiles a movie's footprint is measured on
 #                           (Saturn's look, Titan's maps) keeps main's detail()
 # (this branch draws movies with V2 and S2 by default; MOVIE_LOOK_VIEW=main / MOVIE_LOOK_SHARP=main turn them off)
 LOOK_TONE = os.environ.get("MOVIE_LOOK_TONE", "") == "still"
+LOOK_CROPDRAW = os.environ.get("MOVIE_LOOK_CROPDRAW", "0") == "1"   # V3: draw only the view's part of main's canvas
 LOOK_VIEW = os.environ.get("MOVIE_LOOK_VIEW", "frame2") in ("frame", "frame2")
 LOOK_VIEW2 = os.environ.get("MOVIE_LOOK_VIEW", "frame2") == "frame2"   # V2: never past native, body's disk kept, stays
 LOOK_SHARP = os.environ.get("MOVIE_LOOK_SHARP", "still2") in ("still", "still2")
 LOOK_SHARP2 = os.environ.get("MOVIE_LOOK_SHARP", "still2") == "still2"   # S2: the still's steps only where main has no detail()
-LOOK_TAG = ("_lk" + "".join(c for c, on in (("T", LOOK_TONE), ("V3b" if LOOK_VIEW2 else "V", LOOK_VIEW), ("S2" if LOOK_SHARP2 else "S", LOOK_SHARP)) if on)
-            if (LOOK_TONE or LOOK_VIEW or LOOK_SHARP) else "")
+LOOK_TAG = ("_lk" + "".join(c for c, on in (("T", LOOK_TONE), ("V3c" if LOOK_VIEW2 else "V", LOOK_VIEW), ("S2" if LOOK_SHARP2 else "S", LOOK_SHARP)) if on)
+            + ("C" if LOOK_CROPDRAW else "") if (LOOK_TONE or LOOK_VIEW or LOOK_SHARP) else "")
 LOOK_SMOOTH = 4.0    # frames (Gaussian sigma) a MOVIE_LOOK_VIEW view is smoothed over
 LOOK_SMOOTH2 = 10.0  # frames: V2's zoom (log of the view's side) smoothed over, so the scale never jumps
 #   MOVIE_LOOK_VIEW=frame2  (V2) as frame, and: no frame drawn past its native pixels at OUT (the view at least OUT camera
@@ -11805,6 +11806,16 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
         unturn = (turn, (mx, my), out, out)
         rep["follow"] = {"turn": round(turn, 2)}
     W, H = max(1, math.ceil(rect[2] * k)), max(1, math.ceil(rect[3] * k))
+    if look_crop and LOOK_CROPDRAW:
+        # (V3: only the view's own part of main's canvas drawn, on the same pixel grid: the cut moved before the
+        # drawing instead of after it)
+        cx0, cy0 = int(round((look_crop[0] - rect[0]) * k)), int(round((look_crop[1] - rect[1]) * k))
+        cw, ch = max(1, int(round(look_crop[2] * k))), max(1, int(round(look_crop[3] * k)))
+        cx0, cy0 = min(max(cx0, 0), max(0, W - cw)), min(max(cy0, 0), max(0, H - ch))
+        cw, ch = min(cw, W), min(ch, H)
+        rect = (rect[0] + cx0 / k, rect[1] + cy0 / k, cw / k, ch / k)
+        W, H = cw, ch
+        look_crop = None
     # only the frames this picture needs are made: the colour set's, the trail
     used, newest = None, {}
     # a pass that plays in colour (plays_colour): every frame shows the newest colour set taken by then (colour_sets,
@@ -11971,7 +11982,10 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
     if sharpen:
         on_disk = movie_disk(p["display_scale"], rect, k, radius, unturn)
         rgba = ring_white(rgba, on_disk)
-        if LOOK_SHARP and not (LOOK_SHARP2 and (sharpens(p["display_scale"]) or 0 < 2 * radius < LOOK_SPECK * FRAME)):
+        if LOOK_SHARP and not (LOOK_SHARP2 and (sharpens(p["display_scale"]) or 0 < 2 * radius < LOOK_SPECK * FRAME
+                                                 or not rep.get("centred"))):
+            # (S2: only on a body main centres: on rings and scenes the fine sharpening raised each frame's own grain,
+            # which plays as flicker: 232RI RINGCAL001's odd_frame 3.7 -> 4.5)
             # (S2: nor on a speck moon (LOOK_SPECK), where the fine sharpening's noise moved the lit area's middle:
             # adj-m-io00-pass-yr's frame-to-frame jump p90 29.7 -> 44.9 px on an identical view)
             # (MOVIE_LOOK_SHARP=still2: a pass main ends in detail() (filled: Saturn's look, Titan) keeps it;
@@ -12154,12 +12168,22 @@ def _look_stays(u, frames, placed, b, main_rect):
         else:
             g = math.sqrt(fw * fh / LOOK_FILL / (W * H))
             w, h = min(W, max(fw, W * g)), min(H, max(fh, H * g))
+            # (a dead-band: the window holds still while its frame (its middle smoothed over LOOK_EASE frames, so the
+            # pointing's shake does not push it) stays inside it, and moves only as far as keeps the frame in, so the
+            # scene stands still between pushes and glides with the drift during them: the F ring's and the hexagon's
+            # windows had eased along with every frame, frame-to-frame jump p90 1.1 -> 3.0 px)
             mx = _smooth_on((bb[:, 0] + bb[:, 2]) / 2, LOOK_EASE)
             my = _smooth_on((bb[:, 1] + bb[:, 3]) / 2, LOOK_EASE)
+            hw, hh = (bb[:, 2] - bb[:, 0]) / 2, (bb[:, 3] - bb[:, 1]) / 2
+            x0 = min(max(mx[0] - w / 2, X0), X1 - w)
+            y0 = min(max(my[0] - h / 2, Y0), Y1 - h)
             e = LOOK_EDGE * max(w, h)
             for q, i in enumerate(ii):
-                x0 = min(max(mx[q] - w / 2, X0), X1 - w)
-                y0 = min(max(my[q] - h / 2, Y0), Y1 - h)
+                if w >= 2 * hw[q]:
+                    x0 = min(max(x0, mx[q] + hw[q] - w), mx[q] - hw[q])
+                if h >= 2 * hh[q]:
+                    y0 = min(max(y0, my[q] + hh[q] - h), my[q] - hh[q])
+                x0, y0 = min(max(x0, X0), X1 - w), min(max(y0, Y0), Y1 - h)
                 view[i] = (x0 + e, y0 + e, w - 2 * e, h - 2 * e)
     idx = np.array(placed)
     return {j: tuple(float(v) for v in view[int(np.argmin(np.abs(idx - j)))]) for j in range(len(frames))}
