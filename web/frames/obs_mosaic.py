@@ -11441,11 +11441,18 @@ def set_cover(t, qs):
     def poly(x):
         if x.get("outline"):
             return np.asarray(x["outline"], np.float32)
+        if not x.get("box"):
+            # a tile left out of the mosaic (can't be calibrated: 8LSB, an unknown filter or gain) has no place: it
+            # covers nothing. Its KeyError was a LookupError, which movie_webp takes for "no picture": 000PH
+            # HIRESC001's UV1 and UV2 frames, whose set held the left-out IR4 tile, answered 404 (publish, 12-04)
+            return None
         bx, by, bw, bh = x["box"]
         ox, oy = x["offset"]
         return np.asarray([[ox + bx, oy + by], [ox + bx + bw, oy + by], [ox + bx + bw, oy + by + bh],
                            [ox + bx, oy + by + bh]], np.float32)
     a = poly(t)
+    if a is None or any(poly(q) is None for q in qs):
+        return 0.0
     full = abs(float(cv2.contourArea(a)))
     if full <= 0:
         return 0.0
