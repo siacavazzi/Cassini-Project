@@ -310,8 +310,27 @@ def _color(fs, query, cache):
         return negative
     base = fs.color_base(ids, size, cache, fmt, channel, centre)
     if not os.path.isfile(f"{base}.{fmt}"):
+        if centre is not None and channel is None:
+            unplaced = _unplaced(fs, ids, centre)
+            if unplaced:
+                return unplaced
         return _none(f"no file {base}.{fmt}")
     return _file(f"{base}.{fmt}", fmt, "X-Composite", fs.reel.report_of(base + ".json", {}))
+
+
+def _unplaced(fs, ids, centre):
+    """A centred composite the cache does not hold because SPICE cannot place it (2010 N1648397726_1 set: no Janus
+    ephemeris for its first frame, SpiceSPKINSUFFDATA): the server's own answer, Auto center's 404 with X-Center
+    {"centre": false, "frame": true, "why": ...} (frame_server's LookupError branch), worked out as the server
+    does by drawing it (in memory, nothing written; only for a centred composite missing from the cache). None when
+    it draws, or fails another way: then it is simply not built."""
+    try:
+        fs._recent_composite(ids, centre)
+    except LookupError as e:
+        return _negative({"centre": False, "frame": True, "why": str(e)[:200]})
+    except Exception:
+        return None
+    return None
 
 
 def _processed(fs, frame_id, query, cache):
