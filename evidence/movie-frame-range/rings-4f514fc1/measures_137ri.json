@@ -1,0 +1,46 @@
+[
+{
+"pass_": "ISS_137RI_BMOVIE001_PRIME_",
+"side": "base",
+"e": 0,
+"n": 35,
+"p90": 1.7,
+"mx": 3.4,
+"lit": 132.0,
+"clip": 0.0,
+"crush": 11.3
+},
+{
+"pass_": "ISS_137RI_BMOVIE001_PRIME_",
+"side": "base",
+"e": 8,
+"n": 35,
+"p90": 1.7,
+"mx": 3.4,
+"lit": 132.0,
+"clip": 0.0,
+"crush": 11.3
+},
+{
+"pass_": "ISS_137RI_BMOVIE001_PRIME_",
+"side": "new",
+"e": 0,
+"n": 35,
+"p90": 1.6,
+"mx": 19.9,
+"lit": 135.0,
+"clip": 0.0,
+"crush": 11.3
+},
+{
+"pass_": "ISS_137RI_BMOVIE001_PRIME_",
+"side": "new",
+"e": 8,
+"n": 35,
+"p90": 2.7,
+"mx": 3.3,
+"lit": 136.0,
+"clip": 0.0,
+"crush": 11.3
+}
+]
