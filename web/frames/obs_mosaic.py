@@ -128,6 +128,37 @@ CENTRE_FILL = 0.5    # of a view centred on the body that its frames' footprint 
 CENTRE_KEEP = 0.95   # of the frames' area a view centred on the body must keep, or the pass is not centred (centre_half)
 SEEN_GRID = 16       # points across a frame that centre_half measures that share on (SEEN_GRID x SEEN_GRID per frame)
 MOVIE_SAMPLES = 6    # tiles a movie's footprint is measured on
+
+# ---- movie look (claude/project-thread-mnsfn4-look): env-var switches; V2 (now V3) and S2 are on by default,
+# MOVIE_LOOK_VIEW=main / MOVIE_LOOK_SHARP=main turn them off (main's movies exactly). Each reuses the stills' own code;
+# a movie pass's pictures drawn with any of them, and the brightness chains measured on those pictures, go in folders
+# of their own (look_tag: MOVIE_DIR + LOOK_TAG), so nothing drawn the main way is served or overwritten; tiles, plans,
+# mosaics and every other phase stay where main keeps them.
+#   MOVIE_LOOK_TONE=still   a movie pass's (not filled) gamma starts from the stills' 2.2 and eases toward the stills'
+#                           highlight gamma (calibration.EASE_GAMMA) by its lit median, as calibration.tone eases a
+#                           still's, instead of starting at the benchmark's 3.0 and easing no lower than EASE_PASS
+#   MOVIE_LOOK_VIEW=frame   a movie pass's reference distance is its nearest frame's (no frame drawn smaller than
+#                           taken), and each frame's view is the frame's own: a centred pass a square one frame across
+#                           at the frame's own scale round the body's centre (SPICE), as the still's centre_view; any
+#                           other the frame's own box; both smoothed over LOOK_SMOOTH frames so the view never jumps
+#   MOVIE_LOOK_SHARP=still  the still's last steps (frame_server.centred): detail_on_disk on a centred body and the
+#                           noise-aware fine sharpening (sharpen.adaptive_sharpen, with its denoise), in place of detail()
+#   MOVIE_LOOK_SHARP=still2 (S2) the same only on a pass main does not end in detail() (sharpens): a filled pass
+#                           (Saturn's look, Titan's maps) keeps main's detail()
+# (this branch draws movies with V2 and S2 by default; MOVIE_LOOK_VIEW=main / MOVIE_LOOK_SHARP=main turn them off)
+LOOK_TONE = os.environ.get("MOVIE_LOOK_TONE", "") == "still"
+LOOK_CROPDRAW = os.environ.get("MOVIE_LOOK_CROPDRAW", "1") == "1"   # V3: draw only the view's part of main's canvas
+LOOK_VIEW = os.environ.get("MOVIE_LOOK_VIEW", "frame2") in ("frame", "frame2")
+LOOK_VIEW2 = os.environ.get("MOVIE_LOOK_VIEW", "frame2") == "frame2"   # V2: never past native, body's disk kept, stays
+LOOK_SHARP = os.environ.get("MOVIE_LOOK_SHARP", "still2") in ("still", "still2")
+LOOK_SHARP2 = os.environ.get("MOVIE_LOOK_SHARP", "still2") == "still2"   # S2: the still's steps only where main has no detail()
+LOOK_TAG = ("_lk" + "".join(c for c, on in (("T", LOOK_TONE), ("V3j" if LOOK_VIEW2 else "V", LOOK_VIEW), ("S2" if LOOK_SHARP2 else "S", LOOK_SHARP)) if on)
+            + ("C" if LOOK_CROPDRAW else "") if (LOOK_TONE or LOOK_VIEW or LOOK_SHARP) else "")
+LOOK_SMOOTH = 4.0    # frames (Gaussian sigma) a MOVIE_LOOK_VIEW view is smoothed over
+LOOK_SMOOTH2 = 10.0  # frames: V2's zoom (log of the view's side) smoothed over, so the scale never jumps
+#   MOVIE_LOOK_VIEW=frame2  (V2) as frame, and: no frame drawn past its native pixels at OUT (the view at least OUT camera
+#                           pixels across: a SUM2 frame two frames), a centred body's whole disk with CENTRE_MARGIN kept,
+#                           never wider than main's own view, every view square, its side smoothed over LOOK_SMOOTH2
 TRAIL = 12           # most earlier frames a movie's rolling trail keeps under the newest
 SAT_WHITE_SHARE = 0.01   # tile: a movie frame with one saturated patch this much of it or more draws what it saturated white
 WHITE_EACH = 99.5    # pass_scale: a movie's white is at least each frame's this percentile (less its black)
@@ -1741,6 +1772,58 @@ def folder(u, cache):
               + (ALTERNATING if u.get("alternating") else "")
               + (SATURN_TAG if saturn_look(u) and calibration.look() == "balanced" else ""))
     return os.path.join(cache, f"{VERSIONS[calibration.style()]}{calibration.variant()}-q{QUALITY}", "_".join(map(str, u["key"])) + suffix)
+
+
+_look_changes = {}   # pass folder -> look_changes' answer
+
+
+def look_changes(u, cache):
+    """True when the movie look draws pass u's movie differently from main: a movie (not a mosaic, not a feature
+    track) whose own view differs from main's (a stare cut to its frames' box, a centred body's square tighter than
+    main's), or a body main centres and does not end in detail() (not a speck), which S2 sharpens. Decided once a
+    pass from main's own plan and footprint, with the view main picks (movie_rect, centred as the windows ask). Every
+    other pass is drawn exactly as main draws it, in main's folders (look_tag)."""
+    if not (LOOK_TONE or LOOK_VIEW or LOOK_SHARP) or not u.get("movie") or u.get("mosaic") or u.get("track") or cache is None:
+        return False
+    key = folder(u, cache)
+    with _lock:
+        if key in _look_changes:
+            return _look_changes[key]
+    try:
+        got = _look_changes_of(u, cache)
+    except Exception as e:   # noqa: BLE001  (a pass whose plan cannot be made: drawn as main draws it)
+        print(f"Movie look: {u['key']} drawn as main ({e})", flush=True)
+        got = False
+    with _lock:
+        _look_changes[key] = got
+    return got
+
+
+def _look_changes_of(u, cache):
+    if LOOK_TONE or (LOOK_SHARP and not LOOK_SHARP2):
+        return True
+    p = plan(u, cache)
+    fp = movie_footprint(u, cache, p)
+    radius = RADIUS.get(u["key"][0], 0) / (u["z"] * IFOV[u["key"][2]]) if u.get("z") else 0.0
+    rect = movie_rect(fp, {"offset": [0.0, 0.0]}, radius, True, pass_seen(u))
+    centred = rect[0] == -rect[2] / 2 and rect[1] == -rect[3] / 2
+    if LOOK_SHARP2 and centred and not sharpens(p["display_scale"]) and not 0 < 2 * radius < LOOK_SPECK * FRAME:
+        return True
+    if not LOOK_VIEW or (not centred and follows(fp, rect, _inside_body(u))):
+        return False
+    views = look_views(u, centred, rect, radius)
+    if not centred:
+        # (a pass whose view moves with its frame, wider than MOVIE_FIT: main's window centred on each frame, the
+        # look's own only on stares, which do not move)
+        return any(max(abs(v[i] - rect[i]) for i in range(4)) > 1e-6 for v in views.values())
+    return any(max(abs(v[i] - rect[i]) for i in range(4)) > 1e-6 for v in views.values())
+
+
+def look_tag(u, cache=None):
+    """LOOK_TAG for a pass the movie look draws differently from main (look_changes): its movie pictures and the
+    brightness chains measured on them go in folders of their own; its tiles, plan, footprint and stabilization, which
+    the look does not change, stay where main keeps them. "" for every other pass, whose pictures are main's own."""
+    return LOOK_TAG if look_changes(u, cache) else ""
 
 
 def drawn(u, cache):
@@ -3457,7 +3540,12 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
         lit = max(calibration.lit_median((np.concatenate([i.ravel() for i in iofs]) - blacks[f]) / white)
                   for f, iofs in by.items())
         pre = gamma
-        gamma = calibration.eased_gamma(gamma, lit, calibration.EASE_PASS)
+        if LOOK_TONE and u.get("movie") and not u.get("mosaic") and not filled and not isinstance(gamma, str):
+            # (MOVIE_LOOK_TONE=still: the stills' gamma, eased toward their highlight gamma as calibration.tone does)
+            gamma = pre = 2.2
+            gamma = calibration.eased_gamma(gamma, lit, calibration.EASE_GAMMA)
+        else:
+            gamma = calibration.eased_gamma(gamma, lit, calibration.EASE_PASS)
         if sat_white and saturn_look(u).get("match") and 0 < lit < 1 and not isinstance(gamma, str):
             # the Saturn look's brightness kept: the gamma that draws the disk's lit median (lit, on the white with
             # headroom) at the level the pass's own white and gamma drew it, so the headroom spreads the disk's bright
@@ -9764,7 +9852,7 @@ def exposure_chain(u, cache, p=None, colour=True, centre=True, steady=0):
     kept = (rec.get("exposure") or {}).get(key) if rec is not None else None
     if kept is not None:
         return kept
-    path = os.path.join(folder(u, cache), _exposure_name(colour, centre, steady))
+    path = os.path.join(folder(u, cache), look_tag(u, cache) + _exposure_name(colour, centre, steady))
     with _ulock(u):
         if not os.path.exists(path):
             logs, hows = work()
@@ -11727,19 +11815,62 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
     radius = RADIUS.get(u["key"][0], 0) / (u["z"] * IFOV[u["key"][2]])
     seen = pass_seen(u) if centre and not track else None
     fp = movie_footprint(u, cache, p)
-    rect = movie_rect(fp, t, radius, centre and not track, seen)
+    zs = u.get("look_zs", 1.0)
+    if zs != 1.0:
+        # (MOVIE_LOOK_VIEW: the reference distance moved to the nearest frame's, so every place is zs times further out;
+        # the view main picks (footprint, centring, following) worked out as main does, on the places as main has them)
+        fp_m = [v / zs for v in fp]
+        seen_m = (seen[0], seen[1] / zs) if seen else seen
+        rect = tuple(v * zs for v in movie_rect(fp_m, dict(t, offset=[o / zs for o in t["offset"]]), radius / zs,
+                                                 centre and not track, seen_m))
+        fp_follow = lambda r: follows(fp_m, [v / zs for v in r], _inside_body(u))
+    else:
+        rect = movie_rect(fp, t, radius, centre and not track, seen)
+        fp_follow = lambda r: follows(fp, r, _inside_body(u))
     rep["centred"] = rect[0] == -rect[2] / 2 and rect[1] == -rect[3] / 2
     k = out / max(rect[2], rect[3])
     # a movie following the frame: the frame drawn as Cassini took it, filling the picture (follow_view)
     # a movie following the frame: the frame drawn as Cassini took it, filling the picture (follow_view); with a
     # rolling trail asked for, the window MOVIE_FIT frames across as before, so the frames before it show round it
     unturn = None
-    if not track and not trail and follows(fp, rect, _inside_body(u)):
+    look_crop = None
+    if LOOK_VIEW and not track and not trail and u.get("movie") and not u.get("mosaic") and look_changes(u, cache) \
+            and not (LOOK_VIEW2 and fp_follow(rect)):
+        # (MOVIE_LOOK_VIEW=frame: the frame's own view, smoothed through the pass, look_views)
+        own_view = look_views(u, rep["centred"], rect, radius).get(s)
+        if own_view and LOOK_VIEW2:
+            # (V2: drawn on main's own view at the zoom of the frame's view, then cut to it, so every colour, tint and
+            # brightness rule reads the picture main draws: a set's hue measured on a view that cut the body off took
+            # the plume's, 141EN's purple plume)
+            x0 = min(max(own_view[0], rect[0]), rect[0] + rect[2] - min(own_view[2], rect[2]))
+            y0 = min(max(own_view[1], rect[1]), rect[1] + rect[3] - min(own_view[3], rect[3]))
+            look_crop = (x0, y0, min(own_view[2], rect[2]), min(own_view[3], rect[3]))
+            k = out / max(look_crop[2], look_crop[3])
+            rep["look_view"] = True
+        elif own_view:
+            rect = own_view
+            k = out / max(rect[2], rect[3])
+            rep["look_view"] = True
+    if rep.get("look_view"):
+        pass
+    elif not track and not trail and fp_follow(rect):
         rect, k, turn = follow_view(u, s, t, out, _pic(u, cache, p["display_scale"], t))
         mx, my = follow_middle(t, rect, k)
         unturn = (turn, (mx, my), out, out)
         rep["follow"] = {"turn": round(turn, 2)}
     W, H = max(1, math.ceil(rect[2] * k)), max(1, math.ceil(rect[3] * k))
+    if look_crop and LOOK_CROPDRAW and not got:
+        # (V3: only the view's own part of main's canvas drawn, on the same pixel grid: the cut moved before the
+        # drawing instead of after it. A frame drawn alone only: the same pixels to the bit (137RI's 35 of 35). A
+        # colour set's tint and hue are measured over what is drawn, so its frames stay drawn whole and cut after:
+        # cut first, 135SA's came out up to 1 level off on average)
+        cx0, cy0 = int(round((look_crop[0] - rect[0]) * k)), int(round((look_crop[1] - rect[1]) * k))
+        cw, ch = max(1, int(round(look_crop[2] * k))), max(1, int(round(look_crop[3] * k)))
+        cx0, cy0 = min(max(cx0, 0), max(0, W - cw)), min(max(cy0, 0), max(0, H - ch))
+        cw, ch = min(cw, W), min(ch, H)
+        rect = (rect[0] + cx0 / k, rect[1] + cy0 / k, cw / k, ch / k)
+        W, H = cw, ch
+        look_crop = None
     # only the frames this picture needs are made: the colour set's, the trail
     used, newest = None, {}
     # a pass that plays in colour (plays_colour): every frame shows the newest colour set taken by then (colour_sets,
@@ -11889,6 +12020,16 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
             acc[..., 3:] = np.maximum(acc[..., 3:], rgba[..., 3:])
             rgba = (acc + 0.5).astype(np.uint8)
             rep["trail"] = len(older)
+    if look_crop:
+        # (V2: main's view drawn at the frame's view's zoom, cut to the frame's view)
+        cx0, cy0 = int(round((look_crop[0] - rect[0]) * k)), int(round((look_crop[1] - rect[1]) * k))
+        cw, ch = max(1, int(round(look_crop[2] * k))), max(1, int(round(look_crop[3] * k)))
+        cx0, cy0 = min(max(cx0, 0), max(0, W - cw)), min(max(cy0, 0), max(0, H - ch))
+        canvas = (W, H)
+        rgba = np.ascontiguousarray(rgba[cy0:cy0 + ch, cx0:cx0 + cw])
+        H, W = rgba.shape[:2]
+        rect = (rect[0] + cx0 / k, rect[1] + cy0 / k, W / k, H / k)
+        look_crop = (cx0, cy0, W, H, canvas)
     if unturn:
         drawn = (W, H)
         rgba = _unturn(rgba, *unturn)
@@ -11896,16 +12037,297 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
     if sharpen:
         on_disk = movie_disk(p["display_scale"], rect, k, radius, unturn)
         rgba = ring_white(rgba, on_disk)
-        if sharpens(p["display_scale"]):
+        if LOOK_SHARP and look_changes(u, cache) and not (LOOK_SHARP2 and (sharpens(p["display_scale"])
+                                                                           or 0 < 2 * radius < LOOK_SPECK * FRAME
+                                                                           or not rep.get("centred"))):
+            # (S2: only on a body main centres: on rings and scenes the fine sharpening raised each frame's own grain,
+            # which plays as flicker: 232RI RINGCAL001's odd_frame 3.7 -> 4.5)
+            # (S2: nor on a speck moon (LOOK_SPECK), where the fine sharpening's noise moved the lit area's middle:
+            # adj-m-io00-pass-yr's frame-to-frame jump p90 29.7 -> 44.9 px on an identical view)
+            # (MOVIE_LOOK_SHARP=still2: a pass main ends in detail() (filled: Saturn's look, Titan) keeps it;
+            # MOVIE_LOOK_SHARP=still: the still's detail_on_disk and fine sharpening in place of detail())
+            before = rgba
+            shown_ids = rep.get("ids") or [t.get("id")]
+            # (the picture's pixels per pixel of the frame as the still draws it: the tile is the frame at fz / z)
+            kf = k * (frames[s][7] / u["z"] if frames[s][7] and u.get("z") else 1.0)
+            rgba = _as_before("look_sharp", lambda: look_sharpened(u, before, rect, k, radius, unturn, shown_ids, rep, kf),
+                              [before], (u["key"], rect, k, radius, kf, tuple(i for i in shown_ids if i)))
+        elif sharpens(p["display_scale"]):
             # (a frame showing the picture of the one before it: its detail as made then, _as_before)
             before = rgba
             rgba = _as_before("detail", lambda: detail(before, DETAIL_SIGMA * FRAME * k, on_disk), [before],
                               (on_disk, DETAIL_SIGMA * FRAME * k))
     rep.update({"view": [round(v, 1) for v in rect], "width": W, "height": H})
     im = Image.fromarray(rgba, "RGBA")
+    if look_crop:
+        im.info["look_crop"] = look_crop   # (its recovery map made on the canvas and cut the same, _with_hdr_map)
     if unturn:
         im.info["unturn"] = (unturn, drawn)   # (its recovery map turned back the same way, _with_hdr_map)
     return im, rep
+
+
+def look_views(u, centred, main_rect=None, radius=0.0):
+    """MOVIE_LOOK_VIEW=frame: {frame n: its view (x0, y0, w, h, reference pixels from the body's centre)} for every
+    frame SPICE places. centred (movie_rect centred the pass): a square one frame across at the frame's own scale
+    (its distance against the pass's reference distance) round the body's centre, as the still's centred view (one
+    frame, the frame's own scale); otherwise the frame's own box (frames_boxes). Each number smoothed through the pass
+    (Gaussian over LOOK_SMOOTH frames, frames SPICE does not place taking their nearest), so the view zooms and pans
+    gently with the pointing instead of jumping."""
+    if LOOK_VIEW2:
+        return _look_views2(u, centred, main_rect, radius)
+    key = ("look", u["key"], len(u["frames"]), bool(centred))
+    with _lock:
+        if key in _boxes:
+            return _boxes[key]
+    frames = u["frames"]
+    placed = [j for j, fr in enumerate(frames) if fr[7]]
+    out = {}
+    if placed and u.get("z"):
+        if centred:
+            half = np.array([FRAME / 2 * frames[j][7] / u["z"] for j in placed])
+            rows = np.stack([-half, -half, 2 * half, 2 * half], 1)
+        else:
+            b = pass_boxes(u)
+            rows = np.stack([b[:, 0], b[:, 1], b[:, 2] - b[:, 0], b[:, 3] - b[:, 1]], 1) if b is not None else None
+        if rows is not None and len(rows) == len(placed):
+            # every frame's row (its nearest placed frame's where SPICE has none), smoothed through the pass
+            idx = np.array(placed)
+            near = np.array([placed[int(np.argmin(np.abs(idx - j)))] for j in range(len(frames))])
+            full = rows[np.searchsorted(idx, near)]
+            if len(frames) > 1:
+                r = int(3 * LOOK_SMOOTH)
+                w = np.exp(-0.5 * (np.arange(-r, r + 1) / LOOK_SMOOTH) ** 2)
+                pad = np.pad(full, ((r, r), (0, 0)), mode="edge")
+                full = np.stack([np.convolve(pad[:, c], w / w.sum(), mode="valid") for c in range(4)], 1)
+            if centred:
+                # (still a square centred on the body: its side smoothed, its corner from it)
+                full[:, 2] = full[:, 3] = np.maximum(full[:, 2], full[:, 3])
+                full[:, 0] = full[:, 1] = -full[:, 2] / 2
+            out = {j: tuple(float(v) for v in full[j]) for j in range(len(frames))}
+    with _lock:
+        _boxes[key] = out
+    return out
+
+
+def _summing(fr):
+    """A frame's camera pixels across one of its 1024 picture pixels (calibration.summing_of its label), 1 without one."""
+    try:
+        return calibration.summing_of(label_handler.label(fr[0], as_png=True).info)
+    except Exception:   # noqa: BLE001
+        return 1
+
+
+def _look_views2(u, centred, main_rect, radius):
+    """MOVIE_LOOK_VIEW=frame2: look_views made safe. Every view a square whose side is at least OUT of the frame's own
+    camera pixels (a frame's pixel is summing x fz / z reference pixels: a frame is never drawn past its native
+    resolution) and, for a centred pass, the body's disk with CENTRE_MARGIN round it; at most main's own view (main_rect:
+    never wider than the movie as it is); the side smoothed through the pass on its log (LOOK_SMOOTH2), the centre (a
+    pass not centred: the frame's box's middle) over LOOK_SMOOTH."""
+    key = ("look2", u["key"], len(u["frames"]), bool(centred), tuple(main_rect or ()), round(radius, 1))
+    with _lock:
+        if key in _boxes:
+            return _boxes[key]
+    frames = u["frames"]
+    placed = [j for j, fr in enumerate(frames) if fr[7]]
+    out = {}
+    if 0 < 2 * radius < LOOK_SPECK * FRAME:
+        # (a speck moon: main's view, LOOK_SPECK)
+        with _lock:
+            _boxes[key] = out
+        return out
+    b = None if centred else pass_boxes(u)
+    if placed and u.get("z") and not centred and b is not None and len(b) == len(placed):
+        out = _look_stays(u, frames, placed, b, main_rect)
+    elif placed and u.get("z") and centred:
+        native = np.array([OUT * frames[j][7] / u["z"] for j in placed])   # (the still's scale: its 1024 px picture)
+        if centred:
+            side = np.maximum(native, 2 * radius * (1 + CENTRE_MARGIN)) if radius else native
+            mid = np.zeros((len(placed), 2))
+        else:
+            side = np.maximum(native, np.maximum(b[:, 2] - b[:, 0], b[:, 3] - b[:, 1]))
+            mid = np.stack([(b[:, 0] + b[:, 2]) / 2, (b[:, 1] + b[:, 3]) / 2], 1)
+        if main_rect:
+            side = np.minimum(side, max(main_rect[2], main_rect[3]))
+        idx = np.array(placed)
+        near = np.array([placed[int(np.argmin(np.abs(idx - j)))] for j in range(len(frames))])
+        at = np.searchsorted(idx, near)
+        side, mid = np.log(side[at]), mid[at]
+
+        def smooth(a, sigma):
+            if len(a) < 2:
+                return a
+            r = int(3 * sigma)
+            w = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2)
+            pad = np.pad(a, (r, r), mode="edge")
+            return np.convolve(pad, w / w.sum(), mode="valid")
+        # (V3: one side for the whole pass, so the scene never rescales: the disk with its margin at its biggest, a
+        # frame at its median scale)
+        bx = pass_boxes(u)
+        whole = float(2 * np.abs(bx).max()) if bx is not None and len(bx) else 0.0
+        # (every frame of the pass whole in the square: its farthest corner from the body's centre, as the frames
+        # are drawn; the median frame alone cut the frames that sat off the body)
+        side = np.full(len(side), max(float(np.median(side)), math.log(whole) if whole > 0 else -np.inf,
+                                      float(np.log(2 * radius * (1 + CENTRE_MARGIN))) if radius else -np.inf))
+        if main_rect:
+            side = np.minimum(side, math.log(max(main_rect[2], main_rect[3])))
+        side = np.exp(side)
+        mx, my = smooth(mid[:, 0], LOOK_SMOOTH), smooth(mid[:, 1], LOOK_SMOOTH)
+        out = {j: (float(mx[j] - side[j] / 2), float(my[j] - side[j] / 2), float(side[j]), float(side[j]))
+               for j in range(len(frames))}
+    with _lock:
+        _boxes[key] = out
+    return out
+
+
+LOOK_STEP = 0.2      # of a frame: a move of the frame's middle this big from one frame to the next is a repointing,
+#                      where a V2 view of a pass not centred on the body cuts to the new pointing instead of panning
+LOOK_SHARP_MOST = 1.05   # picture px a frame px past which S2's fine sharpening is left out (the frame drawn enlarged)
+LOOK_EDGE_PX = 12.0  # reference px a V3 view keeps in from the frames' box, for the stabilization's moves (+-10 px)
+LOOK_EDGE = 0.015    # of the view's side, cut off each edge of a stare's view, past the stabilization's few px
+
+
+def _smooth_on(a, sigma):
+    """a (1-D) Gaussian-smoothed over sigma samples, its ends carried on along their own line (odd reflection), so a
+    steady drift is followed to the end rather than held back at the first and last samples."""
+    a = np.asarray(a, float)
+    if len(a) < 3:
+        return a
+    r = min(int(3 * sigma), len(a) - 1)
+    pad = np.r_[2 * a[0] - a[r:0:-1], a, 2 * a[-1] - a[-2:-r - 2:-1]]
+    w = np.exp(-0.5 * (np.arange(-r, r + 1) / sigma) ** 2)
+    return np.convolve(pad, w / w.sum(), mode="valid")
+
+
+LOOK_FILL = 0.75     # of a V3 view's area its frame fills at least: a stay whose frames drift further keeps a window this
+#                      big that eases along with them (LOOK_EASE frames) instead of one view over all of them
+LOOK_EASE = 10.0     # frames: how gently a V3 window too small for its whole stay eases along main's canvas
+LOOK_FIXED = 0.9     # of the box round a stay's frames that one frame fills at least: that box is the stay's one view
+LOOK_STARES_ONLY = True   # every other stay (frames moving about) keeps main's view
+LOOK_FAST = 0.02     # of a frame: a stay whose frame middle moves more than this each frame (median) keeps main's view
+LOOK_SPECK = 0.08    # of a frame: a body smaller across than this (a speck moon, Himalia, Mundilfari) keeps main's view,
+#                      whose light (the sky's glow, other bodies) a crop round the frame would black out
+
+
+def _overlaps(p, q):
+    """Whether boxes p and q (x0, y0, x1, y1) share any area."""
+    return min(p[2], q[2]) > max(p[0], q[0]) and min(p[3], q[3]) > max(p[1], q[1])
+
+
+def _look_stays(u, frames, placed, b, main_rect):
+    """V3's views of a pass main does not centre: fixed boxes on main's own canvas, so the scene holds still as main
+    holds it and only the view is tighter. The pass is cut into stays only where one frame does not overlap the next
+    at all (a real jump to another subject); each stay's view is the box round all its frames, LOOK_EDGE in from its
+    edges, so a drifting stay shows its frame moving within one still view. A stay that drifts so far that its frame
+    would fill under LOOK_FILL of that box gets a window LOOK_FILL / frame big instead, kept inside the box and eased
+    along with the frame (Gaussian over LOOK_EASE frames, ends carried on along their slope), never jumping."""
+    starts = [0] + [i for i in range(1, len(placed)) if not _overlaps(b[i - 1], b[i])]
+    stays = [range(a, z) for a, z in zip(starts, starts[1:] + [len(placed)])]
+    view = {}
+    for st in stays:
+        ii = list(st)
+        bb = b[ii]
+        X0, Y0, X1, Y1 = bb[:, 0].min(), bb[:, 1].min(), bb[:, 2].max(), bb[:, 3].max()
+        fw, fh = float(np.median(bb[:, 2] - bb[:, 0])), float(np.median(bb[:, 3] - bb[:, 1]))
+        W, H = X1 - X0, Y1 - Y0
+        if W * H * LOOK_FIXED <= fw * fh * 1.0001:
+            # (a frame fills LOOK_FIXED of the box round its stay or more: one still view over all of it, no window
+            # moving at all: 274RF FMOVIE002's slow F ring scan, its window gliding 1-2 px a frame, jumped p90
+            # 5.7 -> 9.2 px. The whole box round every frame of the stay, only LOOK_EDGE_PX in from it for the
+            # stabilization's moves: 1.5% in cut the rings off hexagon199's and saturn07's frames)
+            e = LOOK_EDGE_PX
+            for i in ii:
+                view[i] = (X0 + e, Y0 + e, W - 2 * e, H - 2 * e)
+        elif LOOK_STARES_ONLY or (len(ii) > 1 and float(np.median(np.hypot(np.diff((bb[:, 0] + bb[:, 2]) / 2), np.diff((bb[:, 1] + bb[:, 3]) / 2)))) \
+                > LOOK_FAST * math.sqrt(fw * fh)):
+            # (LOOK_STARES_ONLY: a stay whose frames move about keeps main's view: with every frame whole in a tighter
+            # view, the frames' own edges, moving with the stabilization, crossed more of the picture, and the F ring
+            # scans' frames read as odd (039RF 2.6 -> 6.5) or jumped (183RF 0.6 -> 4.2))
+            # (a stay whose frames drift faster than LOOK_FAST of a frame each frame, a fast scan, keeps main's own
+            # view: a window chasing it, eased or held, moved the scene: 274RF's F ring scan frame-to-frame jump p90
+            # 5.7 -> 9.2 px)
+            continue
+        else:
+            g = math.sqrt(fw * fh / LOOK_FILL / (W * H))
+            fwm, fhm = float((bb[:, 2] - bb[:, 0]).max()), float((bb[:, 3] - bb[:, 1]).max())
+            w = min(W, max(fwm + 2 * LOOK_EDGE_PX, W * g))
+            h = min(H, max(fhm + 2 * LOOK_EDGE_PX, H * g))
+            # (a dead-band, smoothed: the window holds still while its frame (its middle smoothed over LOOK_EASE
+            # frames) stays inside it and moves only as far as keeps the frame in, and that path is then smoothed
+            # over LOOK_EASE frames, so a push starts and stops gently. Eased along with every frame, the hexagon
+            # (199SA NREGMAP001) slid, frame-to-frame jump p90 1.0 -> 3.0 px; a dead-band alone started and stopped
+            # the F ring's scan (183RF FMOVIE001) at every push, 0.7 -> 6.4)
+            mx = _smooth_on((bb[:, 0] + bb[:, 2]) / 2, LOOK_EASE)
+            my = _smooth_on((bb[:, 1] + bb[:, 3]) / 2, LOOK_EASE)
+            hw, hh = (bb[:, 2] - bb[:, 0]) / 2, (bb[:, 3] - bb[:, 1]) / 2
+            x0 = min(max(mx[0] - w / 2, X0), X1 - w)
+            y0 = min(max(my[0] - h / 2, Y0), Y1 - h)
+            px, py = [], []
+            for q in range(len(ii)):
+                if w >= 2 * hw[q]:
+                    x0 = min(max(x0, mx[q] + hw[q] - w), mx[q] - hw[q])
+                if h >= 2 * hh[q]:
+                    y0 = min(max(y0, my[q] + hh[q] - h), my[q] - hh[q])
+                x0, y0 = min(max(x0, X0), X1 - w), min(max(y0, Y0), Y1 - h)
+                px.append(x0)
+                py.append(y0)
+            px, py = _smooth_on(px, LOOK_EASE), _smooth_on(py, LOOK_EASE)
+            e = LOOK_EDGE_PX
+            for q, i in enumerate(ii):
+                x0, y0 = min(max(px[q], X0), X1 - w), min(max(py[q], Y0), Y1 - h)
+                # (and never cutting its frame: smoothed, 137RI's window ran past its frame at the scan's ends)
+                if w >= 2 * (hw[q] + e):
+                    x0 = min(max(x0, bb[q, 2] + e - w), bb[q, 0] - e)
+                if h >= 2 * (hh[q] + e):
+                    y0 = min(max(y0, bb[q, 3] + e - h), bb[q, 1] - e)
+                view[i] = (x0 + e, y0 + e, w - 2 * e, h - 2 * e)
+    idx = np.array(placed)
+    near = {j: int(np.argmin(np.abs(idx - j))) for j in range(len(frames))}
+    return {j: tuple(float(v) for v in view[q]) for j, q in near.items() if q in view}
+
+
+def look_sharpened(u, rgba, rect, k, radius, unturn, ids, rep, kf=1.0):
+    """MOVIE_LOOK_SHARP=still: a movie picture through the still's last steps, as frame_server.centred ends a still:
+    detail_on_disk where the body is centred (not Saturn, not a hazy body unless a frame is in its surface window),
+    then the noise-aware fine sharpening (sharpen.adaptive_sharpen, gentler on lossy frames, none on a hazy body:
+    frame_server._sharpened)."""
+    import sharpen as _sharpen
+    target = str(u["key"][0]).upper()
+    by_id = {fr[1]: fr for fr in u["frames"]}
+    shown = [by_id[i] for i in ids if i in by_id]
+    filters = {x for fr in shown for x in str(fr[2]).split("/")}
+    haze = target in DISK_DETAIL_HAZE and calibration.SURFACE_WINDOW.get(target) not in filters
+    centred = abs(rect[0] + rect[2] / 2) * k < 1.5 and abs(rect[1] + rect[3] / 2) * k < 1.5
+    if centred and unturn is None and radius and target not in DISK_DETAIL_SKIP and not haze and calibration.step("detail"):
+        # (at the still's own scale: its neighbourhood DETAIL_SIGMA of a frame as the still draws it (kf picture px
+        # a frame px), not of this picture's 1024 px; at the picture's own, a frame drawn 1.3x as large took a patch
+        # 1.3x too small and drew a rim and a dark arc at enceladus15's limb)
+        rgba = detail_on_disk(rgba, -rect[0] * k, -rect[1] * k, radius * k,
+                              sigma=min(DETAIL_SIGMA * FRAME * kf, DISK_DETAIL_SIGMA * radius * k), target=target,
+                              haze=target in DISK_DETAIL_HAZE)
+        rep["disk_detail"] = {"radius": round(float(radius * k), 1)}
+    if not calibration.step("sharpen"):
+        rep["sharpen"] = {"skipped": "off"}
+        return rgba
+    if target in DISK_DETAIL_HAZE:
+        rep["sharpen"] = {"skipped": "haze"}
+        return rgba
+
+    if kf > LOOK_SHARP_MOST:
+        # (the fine sharpening works on the picture's own pixels, the still's on the frame's: a picture drawn larger
+        # than the frame (kf over LOOK_SHARP_MOST) would have its interpolation sharpened into rims; left as drawn)
+        rep["sharpen"] = {"skipped": "enlarged", "kf": round(kf, 2)}
+        return rgba
+
+    def lossy(fr):
+        try:
+            info = label_handler.label(fr[0], as_png=True).info
+            return str(info.get("INST_CMPRS_TYPE", "")).replace('"', "").strip().upper() == "LOSSY"
+        except Exception:   # noqa: BLE001
+            return False
+    got = {}
+    rgba = _sharpen.adaptive_sharpen(rgba, lossy=any(lossy(fr) for fr in shown), report=got)
+    rep["sharpen"] = {k2: got[k2] for k2 in ("grain", "denoise", "amount", "changed") if k2 in got}
+    return rgba
 
 
 def _with_hdr_map(make):
@@ -11922,9 +12344,14 @@ def _with_hdr_map(make):
         if im is not None:
             try:
                 turn = im.info.pop("unturn", None)
+                crop = im.info.pop("look_crop", None)
                 # (a movie following the frame: the map on the canvas the tiles were drawn on, turned back as the
                 # picture was, follow_view)
-                m = hdr_map(drew, *turn[1]) if turn else hdr_map(drew, im.width, im.height)
+                if crop:
+                    m = hdr_map(drew, *crop[4])
+                    m = None if m is None else np.ascontiguousarray(m[crop[1]:crop[1] + crop[3], crop[0]:crop[0] + crop[2]])
+                else:
+                    m = hdr_map(drew, *turn[1]) if turn else hdr_map(drew, im.width, im.height)
                 if m is not None and turn:
                     m = _unturn(m, *turn[0])
                 if m is not None:
@@ -12037,7 +12464,7 @@ def _exposure_ready(u, cache, rec, how):
     """True when the pass's brightness chain for this way of drawing it (how: colour, centre, steady) is in memory
     or in the cache."""
     return (rec is not None and ("exposure",) + tuple(how) in (rec.get("exposure") or {})) or \
-        os.path.exists(os.path.join(folder(u, cache), _exposure_name(*how)))
+        os.path.exists(os.path.join(folder(u, cache), look_tag(u, cache) + _exposure_name(*how)))
 
 
 def _steady_ready(u, cache, rec):
@@ -12119,7 +12546,7 @@ def _movie_name(u, n, size, cache, trail, colour, centre, steady, exposure, shar
     # (a feature track's frames, at their steady places, are named apart from the frames it played before, and so
     # are a stabilized movie's, by its smoothing; a filled pass's frame before detail() by _d0)
     filled = not sharpen and sharpens(plan(u, cache)["display_scale"])
-    return os.path.join(folder(u, cache), MOVIE_DIR, str(size),
+    return os.path.join(folder(u, cache), MOVIE_DIR + look_tag(u, cache), str(size),
                         f"{n}_{trail}_{int(bool(colour))}{'_c2' if centre else ''}{'_k2' if u.get('track') else ''}"
                         f"{f'_s{steady}' if steady else ''}{f'_e{exposure}r{EXPOSURE_RULE}' if exposure else ''}{'_d0' if not sharpen and filled else ''}.webp")
 
@@ -12276,7 +12703,7 @@ def movie_runs(u, cache, colour):
     or worked out here)."""
     if cache is None or not u.get("movie") or _plan_if_made(u, cache) is None:
         return {}
-    root, c, kept = os.path.join(folder(u, cache), MOVIE_DIR), str(int(bool(colour))), {}
+    root, c, kept = os.path.join(folder(u, cache), MOVIE_DIR + look_tag(u, cache)), str(int(bool(colour))), {}
     try:
         sizes = sorted(os.listdir(root))
     except OSError:
@@ -12357,7 +12784,7 @@ def movie_webp(frame_id, size, cache, trail=0, colour=True, wait=False, ahead=6,
         # a strip (smaller than the sizes a window plays) of a frame already kept at one of them is that picture
         # shrunk (both are movie_frame at OUT, shrunk): the pass's tiles are not read again
         for big in MOVIE_SIZES:
-            kept = os.path.join(folder(u, cache), MOVIE_DIR, str(big), os.path.basename(path))
+            kept = os.path.join(folder(u, cache), MOVIE_DIR + look_tag(u, cache), str(big), os.path.basename(path))
             if size < MOVIE_SIZES[0] and os.path.exists(kept) and os.path.exists(kept[:-4] + "json"):
                 im, rep = Image.open(kept), reel.report_of(kept[:-4] + "json")
                 im.load()
@@ -14090,6 +14517,25 @@ def warm_frame(frame_id, cache, ahead=4):
     found = unit_of(frame_id)
     if found and found[0]["mosaic"]:
         tiles_ahead(found[0], max(found[1], 0), cache)
+
+
+if LOOK_VIEW and not LOOK_VIEW2:
+    # (V2 keeps main's reference distance: on the nearest frame's, the stabilization chain, whose reaches are in
+    # reference pixels, moved 141EN PLMHPHR001's first frame 1045 px)
+    # (MOVIE_LOOK_VIEW=frame: a movie pass's reference distance is its nearest frame's, so no frame's tile is drawn
+    # smaller than Cassini took it; every place, footprint and view is worked out on it as before)
+    _units_main = units
+
+    def units(target, obs, cam):
+        out = _units_main(target, obs, cam)
+        for u in out:
+            if u.get("movie") and not u.get("mosaic") and not u.get("look_z"):
+                zs = [fr[7] for fr in u["frames"] if fr[7]]
+                if zs:
+                    u["look_zs"] = u["z"] / min(zs) if u.get("z") else 1.0
+                    u["z"], u["look_z"] = min(zs), True
+        return out
+    units.__doc__ = _units_main.__doc__
 
 
 def main():
