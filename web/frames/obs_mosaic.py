@@ -152,7 +152,7 @@ LOOK_VIEW = os.environ.get("MOVIE_LOOK_VIEW", "frame2") in ("frame", "frame2")
 LOOK_VIEW2 = os.environ.get("MOVIE_LOOK_VIEW", "frame2") == "frame2"   # V2: never past native, body's disk kept, stays
 LOOK_SHARP = os.environ.get("MOVIE_LOOK_SHARP", "still2") in ("still", "still2")
 LOOK_SHARP2 = os.environ.get("MOVIE_LOOK_SHARP", "still2") == "still2"   # S2: the still's steps only where main has no detail()
-LOOK_TAG = ("_lk" + "".join(c for c, on in (("T", LOOK_TONE), ("V3i" if LOOK_VIEW2 else "V", LOOK_VIEW), ("S2" if LOOK_SHARP2 else "S", LOOK_SHARP)) if on)
+LOOK_TAG = ("_lk" + "".join(c for c, on in (("T", LOOK_TONE), ("V3j" if LOOK_VIEW2 else "V", LOOK_VIEW), ("S2" if LOOK_SHARP2 else "S", LOOK_SHARP)) if on)
             + ("C" if LOOK_CROPDRAW else "") if (LOOK_TONE or LOOK_VIEW or LOOK_SHARP) else "")
 LOOK_SMOOTH = 4.0    # frames (Gaussian sigma) a MOVIE_LOOK_VIEW view is smoothed over
 LOOK_SMOOTH2 = 10.0  # frames: V2's zoom (log of the view's side) smoothed over, so the scale never jumps
@@ -12155,7 +12155,8 @@ def _smooth_on(a, sigma):
 LOOK_FILL = 0.75     # of a V3 view's area its frame fills at least: a stay whose frames drift further keeps a window this
 #                      big that eases along with them (LOOK_EASE frames) instead of one view over all of them
 LOOK_EASE = 10.0     # frames: how gently a V3 window too small for its whole stay eases along main's canvas
-LOOK_FIXED = 0.5     # of the box round a stay's frames that one frame fills at least: that box is the stay's one view
+LOOK_FIXED = 0.9     # of the box round a stay's frames that one frame fills at least: that box is the stay's one view
+LOOK_STARES_ONLY = True   # every other stay (frames moving about) keeps main's view
 LOOK_FAST = 0.02     # of a frame: a stay whose frame middle moves more than this each frame (median) keeps main's view
 LOOK_SPECK = 0.08    # of a frame: a body smaller across than this (a speck moon, Himalia, Mundilfari) keeps main's view,
 #                      whose light (the sky's glow, other bodies) a crop round the frame would black out
@@ -12190,8 +12191,11 @@ def _look_stays(u, frames, placed, b, main_rect):
             e = LOOK_EDGE_PX
             for i in ii:
                 view[i] = (X0 + e, Y0 + e, W - 2 * e, H - 2 * e)
-        elif len(ii) > 1 and float(np.median(np.hypot(np.diff((bb[:, 0] + bb[:, 2]) / 2), np.diff((bb[:, 1] + bb[:, 3]) / 2)))) \
-                > LOOK_FAST * math.sqrt(fw * fh):
+        elif LOOK_STARES_ONLY or (len(ii) > 1 and float(np.median(np.hypot(np.diff((bb[:, 0] + bb[:, 2]) / 2), np.diff((bb[:, 1] + bb[:, 3]) / 2)))) \
+                > LOOK_FAST * math.sqrt(fw * fh)):
+            # (LOOK_STARES_ONLY: a stay whose frames move about keeps main's view: with every frame whole in a tighter
+            # view, the frames' own edges, moving with the stabilization, crossed more of the picture, and the F ring
+            # scans' frames read as odd (039RF 2.6 -> 6.5) or jumped (183RF 0.6 -> 4.2))
             # (a stay whose frames drift faster than LOOK_FAST of a frame each frame, a fast scan, keeps main's own
             # view: a window chasing it, eased or held, moved the scene: 274RF's F ring scan frame-to-frame jump p90
             # 5.7 -> 9.2 px)
