@@ -145,12 +145,12 @@ MOVIE_SAMPLES = 6    # tiles a movie's footprint is measured on
 #                           (Saturn's look, Titan's maps) keeps main's detail()
 # (this branch draws movies with V2 and S2 by default; MOVIE_LOOK_VIEW=main / MOVIE_LOOK_SHARP=main turn them off)
 LOOK_TONE = os.environ.get("MOVIE_LOOK_TONE", "") == "still"
-LOOK_CROPDRAW = os.environ.get("MOVIE_LOOK_CROPDRAW", "0") == "1"   # V3: draw only the view's part of main's canvas
+LOOK_CROPDRAW = os.environ.get("MOVIE_LOOK_CROPDRAW", "1") == "1"   # V3: draw only the view's part of main's canvas
 LOOK_VIEW = os.environ.get("MOVIE_LOOK_VIEW", "frame2") in ("frame", "frame2")
 LOOK_VIEW2 = os.environ.get("MOVIE_LOOK_VIEW", "frame2") == "frame2"   # V2: never past native, body's disk kept, stays
 LOOK_SHARP = os.environ.get("MOVIE_LOOK_SHARP", "still2") in ("still", "still2")
 LOOK_SHARP2 = os.environ.get("MOVIE_LOOK_SHARP", "still2") == "still2"   # S2: the still's steps only where main has no detail()
-LOOK_TAG = ("_lk" + "".join(c for c, on in (("T", LOOK_TONE), ("V3c" if LOOK_VIEW2 else "V", LOOK_VIEW), ("S2" if LOOK_SHARP2 else "S", LOOK_SHARP)) if on)
+LOOK_TAG = ("_lk" + "".join(c for c, on in (("T", LOOK_TONE), ("V3d" if LOOK_VIEW2 else "V", LOOK_VIEW), ("S2" if LOOK_SHARP2 else "S", LOOK_SHARP)) if on)
             + ("C" if LOOK_CROPDRAW else "") if (LOOK_TONE or LOOK_VIEW or LOOK_SHARP) else "")
 LOOK_SMOOTH = 4.0    # frames (Gaussian sigma) a MOVIE_LOOK_VIEW view is smoothed over
 LOOK_SMOOTH2 = 10.0  # frames: V2's zoom (log of the view's side) smoothed over, so the scale never jumps
@@ -11806,9 +11806,11 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
         unturn = (turn, (mx, my), out, out)
         rep["follow"] = {"turn": round(turn, 2)}
     W, H = max(1, math.ceil(rect[2] * k)), max(1, math.ceil(rect[3] * k))
-    if look_crop and LOOK_CROPDRAW:
+    if look_crop and LOOK_CROPDRAW and not got:
         # (V3: only the view's own part of main's canvas drawn, on the same pixel grid: the cut moved before the
-        # drawing instead of after it)
+        # drawing instead of after it. A frame drawn alone only: the same pixels to the bit (137RI's 35 of 35). A
+        # colour set's tint and hue are measured over what is drawn, so its frames stay drawn whole and cut after:
+        # cut first, 135SA's came out up to 1 level off on average)
         cx0, cy0 = int(round((look_crop[0] - rect[0]) * k)), int(round((look_crop[1] - rect[1]) * k))
         cw, ch = max(1, int(round(look_crop[2] * k))), max(1, int(round(look_crop[3] * k)))
         cx0, cy0 = min(max(cx0, 0), max(0, W - cw)), min(max(cy0, 0), max(0, H - ch))
