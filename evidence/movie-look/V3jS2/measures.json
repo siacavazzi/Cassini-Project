@@ -1,0 +1,182 @@
+{
+ "ISS_125TI_CLOUD002_PRIME_N_0": {
+  "main": {
+   "clip": 0.0,
+   "crush": 28.2,
+   "lit": 68.07,
+   "lit_median": 140.13,
+   "detail": 2.03,
+   "lap": 4.37,
+   "covered": 78.89
+  },
+  "V3jS2": {
+   "clip": 0.0,
+   "crush": 28.2,
+   "lit": 68.06,
+   "lit_median": 140.13,
+   "detail": 2.02,
+   "lap": 4.29,
+   "covered": 78.89
+  },
+  "still": {
+   "clip": 0.0,
+   "crush": 18.97,
+   "lit": 76.74,
+   "lit_median": 194.67,
+   "detail": 2.14,
+   "lap": 4.16,
+   "covered": 97.61
+  },
+  "frames": 55
+ },
+ "ISS_128RH_MUTUALEVE003_PRIME_N_0": {
+  "main": {
+   "clip": 0.0,
+   "crush": 17.69,
+   "lit": 81.2,
+   "lit_median": 180.7,
+   "detail": 4.69,
+   "lap": 1.58,
+   "covered": 86.02
+  },
+  "V3jS2": {
+   "clip": 0.0,
+   "crush": 17.75,
+   "lit": 81.2,
+   "lit_median": 180.72,
+   "detail": 4.85,
+   "lap": 1.75,
+   "covered": 86.02
+  },
+  "still": {
+   "clip": 0.09,
+   "crush": 15.69,
+   "lit": 82.14,
+   "lit_median": 198.67,
+   "detail": 5.65,
+   "lap": 1.96,
+   "covered": 85.98
+  },
+  "frames": 27
+ },
+ "ISS_135SA_WIND2HR001_PRIME_N_0": {
+  "main": {
+   "clip": 0.0,
+   "crush": 4.07,
+   "lit": 94.49,
+   "lit_median": 176.22,
+   "detail": 7.09,
+   "lap": 15.59,
+   "covered": 84.4
+  },
+  "V3jS2": {
+   "clip": 0.0,
+   "crush": 3.46,
+   "lit": 95.12,
+   "lit_median": 176.22,
+   "detail": 5.26,
+   "lap": 15.42,
+   "covered": 99.98
+  },
+  "still": {
+   "clip": 0.0,
+   "crush": 0.06,
+   "lit": 99.88,
+   "lit_median": 196.0,
+   "detail": 4.69,
+   "lap": 11.45,
+   "covered": 99.09
+  },
+  "frames": 48
+ },
+ "ISS_137RI_BMOVIE001_PRIME_N_0": {
+  "main": {
+   "clip": 0.0,
+   "crush": 13.0,
+   "lit": 85.39,
+   "lit_median": 130.86,
+   "detail": 11.27,
+   "lap": 7.83,
+   "covered": 45.14
+  },
+  "V3jS2": {
+   "clip": 0.0,
+   "crush": 13.0,
+   "lit": 85.39,
+   "lit_median": 130.86,
+   "detail": 11.27,
+   "lap": 7.83,
+   "covered": 45.14
+  },
+  "still": {
+   "clip": 0.0,
+   "crush": 6.57,
+   "lit": 91.13,
+   "lit_median": 150.33,
+   "detail": 10.13,
+   "lap": 7.78,
+   "covered": 99.3
+  },
+  "frames": 35
+ },
+ "ISS_141EN_PLMHPHR001_PIE_N_0": {
+  "main": {
+   "clip": 0.01,
+   "crush": 43.14,
+   "lit": 23.77,
+   "lit_median": 41.74,
+   "detail": 4.08,
+   "lap": 3.42,
+   "covered": 38.32
+  },
+  "V3jS2": {
+   "clip": 0.01,
+   "crush": 43.14,
+   "lit": 23.77,
+   "lit_median": 41.74,
+   "detail": 4.08,
+   "lap": 3.42,
+   "covered": 38.32
+  },
+  "still": {
+   "clip": 0.0,
+   "crush": 9.91,
+   "lit": 30.41,
+   "lit_median": 38.67,
+   "detail": 5.08,
+   "lap": 4.68,
+   "covered": 99.41
+  },
+  "frames": 31
+ },
+ "ISS_141HY_FLYBY001_PRIME_N_2": {
+  "main": {
+   "clip": 0.0,
+   "crush": 73.24,
+   "lit": 20.86,
+   "lit_median": 126.97,
+   "detail": 8.8,
+   "lap": 7.64,
+   "covered": 74.03
+  },
+  "V3jS2": {
+   "clip": 0.0,
+   "crush": 73.28,
+   "lit": 20.35,
+   "lit_median": 130.39,
+   "detail": 13.0,
+   "lap": 12.37,
+   "covered": 74.03
+  },
+  "still": {
+   "clip": 0.01,
+   "crush": 61.33,
+   "lit": 26.28,
+   "lit_median": 173.0,
+   "detail": 13.7,
+   "lap": 16.49,
+   "covered": 83.4
+  },
+  "frames": 24
+ }
+}
