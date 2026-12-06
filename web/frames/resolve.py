@@ -7,7 +7,8 @@ resolve() takes each route's decisions from the route's own code: frame_server's
 (frame_server.frame_path, color_base, processed_base, thumb_base, centre_decision, rolling_out; obs_mosaic.mosaic_pass,
 tiles_made_through, layout, _mosaic_path, movie_ready, movie_path, rolling_layout, rolling_path; reel.shot_path), which
 the makers themselves call for their file names, so it can never name a different file than the maker writes. It never
-makes a picture, never starts background work (warm_frame, tiles_ahead, warm_movie, rolling_ahead, _map_later or a
+keeps a picture (one exception draws in memory: a centred composite missing from the cache, to learn whether SPICE can
+place it, _unplaced; nothing is written, and the guards below still hold), never starts background work (warm_frame, tiles_ahead, warm_movie, rolling_ahead, _map_later or a
 startup warmer) and never waits for a slot: while it runs (cache_only) any file written, folder made, file moved or
 removed, or thread started in its context stops it (NotMade), and it answers "none".
 
@@ -33,7 +34,9 @@ What it answers is what the server sends for the same request on the same cache,
 picture the server sends as a stand-in it asks for again (a mosaic behind its frame, a mosaic movie drawn without some
 of its tiles, a movie whose pass is being worked out) is "none", since the public site keeps only finished pictures;
 and an Auto center 404 the server decides only while making the picture (a frame SPICE cannot place, LookupError) is
-not in the cache, so it is "none" too (the publisher writes no marker for it).
+not in the cache: for a centred composite missing from it, resolve() draws the composite in memory as the server does
+and answers that 404 when it fails the same way (_unplaced, the 2010 Janus set); for a processed frame it stays "none".
+A mosaic movie's frame before any tile is drawn is the server's 404 "no tile placed yet", a marker (_no_tile).
 """
 import contextlib
 import contextvars
@@ -236,6 +239,11 @@ def _file(path, fmt, header=None, report=None):
     return Answer("file", 200, path, "image/png" if fmt == "png" else "image/webp", headers)
 
 
+def _no_tile():
+    """A mosaic movie's frame before any of its pass's tiles is drawn: the server's 404 "no tile placed yet"."""
+    return Answer("negative", 404, body=json.dumps({"why": "no tile placed yet"}).encode())
+
+
 def _negative(view):
     status, headers, body = _fs().not_centred_answer(view)
     return Answer("negative", status, headers={k: v for k, v in headers.items() if k.startswith("X-")}, body=body)
@@ -305,8 +313,27 @@ def _color(fs, query, cache):
         return negative
     base = fs.color_base(ids, size, cache, fmt, channel, centre)
     if not os.path.isfile(f"{base}.{fmt}"):
+        if centre is not None and channel is None:
+            unplaced = _unplaced(fs, ids, centre)
+            if unplaced:
+                return unplaced
         return _none(f"no file {base}.{fmt}")
     return _file(f"{base}.{fmt}", fmt, "X-Composite", fs.reel.report_of(base + ".json", {}))
+
+
+def _unplaced(fs, ids, centre):
+    """A centred composite the cache does not hold because SPICE cannot place it (2010 N1648397726_1 set: no Janus
+    ephemeris for its first frame, SpiceSPKINSUFFDATA): the server's own answer, Auto center's 404 with X-Center
+    {"centre": false, "frame": true, "why": ...} (frame_server's LookupError branch), worked out as the server
+    does by drawing it (in memory, nothing written; only for a centred composite missing from the cache). None when
+    it draws, or fails another way: then it is simply not built."""
+    try:
+        fs._recent_composite(ids, centre)
+    except LookupError as e:
+        return _negative({"centre": False, "frame": True, "why": str(e)[:200]})
+    except Exception:
+        return None
+    return None
 
 
 def _processed(fs, frame_id, query, cache):
@@ -385,8 +412,13 @@ def _rolling(fs, frame_id, query, cache):
         return NONE   # (the server answers 503 "working out the pass")
     skipped = []
     made = om.rolling_layout(u, n, cache, laps, made_only=True, skipped=skipped, fade=fade)
+    if not made and not skipped:
+        # every tile through frame n is made and none is drawn (frames left out: saturated, unplaced, patchy): the
+        # server's deliberate 404 "no tile placed yet" (obs_mosaic.rolling_webp), published as a marker so the Worker
+        # answers it as the server does and does not count it a miss; the page then shows the frame as it is
+        return _no_tile()
     if not made or skipped:
-        return NONE   # (no tile placed yet, or drawn without tiles not made yet: a stand-in the server asks again for)
+        return NONE   # (drawn without tiles not made yet: a stand-in the server asks again for)
     path = om.rolling_path(u, made, size, cache, fmt, out)
     if not os.path.isfile(path):
         return known("blank mosaic (its .blank mark)") if om.is_blank(path) else NONE

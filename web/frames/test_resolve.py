@@ -29,6 +29,7 @@ import glob
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -434,7 +435,8 @@ def test_known_404():
         _mosaic_path=lambda u, laid, size, c, *a: p(laid + ".webp"),
         steady_of=lambda u, s, c=None: 12, exposure_of=lambda e: 0, movie_ready=lambda *a: True,
         _record=lambda *a: {}, movie_path=lambda u, n, *a: p(f"{which['frame']}_0_1_c2_s12.webp"),
-        fade_style=lambda a, b: (a, b), rolling_layout=lambda *a, **k: which.get("laid"),
+        fade_style=lambda a, b: (a, b),
+        rolling_layout=lambda *a, skipped=None, **k: (skipped.extend(which.get("skipped", [])), which.get("laid"))[1],
         rolling_path=lambda u, made, size, c, fmt, out: p(made + "." + fmt))
     open(p("plan.json"), "w").close()
 
@@ -455,6 +457,33 @@ def test_known_404():
     which["laid"] = "blank"
     got = resolve._rolling(fs, "N1740783150_1", q, cache)
     check(got.kind == "none" and got.why, f"a rolling picture marked blank is the server's 404 ({got})")
+    # a mosaic movie's frame before any tile is drawn (2009 122SA GLOBDYN001: its first frames saturated and left out):
+    # the server's 404 "no tile placed yet", a marker; with tiles not made yet it is not known, plain none
+    which["laid"] = None
+    got = resolve._rolling(fs, "N1638935166_1", q, cache)
+    check(got.kind == "negative" and got.status == 404 and b"no tile placed yet" in got.body,
+          f"a rolling frame with no tile drawn is the server's 404, a marker ({got})")
+    which["skipped"] = [2]
+    got = resolve._rolling(fs, "N1638935166_1", q, cache)
+    check(got.kind == "none" and not got.why, f"a rolling frame drawn without tiles not made yet stays none ({got})")
+    which["skipped"] = []
+    # a centred composite SPICE cannot place (2010 N1648397726_1 set, no Janus ephemeris): drawn in memory, its
+    # LookupError is the server's Auto center 404 with X-Center frame true; one that draws is simply not built
+    def raises(ids, centre):
+        raise LookupError("SpiceSPKINSUFFDATA: insufficient ephemeris data")
+    for draw, kind in ((raises, "negative"), (lambda ids, centre: ("im", {}), "none")):
+        cfs = types.SimpleNamespace(FRAME_ID=re.compile(r"^[NW]\d{10}_\d+$"), size_of=lambda q, d: 512,
+                                    picture_format=lambda q: "webp", centre_decision=lambda q, i: {"centre": True, "side": 1024},
+                                    obs_mosaic=types.SimpleNamespace(view_shown=lambda v: True),
+                                    color_base=lambda ids, *a: p("nocolour"), _recent_composite=draw,
+                                    not_centred_answer=lambda v: (404, {"X-Center": json.dumps(v)}, json.dumps(v).encode()))
+        old_fs, resolve._fs = resolve._fs, (lambda: cfs)
+        try:
+            got = resolve._color(cfs, {"ids": ["N1648397726_1,N1648397760_1,N1648397795_1"], "center": ["1"]}, cache)
+        finally:
+            resolve._fs = old_fs
+        check(got.kind == kind and (kind != "negative" or json.loads(got.headers["X-Center"])["frame"] is True),
+              f"a centred composite missing from the cache: {kind} ({got})")
     which["frame"] = "162"
     got = resolve._movie(fs, "N1742507640_4", q, cache)
     check(got.kind == "none" and "SPICE" in (got.why or ""), f"a movie frame kept only as a report: its why ({got})")
