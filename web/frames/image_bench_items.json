@@ -121,6 +121,10 @@
   {"name": "lrmonitor197-movie", "kind": "pass", "frame": "N1757152455_1", "group": "hard", "watch": "Titan 2013 (197TI LRMONITOR002): 103 of 131 tiles drawn 3-5x their sky's black, haze crushed"},
   {"name": "tea181-movie", "kind": "pass", "frame": "N1740007676_1", "group": "hard", "watch": "Titan 2013 (181TI TEA002): 77 of 79 tiles drawn 3-7x their sky's black"},
   {"name": "mutualeve189-movie", "kind": "pass", "frame": "N1747230021_1", "group": "hard", "watch": "Mimas 2013 mutual event (189MI MUTUALEVE001): every tile 3-9x its sky's black"},
-  {"name": "spokemov183-movie", "kind": "pass", "frame": "W1741302783_1", "group": "hard", "watch": "ring spokes 2013 (183RI SPOKEMOV001): every tile 3-12x its sky's black, not by the whole-codes rule (watch, may stay known)"}
+  {"name": "spokemov183-movie", "kind": "pass", "frame": "W1741302783_1", "group": "hard", "watch": "ring spokes 2013 (183RI SPOKEMOV001): every tile 3-12x its sky's black, not by the whole-codes rule (watch, may stay known)"},
+  {"name": "halo024F-mosaicmovie", "kind": "pass", "frame": "N1526345266_3", "group": "hard", "watch": "2006 halo search (024SA HALOSRCHF001, 16 laps): fifth place's GRN loses 3-5% every lap after the first; it stayed frozen on lap 1 (stuck mosaic movies, _overdue)"},
+  {"name": "halo024C-mosaicmovie", "kind": "pass", "frame": "N1526103044_1", "group": "hard", "watch": "2006 halo search (024SA HALOSRCHC001, 13 laps): a place frozen 9 laps behind by lossy copies (stuck mosaic movies, _overdue)"},
+  {"name": "rpx048-mosaicmovie", "kind": "pass", "frame": "W1563846943_1", "group": "hard", "watch": "ring plane crossing 2007 (048RI RPX10PH001): empty, unplaced and lossy copies; places held up to 5 laps (empty holds are kept)"},
+  {"name": "titan-s09-mosaicmovie", "kind": "pass", "frame": "N1491009791_2", "group": "hard", "watch": "Titan 2005 (S09 DOY 091 trigger, UV3): place 1 lost 3-12% for six laps and stayed on lap 2 (stuck mosaic movies, _overdue)"}
  ]
 }
