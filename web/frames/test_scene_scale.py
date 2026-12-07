@@ -1,7 +1,7 @@
 """A mosaic as it builds is as bright as what it holds so far, on made-up tops: the scene's white so far is never under
 a tile's own top (nothing clips that the pass's white did not), never falls, has no step between pictures, and a
-mosaic of one brightness is the same picture to the bit (obs_mosaic.scene_track, followed, step_gains, brightened,
-scene_lift).
+mosaic of one brightness is the same picture to the bit (obs_mosaic.scene_track, followed, eased, step_gains,
+brightened, scene_lift).
 python web/frames/test_scene_scale.py (or pytest)"""
 import os
 import sys
@@ -25,25 +25,35 @@ def test_track_is_never_under_a_top_and_never_falls():
     rng = np.random.default_rng(1)
     for _ in range(200):
         tops = np.exp(rng.normal(0, 1.0, rng.integers(1, 60)))
-        for half in (1, 2, 4):
-            track = om.scene_track(tops, half)
-            assert (track >= tops * (1 - 1e-9)).all()
-            assert (np.diff(track) >= -1e-12).all()
+        track = om.scene_track(tops)
+        assert (track >= tops * (1 - 1e-9)).all()
+        assert (np.diff(track) >= -1e-12).all()
     # (a bright first tile stays in the picture: the tiles after it are never shown brighter than with it)
     tops = [1.0, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
     assert np.allclose(om.scene_track(tops), 1.0)
 
 
 def test_no_step_between_pictures():
-    tops = np.array(IAPETUS) * W
-    track = om.scene_track(tops)
-    steps = np.abs(np.diff(np.log(track)))
-    # (a tenfold change of the scene spread over the tiles round it: no picture over 2.2 times the one before)
-    assert steps.max() < np.log(2.2), np.exp(steps.max())
-    assert np.abs(np.diff(np.log(tops))).max() > np.log(2.1)
-    gains = om.step_gains({"frames": _frames(len(tops))}, {"white": W}, list(tops))
-    shown = [gains.get(k, 1.0) ** (1 / 2.2) for k in range(len(tops))]   # (display level of the same ground)
-    assert max(a / b for a, b in zip(shown, shown[1:])) < 1.35
+    # (whatever the tiles and the pass's gamma: no picture over STEP_MOST times the next as drawn, the gain never
+    # rises, and no picture is brighter than its tiles allow)
+    rng = np.random.default_rng(2)
+    for _ in range(300):
+        n = int(rng.integers(2, 40))
+        tops = W * np.exp(-np.abs(rng.normal(0, 2.0, n)))
+        tops[int(rng.integers(0, n))] = W
+        gamma = float(rng.choice([1.5, 2.2, 3.0]))
+        gains = om.step_gains({"frames": _frames(n)}, {"white": W, "gamma": gamma}, list(tops))
+        seq = np.array([gains.get(k, 1.0) for k in range(n)])
+        assert (np.diff(seq) <= 1e-9).all()
+        assert (seq[:-1] / seq[1:]).max() ** (1 / gamma) <= om.STEP_MOST * 1.01, (list(tops), gamma, list(seq))
+        assert (seq * np.maximum.accumulate(tops) <= W * 1.006).all()
+    # (the planet's tile among a ring mosaic's, 033RI TEMPU50MP001: without the easing one step of 1.9 times as drawn)
+    tops = [W * v for v in (0.07, 0.057, 0.044, 0.044, 1.0, 0.039, 0.034, 0.037, 0.063)]
+    gains = om.step_gains({"frames": _frames(len(tops))}, {"white": W, "gamma": 3.0}, tops)
+    assert gains[0] > 3 and gains[1] > 1.5 and 2 not in gains
+    # (and the gains before a far-off brighter tile are not dimmed for it)
+    gains = om.step_gains({"frames": _frames(len(IAPETUS))}, {"white": W}, [W * v for v in IAPETUS])
+    assert gains[3] == gains[8] and gains[3] > 5
 
 
 def test_a_tile_whose_still_alone_is_bright_does_not_dim_the_picture():
@@ -55,7 +65,7 @@ def test_a_tile_whose_still_alone_is_bright_does_not_dim_the_picture():
     # (a tile bright by its own pixels stays in the picture from there on)
     own[6] = (W * 0.9, W * 0.9)
     gains = om.step_gains(u, {"white": W}, own)
-    assert gains[3] > 3 and 6 not in gains and 9 not in gains
+    assert gains[1] > 3 and 6 not in gains and 9 not in gains
 
 
 def test_a_mosaic_of_one_brightness_is_untouched():
@@ -89,7 +99,7 @@ def test_a_grey_mosaic_is_not_held_by_another_filter_s_tile():
     u["frames"][3] = u["frames"][3][:2] + ("GRN",) + u["frames"][3][3:]
     own = [W * v for v in IAPETUS]
     gains = om.step_gains(u, {"white": W}, own, drawn=["CL1/CL2"])
-    assert gains[3] > 3 and gains[10] > 3 and om.step_gains(u, {"white": W}, own)[2] > 3 and 10 not in om.step_gains(u, {"white": W}, own)
+    assert gains[3] > 3 and gains[10] > 3 and om.step_gains(u, {"white": W}, own)[0] > 3 and 10 not in om.step_gains(u, {"white": W}, own)
 
 
 def test_a_tile_of_sky_is_brightened_with_the_picture():
