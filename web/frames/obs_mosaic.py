@@ -3385,7 +3385,9 @@ SCENE_SMOOTH = int(os.environ.get("CASSINI_SCENE_SMOOTH", "4"))   # frames eithe
 SCENE_DEADBAND = (0.2, 0.4)   # a scene's top this far under the pass's white: from the pass's white (0.2) to following (0.4)
 SCENE_MOST = 8.0       # the most a mosaic so far is brightened (its tiles are 8 bit pictures on the pass's scale)
 FRAME_SKY_MOST = 0.4   # (own_tops) a frame with more than this share of sky keeps the pass's white ...
-FRAME_SKY_LEVEL = 0.02  # ... sky: at most this share of the pass's white over its black (its grain, faint glow)
+FRAME_SKY_LEVEL = 2.0  # ... sky: at most this many times the pass's toe (the height of its sky's grain) over its black. Not a
+                       # share of the pass's white: under 2% of it was most of Iapetus' dark terrain in 049IA ORSHIRES001,
+                       # the very frames the pass's white crushes
 FRAME_TOP_PCT = 99.9   # (own_tops) a frame's top at least this percentile of it (the pass's own percentile, shared_scale's)
 STRETCH_GAP = 5.0      # (frame_whites) a pause this many times a movie's usual step starts a new stretch
 STEP_TAG = "-xw"       # (layout) in the name of a mosaic so far that is brightened: its gain in hundredths after it
@@ -3473,10 +3475,12 @@ def own_tops(u, scale):
     and a frame lit all over, a ring close-up, went over it in a third of its picture, the bench of 12-03) and the
     DISK_WHITE percentile of the body's disk on it, as the pass's white is; with the pass's headroom (a ring movie's,
     the Saturn look's). math.inf for a frame that keeps the pass's white: mostly sky at the pass's black (a narrower
-    white lifts its sky's grain off black, the bench of 12-03's full_black and full_banding). None where it cannot be
+    white lifts its sky's grain off black, the bench of 12-03's full_black and full_banding; a pass with no dark sky
+    has no such frame). None where it cannot be
     measured. Each frame is read as pass_scale reads it (merged in I/F, handed on to its tile)."""
     frames, cam = u["frames"], u["key"][2]
     blacks, white = scale.get("blacks") or {}, float(scale.get("white") or 0.0)
+    toe = float(scale.get("toe") or 0.0)   # (the soft toe over the pass's blacks: the height of its sky's grain; none in a pass with no dark sky)
     gap = u.get("repeat_gap", mosaic_benchmark.REPEAT_GAP)
     mode = calibration.mode()
     km = RADIUS.get(u["key"][0]) or SPECKS.get(u["key"][0], 0)
@@ -3497,7 +3501,7 @@ def own_tops(u, scale):
                 lbl, iof, _ = stacking.load_hdr(fr[0], gap)
                 clip = None
             top = None
-            if iof is not None and fr[2] in blacks and float(np.mean(iof[::4, ::4] <= blacks[fr[2]] + FRAME_SKY_LEVEL * white)) > FRAME_SKY_MOST:
+            if iof is not None and fr[2] in blacks and toe and float(np.mean(iof[::4, ::4] <= blacks[fr[2]] + FRAME_SKY_LEVEL * toe)) > FRAME_SKY_MOST:
                 top = math.inf
             elif iof is not None and fr[2] in blacks:
                 top = still_top(lbl, iof, float(np.mean(clip)) if clip is not None else 0.0)
