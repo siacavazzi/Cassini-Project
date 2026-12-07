@@ -10094,6 +10094,8 @@ function targetLabel(k) {
     const e = H.list[i];
     if (!e) return stop();
     H.i = i; H.auto = !!auto && !one; H.one = !!one; H.jumping = true;
+    // a landing moment's caption (landing-caption.html, where the page has it) gives the top of the screen to the highlight
+    if (window.cassiniLandingCaption) window.cassiniLandingCaption.hide();
     // the window steps aside so the camera windows show the highlight (into the dock on a desktop; a phone closes it)
     if (!card.hidden && !card.dataset.min) {
       if (document.body.classList.contains("phone")) card.hidden = true;
@@ -16347,7 +16349,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"9bf6ac7c6ef9";
+  const BUILD = /*BUILD*/"90c37d8e70c1";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {

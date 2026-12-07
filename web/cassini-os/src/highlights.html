@@ -125,6 +125,8 @@ body.phone #hllist { grid-template-columns: 1fr; }
     const e = H.list[i];
     if (!e) return stop();
     H.i = i; H.auto = !!auto && !one; H.one = !!one; H.jumping = true;
+    // a landing moment's caption (landing-caption.html, where the page has it) gives the top of the screen to the highlight
+    if (window.cassiniLandingCaption) window.cassiniLandingCaption.hide();
     // the window steps aside so the camera windows show the highlight (into the dock on a desktop; a phone closes it)
     if (!card.hidden && !card.dataset.min) {
       if (document.body.classList.contains("phone")) card.hidden = true;
