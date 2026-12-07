@@ -2611,7 +2611,9 @@ function targetLabel(k) {
         // request is answered from the browser cache), which a color pass holds over its clear and other frames
         fetch(v.key).then(r => JSON.parse(r.headers.get("X-Movie") || "null"), () => null).then(rep => {
           if (!rep || shown !== v) return;
-          if (rep.rolling && rep.newest) newest(shot.src, rep.newest);
+          // (not in a mosaic movie played a lap at a time: every place is new there, and a line round the lap's last
+          // tile, always the same place, read as the one panel that changes, Sam 12-07)
+          if (rep.rolling && rep.newest && !wholeLaps(v.k)) newest(shot.src, rep.newest);
           if (rep.rolling && rep.lap) card.querySelector(".kindtag").textContent = `${rep.filters >= 2 ? ((rep.filter_names || []).includes("GRN") ? "COLOR " : "FALSE COLOR ") : ""}MOSAIC MOVIE · LAP ${rep.lap} OF ${Math.max(rep.lap, rep.laps || 0)} · ${rep.places} PLACES`;
           if (rep.color) field("colour").textContent = field("colour").title = `${rep.ids && rep.ids.includes(catalog.id[v.k]) ? "Color" : "Color held"}: ${rep.color.join(" · ")}`;
           else if (rep.filter_names && rep.filter_names.length >= 2) field("colour").textContent = field("colour").title = `Mosaic movie: ${rep.filter_names.join(" · ")}`;
