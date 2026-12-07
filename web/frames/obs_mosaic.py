@@ -2406,7 +2406,13 @@ def lum_base(u, p, tiles, used, base=None):
 
 
 LUM_MATCH = (0.25, 4.0)   # the furthest the gray's match to the colour it borders goes, per channel
+LUM_PAST = 1 / 8          # of LUM_FEATHER: (over_grey) how far the gray goes on past the colour for the colour to fade into it
 LUM_MATCH_MIN = 500       # lit pixels each side needs for the match; fewer, and the gray stays as it is
+LUM_MATCH_BOTH = (1 / 64, 64.0)   # the furthest it goes when measured where both lie under the picture (the same
+                          # ground in both, a match that is the filters' own ratio): a methane gray base is 20 to 50 times
+                          # dimmer than the colour over it (143SA REGMAP003, MT3 under MT3/CB2/MT2), and held at
+                          # LUM_MATCH's 4 the colour faded into near black wherever the base went a few pixels past it
+                          # (the mosaic movie's edge, a dark band with light fingers, Sam 12-04)
 
 
 def match_grey(colour, grey, ca, only, feather, gamma):
@@ -2419,8 +2425,9 @@ def match_grey(colour, grey, ca, only, feather, gamma):
     lin = lambda v: calibration.decode(v.astype(np.float32) / 255, gamma)
     ga = grey[..., 3] > 250
     both = (ca > 0.99) & ga
+    limit = LUM_MATCH
     if both.sum() >= LUM_MATCH_MIN:
-        cside, gside = both, both
+        cside, gside, limit = both, both, LUM_MATCH_BOTH
     else:
         near = 2 * feather
         to_only = cv2.distanceTransform((~only).astype(np.uint8), cv2.DIST_L2, 5)
@@ -2435,7 +2442,7 @@ def match_grey(colour, grey, ca, only, feather, gamma):
     cl = cl[cl.mean(axis=1) > 0.1 * np.percentile(cl.mean(axis=1), 99)] if len(cl) else cl
     if gl.size < LUM_MATCH_MIN or len(cl) < LUM_MATCH_MIN or np.median(gl) <= 0:
         return None
-    return np.clip(np.median(cl, axis=0) / np.median(gl), *LUM_MATCH).astype(np.float32)
+    return np.clip(np.median(cl, axis=0) / np.median(gl), *limit).astype(np.float32)
 
 
 def grey_gain(colour, grey, k, gamma=2.2):
@@ -2471,7 +2478,13 @@ def over_grey(colour, grey, k, gamma=2.2, gain=...):
     if gain is ...:
         gain = match_grey(colour, grey, ca, only, feather, gamma)
     under = grey[..., :3].astype(np.float32) if gain is None else tinted(grey, gain, gamma)
-    dist = cv2.distanceTransform((~only).astype(np.uint8), cv2.DIST_L2, 5)
+    # the colour fades only where the gray goes on past it by LUM_PAST of the feather or more: a sliver a pixel or two
+    # wide along the mosaic's edge (a lap's base tile a little further out than the colour set, the pointing drifting
+    # lap to lap) is the edge, not gray picture to fade into; faded there, the colour went dark over the whole feather
+    # all along the edge, with light fingers wherever no sliver lay (143SA REGMAP003's mosaic movie, Sam 12-04)
+    past = max(3, round(feather * LUM_PAST)) | 1
+    into = cv2.morphologyEx(only.astype(np.uint8), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (past, past)))
+    dist = cv2.distanceTransform((into == 0).astype(np.uint8), cv2.DIST_L2, 5)
     w = ca * np.clip(dist / feather, 0, 1)
     rgb = colour[..., :3].astype(np.float32) / np.maximum(ca, 1 / 255)[..., None]
     out = rgb * w[..., None] + under * (ga * (1 - w))[..., None]

@@ -4,6 +4,7 @@
   {"name": "ringsFA-mosaic", "kind": "pass", "frame": "W1865195196_7", "group": "hard", "watch": "outer ring steps (#457), green and pink tiles and the white block (#456)", "checks": {"gray_colour": {}}},
   {"name": "earthsmiled-mosaic", "kind": "pass", "frame": "W1752967209_1", "group": "hard", "watch": "ring seams, ring colour registration, lime patch by the limb (#403)", "checks": {"gray_colour": {}}},
   {"name": "ringmosaic04-mosaic", "kind": "pass", "frame": "W1477671380_1", "group": "hard", "watch": "ring steps at every seam (#449 ring epoch redraw)", "checks": {"gray_colour": {}, "clipped_white": {"max": 0.01}}},
+  {"name": "storm143-mosaicmovie", "kind": "pass", "frame": "W1673488921_1", "group": "hard", "watch": "Saturn storm map 2011-01-12 (143SA REGMAP003 WAC, an MT3 base under MT3/CB2/MT2): the edge does not fade dark into the methane base, no light fingers or notches (#676)"},
   {"name": "shadow-mosaic", "kind": "pass", "frame": "W1537023863_1", "group": "hard", "watch": "In Saturn's Shadow (PIA08329): rings, disk, E ring", "checks": {"gray_colour": {}}},
   {"name": "photlit039-mosaic", "kind": "pass", "frame": "W1550696891_1", "group": "hard", "watch": "black square on the disk (#396-#402 saturated fill)", "checks": {"gray_colour": {}}},
   {"name": "jupiter-atmos-mosaic", "kind": "pass", "frame": "N1357045948_2", "group": "hard", "watch": "gray ghost panel by the terminator (#455 undrawn blacks)", "checks": {"gray_colour": {}}},
