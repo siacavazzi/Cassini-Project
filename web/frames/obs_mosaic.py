@@ -3367,8 +3367,9 @@ def undrawn_blacks(blacks, drawn, tops):
 #     (still_white: a night side, a glow, a frame of noise is drawn no brighter than its still), at least its own
 #     99.9th percentile and its body's disk (nothing clips that the pass's white did not);
 #   the scene's white so far (scene_track): the highest top of the tiles in the picture, so it is never under a
-#     tile's own top and never falls; a tile's top is compared with its own filter's tiles only (a methane band is
-#     dark by its filter);
+#     tile's own top and never falls, and for the first pictures that of the first 1 + STEP_START tiles (a mosaic
+#     that starts on a dim tile or two is not brightened for two pictures and brought down again); a tile's top is
+#     compared with its own filter's tiles only (a methane band is dark by its filter);
 #   the gain (followed, step_gains): the finished mosaic keeps the pass's white, and a picture so far that is dimmer
 #     is brightened SCENE_FOLLOW of the way (in log) to being as bright, so the rest of a real change of brightness
 #     stays in it; one within SCENE_DEADBAND of the finished mosaic (as drawn) is the same picture to the bit, so a
@@ -3395,7 +3396,7 @@ FRAME_SKY_LEVEL = 2.0  # ... sky: at most this many times the pass's toe (the he
                        # share of the pass's white: under 2% of it was most of Iapetus' dark terrain in 049IA ORSHIRES001,
                        # the very tiles the pass's white crushes
 FRAME_TOP_PCT = 99.9   # (own_tops) a tile's top at least this percentile of it (the pass's own percentile, shared_scale's)
-STEP_AHEAD = 2         # (scene_track) a mosaic so far is as bright as it can stay while this many more tiles land
+STEP_START = 2         # (scene_track) a mosaic's first pictures are no brighter than its picture this many tiles on can be
 STEP_REACH = 2         # (eased) a mosaic so far's gain comes down to a brighter tile's over at least this many pictures ...
 STEP_MOST = 1.3        # ... and over as many as it takes, to STEP_REACH_MOST, for no picture to be shown over this many
 STEP_REACH_MOST = 6    # times the next (the same ground's display level, on the pass's gamma): no step, no pumping
@@ -3466,16 +3467,17 @@ def frame_top(lbl, iof, valid=None):
     return float(np.percentile(q, FRAME_TOP_PCT))
 
 
-def scene_track(tops, hard=None, ahead=None):
+def scene_track(tops, hard=None, start=None):
     """(pure) The white a mosaic's picture so far asks for at each tile, from its tiles' own tops in order (I/F over
     black, each over 0): in log, a top lasting under EXPOSURE_FLASH tiles (one tile whose still alone is bright, then
     back) taken down to its neighbours' by a running median, and given back what it must have (hard: each tile's top
     by its own pixels, under which it would clip; the tops themselves when not given); then at each tile the highest
-    of every tile so far (they stay in the picture) and of the ahead (STEP_AHEAD) coming: a picture so far is as
-    bright as it can stay while the next tiles land, so a mosaic that starts on a dim tile or two (the limb end of a
-    strip across Saturn) is not brightened for two pictures and brought down again. So it is never under a tile's top
-    and never falls. A tile whose still alone is darker than its neighbours' on the same ground counts as they do,
-    not as one dark tile among them."""
+    of every tile so far (they stay in the picture), and for its first tiles the highest of the first 1 + start
+    (STEP_START): no picture is shown brighter than the mosaic's third can be, so a mosaic that starts on a dim tile
+    or two (the limb end of a strip across Saturn) is not brightened for two pictures and brought down again, and one
+    at its finished brightness by its third tile is untouched. So it is never under a tile's top and never falls. A
+    tile whose still alone is darker than its neighbours' on the same ground counts as they do, not as one dark tile
+    among them."""
     L = np.log(np.asarray(tops, float))
     n = len(L)
     if n == 0:
@@ -3485,8 +3487,8 @@ def scene_track(tops, hard=None, ahead=None):
     pad = np.concatenate([np.repeat(L[:1], h), L, np.repeat(L[-1:], h)])
     steady = np.array([np.median(pad[k:k + EXPOSURE_FLASH]) for k in range(n)]) if n >= EXPOSURE_FLASH else L.copy()
     taken = np.maximum.accumulate(np.maximum(must, steady))
-    ahead = STEP_AHEAD if ahead is None else max(0, int(ahead))
-    return np.exp(np.concatenate([taken[ahead:], np.repeat(taken[-1:], min(ahead, n))]))
+    start = STEP_START if start is None else max(0, int(start))
+    return np.exp(np.maximum(taken, taken[min(start, n - 1)]))
 
 
 def eased(gains, gamma=2.2):

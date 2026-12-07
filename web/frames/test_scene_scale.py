@@ -50,7 +50,12 @@ def test_no_step_between_pictures():
     # (the planet's tile among a ring mosaic's, 033RI TEMPU50MP001: without the easing one step of 1.9 times as drawn)
     tops = [W * v for v in (0.07, 0.057, 0.044, 0.044, 1.0, 0.039, 0.034, 0.037, 0.063)]
     gains = om.step_gains({"frames": _frames(len(tops))}, {"white": W, "gamma": 3.0}, tops)
-    assert gains[0] > 3 and gains[1] > 1.5 and 2 not in gains
+    assert gains[1] > 5 and gains[3] > 1.5 and 4 not in gains
+    # (a mosaic that starts on a dim tile or two, the limb end of a strip across Saturn, is not brightened for two
+    # pictures and brought down again; from three dim tiles on it is)
+    u = {"frames": _frames(12)}
+    assert om.step_gains(u, {"white": W, "gamma": 1.5}, [W * 0.2, W * 0.3] + [W] * 10) == {}
+    assert om.step_gains(u, {"white": W, "gamma": 1.5}, [W * 0.2] * 3 + [W] * 9)[0] > 2
     # (and the gains before a far-off brighter tile are not dimmed for it)
     gains = om.step_gains({"frames": _frames(len(IAPETUS))}, {"white": W}, [W * v for v in IAPETUS])
     assert gains[3] == gains[8] and gains[3] > 5
