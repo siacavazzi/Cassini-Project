@@ -473,6 +473,14 @@ ascript = part("script")
 assert ascript.count('/*CREDITS*/{"groups":[]}') == 1
 study += ascript.replace('/*CREDITS*/{"groups":[]}', json.dumps({"groups": credits["groups"]}, ensure_ascii=False, separators=(",", ":"))) + "\n"
 
+# a landing moment's caption and full-view mosaic (landing-caption.html): its style joins the head's and its script
+# runs just ahead of the welcome's (it waits while the welcome is up)
+lc = open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])), "landing-caption.html")).read()
+part = lambda tag: lc[lc.index(f"<{tag}"):lc.index(f"</{tag}>") + len(tag) + 3]
+assert study.count("</style>\n</head>") == 1
+study = study.replace("</style>\n</head>", part("style")[len("<style>"):] + "\n</head>")
+study += part("script") + "\n"
+
 # the welcome (welcome.html): its style joins the head's and its script runs just ahead of the tour's (the tour decides
 # when it shows, in place of the tour on a first visit)
 we = open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])), "welcome.html")).read()
