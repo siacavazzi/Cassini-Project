@@ -3370,7 +3370,8 @@ def undrawn_blacks(blacks, drawn, tops):
 # top of the frames within SCENE_SMOOTH of it, eased, so it never falls under a frame's own top (nothing clips that the
 # pass's white did not) and has no step from one frame to the next (no flicker, no pumping). SCENE_FOLLOW of the way
 # (in log) from the pass's white to that: the rest of a real change of brightness stays in the movie. A frame's top is
-# its own still's (still_top: a night side, a glow, a frame of noise is drawn no brighter than its still), at least
+# the white on which it is as bright as its own still (still_white: a night side, a glow, a frame of noise is drawn
+# no brighter than its still), at least
 # the pass's own measure on that frame. Only the white moves: the pass's black, sky track and gamma are as they were
 # (the image bench of 12-03: a frame's own black crushed the F ring's glow), and a frame whose top is within
 # SCENE_DEADBAND of the pass's white keeps the pass's white to the bit, so a pass of one brightness is not touched.
@@ -3383,7 +3384,7 @@ SCENE_ON = os.environ.get("CASSINI_FRAME_SCALE", "1") != "0"   # 0: every pass o
 SCENE_FOLLOW = float(os.environ.get("CASSINI_SCENE_FOLLOW", "0.75"))   # of the way (log) from the pass's white to the scene's
 SCENE_SMOOTH = int(os.environ.get("CASSINI_SCENE_SMOOTH", "4"))   # frames either side whose tops a frame's white is over, and the easing's reach (together EXPOSURE_SMOOTH's 8)
 SCENE_DEADBAND = (0.2, 0.4)   # a scene's top this far under the pass's white: from the pass's white (0.2) to following (0.4)
-SCENE_MOST = 8.0       # the most a mosaic so far is brightened (its tiles are 8 bit pictures on the pass's scale)
+SCENE_MOST = 10.0      # the most a mosaic so far is brightened (its tiles are 8 bit pictures on the pass's scale)
 FRAME_SKY_MOST = float(os.environ.get("CASSINI_SCENE_SKY", "0.4"))   # (own_tops) a frame with more than this share of sky keeps the pass's white ...
 FRAME_SKY_LEVEL = 2.0  # ... sky: at most this many times the pass's toe (the height of its sky's grain) over its black. Not a
                        # share of the pass's white: under 2% of it was most of Iapetus' dark terrain in 049IA ORSHIRES001,
@@ -3409,29 +3410,46 @@ def step_scaled(u):
                 and calibration.look() == "balanced")
 
 
-def still_top(lbl, iof, share=0.0):
-    """The top (I/F) one frame's own still draws to: calibration.load_linear's level plus its white, read off its
-    normalized picture, (iof - level) / white, at two of its pixels (nothing of its rule written again here); None where
-    the still draws none. share: the share of the frame the camera saturated (load_linear's floor and glow)."""
+def still_white(lbl, iof, black, gamma, share=0.0):
+    """The white (I/F over black) on which one frame, drawn on the pass's curve (gamma, rolled off at the shoulder), is
+    as bright as its own still: the still is drawn as a single picture is (calibration.load_linear, then
+    calibration.tone: nothing of their rules written again here), and the white is the one that puts the frame's lit
+    median (the still's lit pixels, calibration.lit_median's: over a fifth of its 99th percentile) at the level the
+    still shows it. None where the still draws nothing, or shows its lit pixels at black. share: the share of the frame
+    the camera saturated (load_linear's floor and glow). The middle of the picture is where the eye reads how bright it
+    is: a still's white is often far over the frame's 99.9th percentile (a glint, a crater rim) while its gamma of 2.2
+    lifts the ground under it, and on a filled pass's 1.5 the same white drew the ground half as bright."""
+    if isinstance(gamma, str):
+        return None
     try:
         got = calibration.load_linear([lbl], [None], [iof], floor=calibration.saturated_floor(share),
                                       glow=calibration.saturated_glow(share))
+        if got is None:
+            return None
+        shown = calibration.tone(got[0], got[1], got[2])
     except Exception:   # noqa: BLE001  (a frame the still cannot draw keeps the pass's white)
         return None
-    if got is None:
+    c = np.asarray(got[0][0], np.float32)
+    a = np.asarray(iof, np.float32)
+    shown = np.asarray(shown)
+    if shown.ndim == 3:
+        shown = shown.max(axis=2)
+    if a.shape != c.shape or shown.shape != c.shape:
         return None
-    a = np.asarray(iof, np.float64).ravel()
-    c = np.asarray(got[0][0], np.float64).ravel()
-    if a.shape != c.shape:
+    ok = np.isfinite(c) & (c < calibration.SATURATED / 2)
+    if ok.sum() < 100:
         return None
-    ok = np.isfinite(a) & np.isfinite(c)
-    if ok.sum() < 2:
+    lit = ok & (c > 0.2 * np.percentile(c[ok], 99))
+    if lit.sum() < 100:
         return None
-    hi, lo = int(np.argmax(np.where(ok, a, -np.inf))), int(np.argmin(np.where(ok, a, np.inf)))
-    if not a[hi] > a[lo] or not c[hi] > c[lo]:
+    level, mid = float(np.median(shown[lit])) / 255, float(np.median(a[lit])) - black
+    if not (level > 1.5 / 255 and mid > 0):
         return None
-    white = (a[hi] - a[lo]) / (c[hi] - c[lo])
-    return float(a[hi] - c[hi] * white + white) if white > 0 else None
+    # (the linear brightness, white = 1, the pass's curve draws at that level: its gamma, its shoulder undone)
+    v, knee = level ** float(gamma), calibration.SHOULDER
+    if v > knee:
+        v = knee + (1 - knee) * math.atanh(min((v - knee) / (1 - knee), 0.999))
+    return mid / v
 
 
 def scene_track(tops, half=SCENE_SMOOTH, so_far=False):
@@ -3470,9 +3488,10 @@ def followed(track, white):
 
 
 def own_tops(u, scale):
-    """Each frame's own top (I/F over the pass's black for its filter) for every frame of pass u, in order: its own
-    still's top (still_top), at least FRAME_TOP_PCT of it (the pass's own measure: a still's white is on its lit pixels,
-    and a frame lit all over, a ring close-up, went over it in a third of its picture, the bench of 12-03) and the
+    """Each frame's own top (I/F over the pass's black for its filter) for every frame of pass u, in order: the white
+    on which it is as bright as its own still (still_white), at least FRAME_TOP_PCT of it (the pass's own measure: a
+    still's white is on its lit pixels, and a frame lit all over, a ring close-up, went over it in a third of its
+    picture, the bench of 12-03) and the
     DISK_WHITE percentile of the body's disk on it, as the pass's white is; with the pass's headroom (a ring movie's,
     the Saturn look's). math.inf for a frame that keeps the pass's white: mostly sky at the pass's black (a narrower
     white lifts its sky's grain off black, the bench of 12-03's full_black and full_banding; a pass with no dark sky
@@ -3480,6 +3499,7 @@ def own_tops(u, scale):
     measured. Each frame is read as pass_scale reads it (merged in I/F, handed on to its tile)."""
     frames, cam = u["frames"], u["key"][2]
     blacks, white = scale.get("blacks") or {}, float(scale.get("white") or 0.0)
+    gamma = scale.get("gamma", 2.2)
     toe = float(scale.get("toe") or 0.0)   # (the soft toe over the pass's blacks: the height of its sky's grain; none in a pass with no dark sky)
     gap = u.get("repeat_gap", mosaic_benchmark.REPEAT_GAP)
     mode = calibration.mode()
@@ -3504,9 +3524,9 @@ def own_tops(u, scale):
             if iof is not None and fr[2] in blacks and toe and float(np.mean(iof[::4, ::4] <= blacks[fr[2]] + FRAME_SKY_LEVEL * toe)) > FRAME_SKY_MOST:
                 top = math.inf
             elif iof is not None and fr[2] in blacks:
-                top = still_top(lbl, iof, float(np.mean(clip)) if clip is not None else 0.0)
+                top = still_white(lbl, iof, blacks[fr[2]], gamma, float(np.mean(clip)) if clip is not None else 0.0)
                 if top is not None:
-                    top = max(top, float(np.percentile(iof[::4, ::4], FRAME_TOP_PCT)))
+                    top = max(top + blacks[fr[2]], float(np.percentile(iof[::4, ::4], FRAME_TOP_PCT)))
                 if top is not None and fr[7] and km > 0:
                     q = iof[::4, ::4].astype(np.float32)
                     disk = _disk_pixels(q, iof.shape, fr[5], fr[6], km / (fr[7] * IFOV[cam]))
