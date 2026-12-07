@@ -11,7 +11,8 @@ frames while each frame's still is a well exposed surface; 12-02: "one very brig
                  frames drawn over BRIGHT times their still's lit median, and at least BRIGHT_LEAST levels over it.
   scene_step     no pumping: the largest step in brightness the scale itself puts between two frames in a row, as
                  the ratio of their display levels (a movie's frame whites, a mosaic so far's gains, on the pass's
-                 gamma). 1.0 on a pass drawn on one scale.
+                 gamma), a single frame's excursion (a flash on its own top) left out. 1.0 on a pass drawn on one
+                 scale.
 
 What is measured is kept by the collect hook at build time with the commit's own code (the stills as calibration draws
 them, the mosaic so far as so_far draws it); the checks read the movie's frames from the results folder.
@@ -145,6 +146,9 @@ def scene_step(p, limit=1.35):
         return Result(None, limit, True, "nothing to judge")
     levels = got["scale"]   # each frame's white (or 1 / gain) in order, the pass's white = 1; gamma
     gamma = got.get("gamma") if isinstance(got.get("gamma"), (int, float)) else 2.2
+    # (one frame on a white of its own between two that agree is a flash drawn on its own top, as bright on screen as
+    # its neighbours: not a step of the movie's brightness. The running median of three takes it out)
+    levels = [sorted(levels[max(0, k - 1):k + 2])[1] if 0 < k < len(levels) - 1 else levels[k] for k in range(len(levels))]
     worst, at = 1.0, None
     for k in range(1, len(levels)):
         a, b = levels[k - 1], levels[k]
