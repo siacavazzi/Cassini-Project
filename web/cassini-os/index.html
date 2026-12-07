@@ -647,8 +647,12 @@ body.warp-only .speedtool > svg { display: none; }
 /* following the clock it rests; scrolled away it lights up to bring you back */
 #tlnow[aria-pressed="true"] { background: none; color: var(--q-dim); }
 #tlnow[aria-pressed="false"] { background: rgba(138,182,255,.24); color: #fff; border-color: rgba(138,182,255,.5); }
-#tl { height: 84px; }
-#dock.zoomed #tl { height: 110px; }
+#tl { height: 76px; }
+#dock.zoomed #tl { height: 104px; }
+/* what is under the pointer on the timeline (tlTip): above the timeline, in the dock's own type */
+#tltip { position: absolute; z-index: 20; max-width: 420px; padding: 6px 9px; border-radius: 6px; background: rgba(12,14,18,.94); border: 1px solid rgba(255,255,255,.14);
+  color: rgba(232,236,242,.82); font: 11px/1.45 var(--q-font, -apple-system, sans-serif); pointer-events: none; box-shadow: 0 6px 18px rgba(0,0,0,.45); text-align: left; }
+#tltip b { color: #fff; font-weight: 600; }
 /* the zoom slider replaces the fixed spans */
 #zooms { display: none !important; }
 #dock:not(.zoomed) .toolbar { grid-template-columns: minmax(0, 1fr); }
@@ -1512,6 +1516,10 @@ body.phone .stufoot .galbtn { padding: 6px 10px; }
 #metabs button[aria-selected="true"] { color: #fff; border-bottom-color: var(--q-accent); }
 #metabs button i { font-style: normal; opacity: .7; margin-left: 5px; }
 #metabs .menote { margin: 0 0 0 auto; align-self: center; font-family: var(--ui); }
+#metabs #mealso { margin: 0 0 0 auto; align-self: center; padding: 2px 8px; border: 1px solid rgba(255, 190, 90, .45); border-radius: 9px; border-bottom-width: 1px;
+  color: #ffc36a; background: rgba(255, 170, 60, .08); font: 10px var(--hudf); letter-spacing: .04em; }
+#metabs #mealso:hover { background: rgba(255, 170, 60, .18); color: #ffd690; }
+#metabs #mealso b { font-weight: 600; margin-left: 7px; color: #fff; }
 #mestage { position: relative; min-height: 0; overflow: hidden; }
 #mecanvas { position: absolute; display: block; cursor: grab; touch-action: none; }
 #mestage .metag { position: absolute; left: 8px; top: 7px; right: 8px; z-index: 2; font: 9.5px/1.4 var(--hudf); letter-spacing: .04em; color: rgba(232,236,242,.78); text-shadow: 0 0 3px #000; pointer-events: none; }
@@ -2439,7 +2447,7 @@ body.ambient.phone .amb-where { font-size: 18px; }
     <div class="exrow"><span>Cameras</span><div class="exseg" id="excams"><button data-v="NW">Both</button><button data-v="N">NAC</button><button data-v="W">WAC</button></div></div>
     <div class="exrow"><span>Frame rate</span><label class="chk"><input type="checkbox" id="exauto"> Adaptive</label><input type="range" id="exfps" min="2" max="30" step="1" aria-label="Pictures per second"><span class="val" id="exfpsv"></span></div>
     <div class="exrow"><span>Picture size</span><input type="range" id="exsize" min="0" max="3" step="1" aria-label="Picture size per camera"><span class="val" id="exsizev"></span></div>
-    <div class="exrow"><span></span><label class="chk"><input type="checkbox" id="exsound"> Sound</label><label class="chk"><input type="checkbox" id="excap"> Captions</label><label class="chk" id="exboomw" title="Play the movie forward, then back to its first picture"><input type="checkbox" id="exboom"> Boomerang</label><label class="chk" title="HDR video (HDR10): highlights brighter than white on an HDR screen"><input type="checkbox" id="exhdr"> HDR</label></div>
+    <div class="exrow"><span></span><label class="chk"><input type="checkbox" id="exsound"> Sound</label><label class="chk"><input type="checkbox" id="excap"> Captions</label><label class="chk" id="exboomw" title="Play the movie forward, then back to its first picture"><input type="checkbox" id="exboom"> Boomerang</label><label class="chk" title="HDR video (HDR10): highlights brighter than white on an HDR screen"><input type="checkbox" id="exhdr"> HDR</label><label class="chk" id="exvieww" title="The 3D view beside the pictures: where Cassini is and what it points at, at the moment of each picture, drawn as the page draws it"><input type="checkbox" id="exview"> 3D view</label></div>
     <div class="exrow"><button class="exbtn go" id="exgo" disabled>Export</button><button class="exbtn" id="exclear">Clear marks</button><button class="exbtn" id="exedit" title="Pick the frames and the look of this movie (Movie Editor)">Edit frames…</button><span id="exstate"></span></div>
     <div id="exbar"><i></i></div>
     <div id="exdone" hidden>
@@ -6909,16 +6917,65 @@ function targetLabel(k) {
   // the scrubber knob: a small diamond on the "now" line, as on an old LCD progress bar
   window.studyTimeline = (g, w, h, xn) => {
     window.syncTimelineTools();
-    const y = h * LANES.nBase;
+    const y = lanes(h).nBase;
     g.fillStyle = "#1d2016"; g.beginPath(); g.moveTo(xn, y - 6); g.lineTo(xn + 6, y); g.lineTo(xn, y + 6); g.lineTo(xn - 6, y); g.fill();
   };
-  // ---------- imaging lanes in the LCD: filters, cameras, RGB sets ----------
-  const CLS = [["Clear", "#3a3f33"], ["Red", "#cc3a2e"], ["Green", "#3e9b33"], ["Blue", "#2f63cc"], ["IR / methane", "#8f2f6c"], ["UV", "#7a50d8"]];
-  const LANES = { nTop: .36, nBase: .62, wTop: .66, wBase: .85, rTop: .89, rH: .08 };
+  // ---------- imaging lanes in the LCD: moments, what Cassini looked at, cameras, colour pictures ----------
+  // (Sam 2026-12-07, timeline design E: every row named in words; a bar is gray when its pictures used one filter and
+  // grows more colourful the more filters they used; the bottom row says what kind of colour picture a stretch makes)
+  const CLS = [["Clear", "#98a1ab"], ["Red", "#e0503c"], ["Green", "#4cb646"], ["Blue", "#4a7ee8"], ["IR / methane", "#b4468f"], ["UV", "#8c66f0"]];
+  // the rows in pixels for a timeline h tall: two rows of moment names and the "Looking at" row only where there is room
+  function lanes(h) {
+    // (Sam 2026-12-07: shorter than the old timeline; below 100 px what Cassini looked at shares the moments' row)
+    const big = h >= 100, rowH = big ? 13 : 12, mRows = h >= 118 ? 2 : h >= 64 ? 1 : 0, mTop = big ? 21 : 19;
+    const mEnd = mRows ? mTop + mRows * rowH + (big ? 2 : 0) : 16, look = big ? 14 : 0;
+    const top = mEnd + look + 2, rH = big ? 8 : 5, rTop = h - rH - 1, nBase = top + Math.round((rTop - 3 - top) * .54) - 1;
+    return { mRows, rowH, mTop, look, lookY: mEnd + 7, nTop: top, nBase, wTop: nBase + 3, wBase: rTop - 2, rTop, rH };
+  }
   // each camera's lane as [top, base] in pixels; with one camera off (lc: the one on), the camera on takes both lanes' room
   function laneBox(h, lc) {
-    const both = { N: [h * LANES.nTop, h * LANES.nBase], W: [h * LANES.wTop, h * LANES.wBase] }, all = [h * LANES.nTop, h * LANES.wBase];
+    const L = lanes(h), both = { N: [L.nTop, L.nBase], W: [L.wTop, L.wBase] }, all = [L.nTop, L.wBase];
     return lc ? { N: lc === "N" ? all : null, W: lc === "W" ? all : null } : both;
+  }
+  // a stack of one slice's filter classes (cnt, tot pictures) from base up to H tall: gray with one filter, the filters'
+  // own colours a little washed toward gray with two, in full with three or more
+  const ONE = "#8b939e", WASH = [0, 0, .62, 1, 1, 1, 1];
+  const washed = (() => {
+    const hex = v => [parseInt(v.slice(1, 3), 16), parseInt(v.slice(3, 5), 16), parseInt(v.slice(5, 7), 16)], g0 = hex(ONE);
+    return WASH.map(f => CLS.map(([, c]) => { const a = hex(c); return `rgb(${a.map((v, i) => Math.round(g0[i] + (v - g0[i]) * f)).join(",")})`; }));
+  })();
+  function barStack(g, x, bw, cnt, tot, base, H) {
+    let n = 0; for (let c = 0; c < 6; c++) if (cnt[c]) n++;
+    if (n <= 1) { g.fillStyle = ONE; g.fillRect(x, base - H, bw, H); return; }
+    const pal = washed[n]; let y = base;
+    for (let c = 0; c < 6; c++) { if (!cnt[c]) continue; const hh = H * cnt[c] / tot; g.fillStyle = pal[c]; g.fillRect(x, y - hh, bw, hh); y -= hh; }
+  }
+  // the kind of colour picture a slice makes, the richest of its frames' sets: 3 true, 2 false, 1 two-filter, 0 none
+  const SETRANK = { true: 3, false: 2, two: 1 };
+  const SETCOL = { 3: ["#e0503c", "#4cb646", "#4a7ee8"], 2: ["#b06ae0", "#e0a03c"], 1: ["#7aa3b8"] };
+  function setStripe(g, x, bw, L, rank) {
+    const cs = SETCOL[rank]; if (!cs) return;
+    const q = L.rH / cs.length; cs.forEach((c, i) => { g.fillStyle = c; g.fillRect(x, L.rTop + i * q, bw, q); });
+  }
+  // "Looking at": runs of the target with most frames in each slice, written as words (no colour of their own)
+  const lookName = t => !t || t === "UNK" || t === "NONE" ? "" : /SKY/.test(t) ? "Stars" : titleCase(t);
+  let lookRuns = null;   // a short timeline's runs, written into the gaps between moments (studyTlMoments)
+  function lookRow(g, w, h, runs) {
+    const L = lanes(h); if (!L.look) { lookRuns = runs; return; }
+    g.font = THEME.efont.replace(/\d+px/, "10.5px"); g.textBaseline = "middle";
+    let last = w >= 520 ? g.measureText("Looking at").width + 2 : -1e9;   // clear of the row's own name
+    for (const r of runs) {
+      if (!r.name) continue;
+      if (r.x1 < last + 8) continue;
+      g.fillStyle = "rgba(200,210,224,0.28)"; g.fillRect(r.x0, L.lookY + 6, Math.max(2, r.x1 - r.x0), 1);
+      const tw = g.measureText(r.name).width;
+      const x = Math.max(r.x0, last + 8);
+      if (x + tw <= Math.max(r.x1, x + tw) && x < w) { g.fillStyle = "rgba(225,231,240,0.85)"; g.fillText(r.name, x, L.lookY); last = x + tw; }
+    }
+  }
+  function addRun(runs, x, bw, name) {
+    const r = runs[runs.length - 1];
+    if (r && r.name === name && x - r.x1 < 40) r.x1 = x + bw; else runs.push({ name, x0: x, x1: x + bw });
   }
   function classify(a, b) {
     const f = [a, b].filter(x => x && !/^CL|^P\d|^IRP/.test(x));
@@ -7065,7 +7122,7 @@ function targetLabel(k) {
       catalog.byCam[cam] = { ks, et: Float64Array.from(ks, k => catalog.et[k]) };
     }
     catalog.cls = cls; catalog.rgb = rgb; catalog.setOf = setOf; catalog.sets = sets; catalog.repeat = repeats();
-    $("lkeys").innerHTML = CLS.map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("");
+    // no key under the timeline (Sam 2026-12-07): pointing at it says what is there (tlTip)
   }
   // position in catalog.byCam[cam] of the camera's latest frame at et, or -1
   function lastOfCam(cam, et, body) {
@@ -7118,7 +7175,7 @@ function targetLabel(k) {
       el.title = lc ? `The ${CAMWORD[off]} camera is off because its window is closed: its pictures are not loaded, shown or heard, and the timeline shows ${CAMWORD[lc]} pictures only` : "";
     }
     // on the timeline (it shares the canvas's positioned parent), at the top of the lane, clear of the lane names
-    if (lc) { el.style.left = tl.offsetLeft + 30 + "px"; el.style.top = tl.offsetTop + Math.max(0, tl.clientHeight * LANES.nTop - 1) + "px"; }
+    if (lc) { el.style.left = tl.offsetLeft + 104 + "px"; el.style.top = tl.offsetTop + Math.max(0, lanes(tl.clientHeight).nTop - 1) + "px"; }
   }
   // The viewer sees only the cameras that are on: with one off, its frames leave the viewer's time order (order,
   // catalog.sorted), so the camera's field-of-view cone, the HUD's CAM line, the imaging target, "Camera now", the
@@ -7138,26 +7195,32 @@ function targetLabel(k) {
   // the body in view in the body view (bodymode.html), whose pictures alone the timeline and camera windows show
   const viewBody = () => (window.cassiniBodyMode && cassiniBodyMode.name) || null;
   window.studyBars = (g, w, h) => {
-    prep(); applyCams();
+    prep(); applyCams(); lookRuns = null;
     const vb = viewBody(), lc = liveCams();
     if (vb) return bodyBars(g, w, h, vb, lc);
-    const bw = 2, L = laneBox(h, lc), rT = h * LANES.rTop, rH = Math.max(4, h * LANES.rH);
+    const bw = 2, L = laneBox(h, lc), LL = lanes(h), runs = [];
     const sc = v => Math.min(1, Math.log1p(v) / Math.log1p(18));
-    const cN = new Array(6), cW = new Array(6);
+    const cN = new Array(6), cW = new Array(6), tg = new Map();
     for (let x = 0; x < w; x += bw) {
       const i0 = lastImageIndex(xToEt(x, w)) + 1, i1 = lastImageIndex(xToEt(x + bw, w)) + 1;
       if (i1 <= i0) continue;
-      cN.fill(0); cW.fill(0); let nN = 0, nW = 0, set = false;
-      for (let i = i0; i < i1; i++) { const k = order[i], c = catalog.cls[k], cam = catalog.cam[k]; if (!camOn(cam, lc)) continue; if (cam === "N") { cN[c]++; nN++; } else { cW[c]++; nW++; } if (catalog.rgb[k]) set = true; }
+      cN.fill(0); cW.fill(0); tg.clear(); let nN = 0, nW = 0, rank = 0, best = "", bv = 0;
+      for (let i = i0; i < i1; i++) {
+        const k = order[i], c = catalog.cls[k], cam = catalog.cam[k]; if (!camOn(cam, lc)) continue;
+        if (cam === "N") { cN[c]++; nN++; } else { cW[c]++; nW++; }
+        const si = catalog.setOf[k]; if (si >= 0) rank = Math.max(rank, SETRANK[catalog.sets[si].kind] || 0);
+        const t = catalog.target[k], v = (tg.get(t) || 0) + 1; tg.set(t, v); if (v > bv) { bv = v; best = t; }
+      }
       for (const [cnt, tot, lane] of [[cN, nN, L.N], [cW, nW, L.W]]) {
         if (!tot || !lane) continue;
         const [top, base] = lane;
-        let y = base; const H = sc(tot) * (base - top);
-        for (let c = 0; c < 6; c++) { if (!cnt[c]) continue; const hh = H * cnt[c] / tot; g.fillStyle = CLS[c][1]; g.fillRect(x, y - hh, bw - 0.5, hh); y -= hh; }
+        barStack(g, x, bw - 0.5, cnt, tot, base, sc(tot) * (base - top));
       }
-      if (set) { const s = rH / 3; g.fillStyle = CLS[1][1]; g.fillRect(x, rT, bw, s); g.fillStyle = CLS[2][1]; g.fillRect(x, rT + s, bw, s); g.fillStyle = CLS[3][1]; g.fillRect(x, rT + 2 * s, bw, s); }
+      setStripe(g, x, bw, LL, rank);
+      if (bv) addRun(runs, x, bw, lookName(best));
     }
-    unloadedBars(g, w, h, lc);
+    unloadedBars(g, w, h, lc, runs);
+    lookRow(g, w, h, runs.sort((a, b) => a.x0 - b.x0));
     laneNames(g, w, h, lc);
   };
   // the months not loaded (the clock's month and two either side are): their own catalog files, fetched when the
@@ -7193,7 +7256,7 @@ function targetLabel(k) {
     }
     return { files, cat };
   })();
-  function unloadedBars(g, w, h, lc) {
+  function unloadedBars(g, w, h, lc, runs) {
     if (typeof mission === "undefined" || !mission || !mission.frames_per_day) return;
     const v0 = xToEt(0, w), v1 = xToEt(w, w), bw = 2, L = laneBox(h, lc), vb = viewBody();
     const sc = v => Math.min(1, Math.log1p(v) / Math.log1p(18));
@@ -7210,14 +7273,17 @@ function targetLabel(k) {
       for (let x = 0, j = lo; x < w && j < c.et.length; x += bw) {
         const t1 = xToEt(x + bw, w);
         if (c.et[j] >= t1) continue;
-        cnt.N.fill(0); cnt.W.fill(0); const tot = { N: 0, W: 0 };
-        for (; j < c.et.length && c.et[j] < t1; j++) { const cam = c.cam[j]; if (!camOn(cam, lc) || (vb && c.target[j] !== vb) || !cnt[cam]) continue; cnt[cam][c.cls[j]]++; tot[cam]++; }
+        cnt.N.fill(0); cnt.W.fill(0); const tot = { N: 0, W: 0 }, tg = new Map(); let best = "", bv = 0;
+        for (; j < c.et.length && c.et[j] < t1; j++) {
+          const cam = c.cam[j]; if (!camOn(cam, lc) || (vb && c.target[j] !== vb) || !cnt[cam]) continue; cnt[cam][c.cls[j]]++; tot[cam]++;
+          const v = (tg.get(c.target[j]) || 0) + 1; tg.set(c.target[j], v); if (v > bv) { bv = v; best = c.target[j]; }
+        }
         for (const cam of ["N", "W"]) {
           if (!tot[cam] || !L[cam]) continue;
           const [top, base] = L[cam];
-          let y = base; const H = sc(tot[cam]) * (base - top);
-          for (let k = 0; k < 6; k++) { if (!cnt[cam][k]) continue; const hh = H * cnt[cam][k] / tot[cam]; g.fillStyle = CLS[k][1]; g.fillRect(x, y - hh, bw - 0.5, hh); y -= hh; }
+          barStack(g, x, bw - 0.5, cnt[cam], tot[cam], base, sc(tot[cam]) * (base - top));
         }
+        if (runs && bv) addRun(runs, x, bw, lookName(best));
       }
     }
     // the rest: frames per day
@@ -7242,7 +7308,7 @@ function targetLabel(k) {
   }
   // the same lanes with one body's pictures only (each camera's frames of it, walked once from left to right)
   function bodyBars(g, w, h, body, lc) {
-    const bw = 2, L = laneBox(h, lc), rT = h * LANES.rTop, rH = Math.max(4, h * LANES.rH);
+    const bw = 2, L = laneBox(h, lc), LL = lanes(h);
     const sc = v => Math.min(1, Math.log1p(v) / Math.log1p(18));
     const cnt = new Array(6), sets = new Uint8Array(Math.ceil(w / bw) + 1);
     for (const cam of ["N", "W"]) {
@@ -7256,29 +7322,118 @@ function targetLabel(k) {
         const t1 = xToEt(x + bw, w);
         if (a[j] >= t1) continue;
         cnt.fill(0); let tot = 0;
-        for (; j < a.length && a[j] < t1; j++) { const k = F.ks[j]; cnt[catalog.cls[k]]++; tot++; if (catalog.rgb[k]) sets[s] = 1; }
-        let y = base; const H = sc(tot) * (base - top);
-        for (let c = 0; c < 6; c++) { if (!cnt[c]) continue; const hh = H * cnt[c] / tot; g.fillStyle = CLS[c][1]; g.fillRect(x, y - hh, bw - 0.5, hh); y -= hh; }
+        for (; j < a.length && a[j] < t1; j++) { const k = F.ks[j], si = catalog.setOf[k]; cnt[catalog.cls[k]]++; tot++; if (si >= 0) sets[s] = Math.max(sets[s], SETRANK[catalog.sets[si].kind] || 0); }
+        barStack(g, x, bw - 0.5, cnt, tot, base, sc(tot) * (base - top));
       }
     }
-    for (let s = 0; s < sets.length; s++) if (sets[s]) { const x = s * bw, q = rH / 3; g.fillStyle = CLS[1][1]; g.fillRect(x, rT, bw, q); g.fillStyle = CLS[2][1]; g.fillRect(x, rT + q, bw, q); g.fillStyle = CLS[3][1]; g.fillRect(x, rT + 2 * q, bw, q); }
+    for (let s = 0; s < sets.length; s++) if (sets[s]) setStripe(g, s * bw, bw, LL, sets[s]);
     unloadedBars(g, w, h, lc);
     laneNames(g, w, h, lc);
   }
-  // (lc: the camera that is on alone, whose lane is the only one named; the pill on the timeline says the other is off)
+  // the rows' names in words, on a patch of the LCD so they stay readable over the bars (lc: the camera that is on
+  // alone, whose lane is the only one named; the pill on the timeline says the other is off)
   function laneNames(g, w, h, lc) {
-    const L = laneBox(h, lc), rT = h * LANES.rTop, rH = Math.max(4, h * LANES.rH);
-    g.fillStyle = "rgba(255,255,255,0.12)";
+    const L = laneBox(h, lc), LL = lanes(h), wide = w >= 520 && LL.look > 0, fs = LL.look ? 10.5 : 9;
+    g.fillStyle = "rgba(255,255,255,0.10)";
     for (const cam of ["N", "W"]) if (L[cam]) g.fillRect(0, L[cam][1], w, 1);
-    // lane names, on a patch of LCD so they stay readable over the bars
-    g.font = "400 9px 'Lucida Grande', Verdana, sans-serif"; g.textBaseline = "middle";
-    for (const [t, lane] of [["NAC", L.N], ["WAC", L.W], ["RGB", [rT, rT + rH]]]) {
-      if (!lane) continue;
-      const y = (lane[0] + lane[1]) / 2;
-      g.fillStyle = "rgba(16,17,20,0.85)"; g.fillRect(0, y - 6, 26, 12); g.fillStyle = "rgba(232,236,242,0.5)"; g.fillText(t, 2, y);
+    g.font = THEME.efont.replace(/\d+px/, fs + "px"); g.textBaseline = "middle";
+    // a short timeline names only the camera rows and the colour row, in short words (its moments row also holds
+    // what Cassini looked at)
+    const rows = [[wide && LL.mRows ? "Moments" : "", LL.mTop + 4], [LL.look ? "Looking at" : "", LL.lookY],
+      [L.N ? (wide ? "Narrow camera" : "Narrow") : "", (L.N || [0, 0])[0] + fs * .6], [L.W ? (wide ? "Wide camera" : "Wide") : "", (L.W || [0, 0])[0] + fs * .6],
+      [wide ? "Color pictures" : "Color", Math.min(h - fs * .6, LL.rTop + LL.rH / 2)]];
+    for (const [t, y] of rows) {
+      if (!t) continue;
+      const tw = g.measureText(t).width;
+      g.fillStyle = "rgba(14,16,20,0.82)"; g.fillRect(0, y - fs * .6, tw + 6, fs * 1.2); g.fillStyle = "rgba(232,236,242,0.72)"; g.fillText(t, 3, y + .5);
     }
     g.textBaseline = "top";
   }
+  // ---------- moments along the top, named, in the Moments window's colours (build.py: window.studyTlMoments) ----------
+  // Saturn's closest approaches are left out (one per orbit), and so are moons passed farther than 100,000 km
+  // (Titan's are all kept); where names would overlap, the more important one wins: milestones, then special
+  // moments, then close flybys, finds, transits and plumes, then the rest
+  const MCOL = { milestone: "#e8ecf2", special: "#f2c46d", closest: "#ef8f6b", find: "#9fd38a", transit: "#c49cf0", plume: "#f3f0e2", flyby: "#8ab6ff", movie: "#6fd6d0" };
+  const mType = e => e.kind === "milestone" ? "milestone" : e.kind === "flyby" ? "flyby" : (e.type && MCOL[e.type] ? e.type : "special");
+  const mShown = e => e.kind !== "flyby" || (e.body !== "SATURN" && (e.body === "TITAN" || !(e.altitude_km > 100000)));
+  const mPrio = e => e.kind === "milestone" ? 0 : mType(e) === "special" ? 1 : e.kind === "flyby" ? (e.altitude_km < 20000 ? 2 : 3) : 2;
+  const mLabel = e => e.kind === "flyby" ? titleCase(e.body) + (e.altitude_km < 10000 ? ` ${fmtInt(e.altitude_km)} km` : "") : e.label;
+  let placedMoments = [];
+  window.studyTlMoments = (g, w, h) => {
+    const L = lanes(h), v0 = xToEt(0, w), v1 = xToEt(w, w), pad = (v1 - v0) * .3, ends = Array.from({ length: L.mRows }, () => []);
+    const vb = viewBody();
+    g.font = THEME.efont.replace(/\d+px/, "10.5px"); g.textBaseline = "middle";
+    if (!L.mRows) {   // no room for names: the most important moments as marks along the ruler
+      for (const e of encounters) { const x = etToX(e.et, w); if (x < -4 || x > w + 4 || !mShown(e) || mPrio(e) > 2) continue; g.fillStyle = MCOL[mType(e)]; g.beginPath(); g.moveTo(x - 3, 13); g.lineTo(x + 3, 13); g.lineTo(x, 18); g.fill(); }
+      placedMoments = []; return;
+    }
+    const list = encounters.filter(e => e.et > v0 - pad && e.et < v1 && mShown(e) && (!window.studyEncounterShown || studyEncounterShown(e)) && (!vb || e.body === vb || (typeof momentBody === "function" && momentBody(e) === vb)))
+      .sort((a, b) => mPrio(a) - mPrio(b) || a.et - b.et);
+    placedMoments = [];
+    for (const e of list) {
+      const sx = etToX(e.et, w); if (sx < -2 || sx > w + 2) continue;
+      const lab = mLabel(e), lw = g.measureText(lab).width + 12, x = Math.max(0, Math.min(sx, w - lw));
+      for (let r = 0; r < L.mRows; r++) {
+        if (!ends[r].every(([a, b]) => x + lw + 4 < a || x > b + 4)) continue;
+        ends[r].push([x, x + lw]); placedMoments.push({ e, sx, x, lw, y: L.mTop + 4 + r * L.rowH, lab }); break;
+      }
+    }
+    for (const p of placedMoments) {
+      g.fillStyle = MCOL[mType(p.e)]; g.beginPath(); g.moveTo(p.sx - 3.5, p.y - 3); g.lineTo(p.sx + 3.5, p.y - 3); g.lineTo(p.sx, p.y + 3); g.fill();
+      g.fillStyle = "rgba(232,236,242,0.9)"; g.fillText(p.lab, p.x + (p.x < p.sx - 1 ? 0 : 6), p.y + (p.x < p.sx - 1 ? 9 : .5));
+    }
+    // what Cassini looked at, dimmer, in the gaps of the first row
+    if (lookRuns && !L.look) {
+      const y = L.mTop + 4 + (L.mRows - 1) * L.rowH, row = ends[L.mRows - 1]; let last = -1e9;
+      for (const r of lookRuns) {
+        if (!r.name) continue;
+        const tw = g.measureText(r.name).width, x = Math.max(r.x0, last + 10);
+        if (x >= w || x > r.x1 + 30 || !row.every(([a, b]) => x + tw + 6 < a || x > b + 6)) continue;
+        g.fillStyle = "rgba(200,210,224,0.5)"; g.fillText(r.name, x, y + .5); last = x + tw;
+      }
+    }
+    g.textBaseline = "alphabetic";
+  };
+  // ---------- pointing at the timeline says what is there ----------
+  const tlTip = (() => {
+    const tl = $("tl"), tip = document.createElement("div");
+    tip.id = "tltip"; tip.hidden = true; tl.parentNode.appendChild(tip);
+    const hide = () => { tip.hidden = true; };
+    tl.addEventListener("pointerleave", hide);
+    tl.addEventListener("pointerdown", hide);
+    tl.addEventListener("pointermove", e => {
+      if (e.buttons || state.dragging || e.pointerType === "touch" || !catalog || !catalog.cls) return hide();
+      const w = tl.clientWidth, h = tl.clientHeight, x = e.offsetX, y = e.offsetY, L = lanes(h);
+      if (y < 5) return hide();   // the activity strip has its own tooltip
+      let html = "";
+      const m = y < L.mTop + L.mRows * 13 + 4 && placedMoments.find(p => x >= Math.min(p.x, p.sx) - 3 && x <= p.x + p.lw && Math.abs(y - p.y) <= 7);
+      if (m) {
+        const d = new Date(etToMs(m.e.et));
+        html = `<b>${m.e.kind === "flyby" ? `${titleCase(m.e.body)} flyby` : m.e.label}</b> · ${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()} ${d.toISOString().slice(11, 16)} UTC` +
+          (m.e.kind === "flyby" ? ` · ${fmtInt(m.e.altitude_km)} km` : m.e.why ? `<br>${m.e.why}` : "");
+      } else {
+        const t0 = xToEt(x - 4, w), t1 = xToEt(x + 4, w), lc = liveCams(), vb = viewBody();
+        const i0 = lastImageIndex(t0) + 1, i1 = lastImageIndex(t1) + 1, c = { N: new Set(), W: new Set() }, n = { N: 0, W: 0 }, sets = { true: 0, false: 0, two: 0 }, tg = new Map();
+        for (let i = i0; i < i1; i++) {
+          const k = order[i], cam = catalog.cam[k]; if (!camOn(cam, lc) || (vb && catalog.target[k] !== vb)) continue;
+          n[cam]++; c[cam].add(catalog.cls[k]); tg.set(catalog.target[k], (tg.get(catalog.target[k]) || 0) + 1);
+          const si = catalog.setOf[k]; if (si >= 0) sets[catalog.sets[si].kind]++;
+        }
+        const span = t1 - t0, when = `${new Date(etToMs((t0 + t1) / 2)).toISOString().slice(0, 16).replace("T", " ")} UTC ± ${fmtDur(span / 2)}`;
+        if (!n.N && !n.W) html = `<b>${when}</b><br>No pictures here${i1 <= 0 || xToEt(x, w) < loadedSpan[0] || xToEt(x, w) > loadedSpan[1] ? " (or this stretch isn't loaded yet; move the clock here to see its pictures)" : ""}`;
+        else {
+          const top = [...tg].sort((a, b) => b[1] - a[1])[0][0];
+          const cam = (k, nm) => n[k] ? `${fmtInt(n[k])} ${nm} picture${n[k] > 1 ? "s" : ""}, ${c[k].size > 1 ? `${c[k].size} filters (${[...c[k]].sort().map(q => FNAME[q].toLowerCase()).join(", ")})` : `one filter (${FNAME[[...c[k]][0]].toLowerCase()})`}` : "";
+          const col = [[sets.true, "true color"], [sets.false, "false color"], [sets.two, "two-filter color"]].filter(p => p[0]).map(p => `${fmtInt(p[0])} in ${p[1]} sets`);
+          html = `<b>${when}</b> · looking at <b>${lookName(top) || "an unknown target"}</b><br>${[cam("N", "narrow-angle"), cam("W", "wide-angle")].filter(Boolean).join("<br>")}<br>${col.length ? col.join(", ") : "No color pictures"}`;
+        }
+      }
+      tip.innerHTML = html; tip.hidden = false;
+      const r = tip.getBoundingClientRect(), left = Math.max(0, Math.min(tl.offsetLeft + x + 12, tl.offsetLeft + w - r.width));
+      tip.style.left = left + "px"; tip.style.top = tl.offsetTop - r.height - 6 + "px";
+    });
+    return { hide };
+  })();
   const FNAME = ["Clear", "Red", "Green", "Blue", "IR / methane", "UV"];
   let lastI = "";
   const baseHud = window.studyHud;
@@ -10953,6 +11108,8 @@ function targetLabel(k) {
         hint: "The film plays forward, then back to its first picture: twice as long, good for a movie of a few frames. Suggested when a film would last under a second." });
     D({ key: "export.hdr", label: "HDR film", type: "toggle", value: false,
         hint: "The film as HDR video (HEVC, HDR10): the bright parts the usual film rolls off at white (lit rings, bright limbs, glare) shine brighter than white on an HDR screen (an iPhone, a recent Mac or TV). Made by the frame server; plays as the usual film's brightness on other screens only where the player tone maps it, so keep it off for films meant for anywhere." });
+    D({ key: "export.view", label: "3D view beside the pictures", type: "toggle", value: false,
+        hint: "The film gets a square pane beside the pictures with the 3D view at the moment of each picture: Cassini, its camera cones, the bodies, orbits and labels, drawn the way the page draws them (the view as you have set it: the follow camera, or your own). Made in this browser; the page's view jumps along while it is made." });
     D({ key: "export.caption", label: "Captions", type: "toggle", value: true, hint: "A strip under each camera with the time, target, filters and kind of picture." });
     D({ key: "export.local", label: "Make films on this computer", type: "toggle", value: true,
         hint: "The film is put together and encoded by this browser from the pictures the frame server already has (and the movie steps worked out here), so making it costs the server nothing but the pictures. Off, or at sizes above 1024, Mosaics at full resolution or in a browser that cannot encode video, the frame server makes it." });
@@ -11157,6 +11314,12 @@ function targetLabel(k) {
     $("exsum").textContent = "Counting pictures…";
     // another stretch than the one the Cameras were picked for (and not set by hand since): pick them for it
     if (X.auto && X.cams === X.auto.cams && (X.a !== X.auto.a || X.b !== X.auto.b)) { X.cams = null; segs(); }
+    // with one camera window closed its camera is off (cassiniFeeds.liveCams): the open one's frames alone are planned,
+    // never both cameras' first (the Cameras buttons still load the other)
+    if (!X.cams) {
+      const lc = window.cassiniFeeds && cassiniFeeds.liveCams ? cassiniFeeds.liveCams() : null;
+      if (lc) { X.cams = lc; X.auto = { cams: lc, a: X.a, b: X.b }; segs(); }
+    }
     timer = setTimeout(async () => {
       const key = params();
       try {
@@ -11183,7 +11346,7 @@ function targetLabel(k) {
         const suggest = !p.boomerang && !opt("export.boomerang", false) && p.count >= 3 && p.seconds < BOOM_SUGGEST;
         $("exboomw").classList.toggle("suggest", suggest);
         const boom = p.boomerang ? " · boomerang (forward, then back)" : suggest ? `<br><span class="tip">A short film: Boomerang plays it forward, then back, to linger on it.</span>` : "";
-        $("exsum").innerHTML = p.count ? `${p.count.toLocaleString()} pictures (NAC ${n.N.toLocaleString()}, WAC ${n.W.toLocaleString()}) · film ${fmtDur(p.seconds)} at ${p.width}×${p.height} · about ${mb.toFixed(mb < 10 ? 1 : 0)} MB${p.seconds > SOUND_MOST ? " · without sound (over 30 min)" : ""}${edited}${boom}${fullNote(p.full)}` : `<span class="warn">No pictures in this stretch.</span>`;
+        $("exsum").innerHTML = p.count ? `${p.count.toLocaleString()} pictures (NAC ${n.N.toLocaleString()}, WAC ${n.W.toLocaleString()}) · film ${fmtDur(p.seconds)} at ${p.width + (viewOn() ? viewPane(p) : 0)}×${p.height}${viewOn() ? " with the 3D view" : ""} · about ${mb.toFixed(mb < 10 ? 1 : 0)} MB${p.seconds > SOUND_MOST ? " · without sound (over 30 min)" : ""}${edited}${boom}${fullNote(p.full)}` : `<span class="warn">No pictures in this stretch.</span>`;
         $("exgo").disabled = !p.count;
         if (PUB() && p.count && !(await videoCodec(p.width, p.height))) { $("exsum").innerHTML += `<br><span class="warn">${NO_CODEC}</span>`; $("exgo").disabled = true; }
       } catch (err) { $("exsum").innerHTML = `<span class="warn">${PUB() ? `Could not plan the film: ${err.message || err}` : `No frame server at ${FRAMES}.`}</span>`; }
@@ -11220,6 +11383,8 @@ function targetLabel(k) {
     $("exgo").disabled = true; setState("Starting…", 0); $("exdone").hidden = true;
     const plan = X.plan;
     if (await canMakeHere(plan)) return makeHere(plan, X.planKey);
+    // the 3D view is drawn by this page, so a film with it is made here or not at all
+    if (viewOn()) { $("exgo").disabled = false; return setState(opt("export.hdr", false) ? "A film with the 3D view is made in this browser: turn HDR off." : plan.full || paneOf(plan) > 1024 ? "A film with the 3D view is made in this browser: pick 1024 px or smaller." : (await videoCodec(plan.width + viewPane(plan), plan.height)) ? "This film cannot be made in the page." : NO_CODEC, 0); }
     // the public site has no frame server to make it (D1)
     if (PUB()) { $("exgo").disabled = false; return setState(await videoCodec(plan.width, plan.height) ? "This film cannot be made in the page." : NO_CODEC, 0); }
     try {
@@ -11390,17 +11555,21 @@ function targetLabel(k) {
   }
   // the pane's side: the film is a pane per camera wide (export.py width)
   const paneOf = (plan, cams = X.cams || "NW") => plan.width / cams.length;
+  // the 3D view's pane beside the pictures: square, as tall as a camera's picture (its caption strip under it)
+  const viewPane = (plan, cams = X.cams || "NW") => paneOf(plan, cams);
+  const viewOn = () => !!window.cassiniExportView && !!opt("export.view", false);
+  const spaceView = px => window.cassiniExportView.start(px);
   // export.py caption_h
   const capH = (plan, caption = opt("export.caption", true), cams) => (caption ? 2 * Math.round(CAPTION * paneOf(plan, cams) / 1024 / 2) : 0);
   // whether this film is made here: the setting, a size the windows' pictures already come in (not Full, not "up
   // to"), a plan that lists its tries, a look the studio's renderer can draw, and a browser that encodes video. On the
   // public site the setting and HDR do not count (every film is made here: D1)
-  async function canMakeHere(plan, F = filmOf(X.planKey)) {
-    if (!PUB() && (!opt("export.local", true) || opt("export.hdr", false))) return false;
+  async function canMakeHere(plan, F = filmOf(X.planKey), view = viewOn()) {
+    if (!PUB() && ((!opt("export.local", true) && !view) || opt("export.hdr", false))) return false;
     if (plan.full || !plan.pictures.length || !plan.pictures[0].tries) return false;
     if (paneOf(plan, F.cams) > 1024 || plan.height !== paneOf(plan, F.cams) + capH(plan, F.caption, F.cams)) return false;
     if (editedHere(F.key) && !(window.cassiniStudio && window.cassiniStudio.renderer)) return false;
-    return !!(await videoCodec(plan.width, plan.height));
+    return !!(await videoCodec(plan.width + (view ? viewPane(plan, F.cams) : 0), plan.height));
   }
   // a picture's address at the pane's size, with the look and movie style the plan was made with (the makers
   // export.py's Pictures.make calls)
@@ -11628,7 +11797,7 @@ function targetLabel(k) {
   // the Export window's film made here
   async function makeHere(plan, key) {
     const job = X.job = { id: "here:" + key, here: true };
-    const out = await filmHere(plan, key, { alive: () => X.job === job, tell: setState });
+    const out = await filmHere(plan, key, { alive: () => X.job === job, tell: setState, view: viewOn() });
     if (!out) return;
     X.made = out.made;
     doneHere(out.blob, plan, out.took, out.audio);
@@ -11638,7 +11807,9 @@ function targetLabel(k) {
   // (ui.tell has said why)
   async function filmHere(plan, key, ui) {
     const F = filmOf(key), setState = ui.tell, bg = () => F.bg;
-    const stop = { done: false }, cams = F.cams, size = paneOf(plan, cams), ch = capH(plan, F.caption, cams), W = plan.width, H = plan.height;
+    const stop = { done: false }, cams = F.cams, size = paneOf(plan, cams), ch = capH(plan, F.caption, cams), H = plan.height;
+    // the 3D view beside the pictures (export.view): a square pane right of the cameras, its caption under it
+    const VW = ui.view ? viewPane(plan, cams) : 0, W = plan.width + VW;
     const t0 = performance.now();
     await steadied(stop, setState);
     if (!ui.alive()) return null;
@@ -11655,6 +11826,11 @@ function targetLabel(k) {
                       on: (e, n) => !!(editOf(key) || ex.own.has(e.id) || ex.ev[n]) };
     }
     const vc = await videoCodec(W, H), { Muxer, ArrayBufferTarget } = await import(MUXER);
+    if (!vc) { setState(NO_CODEC, 0); return null; }
+    let space = null, viewEts = null;
+    if (VW) {
+      try { space = spaceView(VW); } catch (err) { setState(`The 3D view cannot be drawn here: ${err.message || err}`, 0); return null; }
+    }
     // the soundtrack first (the live sound's synth, offline, as soundtrack makes it), so the film is written in one go
     let sound = null;
     if (F.sound && window.cassiniSound && window.cassiniSound.render) {
@@ -11715,7 +11891,7 @@ function targetLabel(k) {
     });
     try {
       for (let n = 0; n < pics.length; n++) {
-        if (!ui.alive()) { stop.done = true; if (shown) shown.vf.close(); venc.close(); return null; }
+        if (!ui.alive()) { stop.done = true; if (shown) shown.vf.close(); venc.close(); if (space) space.end(); return null; }
         if (failed) throw failed;
         while (nxt < pics.length && nxt < n + ahead) { todo.push(measured(pics[nxt], pictureOf(pics[nxt], size, stop, key))); nxt++; }
         const e = pics[n], got = await todo.shift(), { what } = got;
@@ -11772,7 +11948,20 @@ function targetLabel(k) {
             if (e.skipped) { g.textAlign = "right"; g.fillStyle = "rgb(138,182,255)"; g.font = `${small}px ${mono}`; g.fillText(`skipped ${durOf(e.skipped)}`, x0 + size - ch * 0.35, size + ch / 2); }
           }
         }
-        if (shown && (held || same)) shown.frames += e.frames;
+        // the 3D view at this picture's moment (a picture taken at the same second as the one before shows the same view)
+        let viewMoved = false;
+        if (space && e.t !== space.t) {
+          const vimg = await space.at(e.t);
+          if (!ui.alive()) continue;
+          g.drawImage(vimg, plan.width, 0, VW, VW);
+          if (ch) {
+            g.fillStyle = "rgb(8,10,14)"; g.fillRect(plan.width, VW, VW, ch);
+            g.textBaseline = "middle"; g.textAlign = "left"; g.fillStyle = "rgb(222,228,236)"; g.font = `${font}px ${mono}`;
+            g.fillText(space.caption(e), plan.width + ch * 0.35, VW + ch / 2);
+          }
+          viewMoved = true;
+        }
+        if (shown && (held || same) && !viewMoved) shown.frames += e.frames;
         else {
           flush();
           shown = { at, frames: e.frames, vf: new VideoFrame(film, { timestamp: Math.round(at * 1e6 / RATE), duration: Math.round(e.frames * 1e6 / RATE) }) };
@@ -11791,17 +11980,20 @@ function targetLabel(k) {
       await venc.flush();
       if (failed) throw failed;
       venc.close();
+      if (space) { viewEts = space.ets; space.end(); space = null; }
       if (ac) await encodeSound(sound, ac, muxer);
       muxer.finalize();
     } catch (err) {
       stop.done = true;
+      if (space) space.end();
       try { if (shown) shown.vf.close(); venc.close(); } catch (e) {}
       console.warn("export here", err);
       setState(`Failed here: ${err.message || err}`, 0);
       return null;
     }
     const blob = new Blob([lastHeld(target.buffer, lastHold / 1e6)], { type: "video/mp4" }), took = (performance.now() - t0) / 1000;
-    return { blob, took, audio: !!ac, made: { kinds, codec: vc.codec, audio: ac ? ac.codec : null, seconds: took, bytes: blob.size, frames: at } };
+    return { blob, took, audio: !!ac, made: { kinds, codec: vc.codec, audio: ac ? ac.codec : null, seconds: took, bytes: blob.size, frames: at, width: W, height: H, view: !!VW,
+      ...(viewEts ? { views: viewEts.length, viewOff: viewEts.reduce((m, [a, b]) => Math.max(m, Math.abs(a - b)), 0), viewSpan: viewEts.length ? Math.max(...viewEts.map(v => v[1])) - Math.min(...viewEts.map(v => v[1])) : 0 } : {}) } };
   }
   // the soundtrack's AudioBuffer (soundtrack's, kept here instead of sent)
   async function soundOf(plan) {
@@ -11863,7 +12055,7 @@ function targetLabel(k) {
     return createImageBitmap(await r.blob());
   }
   function doneHere(blob, plan, took, audio) {
-    const url = URL.createObjectURL(blob), name = nameOf(plan, iso(X.a));
+    const url = URL.createObjectURL(blob), name = nameOf(plan, iso(X.a)).replace(/\.mp4$/, X.made && X.made.view ? "-3d.mp4" : ".mp4");
     setState(`Done here in ${fmtDur(Math.max(1, Math.round(took)))}${audio ? " · with sound" : ""}`, 1);
     $("exdone").hidden = false;
     const v = $("exvid"); v.hidden = false; v.src = url; v.dataset.src = url;
@@ -11895,6 +12087,7 @@ function targetLabel(k) {
     $("exhdr").parentElement.style.display = PUB() ? "none" : "";
     $("exsize").value = full ? SIZES.length - 1 : near; $("exsizev").textContent = full ? "Full" : sz > 1024 ? `≤ ${sz} px` : `${sz} px`;
     $("exsound").checked = opt("export.sound", false); $("excap").checked = opt("export.caption", true); $("exboom").checked = opt("export.boomerang", false); $("exhdr").checked = opt("export.hdr", false);
+    $("exview").checked = viewOn(); $("exvieww").hidden = !window.cassiniExportView;
     segs();
   }
   // o.full: opens on Picture size Full, or off it (the highlighted stretch's "Full resolution…" and "Save movie…", segment.html)
@@ -11926,6 +12119,7 @@ function targetLabel(k) {
   $("excap").addEventListener("change", e => { setOpt("export.caption", e.target.checked); estimate(); });
   $("exboom").addEventListener("change", e => { setOpt("export.boomerang", e.target.checked); estimate(); });
   $("exhdr").addEventListener("change", e => { setOpt("export.hdr", e.target.checked); estimate(); });
+  $("exview").addEventListener("change", e => { setOpt("export.view", e.target.checked); estimate(); });
   $("exgo").addEventListener("click", go);
   $("exclear").addEventListener("click", () => { clear(); X.cams = null; });
   card.addEventListener("click", e => { if (e.target.closest(".close")) { e.stopPropagation(); close(); } }, true);
@@ -11940,6 +12134,143 @@ function targetLabel(k) {
   });
   const go2 = $("gomenu");
   if (go2) { const li = document.createElement("li"); li.innerHTML = '<button id="goexport">Export Movie…<span class="kbd">E</span></button>'; go2.appendChild(li); li.querySelector("button").addEventListener("click", () => open()); }
+})();
+
+// ---------- the 3D view for a film (export.view): the page's own view, drawn at each picture's moment ----------
+// window.cassiniExportView.start(px) takes over the view for a film and answers { t, at(t), caption(e), end() }:
+// at(t) moves the mission clock to t (unix seconds, a picture's time), lets the page's own frame loop draw it (the
+// bodies, Cassini and its pointing, the camera cones, orbits and trail with their glow, the labels), and answers a
+// px x px canvas: the middle square of the 3D view, the HUD screen-blended over it as the page does (#hud), and the
+// labels as the page places them. Nothing is drawn a second way: the frame is the page's, read back as it is drawn
+// (the canvases keep no drawing buffer, so it is read in the same task, from cassiniPerf.frame). The follow camera is
+// set on the boresight at each moment (the easing the live view uses would lag a film that jumps from picture to
+// picture). end() gives the view back: the clock, play, the resolution and the background pause as they were.
+(function () {
+  const WAIT_MS = 6000;     // a frame not drawn by then: the tab is hidden, or the page stopped drawing
+  const raf = () => new Promise(r => requestAnimationFrame(r));
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const etOf = t => utcToEt(new Date(t * 1000).toISOString().slice(0, 19));
+  const titled = s => (s || "").replace(/_/g, " ").toLowerCase().replace(/(^|[^a-z])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+  function start(px) {
+    const P = window.cassiniPerf, A = window.cassiniAway;
+    if (typeof renderer === "undefined" || typeof state === "undefined" || !P) throw new Error("no 3D view on this page");
+    const was = { et: state.et, playing: state.playing, keep: A ? A.keepRunning : false, frame: P.frame, coverage: coverage.slice() };
+    // the clock may go anywhere the mission's tracks reach while the film is made, not only where the page's pictures
+    // are built (Settings > Playback > Only years with pictures built narrows coverage): a film's picture outside them
+    // is still drawn at its own moment
+    if (typeof mission !== "undefined" && mission && mission.coverage) coverage = [Math.min(coverage[0], mission.coverage[0] + 1), Math.max(coverage[1], mission.coverage[1] - 1)];
+    if (state.playing) setPlaying(false);
+    // the page keeps drawing while the film is made, even behind another window (cassiniAway)
+    if (A) { A.keepRunning = true; A.check(); }
+    // drawn sharp enough for the pane: the canvas's shorter side at least px pixels (at most 3x the screen's CSS pixels)
+    const css = Math.max(1, Math.min(canvas.clientWidth, canvas.clientHeight));
+    const pr = Math.min(3, Math.max(Math.min(window.devicePixelRatio || 1, 2), px / css));
+    renderer.setPixelRatio(pr); if (hudRenderer) hudRenderer.setPixelRatio(pr); resize();
+    const out = document.createElement("canvas"); out.width = out.height = px;
+    const g = out.getContext("2d", { alpha: false });
+    let want = null, drawn = 0;
+    // automatic quality would lower the resolution while the film is made (every frame waits on pictures): it is not
+    // asked while the view is taken over; each frame the page draws counts, the second after the clock moved is kept
+    P.frame = (now, drew) => {
+      if (!drew || !want) return;
+      if (++drawn < 2) { P.invalidate(); return; }
+      try { grab(); want.ok(out); } catch (err) { want.fail(err); }
+      want = null;
+    };
+    function grab() {
+      const cw = canvas.width, chh = canvas.height, s = Math.min(cw, chh);
+      g.fillStyle = "#000"; g.fillRect(0, 0, px, px);
+      g.imageSmoothingQuality = "high";
+      g.drawImage(canvas, (cw - s) / 2, (chh - s) / 2, s, s, 0, 0, px, px);
+      if (typeof hudCanvas !== "undefined" && hudCanvas && !document.body.classList.contains("nohud")) {
+        const hw = hudCanvas.width, hh = hudCanvas.height, hs = Math.min(hw, hh);
+        g.globalCompositeOperation = "screen";
+        g.drawImage(hudCanvas, (hw - hs) / 2, (hh - hs) / 2, hs, hs, 0, 0, px, px);
+        g.globalCompositeOperation = "source-over";
+      }
+      labels();
+    }
+    // the labels as the page placed them (updateLabels, #labels): each line of text at its own place, size and color,
+    // with the tick before it; at the opacity the page gives them when the interface shows (not its idle fade)
+    function labels() {
+      const box = document.getElementById("labels");
+      if (!box || document.body.classList.contains("s-nolabels") || getComputedStyle(box).display === "none") return;
+      const r0 = canvas.getBoundingClientRect(), side = Math.min(r0.width, r0.height), k = px / side;
+      const ox = r0.left + (r0.width - side) / 2, oy = r0.top + (r0.height - side) / 2;
+      const range = document.createRange();
+      for (const el of box.children) {
+        if (el.hidden || !el.classList.contains("lbl")) continue;
+        const cs = getComputedStyle(el);
+        if (cs.display === "none" || cs.visibility === "hidden") continue;
+        const r = el.getBoundingClientRect();
+        if (r.right < ox || r.left > ox + side || r.bottom < oy || r.top > oy + side) continue;
+        g.save();
+        g.globalAlpha = el.classList.contains("focus") || el.classList.contains("cassini") || el.classList.contains("probe") ? 1 : el.classList.contains("site") ? 0.78 : 0.75;
+        g.textBaseline = "middle"; g.textAlign = "left";
+        const glow = el.classList.contains("site") ? 0 : 6 * k;
+        // the tick (.lbl::before): 12 px of line, 2 px in, 7 px down
+        g.fillStyle = cs.color; g.shadowColor = cs.color; g.shadowBlur = glow;
+        g.fillRect((r.left - ox + 2) * k, (r.top - oy + 7) * k, 12 * k, Math.max(1, k));
+        for (const node of el.childNodes) {
+          const text = (node.textContent || "").trim();
+          if (!text) continue;
+          const ns = node.nodeType === 1 ? getComputedStyle(node) : cs;
+          if (node.nodeType === 1 && ns.display === "none") continue;
+          range.selectNodeContents(node);
+          const tr = range.getBoundingClientRect();
+          if (!tr.width) continue;
+          g.font = `${ns.fontStyle} ${ns.fontWeight} ${parseFloat(ns.fontSize) * k}px ${ns.fontFamily}`;
+          if ("letterSpacing" in g) g.letterSpacing = `${(parseFloat(ns.letterSpacing) || 0) * k}px`;
+          g.fillStyle = ns.color; g.shadowColor = ns.color; g.shadowBlur = node.nodeType === 1 ? 0 : glow;
+          g.fillText(ns.textTransform === "uppercase" ? text.toUpperCase() : text, (tr.left - ox) * k, (tr.top + tr.height / 2 - oy) * k);
+        }
+        g.restore();
+      }
+    }
+    const V = {
+      t: null,
+      ets: [],     // [the picture's moment, the moment drawn] for each view drawn (test_export_view.mjs)
+      async at(t) {
+        const et = etOf(t);
+        setTime(et);
+        // a moment the view cannot reach is said, never drawn at another moment
+        if (Math.abs(state.et - et) > 1) throw new Error(`the 3D view has no data for ${new Date(t * 1000).toISOString().slice(0, 19)} UTC`);
+        // the data of the moment (a year or month of tracks, pointing and pictures) before it is drawn
+        for (let w = 0; typeof yearReady === "function" && !yearReady() && w < 600; w++) await sleep(50);
+        updateBodies();
+        // the follow camera straight on the boresight of the camera that took the latest picture (updateFollow eases
+        // 1 - e^(-dt/tau) of the way: a long dt is all of it)
+        if (state.follow && typeof updateFollow === "function") updateFollow(1e4);
+        V.t = t;
+        V.ets.push([et, state.et]);
+        drawn = 0;
+        const got = new Promise((ok, fail) => { want = { ok, fail }; });
+        P.invalidate();
+        const late = sleep(WAIT_MS).then(() => { if (want) throw new Error("the 3D view stopped drawing: keep Cassini OS on screen while the film is made"); });
+        try { return await Promise.race([got, late]); } finally { want = null; }
+      },
+      // the pane's caption: the moment, then where Cassini is from the picture's target
+      caption(e) {
+        const when = new Date(e.t * 1000).toISOString().slice(0, 19).replace("T", " ") + " UTC";
+        const tg = e.target && typeof pos !== "undefined" && pos[e.target] && pos.CASSINI ? e.target : null;
+        const km = tg ? Math.hypot(pos[tg][0] - pos.CASSINI[0], pos[tg][1] - pos.CASSINI[1], pos[tg][2] - pos.CASSINI[2]) : 0;
+        return [when, "Cassini", tg ? `${Math.round(km).toLocaleString("en-US")} km from ${titled(tg)}` : ""].filter(Boolean).join(" · ");
+      },
+      end() {
+        P.frame = was.frame;
+        want = null;
+        if (A) { A.keepRunning = was.keep; A.check(); }
+        coverage = was.coverage;
+        setTime(was.et);
+        if (was.playing) setPlaying(true);
+        // the resolution automatic quality chose (perf.html applies it again on a resize)
+        window.dispatchEvent(new Event("resize"));
+        P.invalidate();
+      }
+    };
+    return V;
+  }
+  window.cassiniExportView = { start };
 })();
 </script>
 <script>
@@ -13986,7 +14317,7 @@ void main() {
   const ME = { a: null, b: null, frames: [], pictures: "movie", loading: false, error: "", drop: new Set(), targets: null, filters: null, edit: "",
     levels: new Map(), even: 0, ctr: null, mos: null, crop: null, crop2: null, nudge: new Map(), stab: null, fedit: new Map(), lv: { level: {}, even: {}, done: 0, total: null, ready: false, error: "" },
     sel: -1, anchor: -1, picked: new Set(), none: false, selOf: {}, showOut: !!opt("movieEdit.showOut", false), src: "movie", undo: [], playing: false, pending: null,
-    scope: "movie" };
+    scope: "movie", only: null };
   const EV = 2, NUDGE = 0.5, CROP = 0.05, EVEN = 30;   // as export.py's LEVEL_EV, NUDGE_MOST, CROP_LEAST, EVEN_MOST
   const STAB = 60;                                      // film_steady.SMOOTH_MOST
 
@@ -14125,6 +14456,14 @@ void main() {
   const WHOLE = [0, 0, 1, 1], boxStr = b => b.map(v => +v.toFixed(4)).join("_");
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const camsOf = () => (/^(N|W|NW)$/.test(EX.state.cams || "") ? EX.state.cams : "NW");
+  // A closed camera window turns its camera off (cassiniFeeds.liveCams): a stretch opened then lists, shows and makes
+  // only the open camera's frames (ME.only), and the editor offers to load the other camera's too (alsoLoad)
+  const CAMWORD = { N: "NAC", W: "WAC" };
+  const liveCam = () => (window.cassiniFeeds && cassiniFeeds.liveCams ? cassiniFeeds.liveCams() : null);
+  function alsoLoad() {
+    if (!ME.only) return;
+    ME.only = null; load();
+  }
   // Mosaics: the editor's choice (whole: a mosaic pass once, finished, and a mosaic movie a lap at a time; tiles: every
   // tile as it is taken), else as the windows have them (Settings > Movie > Mosaic movie frames for mosaic movies,
   // Settings > Playback > Complete mosaics only for mosaic passes); the plan's, the levels' and the film's (export.py mos=)
@@ -14252,8 +14591,9 @@ void main() {
   async function load() {
     const n = ++ask;
     ME.loading = true; ME.error = ""; ME.frames = []; ME.lv = { level: {}, even: {}, done: 0, total: null, ready: ME.lv.ready, error: "" }; render();
-    // every frame of the stretch, however many (list=1: the plan's cap is the film's, not the list's)
-    const q = new URLSearchParams({ from: isoOf(ME.a), until: isoOf(ME.b), cams: "NW", fps: opt("export.adaptive", true) ? "auto" : String(opt("export.fps", 12)),
+    // every frame of the stretch, however many (list=1: the plan's cap is the film's, not the list's), of the open
+    // camera alone while the other one's window is closed (ME.only)
+    const q = new URLSearchParams({ from: isoOf(ME.a), until: isoOf(ME.b), cams: ME.only || "NW", fps: opt("export.adaptive", true) ? "auto" : String(opt("export.fps", 12)),
       size: "512", sound: "0", caption: "0", pictures: ME.pictures, list: "1" });
     // how far the frame server is (progress=: /export/plan-progress/<key>.json, every half second; a server without
     // it answers 404 throughout, and the words fall back to the time so far)
@@ -14365,8 +14705,19 @@ void main() {
   function side() {
     const tg = count(e => e.target || "UNKNOWN"), fl = count(e => e.filters), cm = count(e => e.cam, ME.frames);
     const two = cm.length > 1;
-    $("metabs").hidden = !two;
-    if (two) {
+    // only the open camera loaded (its window open, the other's closed): its tab, and the offer to load the other's
+    const off = ME.only && (ME.only === "N" ? "W" : "N");
+    $("metabs").hidden = !two && !off;
+    if (off) {
+      const tab = document.createElement("button"); tab.setAttribute("role", "tab"); tab.dataset.v = ME.only; tab.setAttribute("aria-selected", "true");
+      tab.title = `The ${ME.only === "N" ? "narrow-angle" : "wide-angle"} camera's frames: only its window is open`;
+      tab.innerHTML = `${CAMWORD[ME.only]}<i></i>`; tab.lastChild.textContent = ME.frames.length.toLocaleString();
+      const also = document.createElement("button"); also.id = "mealso"; also.className = "camchip";
+      also.title = `The ${CAMWORD[off]} window is closed, so its frames were not loaded. Load them too, to make the movie from ${CAMWORD[off]} instead`;
+      also.innerHTML = `<span></span><b></b>`; also.firstChild.textContent = `${CAMWORD[off]} off`; also.lastChild.textContent = `Load ${CAMWORD[off]} too`;
+      also.addEventListener("click", alsoLoad);
+      $("metabs").replaceChildren(tab, also);
+    } else if (two) {
       $("metabs").replaceChildren(...["N", "W"].map(c => {
         const b = document.createElement("button"); b.setAttribute("role", "tab"); b.dataset.v = c;
         b.setAttribute("aria-selected", String(camsOf() === c));
@@ -14385,8 +14736,9 @@ void main() {
       if (two) b.addEventListener("click", () => camera(c));
       return b;
     }));
-    $("mecamnote").textContent = two ? "One camera per movie: NAC and WAC frames never go in one film. The tabs over the strip pick it too." : "";
-    $("mecamnote").hidden = !two;
+    $("mecamnote").textContent = off ? `Only ${CAMWORD[ME.only]} frames are loaded: the ${CAMWORD[off]} window is closed. Load ${CAMWORD[off]} too over the strip.`
+      : two ? "One camera per movie: NAC and WAC frames never go in one film. The tabs over the strip pick it too." : "";
+    $("mecamnote").hidden = !off && !two;
     chips($("metargets"), tg.map(([k, n]) => [k, name(k), n]), k => !ME.targets || ME.targets.has(k), k => toggleKeep("targets", tg.map(x => x[0]), k),
       k => change(() => { ME.targets = tg.length > 1 ? new Set([k]) : null; }));
     chips($("mefilters"), fl.map(([k, n]) => [k, k, n]), k => !ME.filters || ME.filters.has(k), k => toggleKeep("filters", fl.map(x => x[0]), k),
@@ -14402,7 +14754,9 @@ void main() {
   function render() {
     $("meempty").hidden = !(ME.a == null || ME.loading || ME.error || !ME.frames.length);
     $("meempty").textContent = ME.a == null ? "Highlight a stretch of the timeline (drag across it), then Edit on its bar." : ME.loading ? (listText() || "Listing the frames of this stretch…")
-      : ME.error || "No frames in this stretch.";
+      : ME.error || (ME.only ? `No ${CAMWORD[ME.only]} frames in this stretch. The ${CAMWORD[ME.only === "N" ? "W" : "N"]} window is closed, so its frames were not loaded.` : "No frames in this stretch.");
+    // (no frames of the open camera: the offer to load the other's, over the strip)
+    if (!ME.frames.length && !ME.loading && !ME.error && ME.only) side();
     $("mecard").querySelector(".meside").hidden = !ME.frames.length;
     const n = ME.frames.filter(kept).length, all = ME.frames.filter(ofCam).length;
     $("mesum").textContent = ME.frames.length ? `${n.toLocaleString()} of ${all.toLocaleString()} ${both() ? (camsOf() === "N" ? "NAC " : "WAC ") : ""}frames in the movie${!ME.showOut && all > n ? ` · ${(all - n).toLocaleString()} left out, hidden` : ""}` : "";
@@ -15099,7 +15453,12 @@ void main() {
     if (a == null || b == null || b - a < 1) { quit(); ME.a = ME.b = null; ME.frames = []; card.classList.remove("loading"); strip(); render(); return; }
     if (ME.a !== a || ME.b !== b || r) {
       quit(); stopPlay(); ME.a = a; ME.b = b; ME.undo = []; ME.sel = -1; ME.picked = new Set(); ME.none = false; ME.scope = "movie";
-      take(r || recalled(a, b) || ""); remember();
+      take(r || recalled(a, b) || "");
+      // (a link names its own camera; otherwise a closed camera window keeps its camera out, until Load ... too)
+      const lc = liveCam(), named = r && /(^|&)cams=/.test(r);
+      ME.only = lc && !named ? lc : null;
+      if (ME.only) EX.state.cams = ME.only;
+      remember();
       begin();
     } else { render(); levelsSoon(0); }
     setTimeout(paint);
@@ -15199,14 +15558,14 @@ void main() {
     const short = et => { const d = new Date(etToMs(et)).toISOString(); return `${d.slice(0, 10)} ${d.slice(11, 16)}`; };
     $("mlwhen").textContent = `${short(ME.a)} → ${short(ME.b)} UTC`;
     const n = L.plan ? ME.frames.length : (window.cassiniSegment ? cassiniSegment.frames(ME.a, ME.b) : null);
-    $("mlwhat").textContent = `${fmtDur(ME.b - ME.a)}${n ? ` · ${n.toLocaleString()} frame${n === 1 ? "" : "s"}` : ""}`;
+    $("mlwhat").textContent = `${fmtDur(ME.b - ME.a)}${n ? ` · ${n.toLocaleString()} frame${n === 1 ? "" : "s"}` : ""}${ME.only ? ` · ${CAMWORD[ME.only]} only (the ${CAMWORD[ME.only === "N" ? "W" : "N"]} window is closed)` : ""}`;
     const plan = $("mlplan"), mk = $("mlmake"), j = L.job;
     // (the public site's server makes nothing ahead, every picture is published; the pictures made ahead in this
     // browser are shown, there as anywhere)
     mk.hidden = PUB() && !(j && j.here);
     plan.className = !L.plan ? "on" : ME.error ? "warn" : "ok";
     const secs = t => { const v = (performance.now() - t) / 1000; return v < 2 ? "" : ` · ${fmtDur(v)}`; };
-    plan.textContent = !L.plan && listText() ? listText() + secs(L.planAt) : !L.plan ? `Listing ${L.expect ? `the ${L.expect.toLocaleString()} frames` : "the frames"}: ${PUB() ? "this computer" : "the frame server"} works out the picture each one shows${secs(L.planAt)}` : ME.error ? ME.error : ME.frames.length ? `${ME.frames.length.toLocaleString()} frame${ME.frames.length === 1 ? "" : "s"} listed${L.planTook >= 2 ? ` in ${fmtDur(L.planTook)}` : ""}` : "No frames in this stretch";
+    plan.textContent = !L.plan && listText() ? listText() + secs(L.planAt) : !L.plan ? `Listing ${L.expect ? `the ${L.expect.toLocaleString()} frames` : "the frames"}: ${PUB() ? "this computer" : "the frame server"} works out the picture each one shows${secs(L.planAt)}` : ME.error ? ME.error : ME.frames.length ? `${ME.frames.length.toLocaleString()} ${ME.only ? CAMWORD[ME.only] + " " : ""}frame${ME.frames.length === 1 ? "" : "s"} listed${L.planTook >= 2 ? ` in ${fmtDur(L.planTook)}` : ""}` : `No ${ME.only ? CAMWORD[ME.only] + " " : ""}frames in this stretch`;
     mk.className = !j ? "on" : BUSY.test(j.state) ? "on" : j.state === "done" ? "ok" : j.unsupported ? "" : "warn";
     mk.textContent = !j ? "Making the pictures ahead"
       : BUSY.test(j.state) ? jobText(j) + (j.state === "planning" || j.state === "queued" ? secs(L.makeAt || L.planAt) : "")
@@ -16604,7 +16963,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"792481801e54";
+  const BUILD = /*BUILD*/"ae2e1a711f67";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
@@ -19070,6 +19429,7 @@ function drawTimeline() {
   g.fillStyle = THEME.axis; g.fillRect(0, base, w, 1);
   }
   if (!window.studyBars) drawUnloadedBars(g, w, h);
+  if (window.studyTlMoments) window.studyTlMoments(g, w, h); else {
   // encounters
   g.textBaseline = "alphabetic"; g.font = THEME.efont;
   let lastLabel = -1e9;
@@ -19087,6 +19447,7 @@ function drawTimeline() {
       const t = (ms ? e.label : titleCase(e.body)).toUpperCase();
       g.fillText(t, x + 6, 26); lastLabel = x + 6 + g.measureText(t).width;
     }
+  }
   }
   // now
   const xn = etToX(state.et, w);
@@ -19245,14 +19606,29 @@ function buildUi() {
   if (window.studyMoments) window.studyMoments(picks);
 }
 // ---------- follow the camera: the view swings gently to look along Cassini's camera boresight ----------
+// Calm by design (Sam 2026-12-07, "jumpy, snaps you to certain orientations even if it's paused"):
+// - paused, the view never turns by itself; it turns only toward a moment the user moved the clock to
+// - turns start slowly and settle (the turning speed eases too), so a new target or a timeline jump is a swing, not a jerk
+// - a user's own orbit is kept: the follow camera lets go while they drag, and takes over again only after the clock
+//   has played on for FOLLOW_RESUME seconds, easing from the user's view (no jump back); zooming never lets go
+// - the roll eases too: near Saturn's pole the "up" of the view no longer flips
+// - letting go and taking over blend the aim (and the small side offset) in and out, so neither is a snap
 const FOLLOW_TAU = 1.2;            // seconds of screen time to close ~63% of the gap
-let followHoldUntil = 0;           // the user's own orbiting wins for a moment
-controls.addEventListener("start", () => { followHoldUntil = Infinity; });
-controls.addEventListener("end", () => { followHoldUntil = performance.now() + 2500; });
+const FOLLOW_SPEED_TAU = 0.4;      // how fast the turning speed itself catches up: the swing starts gently
+const FOLLOW_RESUME = 4;           // seconds of playback after a user's orbit before the follow camera takes over again
+const FOLLOW_BLEND_IN = 0.8, FOLLOW_BLEND_OUT = 0.25;   // seconds to hand the aim to the follow camera and back
+let followInteracting = false;     // a pointer or touch is on the view (the orbit controls' start/end)
+let followUserHold = false, followResumeLeft = 0;
+// followW: how much of the aim is the follow camera's (0 = the orbit controls' look at Cassini, 1 = along the boresight);
+// followSettling: the view still has to reach the boresight once (follow just turned on, or the pointing just arrived),
+// which it does even paused, so a paused link with view=follow opens on what the camera saw
+let followSpeed = 0, followW = 0, followPlaced = false, followWasPlaying = true, followSettling = true, followOn = false;
+controls.addEventListener("start", () => { followInteracting = true; });
+controls.addEventListener("end", () => { followInteracting = false; });
 function setFollow(on) {
   state.follow = on && !!att;
   $("followcam").setAttribute("aria-pressed", String(state.follow));
-  sBore.set(0, 0, 0);
+  if (state.follow) { sBore.set(0, 0, 0); followSpeed = 0; followW = 0; followUserHold = false; followPlaced = false; followSettling = true; }
   if (state.follow && state.focus !== "CASSINI") setFocus("CASSINI", 6e-5);
 }
 // ---------- spins: Cassini's long rolls for the fields-and-particles instruments, not for pictures ----------
@@ -19296,6 +19672,8 @@ function spinAt(et) {
 }
 const qFollow = new Float64Array(4), vFollow = new THREE.Vector3(), sBore = new THREE.Vector3(), upFollow = new THREE.Vector3();
 let followLive = false, followHeld = false, followEasing = false;
+const followPlacedDir = new THREE.Vector3(), followPauseAim = new THREE.Vector3(), followUp = new THREE.Vector3(0, 1, 0);
+const fUpWant = new THREE.Vector3(), fRight = new THREE.Vector3(), fM = new THREE.Matrix4(), fQ = new THREE.Quaternion(), fEye = new THREE.Vector3();
 // other parts of the page (the Grand Finale ending) can hold the follow camera still too, and reuse its easing
 window.cassiniFollow = { hold: false, spinAt, held: () => followHeld, easeDir };
 // turn the unit vector `from` toward `to` about the shortest axis, closing 1 - e^(-dt/tau) of the angle; returns the angle left
@@ -19309,33 +19687,88 @@ function easeDir(from, to, dt, tau) {
   }
   return from.angleTo(to);
 }
+// turn `from` toward `to` like easeDir, but with a turning speed that itself eases up from rest (followSpeed), so a
+// swing starts gently instead of at its fastest; returns the angle left
+function swingDir(from, to, dt, tau) {
+  const ang = from.angleTo(to);
+  followSpeed += (ang / tau - followSpeed) * (1 - Math.exp(-dt / FOLLOW_SPEED_TAU));
+  const step = Math.min(ang, Math.max(0, followSpeed) * dt);
+  if (step > 1e-9) {
+    const axis = new THREE.Vector3().crossVectors(from, to);
+    if (axis.lengthSq() < 1e-12) axis.set(0, 1, 0).cross(from);
+    if (axis.lengthSq() < 1e-12) axis.set(1, 0, 0);
+    from.applyAxisAngle(axis.normalize(), step).normalize();
+  }
+  return from.angleTo(to);
+}
 function updateFollow(dt) {
   followLive = false;
-  if (!state.follow || !state.pointed || state.focus !== "CASSINI" || performance.now() < followHoldUntil) return;
+  const on = state.follow && state.pointed && state.focus === "CASSINI";
+  if (on !== followOn) { followOn = on; if (on) followSettling = true; }
+  // turned off: the aim eases back to the orbit controls' (at once when the view went to another body)
+  if (!on) { followPlaced = false; followW = state.focus === "CASSINI" ? Math.max(0, followW - dt / FOLLOW_BLEND_OUT) : 0; return; }
+  // the user turned the view (dragging, or the orbit controls' glide after it): their view wins. Zooming only changes
+  // the distance, which the follow camera keeps, so it does not count
+  if (followPlaced && followInteracting && camera.position.lengthSq() > 0 &&
+      vA.copy(camera.position).normalize().angleTo(followPlacedDir) > 2e-4) { followUserHold = true; followResumeLeft = FOLLOW_RESUME; }
+  followPlaced = false;
+  if (followUserHold) {
+    // the clock has to play on (not paused, not waiting for data, nobody dragging) before the follow camera comes back
+    if (state.playing && !state.dragging && !followInteracting && yearReady()) followResumeLeft -= dt;
+    if (followResumeLeft > 0) { followW = Math.max(0, followW - dt / FOLLOW_BLEND_OUT); return; }
+    // take over from exactly where the user left the view: looking through Cassini from where the camera is
+    followUserHold = false; followSpeed = 0;
+    sBore.copy(camera.position).negate().normalize();
+  }
   // always the boresight of the camera that took the latest picture, even through long quiet stretches
   const { i } = imagingState(state.et);
   const c = CAM_TO_BODY[i >= 0 && catalog.cam[order[i]] === "W" ? "W" : "N"];
   qmul([c[0], -c[1], -c[2], -c[3]], qBody, qFollow, 0);
   toScene(q2rows(qFollow)[2], vFollow);
-  if (sBore.lengthSq() < 0.5) sBore.copy(camera.position).negate().normalize();
+  if (sBore.lengthSq() < 0.5) { sBore.copy(camera.position).negate().normalize(); followUp.copy(camera.up); }
+  // paused, the view does not turn by itself: only toward a new aim the user moved the clock to
+  if (state.playing !== followWasPlaying) { followWasPlaying = state.playing; if (!state.playing) followPauseAim.copy(vFollow); }
+  const still = !state.playing && !followSettling && vFollow.angleTo(followPauseAim) < 1e-4;
   // through a spin the view holds where it was looking; afterwards it eases back to the boresight over the setting's time
   const held = window.cassiniFollow.hold || (followOpt("view.spinHold", true) && !!spinAt(state.et));
   if (followHeld && !held) followEasing = true;
   followHeld = held;
-  if (!held) {
-    const left = easeDir(sBore, vFollow, dt, followEasing ? Math.max(FOLLOW_TAU, followOpt("view.spinEase", 4) / 3) : FOLLOW_TAU);
+  if (held || still) followSpeed = 0;
+  else {
+    const left = swingDir(sBore, vFollow, dt, followEasing ? Math.max(FOLLOW_TAU, followOpt("view.spinEase", 4) / 3) : FOLLOW_TAU);
     if (left < 0.01) followEasing = false;
+    if (left < 0.01 && followW >= 1) followSettling = false;
   }
-  // sit just behind the spacecraft and a little off to the side, so it stays in view beside the target
-  upFollow.set(0, 1, 0).addScaledVector(sBore, -sBore.y);
-  if (upFollow.lengthSq() < 1e-6) upFollow.set(1, 0, 0); upFollow.normalize();
-  const right = new THREE.Vector3().crossVectors(sBore, upFollow), d = camera.position.length();
-  camera.position.copy(sBore).negate().addScaledVector(upFollow, 0.05).addScaledVector(right, 0.1).normalize().multiplyScalar(d);
+  // the view's up: Saturn's north as seen along the boresight, eased, and only as strongly as it is defined (looking
+  // near the pole it is not, and the old up is kept, carried round with the view, instead of flipping)
+  followUp.addScaledVector(sBore, -followUp.dot(sBore));
+  if (followUp.lengthSq() < 1e-8) followUp.set(1, 0, 0).addScaledVector(sBore, -sBore.x);
+  followUp.normalize();
+  fUpWant.set(0, 1, 0).addScaledVector(sBore, -sBore.y);
+  const defined = fUpWant.lengthSq();   // sin² of the angle from the pole
+  if (defined > 1e-6 && !held && !still) {
+    fUpWant.normalize();
+    followUp.lerp(fUpWant, (1 - Math.exp(-dt / FOLLOW_TAU)) * Math.min(1, defined * 4)).normalize();
+  }
+  upFollow.copy(followUp);
+  // sit just behind the spacecraft and a little off to the side, so it stays in view beside the target; the offset
+  // comes in with the follow camera's share of the aim, so taking over from a user's view does not jump
+  if (!still) followW = Math.min(1, followW + dt / FOLLOW_BLEND_IN);
+  const w = followW * followW * (3 - 2 * followW);
+  fRight.crossVectors(sBore, upFollow);
+  const d = camera.position.length();
+  camera.position.copy(sBore).negate().addScaledVector(upFollow, 0.05 * w).addScaledVector(fRight, 0.1 * w).normalize().multiplyScalar(d);
+  followPlacedDir.copy(camera.position).normalize();
+  followPlaced = true;
   followLive = true;
 }
-// after the orbit controls have aimed at Cassini, look along the boresight instead
+// after the orbit controls have aimed at Cassini, look along the boresight instead (blended while handing over)
 function aimFollow() {
-  if (followLive) camera.lookAt(camera.position.clone().addScaledVector(sBore, 1e3));
+  if (followW <= 0) return;
+  const w = followW * followW * (3 - 2 * followW);
+  fM.lookAt(camera.position, fEye.copy(camera.position).addScaledVector(sBore, 1e3), upFollow);
+  fQ.setFromRotationMatrix(fM);
+  if (w >= 1) camera.quaternion.copy(fQ); else camera.quaternion.slerp(fQ, w);
 }
 // a duration as "40 min" or "2 h 40 min"
 function fmtSpan(sec) { const m = Math.round(sec / 60), h = Math.floor(m / 60); return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ""}` : `${Math.max(1, m)} min`; }
