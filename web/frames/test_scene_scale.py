@@ -1,0 +1,86 @@
+"""A movie's brightness scale follows its scene, on made-up tops: the track is never under a frame's own top (nothing
+clips that the pass's white did not), has no step between frames, takes a one-frame flash out, and a pass of one
+brightness keeps the pass's white to the bit (obs_mosaic.scene_track, followed, frame_whites, step_gains, brightened).
+python web/frames/test_scene_scale.py (or pytest)"""
+import os
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE, os.path.dirname(os.path.dirname(HERE))]
+import obs_mosaic as om  # noqa: E402
+
+W = 0.468
+# (Iapetus 049IA ORSHIRES001's wide-angle pass: dark terrain a tenth as bright as the ice of its last frames)
+IAPETUS = [0.08, 0.08, 0.1, 0.1, 0.09, 0.1, 0.07, 0.06, 0.1, 0.08, 0.08, 0.09, 0.11, 0.2, 0.24, 0.33, 0.71, 1.0, 1.0]
+
+
+def _frames(n, step=60.0):
+    return [("p", f"F{k}", "CL1/CL2", 1000.0 + k * step, None, 0.0, 0.0, 0.0) for k in range(n)]
+
+
+def test_track_is_never_under_a_top():
+    rng = np.random.default_rng(1)
+    for _ in range(200):
+        tops = np.exp(rng.normal(0, 1.0, rng.integers(1, 60)))
+        for so_far in (False, True):
+            track = om.scene_track(tops, so_far=so_far)
+            assert (track >= tops * (1 - 1e-9)).all()
+
+
+def test_no_step_between_frames():
+    tops = np.array(IAPETUS) * W
+    track = om.scene_track(tops)
+    steps = np.abs(np.diff(np.log(track)))
+    # (a tenfold change of the scene spread over the frames round it: no frame over 1.7 times the one before)
+    assert steps.max() < np.log(1.7), steps.max()
+    assert np.abs(np.diff(np.log(tops))).max() > np.log(2.0)
+
+
+def test_one_bright_frame_does_not_dim_its_neighbours():
+    tops = [0.1] * 6 + [0.4] + [0.1] * 6
+    track = om.scene_track(tops)
+    assert np.allclose(np.delete(track, 6), 0.1) and np.isclose(track[6], 0.4)
+
+
+def test_so_far_never_falls():
+    tops = [1.0, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
+    assert np.allclose(om.scene_track(tops, so_far=True)[2:], om.scene_track(tops, so_far=True)[2])
+    assert om.scene_track(tops)[-1] < 0.2
+
+
+def test_a_pass_of_one_brightness_is_untouched():
+    u = {"frames": _frames(30)}
+    own = [W * v for v in np.linspace(0.85, 1.0, 30)]
+    assert om.frame_whites(u, {"white": W}, own) == {}
+    assert om.step_gains(u, {"white": W}, own) == {}
+    assert (om.followed(np.array(own), W) == W).all()
+
+
+def test_dark_frames_get_a_white_of_their_own():
+    u = {"frames": _frames(len(IAPETUS))}
+    own = [W * v for v in IAPETUS]
+    whites = om.frame_whites(u, {"white": W}, own)
+    assert "F0" in whites and "F18" not in whites
+    assert all(own[k] * (1 - 1e-6) <= whites.get(f"F{k}", W) <= W for k in range(len(own)))
+    gains = om.step_gains(u, {"white": W}, own)
+    assert gains[0] > 3 and len(u["frames"]) - 1 not in gains     # (the finished mosaic as it was)
+    assert all(g <= om.SCENE_MOST for g in gains.values())
+    assert all(gains.get(k, 1.0) >= gains.get(k + 1, 1.0) for k in range(len(own) - 1))
+
+
+def test_brightened_keeps_black_and_never_darkens():
+    rgba = np.zeros((1, 256, 4), np.uint8)
+    rgba[0, :, :3] = np.arange(256)[:, None]
+    rgba[..., 3] = 255
+    out = om.brightened(rgba, 4.0, 1.5)
+    assert out[0, 0, 0] == 0 and (out[..., :3] >= rgba[..., :3]).all() and (np.diff(out[0, :, 0].astype(int)) >= 0).all()
+    assert om.brightened(rgba, 1.0, 1.5) is rgba
+
+
+if __name__ == "__main__":
+    for name, fn in sorted(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            fn()
+            print("ok", name)
