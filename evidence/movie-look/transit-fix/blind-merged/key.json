@@ -1,0 +1,26 @@
+{
+ "pair_transit141-dione-movie_030.jpg": {
+  "A": "fix",
+  "B": "main"
+ },
+ "pair_transit141-dione-movie_032.jpg": {
+  "A": "fix",
+  "B": "main"
+ },
+ "pair_transit141-dione-movie_034.jpg": {
+  "A": "main",
+  "B": "fix"
+ },
+ "pair_wind138-saturn-movie_000.jpg": {
+  "A": "fix",
+  "B": "main"
+ },
+ "pair_wind138-saturn-movie_004.jpg": {
+  "A": "main",
+  "B": "fix"
+ },
+ "pair_wind138-saturn-movie_008.jpg": {
+  "A": "main",
+  "B": "fix"
+ }
+}
