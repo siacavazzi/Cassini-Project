@@ -6,6 +6,7 @@
 //   4. once the film is made, the page's clock, play, background pause and frame loop are as they were.
 // Run against a page served with its data and a frame server (a preview port on the Mac Mini, or a stand-in):
 //   node web/test_export_view.mjs http://127.0.0.1:8765/ 2005-02-17T03:00:00 2005-02-17T04:00:00 [N|W|NW] [film.mp4]
+// (the address may carry its own query, ?frames=...; SIZE=1024 for 1024 px a camera, VIEW=cassini for the free camera)
 // VENDOR=<folder with three.min.js, OrbitControls.js, GLTFLoader.js, mp4-muxer.mjs> serves jsDelivr's files from there
 // (a machine that cannot reach jsDelivr).
 import { createRequire } from "node:module";
@@ -28,16 +29,18 @@ if (process.env.VENDOR) {
 }
 const errors = [];
 page.on("pageerror", e => errors.push(e.message));
-await page.goto(`${url.replace(/\/?$/, "/")}?t=${from}&play=0&view=follow`, { waitUntil: "load" });
+const open = new URL(url);
+for (const [k, v] of [["t", from], ["play", "0"], ["view", process.env.VIEW || "follow"]]) open.searchParams.set(k, v);
+await page.goto(open.href, { waitUntil: "load" });
 await page.waitForFunction(() => { try { return catalog && document.getElementById("loading").hidden; } catch (e) { return false; } }, null, { timeout: 180000 });
 await page.waitForTimeout(2000);
-const before = await page.evaluate(([from, until, cams]) => {
+const before = await page.evaluate(([from, until, cams, size]) => {
   document.getElementById("welcome")?.remove();
-  cassiniSettings.set("export.view", true); cassiniSettings.set("export.adaptive", true); cassiniSettings.set("export.size", 512);
+  cassiniSettings.set("export.view", true); cassiniSettings.set("export.adaptive", true); cassiniSettings.set("export.size", size);
   cassiniExport.open(); cassiniExport.mark(utcToEt(from), utcToEt(until));
   document.querySelector(`#excams button[data-v="${cams}"]`).click();
   return { et: state.et, playing: state.playing, frame: String(cassiniPerf.frame), keep: window.cassiniAway ? cassiniAway.keepRunning : null };
-}, [from, until, cams]);
+}, [from, until, cams, +(process.env.SIZE || 512)]);
 await page.waitForFunction(() => !document.getElementById("exgo").disabled, null, { timeout: 120000 });
 console.log("plan:", await page.textContent("#exsum"));
 const t0 = Date.now();
