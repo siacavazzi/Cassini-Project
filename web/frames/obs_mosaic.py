@@ -12658,6 +12658,32 @@ def lap_end(frame_id):
     return u["frames"][n][1] == frame_id and n in lap_ends(u)
 
 
+WHOLE_LAPS = 3        # Mosaic movie frames: Automatic plays a mosaic movie of at least this many laps (its "repeats") ...
+WHOLE_LAP_S = 600     # ... whose laps take this long or more (seconds: its first frame to its last over its laps) as
+#                       Whole mosaics. A lap that long leaves neighbouring places taken many minutes apart while the
+#                       clouds move, and Rolling, a place at a time, tore the picture at every seam: the hexagon movies
+#                       (242SA NPOLMOV001, 2016-09-09: four places) stepped a quadrant at a time, each out of step with
+#                       the three beside it. Quicker laps (a plume or ring movie, a few minutes a lap) and passes of
+#                       two laps (Whole would show two pictures) roll. Its twin in the page is cassiniWholeAuto
+#                       (settings.html), from the same two numbers the window has (the note's repeats, the frame times)
+
+
+def whole_auto(repeats, seconds):
+    """(Settings > Movie > Mosaic movie frames: Automatic) Whether a mosaic movie of repeats laps over seconds (its
+    first frame to its last) plays as Whole mosaics (WHOLE_LAPS, WHOLE_LAP_S)."""
+    return bool(repeats and repeats >= WHOLE_LAPS and seconds / repeats >= WHOLE_LAP_S)
+
+
+def plays_whole(frame_id):
+    """(export.py whole=auto) Whether frame_id's pass is a mosaic movie Automatic plays as Whole mosaics; None when it
+    is in no mosaic movie."""
+    found = unit_of(frame_id)
+    if not found or found[0].get("kind") != "mosaic_movie":
+        return None
+    u = found[0]
+    return whole_auto(u["repeats"], u["frames"][-1][3] - u["frames"][0][3])
+
+
 def pass_info(frame_id, cache):
     """The pass frame_id is in, for the movie's filmstrip: its observation, which frame this is and every frame
     of it ([id, seconds since 1970, filter]), and how the server judged it; None when it is in no pass."""

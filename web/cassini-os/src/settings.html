@@ -348,7 +348,7 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
   // composites on) makes a set one picture at its last channel, as movie mode steps; off, every channel is its own
   window.cassiniSetsQ = () => (S.get("movie.completeFrames") === false || S.get("cameras.composites") === false ? "&sets=0" : "");
   window.cassiniMovieStyle = (o = {}) => `${(o.center ?? S.get("cameras.autoCenter")) === false ? "&center=0" : ""}&trail=${o.trail ?? (S.get("movies.trail") || 0)}&laps=${S.get("movies.laps") || 1}` +
-    ((o.fade ?? S.get("movies.fade")) && S.get("movies.mosaicFrames") !== "whole" ? `&fade=${o.fade ?? S.get("movies.fade")}&persist=${S.get("movies.persist") ?? 35}` : "") +
+    ((o.fade ?? S.get("movies.fade")) && !(o.whole ?? S.get("movies.mosaicFrames") === "whole") ? `&fade=${o.fade ?? S.get("movies.fade")}&persist=${S.get("movies.persist") ?? 35}` : "") +
     ((o.steady ?? window.cassiniStabilize()) ? `&steady=${o.steady ?? window.cassiniStabilize()}` : "") +
     ((o.exposure ?? window.cassiniExposure()) ? `&exposure=${o.exposure ?? window.cassiniExposure()}` : "");
   // Cameras (the camera windows read cameras.steady, cameras.passes, cameras.fullRes, cameras.fullDelay, cameras.drill, cameras.pointingLook, cameras.newestTile, cameras.stale and cameras.lingerColor / lingerMosaic)
@@ -554,10 +554,17 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
       hint: "With Additional stabilization Off, a movie of a small body (under a tenth of the frame across, as Atlas or Pan in the narrow-angle camera, where SPICE's few pixels of error are a good part of the body) is steadied anyway, over 12 pictures. The Movie Editor's Framing slider still sets it for each movie, Off included." });
   D({ key: "movies.laps", section: "Movie", label: "Mosaic movies keep", type: "range", value: 1, min: 1, max: 6, step: 1, unit: "laps",
       hint: "A mosaic movie (the camera going over the same mosaic again and again, as on the approach to Jupiter) plays as a mosaic that never empties: each new tile replaces its own earlier copy. 1 is a time-lapse; more keeps that many copies of each tile, older ones under the newest." });
-  // how often a mosaic movie's picture changes (head-quiet.html complete and cameraFeed, export.py whole=)
-  D({ key: "movies.mosaicFrames", section: "Movie", label: "Mosaic movie frames", type: "choice", value: "rolling",
-      options: [["rolling", "Rolling"], ["whole", "Whole mosaics"]],
-      hint: "Rolling puts each new tile of a mosaic movie into the mosaic as it is taken. Whole mosaics waits until the camera has gone round every place again: a four-panel mosaic shows a new picture once all four new panels are in, so every frame of the movie is a whole new mosaic (movie mode steps lap to lap, and older tiles never fade)." });
+  // how often a mosaic movie's picture changes (head-quiet.html complete and cameraFeed, export.py whole=);
+  // Automatic (the default since 12-07, was Rolling): each mosaic movie as cassiniWholeAuto has it
+  D({ key: "movies.mosaicFrames", section: "Movie", label: "Mosaic movie frames", type: "choice", value: "auto", was: ["rolling"],
+      options: [["auto", "Automatic"], ["rolling", "Rolling"], ["whole", "Whole mosaics"]],
+      hint: "Rolling puts each new tile of a mosaic movie into the mosaic as it is taken. Whole mosaics waits until the camera has gone round every place again: a four-panel mosaic shows a new picture once all four new panels are in, so every frame of the movie is a whole new mosaic (movie mode steps lap to lap, and older tiles never fade). Automatic plays a mosaic movie whose laps are long (ten minutes or more, three laps or more, as Saturn's hexagon movies) as whole mosaics, since its neighbouring panels were taken far apart while the clouds moved, and the others rolling." });
+  // Automatic (movies.mosaicFrames "auto"): whether a mosaic movie of repeats laps over seconds (its first frame to its
+  // last) plays as whole mosaics; the twin of obs_mosaic.whole_auto (WHOLE_LAPS, WHOLE_LAP_S), which the film's plan
+  // uses (export.py whole=auto)
+  window.cassiniWholeAuto = (repeats, seconds) => !!repeats && repeats >= 3 && seconds / repeats >= 600;
+  // the Mosaic movie frames choice as the windows and films read it: "auto", "rolling" or "whole"
+  window.cassiniMosaicFrames = () => S.get("movies.mosaicFrames") || "auto";
   // a mosaic movie's older tiles fade (obs_mosaic.rolling_layout fade=, persist=): Rolling rather than Time-lapse
   D({ key: "movies.fade", section: "Movie", label: "Older tiles fade over", type: "range", value: 0, min: 0, max: 120, step: 4,
       format: v => v ? `${v} frames` : "Off",

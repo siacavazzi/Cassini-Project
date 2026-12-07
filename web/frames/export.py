@@ -173,6 +173,10 @@ def options(q):
     # lap, every place new, and its older tiles do not fade; only when on, so a film made without it keeps its name
     if get("whole", "0") == "1":
         movie.update({"whole": True, "fade": 0, "persist": 0})
+    # Automatic (the setting's default): each mosaic movie as obs_mosaic.plays_whole has it, Whole mosaics for one of
+    # long laps, Rolling for the rest (the windows' cassiniWholeAuto); in the film's name only when asked
+    elif get("whole", "0") == "auto":
+        movie["whole"] = "auto"
     # Complete mosaics only (Settings > Playback): a mosaic pass shows once, its whole mosaic at its last frame (in the
     # stretch); only when on, the same way
     if get("complete", "0") == "1":
@@ -352,6 +356,19 @@ def _lap_end(frame_id):
         return True
 
 
+def _whole_laps(movie, frame_id):
+    """Whether a mosaic movie frame_id is in plays a lap at a time in the film: Whole mosaics (whole True), or
+    Automatic (whole "auto") for a pass obs_mosaic.plays_whole picks."""
+    w = movie.get("whole")
+    if w == "auto":
+        import obs_mosaic
+        try:
+            return bool(obs_mosaic.plays_whole(frame_id))
+        except Exception:
+            return False
+    return bool(w)
+
+
 def _pass_of(frame_id):
     """The mosaic pass frame_id is in (obs_mosaic's unit key, as text), or None."""
     import obs_mosaic
@@ -456,7 +473,7 @@ def plan(opt, cache=None, work=False, progress=None):
             tries.append(("movie", ids[q]))
         elif kind == "mosaic_movie":
             # Whole mosaics: the frames inside a lap are left out, the lap's last frame shows the whole new mosaic
-            if opt["movie"].get("whole") and not _lap_end(ids[q]):
+            if _whole_laps(opt["movie"], ids[q]) and not _lap_end(ids[q]):
                 continue
             tries.append(("rolling", ids[q]))
         elif kind == "mosaic":
@@ -473,7 +490,7 @@ def plan(opt, cache=None, work=False, progress=None):
             # or with Whole mosaics at each lap's end (only those got here)
             # (every colour set: two-filter colour too, Sam 12-01, which this left out, 16,100 sets)
             full = comp and len(st["use"]) >= 2
-            lap = kind == "mosaic_movie" and opt["movie"].get("whole") and st is not None
+            lap = kind == "mosaic_movie" and _whole_laps(opt["movie"], ids[q]) and st is not None
             if not full and not lap:
                 continue
             lead = [tries[0]] if kind in ("mosaic", "mosaic_movie") and tries[0][0] in ("mosaic", "rolling") else []
@@ -579,7 +596,7 @@ def shown_once(pics, opt, cache):
     m = {**MOVIE, **opt.get("movie", {})}
     size = max(SIZES) if big(opt) else min(opt["size"], max(SIZES))
     out, last, steps_of = [], {}, {}
-    tiles = not (m.get("complete") or m.get("whole"))
+    tiles = not (m.get("complete") or m.get("whole") is True)
     for e in pics:
         kind, arg = e["try"][0]
         shown = None

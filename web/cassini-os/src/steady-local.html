@@ -924,7 +924,8 @@ onmessage = async e => {
     // the fade this computer puts on a mosaic movie's frame ({fade, persist, laps}), or null when the server draws it
     want(frames, id) {
       const s = S();
-      if (!s || !s.get("movies.stabilizeLocal") || !s.get("movies.fade") || s.get("movies.mosaicFrames") === "whole") return null;
+      // (a pass that plays a lap at a time, Whole mosaics or Automatic's pick, is never faded: head-quiet cassiniWholeLaps)
+      if (!s || !s.get("movies.stabilizeLocal") || !s.get("movies.fade") || (window.cassiniWholeLaps ? window.cassiniWholeLaps(id) : s.get("movies.mosaicFrames") === "whole")) return null;
       if (window.cassiniLook && window.cassiniLook()) return null;
       const laps = s.get("movies.laps") || 1;
       if (fades.has(`${laps}:${id}`) && !fades.get(`${laps}:${id}`)) return null;
