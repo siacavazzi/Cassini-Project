@@ -2,6 +2,7 @@
 clips that the pass's white did not), has no step between frames, takes a one-frame flash out, and a pass of one
 brightness keeps the pass's white to the bit (obs_mosaic.scene_track, followed, frame_whites, step_gains, brightened).
 python web/frames/test_scene_scale.py (or pytest)"""
+import math
 import os
 import sys
 
@@ -56,6 +57,18 @@ def test_a_pass_of_one_brightness_is_untouched():
     assert om.frame_whites(u, {"white": W}, own) == {}
     assert om.step_gains(u, {"white": W}, own) == {}
     assert (om.followed(np.array(own), W) == W).all()
+
+
+def test_a_dark_pass_of_one_brightness_is_untouched():
+    # (every frame a third of the pass's white, as 078RI SPKFORM001's: the white is over them all, and stays)
+    u = {"frames": _frames(30)}
+    own = [W * 0.35] * 30
+    assert om.frame_whites(u, {"white": W, "gamma": 3.0}, own) == {}
+    assert om.step_gains(u, {"white": W, "gamma": 3.0}, own) == {}
+    # (and with frames of sky among them, which keep the pass's white)
+    own = [W * 0.35] * 10 + [math.inf] * 10 + [W * 0.35] * 10
+    assert om.frame_whites(u, {"white": W, "gamma": 3.0}, own) == {}
+    assert om.frame_whites(u, {"white": W, "gamma": 3.0}, [math.inf] * 30) == {}
 
 
 def test_dark_frames_get_a_white_of_their_own():

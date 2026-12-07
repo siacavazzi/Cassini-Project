@@ -3457,6 +3457,21 @@ def still_white(lbl, iof, black, gamma, share=0.0):
     return mid / v
 
 
+def frame_top(lbl, iof, valid=None):
+    """A frame's FRAME_TOP_PCT percentile (I/F), on the quarter size picture pass_scale measures on, without the edge
+    that is trimmed as not picture (color_image.edge_px) and the pixels it lost in downlink (valid False): those hold
+    junk of either sign, to 13 times a pass's white, in 0.39% of the quarter size picture, over the 0.1% this
+    percentile sits on (tile_scale's black_of met the same), and with them a dark frame read as bright as its pass:
+    078RI SPKFORM001's frames, drawn to 155 of 255 at their 99.9th percentile, measured 220."""
+    e = color_image.edge_px(lbl, iof.shape[0])
+    q = iof[e:iof.shape[0] - e:4, e:iof.shape[1] - e:4]
+    if valid is not None and getattr(valid, "shape", None) == iof.shape:
+        ok = valid[e:iof.shape[0] - e:4, e:iof.shape[1] - e:4]
+        if ok.any():
+            q = q[ok]
+    return float(np.percentile(q, FRAME_TOP_PCT))
+
+
 def scene_track(tops, half=SCENE_SMOOTH, so_far=False):
     """(pure) The white a movie's scene asks for at each frame, from its frames' own tops in order (I/F over black, each
     over 0): in log, a top lasting under EXPOSURE_FLASH frames (one bright frame, then back) taken down to its
@@ -3481,14 +3496,21 @@ def scene_track(tops, half=SCENE_SMOOTH, so_far=False):
     return np.exp(np.maximum(eased, L))
 
 
-def followed(track, white, gamma=2.2):
-    """(pure) The white each frame is drawn on, from the scene's (scene_track) and the pass's: SCENE_FOLLOW of the way
-    in log from the pass's to the scene's, never over the pass's, eased in across SCENE_DEADBAND: a scene whose top the
-    pass's white and gamma draw at 80% of white or over is well exposed as it is and keeps the pass's white to the bit;
-    one drawn at 60% or under is followed."""
+def followed(track, white, gamma=2.2, ref=None):
+    """(pure) The white each frame is drawn on, from the scene's (scene_track) and the pass's. The pass's brightest
+    scene (ref: the highest of its frames' own tops; the track's own highest when not given) keeps the pass's white,
+    and a dimmer one is drawn on a white SCENE_FOLLOW of the way down (in log) to where it would be as bright as that
+    one: white * (its top / ref) ** SCENE_FOLLOW, never over the pass's white nor under the scene's own top. Eased in
+    across SCENE_DEADBAND: a scene the pass's gamma draws at 80% or over of its brightest keeps the pass's white to
+    the bit; one at 60% or under is followed. Against the pass's brightest scene, not its white: a pass of one
+    brightness is not touched however far its white sits over it (a white over every frame's top is another rule's
+    matter: 078RI SPKFORM001's sits 2.9 times over its rings, on the junk of its frames' lost border pixels, and
+    following the white itself changed every such movie, the bench of 12-03)."""
     t = np.minimum(np.asarray(track, float), white)
-    mine = white * (t / white) ** SCENE_FOLLOW
-    shown = (t / white) ** (1.0 / (float(gamma) if isinstance(gamma, (int, float)) and gamma > 0 else 2.2))
+    ref = float(t.max()) if ref is None or not ref > 0 else min(float(ref), white)
+    rel = np.minimum(t / ref, 1.0)
+    mine = white * rel ** SCENE_FOLLOW
+    shown = rel ** (1.0 / (float(gamma) if isinstance(gamma, (int, float)) and gamma > 0 else 2.2))
     e = np.clip((SCENE_DEADBAND[0] - shown) / (SCENE_DEADBAND[0] - SCENE_DEADBAND[1]), 0.0, 1.0)
     e = e * e * (3 - 2 * e)
     return white + e * (mine - white)
@@ -3500,7 +3522,7 @@ def own_tops(u, scale, note=None, hand=True):
     still's white is on its lit pixels, and a frame lit all over, a ring close-up, went over it in a third of its
     picture, the bench of 12-03) and the
     DISK_WHITE percentile of the body's disk on it, as the pass's white is; with the pass's headroom (a ring movie's,
-    the Saturn look's). math.inf for a frame that keeps the pass's white: mostly sky at the pass's black (a narrower
+    the Saturn look's), at most the pass's white. math.inf for a frame that keeps the pass's white: mostly sky at the pass's black (a narrower
     white lifts its sky's grain off black, the bench of 12-03's full_black and full_banding; a pass with no dark sky
     has no such frame). None where it cannot be
     measured. Each frame is read as pass_scale reads it (merged in I/F, handed on to its tile; hand=False: handed on
@@ -3530,14 +3552,15 @@ def own_tops(u, scale, note=None, hand=True):
             if whole is not None and not differ.get("differ"):
                 lbl, iof = whole[0], whole[1]
                 clip = whole[4] if len(whole) > 4 else None
+                ok = whole[3] if len(whole) > 3 else None
             else:
                 lbl, iof, _ = stacking.load_hdr(fr[0], gap)
-                clip = None
+                clip = ok = None
             top = None
             if iof is not None and fr[2] in blacks:
                 q = iof[::4, ::4]
                 sky = float(np.mean(q <= blacks[fr[2]] + FRAME_SKY_LEVEL * toe)) if toe else None
-                least = float(np.percentile(q, FRAME_TOP_PCT))
+                least = frame_top(lbl, iof, ok)
                 mostly = sky is not None and sky > FRAME_SKY_MOST
                 still = None
                 if not mostly:
@@ -3561,8 +3584,9 @@ def own_tops(u, scale, note=None, hand=True):
         for j, name in enumerate(("sky", "least", "still")):
             note[name] = [seen.get(fr[1], (None, None, None))[j] for fr in frames]
     k = (scale["headroom"] if scale.get("sat_white") and scale.get("headroom") else 1.0) * (RING_HEADROOM if _ring(u) and u.get("movie") and not u.get("mosaic") else 1.0)
-    # (a top over the pass's white, or not over 0, is the pass's: the track never goes over it)
-    return [None if w is None else white if w == math.inf or not w > 0 else min(w * k, white) for w in own]
+    # (a top over the pass's white, or not over 0, is the pass's: the track never goes over it; a sky frame's stays
+    # math.inf: it keeps the pass's white, and is not the scene the others are measured against)
+    return [None if w is None else w if w == math.inf else white if not w > 0 else min(w * k, white) for w in own]
 
 
 def may_follow(scale, least):
@@ -3581,7 +3605,7 @@ def frame_whites(u, scale, own=None):
     """{frame id: white (I/F over the pass's black for its filter)} of a movie pass's frames that are drawn on a white
     under the pass's (frame_scaled): each frame's own top (own_tops; one with none takes its stretch's nearest), the
     scene's white through each stretch of the movie (scene_track; a pause STRETCH_GAP times the movie's usual step
-    starts another), followed as far as SCENE_FOLLOW (followed). One track for all the pass's filters, the highest of
+    starts another), followed as far as SCENE_FOLLOW against the pass's brightest frame's top (followed). One track for all the pass's filters, the highest of
     them within SCENE_SMOOTH frames, so a colour set's bands are on one white and its colour holds (one_white evens
     what the track moves between a set's frames). Only frames whose white differs from the pass's are listed. The
     pass's scale itself is never changed by it."""
@@ -3591,8 +3615,12 @@ def frame_whites(u, scale, own=None):
         return {}
     own = own_tops(u, scale) if own is None else own
     gamma = scale.get("gamma", 2.2)
-    if not any(w is not None and w < white for w in own):
+    lit = [w for w in own if w is not None and w != math.inf]
+    if not lit:
         return {}
+    # (the pass's brightest scene, which keeps its white; a sky frame keeps it too, and the track eases up to it)
+    ref = min(max(lit), white)
+    own = [w if w is None else min(w, white) for w in own]
     steps = np.diff([fr[3] for fr in frames])
     usual = float(np.median(steps)) if len(steps) else 0.0
     stretch, stretches = 0, []
@@ -3607,7 +3635,7 @@ def frame_whites(u, scale, own=None):
         if not known:
             continue
         tops = [own[min(known, key=lambda q: abs(q - k))] for k in ks]
-        for k, mine in zip(ks, followed(scene_track(tops), white, gamma)):
+        for k, mine in zip(ks, followed(scene_track(tops), white, gamma, ref)):
             if abs(mine / white - 1) > 1e-4:
                 out[frames[k][1]] = round(float(mine), 7)
     return out
@@ -3623,8 +3651,9 @@ def step_gains(u, scale, own=None):
     if white <= 0 or len(frames) < 2:
         return {}
     own = own_tops(u, scale) if own is None else own
-    known = [k for k in range(len(frames)) if own[k] is not None]
-    if not known or not any(own[k] < white for k in known):
+    # (a sky tile is no scene of its own: its neighbours' top stands for it, and it is brightened with the picture)
+    known = [k for k in range(len(frames)) if own[k] is not None and own[k] != math.inf]
+    if not known:
         return {}
     track = scene_track([own[min(known, key=lambda q: abs(q - k))] for k in range(len(frames))], STEP_SMOOTH, so_far=True)
     end = float(track[-1])
@@ -3699,10 +3728,14 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
                     whole = None
             if whole is not None and not note.get("differ"):
                 lbl, iof = whole[0], whole[1]
+                ok = whole[3] if len(whole) > 3 else None
             else:
                 lbl, iof, _ = stacking.load_hdr(fr[0], gap)
-            # (only the quarter size picture kept, the frame's size and its exposure: pass_scale's long exposures)
-            got = None if iof is None else (iof[::4, ::4].astype(np.float32), iof.shape, _exposure(lbl))
+                ok = None
+            # (only the quarter size picture kept, the frame's size and its exposure: pass_scale's long exposures; and
+            # the frame's own top, frame_top, for may_follow)
+            got = None if iof is None else (iof[::4, ::4].astype(np.float32), iof.shape, _exposure(lbl),
+                                            frame_top(lbl, iof, ok) if frame_tops is not None else None)
             if got is not None:
                 # (the share of the frame the camera saturated, for the Saturn look's headroom: saturn_clipped)
                 clip = whole[4] if whole is not None and not note.get("differ") and len(whole) > 4 else None
@@ -3715,7 +3748,7 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
     for fr, got in zip(frames, read_all):
         path, _, f, _, _, x, y, z = fr
         if got is not None:
-            q, shape, exposure = got
+            q, shape, exposure = got[:3]
             by.setdefault(f, []).append(q)
             each.append((f, q, exposure, on_disk(u, fr), fr[3]))
             body = None
@@ -3933,8 +3966,8 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
             out["toe"] = FILLED_TOE * white
             out["blacks"] = {f: b - out["toe"] / 2 for f, b in blacks.items()}
     if frame_tops is not None:
-        frame_tops.extend(float(np.percentile(g[0], FRAME_TOP_PCT)) - out["blacks"][fr[2]]
-                          for fr, g in zip(frames, read_all) if g is not None and fr[2] in out["blacks"])
+        frame_tops.extend(g[3] - out["blacks"][fr[2]] for fr, g in zip(frames, read_all)
+                          if g is not None and fr[2] in out["blacks"])
     mine = [f for f in (drawn or []) if f in by]
     if calibration.false_balanced() and len(mine) == 3 and not true_colour:
         # false color: each band's gain to bring the body's lit median (above that band's black) to the bands'
