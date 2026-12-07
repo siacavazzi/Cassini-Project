@@ -1,0 +1,72 @@
+[
+ {
+  "slug": "plume-a",
+  "name": "Plume, high phase: ISS_142EN_PLMHPHR001 Dec 2010",
+  "q": "t=2010-12-20T15:17:49&view=follow&speed=60&tour=0"
+ },
+ {
+  "slug": "plume-b",
+  "name": "Plume, high phase: ISS_155EN_PLMHPHR001 Oct 2011",
+  "q": "t=2011-10-19T02:37:49&view=follow&speed=60&tour=0"
+ },
+ {
+  "slug": "plume-c",
+  "name": "Plume, high phase: ISS_161EN_PLMHPMR001 Feb 2012",
+  "q": "t=2012-02-20T17:55:19&view=follow&speed=60&tour=0"
+ },
+ {
+  "slug": "plume-d",
+  "name": "Plume, high phase: ISS_215EN_PLMHPMR001 May 2015",
+  "q": "t=2015-05-10T00:31:22&view=follow&speed=60&tour=0"
+ },
+ {
+  "slug": "plume-e",
+  "name": "Plume, high phase: ISS_163EN_PLMHPHR001 Mar 2012",
+  "q": "t=2012-03-27T09:49:20&view=follow&speed=60&tour=0"
+ },
+ {
+  "slug": "shadow-b",
+  "name": "In Saturn's Shadow: HIPHWAC001 mosaic, view saturn, 30 min/s",
+  "q": "t=2006-09-15T14:32:19&view=saturn&speed=1800&tour=0"
+ },
+ {
+  "slug": "shadow-c",
+  "name": "In Saturn's Shadow: earlier HIPHASE001 mosaic, view saturn, 10 min/s",
+  "q": "t=2006-09-15T09:19:47&view=saturn&speed=600&tour=0"
+ },
+ {
+  "slug": "shadow-d",
+  "name": "In Saturn's Shadow: HIPHWAC001 mosaic, follow, 30 min/s",
+  "q": "t=2006-09-15T14:32:19&view=follow&speed=1800&tour=0"
+ },
+ {
+  "slug": "earth-b",
+  "name": "Earth Smiled: HIPHASEC001 mosaic, view saturn, 30 min/s",
+  "q": "t=2013-07-19T22:23:56&view=saturn&speed=1800&tour=0"
+ },
+ {
+  "slug": "earth-c",
+  "name": "Earth Smiled: HIPHASEC001 mosaic, follow, 20 min/s",
+  "q": "t=2013-07-19T22:23:56&view=follow&speed=1200&tour=0"
+ },
+ {
+  "slug": "tethys-2015",
+  "name": "Tethys close flyby mosaic Apr 2015 (TETHYS001_PIE)",
+  "q": "t=2015-04-11T16:08:17&view=follow&speed=120&tour=0"
+ },
+ {
+  "slug": "titan-mosaic-2006",
+  "name": "Titan whole-disk WAC mosaic Sep 2006 (REGMAPNA001)",
+  "q": "t=2006-09-07T22:18:15&view=follow&speed=120&tour=0"
+ },
+ {
+  "slug": "iapetus-2007",
+  "name": "Iapetus trailing-side mosaic Sep 2007 (REGMAPTRL001)",
+  "q": "t=2007-09-10T22:40:48&view=follow&speed=120&tour=0"
+ },
+ {
+  "slug": "iapetus-b-2007",
+  "name": "Iapetus whole disk Sep 2007 (GLOBMAPG001)",
+  "q": "t=2007-09-09T11:51:21&view=follow&speed=60&tour=0"
+ }
+]
