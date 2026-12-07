@@ -25,8 +25,19 @@
 .hlthumb i { position: absolute; inset: auto 0 0 0; height: 2px; background: var(--q-accent, #8ab6ff); transform-origin: left; transform: scaleX(var(--p, 0)); }
 .hlt { font-size: 12px; color: var(--q-text, #ddd); line-height: 1.25; }
 .hlm { font: 10px/1.3 var(--hudf, monospace); color: var(--q-dim, #888); }
-.hlw { font-size: 10.5px; line-height: 1.3; color: var(--q-dim, #999); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hlw { font-size: 10.5px; line-height: 1.3; color: var(--q-dim, #999); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 #hlmenu li button.on::before { content: "▶"; font-size: 8px; }
+/* what is playing, under the menu bar while a highlight plays and the window is put away (desktop; a phone has its own layout) */
+#hlbar { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 30px); left: 50%; transform: translateX(-50%); z-index: 990; max-width: calc(100% - 40px);
+  display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 12px; border-radius: 14px; border: 1px solid var(--q-line, #555);
+  background: rgba(14,15,18,.72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font: 12px/1.4 var(--ui); color: var(--q-text, #ddd); white-space: nowrap; transition: opacity .7s ease; }
+#hlbar[hidden] { display: none; }
+#hlbar .hbk { font: 10px/1 var(--hudf, monospace); color: var(--q-dim, #888); letter-spacing: .06em; text-transform: uppercase; }
+#hlbar .hbt { font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+#hlbar button { all: unset; padding: 2px 9px; border-radius: 10px; border: 1px solid var(--q-line, #555); color: var(--q-dim, #aaa); font-size: 11px; cursor: default; }
+#hlbar button:hover { color: #fff; border-color: var(--q-accent, #8ab6ff); background: rgba(138,182,255,.12); }
+body.idle #hlbar { opacity: .75; } body.idle #hlbar button { opacity: 0; pointer-events: none; }
+body.phone #hlbar, body.hasfull #hlbar { display: none; }
 @media (max-width: 600px) {
   #hlcard, #hlcard.zoomed { width: calc(100% - 12px); left: 6px !important; transform: none; top: calc(env(safe-area-inset-top, 0px) + 36px) !important; max-height: calc(100dvh - 60px); }
   #hllist { grid-template-columns: 1fr; }
@@ -43,6 +54,7 @@ body.phone #hllist { grid-template-columns: 1fr; }
   <div class="hlhead"><button id="hlplay">▶ Play all</button><span id="hlsum"></span><span id="hlnow"></span></div>
   <ul id="hllist"></ul>
 </section>
+<div id="hlbar" hidden role="status"><span class="hbk"></span><span class="hbt"></span><button id="hlbarlist" title="Show the highlights (H)">All highlights</button><button id="hlbarstop">Stop</button></div>
 
 <script>
 // ---------- highlight reel ----------
@@ -53,12 +65,15 @@ body.phone #hllist { grid-template-columns: 1fr; }
   const CAMS = { N: "imgcard", W: "wacard" };
   // H: the reel. list: the highlights; i: the one playing (-1: none); auto: Play all is moving through them;
   // tucked: camera windows put away while a highlight that has no pictures from them plays
-  const H = { list: [], i: -1, auto: false, tucked: [], left: Infinity, jumping: false };
+  // one: a single highlight was picked from the list, and the reel stops after it instead of moving on
+  const H = { list: [], i: -1, auto: false, one: false, tucked: [], left: Infinity, jumping: false };
+  // lengths past two days read as days ("34 days", not "826 h 9 min")
+  const fmtLen = sec => sec >= 48 * 3600 ? `${Math.round(sec / 86400)} days` : fmtSpan(sec);
   const fmtDate = s => { const d = new Date(s + "Z"); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
   function meta(e) {
-    if (e.kind === "milestone") return `Probe camera (ESA/NASA/JPL/UA) · ${fmtSpan(e.end_et - e.et)}`;
+    if (e.kind === "milestone") return `Probe camera (ESA/NASA/JPL/UA) · ${fmtLen(e.end_et - e.et)}`;
     const cams = Object.keys(e.cams).map(c => c === "N" ? "NAC" : "WAC").join(" + ");
-    return `${fmtInt(e.frames)} pictures · ${cams}${e.rgb_sets ? " · color" : ""} · ${fmtSpan(e.end_et - e.et)}`;
+    return `${fmtInt(e.frames)} pictures · ${cams}${e.rgb_sets ? " · color" : ""} · ${fmtLen(e.end_et - e.et)}`;
   }
 
   // ---- thumbnails: one small picture each, made by the frame server through the pipeline (/frames/thumb.webp: the
@@ -99,12 +114,25 @@ body.phone #hllist { grid-template-columns: 1fr; }
     $("hlplay").textContent = H.auto ? "❚❚ Stop" : "▶ Play all";
     const e = H.list[H.i];
     $("hlnow").textContent = e ? `${H.i + 1} / ${H.list.length} · ${e.label}` : "";
+    // the line under the menu bar: while a highlight plays and its window is out of the way
+    const bar = $("hlbar"), on = !!e && (H.auto || H.one);
+    bar.hidden = !on || !card.hidden;
+    if (on) { bar.querySelector(".hbk").textContent = `Highlight ${H.i + 1} of ${H.list.length}`; bar.querySelector(".hbt").textContent = e.label; }
   }
   function untuck() { H.tucked.forEach(w => { if (w.hidden) window.cassiniWM.restore(w); }); H.tucked = []; }
-  async function play(i, auto) {
+  // auto: Play all, moving on through the list; one: only this highlight (picked from the list or the menu)
+  async function play(i, auto, one) {
     const e = H.list[i];
     if (!e) return stop();
-    H.i = i; H.auto = !!auto; H.jumping = true; mark();
+    H.i = i; H.auto = !!auto && !one; H.one = !!one; H.jumping = true;
+    // a landing moment's caption (landing-caption.html, where the page has it) gives the top of the screen to the highlight
+    if (window.cassiniLandingCaption) window.cassiniLandingCaption.hide();
+    // the window steps aside so the camera windows show the highlight (into the dock on a desktop; a phone closes it)
+    if (!card.hidden && !card.dataset.min) {
+      if (document.body.classList.contains("phone")) card.hidden = true;
+      else if (window.cassiniWM) window.cassiniWM.minimize(card).then(mark);
+    }
+    mark();
     if (window.cassiniReel) window.cassiniReel.close();
     if (window.cassiniMovie && window.cassiniMovie.on) window.cassiniMovie.stop();
     // a highlight is Cassini's moment: a body's view (its timeline, camera windows and skip-the-gaps clock) gives way to the mission
@@ -118,12 +146,10 @@ body.phone #hllist { grid-template-columns: 1fr; }
       else if (!w.hidden && e.kind !== "milestone" && !(window.cassiniPin && cassiniPin.editing())) { w.hidden = true; H.tucked.push(w); }
     }
     if (window.cassiniWM) window.cassiniWM.syncMenu();
-    // a phone has no room for the list while a highlight plays
-    if (document.body.classList.contains("phone") && auto) card.hidden = true;
     await jump(e);
     H.left = e.end_et + 60; H.jumping = false;
   }
-  function stop() { H.auto = false; untuck(); mark(); }
+  function stop() { H.auto = false; H.one = false; untuck(); mark(); }
   // opening a body's view stops Play all, which would otherwise move on to the next highlight and leave the body's view
   document.addEventListener("cassini:bodymode", e => { if (e.detail.name && H.auto) stop(); });
   function next() { if (H.i + 1 < H.list.length) play(H.i + 1, true); else { stop(); H.i = -1; mark(); } }
@@ -134,8 +160,8 @@ body.phone #hllist { grid-template-columns: 1fr; }
       const p = Math.max(0, Math.min(1, (state.et - e.et) / Math.max(1, e.end_et - e.et)));
       const bar = list.children[H.i] && list.children[H.i].querySelector("i");
       if (bar) bar.style.setProperty("--p", p.toFixed(3));
-      if (H.auto && !H.jumping) {
-        if (state.et > H.left) next();
+      if ((H.auto || H.one) && !H.jumping) {
+        if (state.et > H.left) H.one ? stop() : next();
         else if (state.et < e.et - 3 * 3600 || state.et > H.left + 3600) stop();
       }
     }
@@ -153,7 +179,7 @@ body.phone #hllist { grid-template-columns: 1fr; }
       li.querySelector(".hlw").textContent = e.why;
       li.querySelector("img").alt = e.label;
       li.querySelector("button").title = e.why + (e.source ? ` (${e.source})` : "");
-      li.querySelector("button").addEventListener("click", () => play(i, true));
+      li.querySelector("button").addEventListener("click", () => play(i, false, true));
       list.appendChild(li);
     });
     $("hlsum").textContent = `${H.list.length} moments`;
@@ -162,15 +188,19 @@ body.phone #hllist { grid-template-columns: 1fr; }
         + H.list.map((e, i) => `<li><button data-n="${i}">${i + 1}. ${e.label.replace(/</g, "&lt;")}</button></li>`).join("");
       $("hlshow").addEventListener("click", open);
       $("hlall").addEventListener("click", () => { open(); play(0, true); });
-      menu.querySelectorAll("button[data-n]").forEach(b => b.addEventListener("click", () => play(+b.dataset.n, true)));
+      menu.querySelectorAll("button[data-n]").forEach(b => b.addEventListener("click", () => play(+b.dataset.n, false, true)));
     }
   }
   function open() {
     if (!H.list.length) return;
     card.hidden = false; delete card.dataset.min; window.cassiniWM.front(card); window.cassiniWM.syncMenu();
-    loadThumbs();
+    loadThumbs(); mark();
   }
-  function close() { card.hidden = true; }
+  function close() { card.hidden = true; mark(); }
+  $("hlbarlist").addEventListener("click", e => { e.stopPropagation(); if (card.dataset.min) window.cassiniWM.restore(card).then(mark); else open(); mark(); });
+  $("hlbarstop").addEventListener("click", e => { e.stopPropagation(); stop(); H.i = -1; mark(); });
+  // the dock's tile brings the window back by the window manager: the line under the menu bar gives way to it
+  new MutationObserver(() => mark()).observe(card, { attributes: true, attributeFilter: ["hidden"] });
   window.cassiniHighlights = { open, close, play, stop, get state() { return H; } };
 
   // after the viewer's own script has run (this one comes first in the page), so its jump, state and formats exist

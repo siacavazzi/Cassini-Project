@@ -263,7 +263,9 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
   // Interface (the chrome script reads interface.autohide, interface.idleDelay and interface.hud)
   D({ key: "interface.autohide", section: "Interface", label: "Hide interface when idle", type: "toggle", value: true,
       hint: "Menus and windows fade out when the pointer rests, so the view has the screen to itself." });
-  D({ key: "interface.idleDelay", section: "Interface", label: "Fade after", type: "range", value: 3.5, min: 1, max: 30, step: 0.5, unit: "s",
+  // (10 s since the first-visitor review, 2026-12: 3.5 s emptied the screen while a newcomer was still reading it; a
+  // value saved at the old default follows the new one)
+  D({ key: "interface.idleDelay", section: "Interface", label: "Fade after", type: "range", value: 10, was: [3.5], min: 1, max: 60, step: 0.5, unit: "s",
       hint: "How long the pointer has to rest before the interface fades." });
   D({ key: "interface.hud", section: "Interface", label: "Neon HUD", type: "toggle", value: true,
       hint: "Orbits, Cassini's trail and the camera cone drawn with a glow." });
