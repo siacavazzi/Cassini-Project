@@ -642,6 +642,12 @@ body.warp-only .speedtool > svg { display: none; }
 
 /* resting: the interface fades away until the pointer moves */
 body.idle :is(#menubar, .win) { opacity: 0; pointer-events: none; }
+/* the line that says how to bring the interface back, the first few times it fades (wake() in the chrome script) */
+#idlehint { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 10px); transform: translateX(-50%); z-index: 1001; pointer-events: none;
+  padding: 4px 12px; border-radius: 11px; background: rgba(14,15,18,.62); color: var(--q-dim, #aaa); font: 12px/1.4 var(--ui); white-space: nowrap;
+  opacity: 0; transition: opacity .6s ease; }
+body.idle.idlehint #idlehint { opacity: 1; transition-delay: 1s; }
+body.phone #idlehint { display: none; }
 body.idle .lbl:not(.focus):not(.cassini) { opacity: .35; }
 /* ...except the camera feed: while a frame is showing, the picture stays and only its frame fades
    (named by id: the rule above counts as an id selector, so a class-only rule here would lose to it) */
@@ -661,6 +667,12 @@ body.idle.pinned #app .camwin { opacity: 1; pointer-events: auto; }
 .win.shaded > .grip, .win.full > .grip, body.idle .grip { display: none; }
 /* the NAC window's width sets where the WAC window starts, so a bigger NAC window never covers it */
 #wacard { left: calc(max(14px, env(safe-area-inset-left, 0px)) + var(--nacw, clamp(300px, 32vw, 480px)) + 10px); }
+/* the first screen (first-visitor review, 2026-12): on a desktop the wide-angle window sits at the top right, so the
+   middle of the view, where Cassini is, stays clear, and Moments opens to its left (--wacroom, set by the chrome
+   script from the wide-angle window's width; just the margin when that window is away or was moved by hand). A body's
+   view keeps the right side for the body's own panel, so there the wide-angle window stays beside the narrow-angle one */
+body:not(.phone):not(.bodymode) #wacard { left: auto; right: max(14px, env(safe-area-inset-right, 0px)); }
+body:not(.phone):not(.bodymode) #moments { right: var(--wacroom, max(14px, env(safe-area-inset-right, 0px))); }
 /* full view: a picture window fills the screen under the menu bar, its picture as big as it fits (never stretched) */
 .fullbtn { all: unset; position: absolute; right: 7px; top: 3px; width: 14px; height: 14px; display: grid; place-items: center; border-radius: 3px; color: var(--q-dim); cursor: default; }
 .fullbtn:hover { color: #fff; background: rgba(255,255,255,.12); }
@@ -670,6 +682,8 @@ body.idle.pinned #app .camwin { opacity: 1; pointer-events: auto; }
 .win.full { position: fixed; inset: calc(env(safe-area-inset-top, 0px) + 30px) max(8px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 8px) max(8px, env(safe-area-inset-left, 0px)) !important;
   width: auto !important; height: auto !important; transform: none !important; z-index: 1500 !important; background: rgba(8,9,11,.9); }
 .win.full > .body { flex: 1; min-height: 0; }
+/* a menu opened from the menu bar comes out over a window in full view, not behind it */
+#menubar:has(.menu.open) { z-index: 1600; }
 .camwin.full .body { grid-template-rows: minmax(0, 1fr) auto auto; }
 .win.full .well, .win.full .well.has-frame { height: auto !important; aspect-ratio: auto !important; min-height: 0; }
 .camwin.full .chans { grid-template-columns: repeat(var(--n, 3), minmax(0, 140px)) minmax(0, 1fr); }
@@ -1130,6 +1144,12 @@ function targetLabel(k) {
   front($("dock"));
   window.cassiniWM = { wire, front, minimize, restore, zoom, full, sized, syncMenu: () => syncMenu() };
   // the WAC window starts where the NAC window ends, however wide that is
+  // Moments opens to the left of the wide-angle window while that window is in its own place at the top right
+  const wacRoom = () => { const w = $("wacard"), r = w.getBoundingClientRect(), mine = !w.hidden && r.width && !w.style.left && !w.classList.contains("full");
+    $("app").style.setProperty("--wacroom", mine ? `${Math.round(innerWidth - r.left + 10)}px` : "max(14px, env(safe-area-inset-right, 0px))"); };
+  new ResizeObserver(wacRoom).observe($("wacard"));
+  new MutationObserver(wacRoom).observe($("wacard"), { attributes: true, attributeFilter: ["hidden", "style", "class"] });
+  addEventListener("resize", wacRoom);
   new ResizeObserver(() => { const n = $("imgcard"); if (n.offsetWidth && (n.style.width || n.querySelector(".well.has-frame"))) $("app").style.setProperty("--nacw", n.offsetWidth + "px"); }).observe($("imgcard"));
 
   // layout is the viewer's own: where windows sit and which are tucked away is remembered on this device
@@ -1141,6 +1161,9 @@ function targetLabel(k) {
   }
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(LAYOUT)); } catch (e) {}
+  // a first visit (nothing saved yet) starts with Moments in the dock, so the first screen is the view, the two camera
+  // windows and the timeline; Moments is one click away there and in the Window menu (a phone has its own layout)
+  if (!saved && !document.body.classList.contains("phone")) saved = { moments: { min: true } };
   saved = saved || {};
   for (const [id, s] of Object.entries(saved)) {
     const w = $(id); if (!w || !s) continue;
@@ -1164,9 +1187,24 @@ function targetLabel(k) {
   const pinned = () => editing() || (typeof state !== "undefined" && !state.playing);
   window.cassiniPin = { pinned, editing };
   let autoHide = true, idleTimer = 0;
+  // nor while the welcome or a tour hint is up: a newcomer is reading the screen they point at
+  const reading = () => !!document.querySelector("#welcome:not([hidden]), #tourhint:not([hidden])");
+  // the first few times it fades, one quiet line says how to bring it back (idlehint, counted on this device)
+  const HINTS = "cassini-os-idlehint", hintsLeft = () => { try { return 3 - (+localStorage.getItem(HINTS) || 0); } catch (e) { return 0; } };
+  const idleHint = document.createElement("div"); idleHint.id = "idlehint"; idleHint.setAttribute("aria-hidden", "true");
+  idleHint.textContent = "Move the pointer to bring back the controls";
+  document.body.appendChild(idleHint);
   function wake() {
-    document.body.classList.remove("idle"); clearTimeout(idleTimer);
-    if (autoHide) idleTimer = setTimeout(() => { if (!document.querySelector(".menu.open, .win:hover") && !editing()) document.body.classList.add("idle"); else wake(); }, S.get("interface.idleDelay") * 1000);
+    if (document.body.classList.contains("idle")) document.body.classList.remove("idle", "idlehint");
+    clearTimeout(idleTimer);
+    if (autoHide) idleTimer = setTimeout(() => {
+      if (document.querySelector(".menu.open, .win:hover") || editing() || reading()) return wake();
+      document.body.classList.add("idle");
+      // (not over a cutscene, which has the screen to itself)
+      const film = ["cassiniFinale", "cassiniLaunch", "cassiniSOI", "cassiniHuygensRelease", "cassiniHuygensLanding"].some(k => window[k] && window[k].running);
+      const n = film ? 0 : hintsLeft();
+      if (n > 0) { document.body.classList.add("idlehint"); try { localStorage.setItem(HINTS, String(4 - n)); } catch (e) {} }
+    }, S.get("interface.idleDelay") * 1000);
   }
   // the menu bar's play/pause: the same as the dock's (and Space), whatever is open; it follows the dock's button
   const gplay = $("gplay");
