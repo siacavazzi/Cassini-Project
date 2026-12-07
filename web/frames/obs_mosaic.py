@@ -3431,9 +3431,9 @@ def still_white(lbl, iof, black, gamma, share=0.0):
         return None
     c = np.asarray(got[0][0], np.float32)
     a = np.asarray(iof, np.float32)
-    shown = np.asarray(shown)
-    if shown.ndim == 3:
-        shown = shown.max(axis=2)
+    # (tone's pictures, one a channel: the brightest, as the still is seen)
+    shown = [np.asarray(x) for x in shown] if isinstance(shown, (list, tuple)) else [np.asarray(shown)]
+    shown = np.max(np.stack([x.max(axis=2) if x.ndim == 3 else x for x in shown]), axis=0)
     if a.shape != c.shape or shown.shape != c.shape:
         return None
     ok = np.isfinite(c) & (c < calibration.SATURATED / 2)
