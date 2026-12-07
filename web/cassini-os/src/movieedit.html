@@ -1685,8 +1685,7 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
   }, true);
   // the Export window opens it (the highlighted stretch's bar: segment.html's Edit); so do the Go menu and a link with &cut=
   if ($("exedit")) $("exedit").addEventListener("click", () => open());
-  const go = $("gomenu");
-  if (go) { const li = document.createElement("li"); li.innerHTML = '<button id="gomovieedit">Movie Editor…</button>'; go.appendChild(li); li.querySelector("button").addEventListener("click", () => open()); }
+  if (window.cassiniTools) cassiniTools(20, '<button id="gomovieedit">Movie Editor…</button>', () => open());
   const shared = new URLSearchParams(location.search).get("cut");
   if (shared) {
     const ready = () => typeof catalog !== "undefined" && catalog && $("loading") && $("loading").hidden;

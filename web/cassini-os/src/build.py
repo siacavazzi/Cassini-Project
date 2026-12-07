@@ -180,10 +180,10 @@ movie = open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])), "movie.
 part = lambda tag: movie[movie.index(f"<{tag}"):movie.index(f"</{tag}>") + len(tag) + 3]
 for old, new in [
     ("</style>\n</head>", part("style")[len("<style>"):] + "\n</head>"),
-    ('<button class="btn round skip" id="next" aria-label="Next moment">▶▶</button>',
-     '<button class="btn round skip" id="next" aria-label="Next moment">▶▶</button>\n'
-     '          <button class="btn round skip" id="movie" aria-pressed="false" aria-label="Movie mode" title="Movie mode: skip the time between pictures and play them at a set frame rate (M)">'
-     '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M5 3v10M11 3v10M2 6.3h3M2 9.7h3M11 6.3h3M11 9.7h3"/></svg></button>'),
+    # (a named switch beside the speed, which it changes to pictures a second)
+    ('<!--MOVIE-->',
+     '<button type="button" class="mvsw" id="movie" role="switch" aria-pressed="false" aria-label="Movie mode" title="Movie mode: skip the time between pictures and play them at a set number of pictures a second (M)">'
+     '<i aria-hidden="true"></i><span>Movie mode</span></button>'),
 ]:
     assert study.count(old) == 1, old
     study = study.replace(old, new)
@@ -298,18 +298,13 @@ for old, new in [
     study = study.replace(old, new)
 study += part("script") + "\n"
 
-# highlight reel (highlights.html): its style joins the head's, its window goes into #app, a Highlights menu joins the
-# menu bar before Window (so the chrome script wires it with the other menus), and its script runs after the chrome script
+# highlight reel (highlights.html): its style joins the head's, its list goes into #app (moments.html moves it into the
+# Moments window as the Highlights tab), and its script runs after the chrome script
 hl = open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])), "highlights.html")).read()
 part = lambda tag: hl[hl.index(f"<{tag}"):hl.index(f"</{tag}>") + len(tag) + 3]
 for old, new in [
     ("</style>\n</head>", part("style")[len("<style>"):] + "\n</head>"),
-    # (and the line under the menu bar that names the highlight playing, #hlbar)
-    ('  <div id="loading">', "  " + part("section") + "\n  " + hl[hl.index('<div id="hlbar"'):hl.index("</div>", hl.index('<div id="hlbar"')) + 6]
-     + "\n\n" + '  <div id="loading">'),
-    ('    <div class="menu"><button aria-haspopup="true">Window</button>',
-     '    <div class="menu"><button aria-haspopup="true">Highlights</button>\n      <ul id="hlmenu"></ul></div>\n'
-     '    <div class="menu"><button aria-haspopup="true">Window</button>'),
+    ('  <div id="loading">', "  " + part("section") + "\n\n" + '  <div id="loading">'),
 ]:
     assert study.count(old) == 1, old
     study = study.replace(old, new)
@@ -442,6 +437,18 @@ part = lambda tag: dk[dk.index(f"<{tag}"):dk.index(f"</{tag}>") + len(tag) + 3]
 for old, new in [
     ("</style>\n</head>", part("style")[len("<style>"):] + "\n</head>"),
     ('  <div id="loading">', "  " + part("nav") + "\n\n" + '  <div id="loading">'),
+]:
+    assert study.count(old) == 1, old
+    study = study.replace(old, new)
+study += part("script") + "\n"
+
+# the desk (desk.html): the shelf (timeline on the dock), the mode pill in the menu bar, Go to a Date and Keyboard
+# Shortcuts; its style joins the head's, its elements go into #app and its script runs after the dock's
+dsk = open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])), "desk.html")).read()
+part = lambda tag: dsk[dsk.index(f"<{tag}"):dsk.index(f"</{tag}>") + len(tag) + 3]
+for old, new in [
+    ("</style>\n</head>", part("style")[len("<style>"):] + "\n</head>"),
+    ('  <div id="loading">', "  " + dsk[dsk.index('<div id="modepill"'):dsk.index("<script>")].rstrip() + "\n\n" + '  <div id="loading">'),
 ]:
     assert study.count(old) == 1, old
     study = study.replace(old, new)
@@ -631,7 +638,7 @@ rep('  }, undefined, () => console.warn("texture missing for " + name));', '  },
 
 # HUD hook: studies can add their own read-outs (and the speed reads from the shared scale, any speed the slider sets)
 rep('''  $("mday").textContent = `Mission day ${fmtInt(Math.floor((ms - LAUNCH_MS) / 86400000))} · ${SPEEDS.find(s => s[0] === state.speed)[1]}${state.playing ? "" : " · paused"}`;''',
-    '''  $("mday").textContent = `Mission day ${fmtInt(Math.floor((ms - LAUNCH_MS) / 86400000))} · ${cassiniSpeed.label(state.speed)}${state.playing ? "" : " · paused"}`;
+    '''  $("mday").textContent = `Mission day ${fmtInt(Math.floor((ms - LAUNCH_MS) / 86400000))} ${document.body.classList.contains("warp-plain") ? "" : ` · ${cassiniSpeed.label(state.speed)}`}${state.playing ? "" : " · paused"}`;
   if (window.studyHud) window.studyHud(ms);''')
 rep('''<span class="sc" title="Photo score">''', '''<span class="sc" title="Photo score" style="--s:${Math.round(e.photo_score)}">''')
 rep('''    list.appendChild(li);

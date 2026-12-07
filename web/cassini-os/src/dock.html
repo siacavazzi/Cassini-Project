@@ -1,25 +1,24 @@
 <!-- The dock for Cassini OS, as on the Mac. build.py splices the style into the head, the dock into #app and the script
-     after the chrome script. A strip of apps along the bottom of the screen (Settings > Interface: on or off, bottom,
-     left or right, icon size, magnification):
-       Cassini and each body on stage now   a click on a body opens its body view (bodymode.html: the timeline,
-                                             Moments and camera windows show that body only), flies the view there
-                                             and brings back that body's windows; a click on Cassini goes back to
-                                             Cassini's mission. A dot under a body that has windows open, a blue one
-                                             under the body the view is on, a ring round the body whose view is open
-       the planets elsewhere                 every planet Cassini photographed a lot (bodymode.html planets()) stays
-                                             in the dock wherever the mission is (Jupiter at Saturn, Saturn in the
-                                             cruise), after the bodies on stage
-       All bodies                            a folder of every body Cassini photographed (data/targets.json), in
+     after the chrome script. A short strip of named icons along the bottom of the screen (Settings > General: on or
+     off, bottom, left or right, icon size, magnification):
+       Cassini, Saturn, Titan, Enceladus     a click on a world opens its view (bodymode.html: the timeline, Moments
+                                             and camera windows show that world only), flies the view there and
+                                             brings back its windows; a click on Cassini goes back to Cassini's
+                                             mission. A blue dot under the world the view is on. Another world joins
+                                             the row while its view is open or the 3D view is on it
+       All worlds                            a folder of every world Cassini photographed (data/targets.json), in
                                              groups, each with its surface map or else its sharpest real picture;
-                                             a click opens that body's view; Huygens waits there too (under
+                                             a click opens that world's view; Huygens waits there too (under
                                              Spacecraft) once it has left Cassini, while the viewer has it on stage
-       Moments, Highlights, Gallery,
-       Studio, Settings                      a click opens the window, brings it forward, or tucks it away
-       Ambient                               a click starts ambient mode (ambient.html; Escape or Leave ends it)
+       Moments, Gallery, Settings            a click opens the window, brings it forward, or tucks it away
+       Tools                                 a short list of the Tools menu's entries (the apps add them there,
+                                             window.cassiniTools): Movie Editor, Save a Movie, Photo Studio, Movie
+                                             Mode, Screensaver
        minimized windows                     a minimized window shrinks into the dock (instead of the menu-bar tray)
                                              as a tile showing its last picture; a click brings it back
-     The dock fades with the rest of the interface when the pointer rests. On a phone it is a scrolling strip under the
-     replay controls. -->
+     Along the bottom of a desktop every icon has its name under it, and the timeline sits on the dock as one shelf
+     (body.shelf, desk.html). On a side the names show on hover. The dock fades with the rest of the interface when
+     the pointer rests. On a phone it is a scrolling strip under the replay controls. -->
 <style>
 #appdock { position: fixed; z-index: 1350; display: flex; align-items: flex-end; gap: 4px; padding: 5px 6px; --ds: 40px;
   left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); transform: translateX(-50%); max-width: calc(100% - 20px);
@@ -71,7 +70,23 @@
 .dk:hover::after { opacity: 1; }
 #appdock.side-left .dk::after { bottom: auto; top: 50%; left: calc(100% + 8px); transform: translateY(-50%); }
 #appdock.side-right .dk::after { bottom: auto; top: 50%; left: auto; right: calc(100% + 8px); transform: translateY(-50%); }
-/* All bodies: a folder that opens above its icon, as a stack does on the Mac */
+/* along the bottom of a desktop: every icon's name sits under it (a long one is cut short; the whole name is the tooltip) */
+body.dock-bottom:not(.phone) #appdock { height: calc(var(--ds) + 28px); padding: 5px 14px 21px; gap: 13px; }
+body.dock-bottom:not(.phone) #appdock .dk::after { content: attr(data-short); opacity: 1; bottom: auto; top: 100%; margin-top: 5px; padding: 0; border: 0; background: none; border-radius: 0;
+  font: 500 9.5px/1.1 var(--ui); color: rgba(232,236,242,.85); max-width: calc(var(--ds) + 12px); overflow: hidden; text-overflow: ellipsis; }
+body.dock-bottom:not(.phone) #appdock .dk:hover::after { color: #fff; }
+body.dock-bottom:not(.phone) #appdock .dk::before { bottom: -19px; }
+body.dock-bottom:not(.phone) #appdock .dsep { margin: 4px 0 -12px; }
+/* Tools: a short list above its icon */
+#dktools { position: fixed; z-index: 1360; min-width: 180px; box-sizing: border-box; padding: 5px; list-style: none; margin: 0;
+  background: var(--q-panel); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); border: 1px solid var(--q-line); border-radius: 10px; box-shadow: 0 12px 36px rgba(0,0,0,.55); font: 12.5px var(--ui); color: var(--q-text); }
+#dktools[hidden] { display: none; }
+#dktools li.sep { height: 1px; margin: 4px 6px; background: var(--q-line); }
+#dktools button { all: unset; display: flex; justify-content: space-between; gap: 18px; box-sizing: border-box; width: 100%; padding: 5px 10px; border-radius: 6px; cursor: default; white-space: nowrap; }
+#dktools button:hover, #dktools button:focus-visible { background: rgba(138,182,255,.22); color: #fff; }
+#dktools button[aria-checked="true"]::after { content: "on"; font: 10px var(--hudf); color: var(--q-accent); align-self: center; }
+body.idle #dktools { opacity: 0; pointer-events: none; }
+/* All worlds: a folder that opens above its icon, as a stack does on the Mac */
 #dkfolder { position: fixed; z-index: 1360; width: min(560px, calc(100vw - 20px)); max-height: min(520px, calc(100dvh - 140px)); overflow-y: auto; box-sizing: border-box; padding: 10px 12px 12px;
   background: var(--q-panel); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); border: 1px solid var(--q-line); border-radius: 12px; box-shadow: 0 12px 36px rgba(0,0,0,.55); font: 11px var(--ui); color: var(--q-text); }
 #dkfolder[hidden] { display: none; }
@@ -131,7 +146,7 @@ body.phone.has-dock { --appdockh: 50px; }
   const D = d => S ? S.define(d) : d.value;
   const pref = {
     on: D({ key: "interface.dock", section: "Interface", label: "Dock", type: "toggle", value: true,
-      hint: "A strip of apps at the edge of the screen: Cassini and each body (click to fly there), Moments, Highlights, Gallery, Studio, Ambient mode and Settings. Minimized windows shrink into it." }),
+      hint: "A strip of named icons at the edge of the screen: Cassini, Saturn, Titan, Enceladus, All worlds, Moments, Gallery, Tools and Settings. Minimized windows shrink into it." }),
     side: D({ key: "interface.dockPosition", section: "Interface", label: "Dock position", type: "choice", value: "bottom",
       options: [["bottom", "Bottom"], ["left", "Left"], ["right", "Right"]], hint: "On a phone the dock always sits under the replay controls." }),
     size: D({ key: "interface.dockSize", section: "Interface", label: "Dock icon size", type: "range", value: 40, min: 28, max: 72, step: 2, unit: "px" }),
@@ -151,7 +166,8 @@ body.phone.has-dock { --appdockh: 50px; }
   // rendered icons, 256 px (icons/make_icons.html renders them again): Cassini is NASA's model, Huygens ESA's descent
   // module as it stood on Titan, Saturn and All bodies (seven of its moons) from their maps, and the apps (Ambient mode: a
   // display with Saturn on it) and cameras are lit as the planets are
-  const ICON = { CASSINI: "cassini", HUYGENS: "huygens", SATURN: "saturn", moments: "moments", highlights: "highlights", gallery: "gallery", settings: "settings", ambient: "ambient", folder: "bodies", N: "nac", W: "wac" };
+  const ICON = { CASSINI: "cassini", HUYGENS: "huygens", SATURN: "saturn", moments: "moments", gallery: "gallery", settings: "settings", folder: "bodies", N: "nac", W: "wac" };
+  GLYPH.tools = GLYPH.studio;
   const icon = k => !ICON[k] && GLYPH[k] ? `<span class="gl">${GLYPH[k]}</span>` : `<img class="ic${k === "SATURN" ? " ringed" : ""}" src="icons/${ICON[k]}.webp" alt="" draggable="false">`;
   const MAP = { SATURN: "saturn", TITAN: "titan", ENCELADUS: "enceladus", MIMAS: "mimas", TETHYS: "tethys", DIONE: "dione", RHEA: "rhea", HYPERION: "hyperion",
     IAPETUS: "iapetus", PHOEBE: "phoebe", VENUS: "venus", EARTH: "earth", MOON: "moon", JUPITER: "jupiter", IO: "io", EUROPA: "europa", GANYMEDE: "ganymede", CALLISTO: "callisto" };
@@ -165,10 +181,12 @@ body.phone.has-dock { --appdockh: 50px; }
   }
   // each icon is made once and kept, so the dock can be laid out again under the pointer without losing it
   const made = new Map();
-  function item(key, label, html, onclick) {
+  // short: the name under the icon when the whole label is long (a minimized window's)
+  function item(key, label, html, onclick, short) {
     if (made.has(key)) return made.get(key);
     const b = document.createElement("button"); made.set(key, b);
-    b.className = "dk"; b.dataset.key = key; b.dataset.label = label; b.setAttribute("aria-label", label); b.innerHTML = html;
+    b.className = "dk"; b.dataset.key = key; b.dataset.label = label; b.dataset.short = short || label; b.setAttribute("aria-label", label); b.innerHTML = html;
+    if (short && short !== label) b.title = label;
     b.addEventListener("click", e => { e.stopPropagation(); onclick(b); });
     return b;
   }
@@ -187,19 +205,36 @@ body.phone.has-dock { --appdockh: 50px; }
   const APPS = [
     { key: "moments", label: "Moments", open: () => shown($("moments")),
       run() { if (phone() && $("phmom")) $("phmom").click(); else toggleWin($("moments")); } },
-    { key: "highlights", label: "Highlights", open: () => !!$("hlcard") && !$("hlcard").hidden,
-      run() { const H = window.cassiniHighlights, c = $("hlcard"); if (!H || !c) return; if (c.hidden) H.open(); else if (inFront(c)) H.close(); else WM.front(c); } },
     { key: "gallery", label: "Gallery", open: () => !!$("galcard") && !$("galcard").hidden,
       run() { const G = window.cassiniGallery, c = $("galcard"); if (!G || !c) return; if (c.hidden) G.open(); else if (inFront(c)) G.close(); else WM.front(c); } },
-    { key: "studio", label: "Studio", open: () => !!$("stucard") && !$("stucard").hidden,
-      run() { const T = window.cassiniStudio, c = $("stucard"); if (!T || !c) return; if (c.hidden) T.open(); else if (inFront(c)) T.close(); else WM.front(c); } },
-    { key: "ambient", label: "Ambient mode", open: () => false,
-      run() { if (window.cassiniAmbient) cassiniAmbient.start(); } },
+    { key: "tools", label: "Tools", open: () => !tools.hidden, run(b) { toggleTools(b); } },
     { key: "settings", label: "Settings", open: () => !!$("settings") && !$("settings").hidden,
       run() { const c = $("settings"); if (c && !c.hidden && !inFront(c)) WM.front(c); else $("sgear").click(); } }
   ];
 
-  // ---- bodies: the viewer's focus list (Cassini, the Sun, the bodies on stage) ----
+  // ---- Tools: the Tools menu's entries (the apps add them there), as a list above the icon ----
+  const tools = document.createElement("ul");
+  tools.id = "dktools"; tools.hidden = true; tools.setAttribute("role", "menu"); tools.setAttribute("aria-label", "Tools");
+  document.body.appendChild(tools);
+  function toggleTools(anchor) {
+    if (!tools.hidden) { closeTools(); return; }
+    closeFolder();
+    tools.replaceChildren(...[...document.querySelectorAll("#toolsmenu > li")].filter(li => !li.hidden).map(li => {
+      const src = li.querySelector("button"), out = document.createElement("li");
+      if (!src) { out.className = "sep"; return out; }
+      const b = document.createElement("button"); b.setAttribute("role", "menuitem");
+      b.textContent = [...src.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").replace(/…$/, "");
+      if (src.getAttribute("aria-checked") === "true") b.setAttribute("aria-checked", "true");
+      b.addEventListener("click", e => { e.stopPropagation(); closeTools(); src.click(); });
+      out.appendChild(b); return out;
+    }));
+    tools.hidden = false; placeOver(tools, anchor); marks();
+  }
+  function closeTools() { if (tools.hidden) return; tools.hidden = true; marks(); }
+  document.addEventListener("click", closeTools);
+  addEventListener("keydown", e => { if (e.key === "Escape") closeTools(); });
+
+  // ---- worlds: Cassini and the three most visited, plus the one in view ----
   const bodyWins = n => [...document.querySelectorAll(".bodywin")].filter(w => w.dataset.body === n);
   function goBody(n) {
     const BM = window.cassiniBodyMode;
@@ -209,20 +244,22 @@ body.phone.has-dock { --appdockh: 50px; }
     // its windows come back from the dock and forward
     for (const w of bodyWins(n)) { if (w.dataset.min) WM.restore(w); else WM.front(w); }
   }
-  let bodies = [], away = [], bodyKey = "";
+  let bodies = [], bodyKey = "";
   function focusList() { try { return typeof focusChoices === "function" ? focusChoices() : []; } catch (e) { return []; } }
-  // Huygens is not a body to come back to often: it waits in All bodies (below), not in the row
-  const bodyList = () => focusList().filter(n => n !== "HUYGENS");
+  // the row: four names that never move, then the world whose view is open or that the 3D view is on (when it is
+  // another one), so the blue dot always has a place; every other world is one click away in All worlds
+  const FEATURED = ["CASSINI", "SATURN", "TITAN", "ENCELADUS"];
+  function bodyList() {
+    const BM = window.cassiniBodyMode, more = [BM && BM.name, typeof state !== "undefined" && state.focus].filter(n => n && n !== "HUYGENS" && !FEATURED.includes(n));
+    return [...FEATURED, ...new Set(more)];
+  }
   // ...and only once it has left Cassini (until then it is part of Cassini's model)
   const huygensOut = () => typeof HUYGENS_RELEASE_ET !== "undefined" && typeof state !== "undefined" && state.et >= HUYGENS_RELEASE_ET && focusList().includes("HUYGENS");
-  // the planets (and the body in view) that are not on stage now
-  function awayList(list) { try { return window.cassiniBodyMode ? cassiniBodyMode.planets().filter(n => !list.includes(n)) : []; } catch (e) { return []; } }
-
   // ---- All bodies: every body Cassini photographed, in groups ----
   // the group: a planet (or the Sun) by its NAIF id, a moon by its planet's; a body with no track by where Cassini was
   // when it took most of its pictures (at Saturn from mid-2004, at Jupiter for the flyby months)
   const AT_SATURN = typeof utcToEt === "function" ? utcToEt("2004-06-01T00:00:00") : 139320000;
-  const GROUPS = [["planets", "Planets and the Sun"], ["saturn", "Saturn's moons"], ["jupiter", "Jupiter's moons"], ["earth", "Earth's Moon"], ["other", "Other bodies"]];
+  const GROUPS = [["planets", "Planets and the Sun"], ["saturn", "Saturn's moons"], ["jupiter", "Jupiter's moons"], ["earth", "Earth's Moon"], ["other", "Other worlds"]];
   function groupOf(n, b) {
     const id = b.naif;
     if (n === "SUN" || (id && id % 100 === 99)) return "planets";
@@ -238,12 +275,12 @@ body.phone.has-dock { --appdockh: 50px; }
     return `<span class="fic"><span class="pic" style="background-image:url('${cassiniFeeds.frames}/frames/${b.best}.webp?size=512')"></span></span>`;
   }
   const folder = document.createElement("div");
-  folder.id = "dkfolder"; folder.hidden = true; folder.setAttribute("role", "dialog"); folder.setAttribute("aria-label", "All bodies");
+  folder.id = "dkfolder"; folder.hidden = true; folder.setAttribute("role", "dialog"); folder.setAttribute("aria-label", "All worlds");
   document.body.appendChild(folder);
   let folderMade = false;
   async function fillFolder() {
     const BM = window.cassiniBodyMode, ix = BM && (BM.index || await BM.loadIndex());
-    if (!ix) { folder.textContent = "The list of bodies could not be loaded."; return; }
+    if (!ix) { folder.textContent = "The list of worlds could not be loaded."; return; }
     const by = {};
     for (const [n, b] of Object.entries(ix.bodies)) (by[groupOf(n, b)] = by[groupOf(n, b)] || []).push([n, b]);
     folder.innerHTML = GROUPS.filter(([g]) => by[g]).map(([g, label]) => `<h3>${label}</h3><div class="fgrid">${by[g].sort((a, c) => c[1].frames - a[1].frames)
@@ -252,7 +289,8 @@ body.phone.has-dock { --appdockh: 50px; }
     folderMade = true;
   }
   folder.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button[data-body]"); if (b) { closeFolder(); goBody(b.dataset.body); } });
-  function placeFolder(anchor) {
+  const placeFolder = anchor => placeOver(folder, anchor);
+  function placeOver(folder, anchor) {
     const r = anchor.getBoundingClientRect(), fw = folder.offsetWidth, fh = folder.offsetHeight;
     const side = dock.classList.contains("side-left") ? "left" : dock.classList.contains("side-right") ? "right" : "bottom";
     let x = side === "left" ? r.right + 12 : side === "right" ? r.left - 12 - fw : r.left + r.width / 2 - fw / 2;
@@ -262,6 +300,7 @@ body.phone.has-dock { --appdockh: 50px; }
   }
   async function toggleFolder(anchor) {
     if (!folder.hidden) { closeFolder(); return; }
+    closeTools();
     if (!folderMade) await fillFolder();
     const now = window.cassiniBodyMode && cassiniBodyMode.name;
     folder.querySelectorAll("button[data-body]").forEach(b => b.classList.toggle("inview", b.dataset.body === now));
@@ -273,7 +312,7 @@ body.phone.has-dock { --appdockh: 50px; }
   addEventListener("keydown", e => { if (e.key === "Escape" && !folder.hidden) closeFolder(); });
 
   // ---- minimized windows ----
-  const winLabel = w => w.dataset.name || ({ dock: "Cassini Replay", imgcard: "Narrow-angle Camera", wacard: "Wide-angle Camera" })[w.id] || w.getAttribute("aria-label") || "Window";
+  const winLabel = w => w.dataset.name || ({ dock: "Timeline", imgcard: "Narrow-angle Camera", wacard: "Wide-angle Camera" })[w.id] || w.getAttribute("aria-label") || "Window";
   // a camera window's camera: the main windows by id, a body's windows by data-cam
   const winCam = w => ({ imgcard: "N", wacard: "W" })[w.id] || (/^[NW]$/.test(w.dataset.cam || "") ? w.dataset.cam : "");
   const winGlyph = w => w.id === "dock" ? GLYPH.replay : w.id === "moments" ? icon("moments") : winCam(w) ? icon(winCam(w)) : GLYPH.window;
@@ -289,7 +328,8 @@ body.phone.has-dock { --appdockh: 50px; }
   function tileFor(w) {
     let t = tiles.get(w);
     if (!t) {
-      t = item("win:" + (w.id || w.dataset.name) + ":" + (++tileN), winLabel(w), `<span class="gl">${winGlyph(w)}</span>`, () => WM.restore(w));
+      const short = ({ imgcard: "Narrow cam", wacard: "Wide cam", dock: "Timeline", moments: "Moments" })[w.id] || (w.dataset.cam && w.dataset.body ? name(w.dataset.body) : "");
+      t = item("win:" + (w.id || w.dataset.name) + ":" + (++tileN), winLabel(w), `<span class="gl">${winGlyph(w)}</span>`, () => WM.restore(w), short);
       t.classList.add("mini", "arrive");
       t.addEventListener("animationend", () => t.classList.remove("arrive"), { once: true });
       const tag = (w.dataset.cam ? (w.dataset.body ? name(w.dataset.body) + " " : "") + w.dataset.cam + "AC" : "");
@@ -313,14 +353,14 @@ body.phone.has-dock { --appdockh: 50px; }
     dock.classList.toggle("side-left", side === "left"); dock.classList.toggle("side-right", side === "right");
     for (const k of ["bottom", "left", "right"]) document.body.classList.toggle("dock-" + k, side === k);
     dock.style.setProperty("--ds", (S ? S.get("interface.dockSize") : pref.size) + "px");
-    const mins = [...document.querySelectorAll(".win[data-min]")];
+    // (Moments has its own icon: its window goes into that, not into a second tile)
+    const mins = [...document.querySelectorAll(".win[data-min]")].filter(w => w.id !== "moments");
     for (const w of [...tiles.keys()]) if (!mins.includes(w) || !w.isConnected) { made.delete(tiles.get(w).dataset.key); tiles.delete(w); }
     const kids = [
       ...bodies.map(n => item("body:" + n, name(n), bodyIcon(n), () => goBody(n))),
-      ...(away.length ? [seps[2], ...away.map(n => item("body:" + n, name(n), bodyIcon(n), () => goBody(n)))] : []),
-      item("app:bodies", "All bodies", icon("folder"), b => toggleFolder(b)),
+      item("app:bodies", "All worlds", icon("folder"), b => toggleFolder(b)),
       seps[0],
-      ...APPS.map(a => item("app:" + a.key, a.label, icon(a.key), () => a.run())),
+      ...APPS.map(a => item("app:" + a.key, a.label, icon(a.key), b => a.run(b))),
       seps[1],
       ...mins.map(tileFor)
     ];
@@ -373,7 +413,10 @@ body.phone.has-dock { --appdockh: 50px; }
   // the window manager minimizes into the dock: it asks where a window's tile is, and tells the dock when its list changes
   window.cassiniDock = {
     get on() { return !dock.hidden; },
-    tile(w) { if (dock.hidden || !w.dataset.min) return null; if (!tiles.has(w)) render(); return tiles.get(w) || null; },
+    tile(w) { if (dock.hidden || !w.dataset.min) return null; if (w.id === "moments") return made.get("app:moments") || null; if (!tiles.has(w)) render(); return tiles.get(w) || null; },
+    // the Go menu's worlds and All Worlds…, and the Tools list, open as the icons do
+    go: goBody,
+    worlds() { const a = made.get("app:bodies"); if (a && !dock.hidden && folder.hidden) toggleFolder(a); },
     sync() { if (built) render(); },
     render
   };
@@ -385,8 +428,8 @@ body.phone.has-dock { --appdockh: 50px; }
   let lastMarks = 0;
   window.studyHud = ms => {
     if (base) base(ms);
-    const list = bodyList(), aw = awayList(list), key = list.join() + "|" + aw.join();
-    if (key !== bodyKey) { bodyKey = key; bodies = list; away = aw; render(); }
+    const list = bodyList(), key = list.join();
+    if (key !== bodyKey) { bodyKey = key; bodies = list; render(); }
     const now = performance.now();
     if (now - lastMarks > 250) { lastMarks = now; marks(); }
   };

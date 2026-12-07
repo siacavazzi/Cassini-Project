@@ -43,8 +43,8 @@
 body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !important; right: auto !important; top: calc(env(safe-area-inset-top, 0px) + 30px) !important; }
 </style>
 
-<section class="win" id="excard" aria-label="Export Movie" hidden>
-  <div class="titlebar"><span class="lights"><button class="close" aria-label="Close">×</button><button class="min" aria-label="Minimize">–</button><button class="zoom" aria-label="Zoom">+</button></span>Export Movie</div>
+<section class="win" id="excard" aria-label="Save a Movie" hidden>
+  <div class="titlebar"><span class="lights"><button class="close" aria-label="Close">×</button><button class="min" aria-label="Minimize">–</button><button class="zoom" aria-label="Zoom">+</button></span>Save a Movie</div>
   <div class="body">
     <div id="exhint">Drag across the timeline to mark a stretch, or press I at its start and O at its end.</div>
     <div class="exrow"><span>From</span><input type="text" id="exfrom" placeholder="YYYY-MM-DD hh:mm:ss" spellcheck="false" aria-label="Start, UTC"><button class="exbtn" id="exin" title="Start at the mission clock (I)">Here</button></div>
@@ -1130,8 +1130,7 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
     else if (k === "e") { card.hidden ? open() : close(); }
     else if (e.key === "Escape" && !card.hidden) close();
   });
-  const go2 = $("gomenu");
-  if (go2) { const li = document.createElement("li"); li.innerHTML = '<button id="goexport">Export Movie…<span class="kbd">E</span></button>'; go2.appendChild(li); li.querySelector("button").addEventListener("click", () => open()); }
+  if (window.cassiniTools) cassiniTools(30, '<button id="goexport">Save a Movie…<span class="kbd">E</span></button>', () => open());
 })();
 
 // ---------- the 3D view for a film (export.view): the page's own view, drawn at each picture's moment ----------

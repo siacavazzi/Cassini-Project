@@ -230,7 +230,6 @@ body.phone #reelcard:not(.full) { width: calc(100% - 16px) !important; left: 8px
   }, true);
   window.addEventListener("keydown", e => { if (!R.open && (e.key === "b" || e.key === "B") && !e.metaKey && !e.ctrlKey && e.target === document.body) open(); });
   $("play").addEventListener("click", () => { if (R.open) setReelPlaying(false); }, true);
-  const go = $("gomenu");
-  if (go) { const li = document.createElement("li"); li.innerHTML = '<button id="goreel">Play a Body…<span class="kbd">B</span></button>'; go.prepend(li); li.querySelector("button").addEventListener("click", open); }
+  if (window.cassiniTools) cassiniTools(45, '<button id="goreel">Play a Body…<span class="kbd">B</span></button>', open);
 })();
 </script>

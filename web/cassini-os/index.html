@@ -613,6 +613,18 @@ body.s-steady .info dd { white-space: nowrap; overflow: hidden; text-overflow: e
 #speedv { font-size: 12.5px; color: var(--q-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 #speedeff { font-size: 9.5px; color: var(--q-dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .speedtool.nopics #speedv { color: var(--q-dim); }
+/* Settings > Playback > Speed control, "Minus and plus" (the default): the speed in words between a − and a +, which
+   step along the same ladder as comma and period; no slider, no arrows */
+.spstep { all: unset; display: none; place-items: center; width: 20px; height: 20px; flex: none; border-radius: 50%; border: 1px solid var(--q-line); color: var(--q-text); font-size: 14px; line-height: 1; cursor: default; }
+.spstep:hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.3); }
+.spstep:focus-visible { outline: 1px solid var(--q-accent); outline-offset: 1px; }
+body.warp-plain .spstep { display: grid; }
+body.warp-plain .speedtool :is(input[type=range], .warp), body.warp-plain .speedtool > svg { display: none; }
+body.warp-plain .speedtool { padding: 0 8px; }
+body.warp-plain .speedval { min-width: 132px; text-align: center; }
+body.warp-plain.phone .speedval { min-width: 64px; }
+/* Back to now shows only while the timeline has been scrolled away from the clock */
+#tlnow[aria-pressed="true"] { visibility: hidden; }
 /* movie mode: the slider sets pictures a second (movie.fps); its read-out takes the Movie button's accent */
 .speedtool.movie #speedeff { color: var(--q-accent, #8ab6ff); }
 /* time warp: a fixed ladder of speeds as a row of arrows, filled up to the current step (, and . step down and up, a
@@ -875,15 +887,32 @@ body.phone #flagpop .fptags button { padding: 5px 10px; font-size: 12px; }
 body.phone #flagpop .fpbtns button { padding: 8px 16px; }
 body.phone #flagtoast { bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
 
-#movie svg { width: 15px; height: 15px; display: block; }
-#movie svg * { fill: none; stroke: currentColor; stroke-width: 1.4; }
-#movie[aria-pressed="true"] { color: var(--q-accent, #8ab6ff); border-color: var(--q-accent, #8ab6ff); }
+/* the Movie mode switch, beside the speed read-out it changes */
+#movie.mvsw { all: unset; display: inline-flex; align-items: center; gap: 7px; height: 22px; margin-left: 5px; padding-left: 11px; border-left: 1px solid var(--q-line); font-size: 11.5px; color: var(--q-dim); white-space: nowrap; cursor: default; }
+#movie.mvsw i { flex: none; width: 24px; height: 13px; border-radius: 7px; background: rgba(255,255,255,.16); position: relative; transition: background .15s; }
+#movie.mvsw i::after { content: ""; position: absolute; left: 1.5px; top: 1.5px; width: 10px; height: 10px; border-radius: 50%; background: #cfd5df; transition: transform .15s; }
+#movie.mvsw:hover { color: var(--q-text); }
+#movie.mvsw:focus-visible { outline: 1px solid var(--q-accent); outline-offset: 3px; border-radius: 4px; }
+#movie.mvsw[aria-pressed="true"] { color: #fff; }
+#movie.mvsw[aria-pressed="true"] i { background: var(--q-accent, #8ab6ff); }
+#movie.mvsw[aria-pressed="true"] i::after { transform: translateX(11px); background: #fff; }
+body.phone #movie.mvsw span { display: none; }
+body.phone #movie.mvsw { margin-left: 2px; padding-left: 7px; }
 
 /* HDR highlights' glow (Settings > Processing > Highlight glow): how far above white an HDR picture may go */
 #app img { dynamic-range-limit: var(--hdr-limit, no-limit); }
 #settings { width: min(620px, calc(100% - 20px)); height: min(460px, calc(100% - 80px)); z-index: 900; }
-#settings .sbody { flex: 1; min-height: 0; display: grid; grid-template-columns: 138px minmax(0, 1fr); border-top: 1px solid var(--q-line); }
-#settings nav { padding: 8px 6px; border-right: 1px solid var(--q-line); display: flex; flex-direction: column; gap: 1px; overflow-y: auto; }
+#settings .sbody { flex: 1; min-height: 0; display: grid; grid-template-columns: 150px minmax(0, 1fr); border-top: 1px solid var(--q-line); }
+#settings .sside { min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--q-line); }
+#sq { all: unset; box-sizing: border-box; flex: none; height: 24px; margin: 8px 6px 2px; padding: 0 8px; border: 1px solid var(--q-line); border-radius: 6px; font-size: 11.5px; color: var(--q-text); }
+#sq::placeholder { color: var(--q-dim); }
+#sq:focus-visible { border-color: var(--q-accent); }
+#settings nav { flex: 1; min-height: 0; padding: 6px 6px 8px; display: flex; flex-direction: column; gap: 1px; overflow-y: auto; }
+/* five everyday sections, then the rest under Advanced */
+#settings nav .adv { margin: 9px 0 3px; padding: 8px 9px 0; border-top: 1px solid var(--q-line); font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--q-dim); }
+#settings nav button.sub { font-size: 11.5px; }
+#settings .pane h4 { margin: 14px 0 0; padding-bottom: 3px; font-size: 10px; font-weight: normal; letter-spacing: .1em; text-transform: uppercase; color: var(--q-dim); border-bottom: 1px solid var(--q-line); }
+#settings .pane .snone { padding: 18px 0; font-size: 12px; color: var(--q-dim); }
 #settings nav button { all: unset; box-sizing: border-box; padding: 5px 9px; border-radius: 5px; font-size: 12px; color: var(--q-dim); cursor: default; white-space: nowrap; }
 #settings nav button:hover { background: rgba(255,255,255,.05); color: var(--q-text); }
 #settings nav button[aria-selected="true"] { background: rgba(138,182,255,.18); color: #fff; }
@@ -927,7 +956,9 @@ body.s-nofilmstrip .camwin .filmstrip { display: none !important; }
 body.s-noinfo .camwin :is(.info, .capline) { display: none; }
 body.phone #settings { left: 8px !important; top: calc(env(safe-area-inset-top, 0px) + 30px) !important; width: calc(100% - 16px) !important; height: calc(100% - 50px) !important; }
 body.phone #settings .sbody { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
-body.phone #settings nav { flex-direction: row; border-right: 0; border-bottom: 1px solid var(--q-line); overflow-x: auto; }
+body.phone #settings .sside { border-right: 0; border-bottom: 1px solid var(--q-line); }
+body.phone #settings nav { flex-direction: row; overflow-x: auto; align-items: center; }
+body.phone #settings nav .adv { margin: 0 2px 0 8px; padding: 0 0 0 10px; border-top: 0; border-left: 1px solid var(--q-line); white-space: nowrap; }
 body.phone .srow input[type=range] { width: 96px; }
 
 /* the note while the window is visible but not focused (a second screen); a hidden tab shows nothing anyway */
@@ -1104,46 +1135,26 @@ body.idle #reelcard :is(.titlebar, .rlbar, .rlpick) { opacity: 0; }
 body.idle .rlwell { border-color: transparent; box-shadow: 0 6px 30px rgba(0,0,0,.6); }
 body.phone #reelcard:not(.full) { width: calc(100% - 16px) !important; left: 8px !important; top: calc(env(safe-area-inset-top, 0px) + 30px) !important; }
 
-#hlcard { top: calc(env(safe-area-inset-top, 0px) + 36px); left: 50%; transform: translateX(-50%); width: clamp(340px, 52vw, 780px); max-height: calc(100% - 210px); display: flex; flex-direction: column; }
-#hlcard.zoomed { width: clamp(460px, 76vw, 1180px); max-height: calc(100% - 60px); }
-#hlcard[style*="left"] { transform: none; }
-#hlcard .hlhead { flex: none; display: flex; gap: 10px; align-items: center; padding: 4px 10px 8px; font-size: 11px; color: var(--q-dim, #888); }
-#hlplay { font: inherit; padding: 4px 12px; border-radius: 4px; border: 1px solid var(--q-line, #555); background: rgba(138,182,255,.18); color: var(--q-text, #ddd); cursor: pointer; white-space: nowrap; }
+#hlpane { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+#hlpane[hidden] { display: none; }
+#hlpane .hlhead { flex: none; display: flex; gap: 10px; align-items: center; padding: 7px 10px 7px; font-size: 11px; color: var(--q-dim, #888); }
+#hlplay { font: inherit; padding: 4px 12px; border-radius: 12px; border: 1px solid rgba(138,182,255,.4); background: rgba(138,182,255,.18); color: var(--q-text, #ddd); cursor: default; white-space: nowrap; }
 #hlplay:hover { background: rgba(138,182,255,.3); }
-#hlnow { margin-left: auto; text-align: right; font: 10.5px/1.3 var(--hudf, monospace); font-variant-numeric: tabular-nums; }
-#hllist { flex: 1 1 auto; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 0 8px 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
-#hllist li button { all: unset; box-sizing: border-box; width: 100%; height: 100%; display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 4px 9px; padding: 6px; border: 1px solid transparent; border-radius: 5px; cursor: pointer; }
+#hllist { flex: 1 1 auto; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 0 6px 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px; align-content: start; }
+#hllist li button { all: unset; box-sizing: border-box; width: 100%; height: 100%; display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 2px 10px; align-content: center; padding: 5px 6px; border: 1px solid transparent; border-radius: 7px; cursor: default; }
 #hllist li button:hover, #hllist li button:focus-visible { background: rgba(255,255,255,.06); border-color: var(--q-line, #555); }
 #hllist li.on button { background: rgba(138,182,255,.14); border-color: rgba(138,182,255,.55); }
-.hlthumb { grid-row: 1 / span 3; width: 76px; height: 76px; border-radius: 3px; background: #000; overflow: hidden; position: relative; }
+.hlthumb { grid-row: 1 / span 2; width: 60px; height: 60px; border-radius: 5px; background: #000; overflow: hidden; position: relative; }
 .hlthumb img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .2s ease; }
 .hlthumb img.ok { opacity: 1; }
 .hlthumb b { position: absolute; left: 4px; top: 3px; font: 600 10px/1 var(--hudf, monospace); color: rgba(232,236,242,.85); text-shadow: 0 0 3px #000, 0 0 6px #000; }
 .hlthumb i { position: absolute; inset: auto 0 0 0; height: 2px; background: var(--q-accent, #8ab6ff); transform-origin: left; transform: scaleX(var(--p, 0)); }
-.hlt { font-size: 12px; color: var(--q-text, #ddd); line-height: 1.25; }
-.hlm { font: 10px/1.3 var(--hudf, monospace); color: var(--q-dim, #888); }
-.hlw { font-size: 10.5px; line-height: 1.3; color: var(--q-dim, #999); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-#hlmenu li button.on::before { content: "▶"; font-size: 8px; }
-/* what is playing, under the menu bar while a highlight plays and the window is put away (desktop; a phone has its own layout) */
-#hlbar { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 30px); left: 50%; transform: translateX(-50%); z-index: 990; max-width: calc(100% - 40px);
-  display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 12px; border-radius: 14px; border: 1px solid var(--q-line, #555);
-  background: rgba(14,15,18,.72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font: 12px/1.4 var(--ui); color: var(--q-text, #ddd); white-space: nowrap; transition: opacity .7s ease; }
-#hlbar[hidden] { display: none; }
-#hlbar .hbk { font: 10px/1 var(--hudf, monospace); color: var(--q-dim, #888); letter-spacing: .06em; text-transform: uppercase; }
-#hlbar .hbt { font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
-#hlbar button { all: unset; padding: 2px 9px; border-radius: 10px; border: 1px solid var(--q-line, #555); color: var(--q-dim, #aaa); font-size: 11px; cursor: default; }
-#hlbar button:hover { color: #fff; border-color: var(--q-accent, #8ab6ff); background: rgba(138,182,255,.12); }
-body.idle #hlbar { opacity: .75; } body.idle #hlbar button { opacity: 0; pointer-events: none; }
-body.phone #hlbar, body.hasfull #hlbar { display: none; }
-@media (max-width: 600px) {
-  #hlcard, #hlcard.zoomed { width: calc(100% - 12px); left: 6px !important; transform: none; top: calc(env(safe-area-inset-top, 0px) + 36px) !important; max-height: calc(100dvh - 60px); }
-  #hllist { grid-template-columns: 1fr; }
-  #hllist li button { grid-template-columns: 64px minmax(0, 1fr); min-height: 64px; }
-  .hlthumb { width: 64px; height: 64px; }
-}
-body.phone #hlcard { left: var(--side, 6px) !important; right: var(--sider, 6px) !important; width: auto !important; transform: none; top: calc(var(--menu, 30px) + var(--gap, 6px)) !important;
-  max-height: calc(100dvh - var(--menu, 30px) - var(--dockh, 150px) - var(--appdockh, 0px) - 4 * var(--gap, 6px)); z-index: 1450 !important; }
-body.phone #hllist { grid-template-columns: 1fr; }
+.hlt { align-self: end; font-size: 12.5px; font-weight: 500; color: var(--q-text, #ddd); line-height: 1.25; }
+.hlm { align-self: start; font-size: 10.5px; line-height: 1.3; color: var(--q-dim, #888); }
+/* the sentence about each one: in the wide (zoomed) window; the narrow one keeps it as the row's tooltip */
+.hlw { display: none; grid-column: 2; font-size: 10.5px; line-height: 1.3; color: var(--q-dim, #999); }
+#moments.zoomed .hlw { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#moments.zoomed .hlthumb { grid-row: 1 / span 3; }
 
 #ssound { all: unset; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 4px; cursor: default; color: var(--q-text); margin-right: 2px; }
 #ssound:hover { background: rgba(255,255,255,.14); }
@@ -1154,12 +1165,6 @@ body.phone #hllist { grid-template-columns: 1fr; }
 #ssound[aria-pressed="true"] svg .off { display: none; }
 #ssound.waiting { opacity: .55; }
 body.phone #ssound { width: 30px; height: 30px; }
-#mute svg { width: 15px; height: 15px; display: block; }
-#mute svg * { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
-#mute svg .on { display: none; }
-#mute[aria-pressed="true"] svg .on { display: inline; }
-#mute[aria-pressed="true"] svg .off { display: none; }
-#mute.waiting { opacity: .55; }
 
 #excard { top: calc(env(safe-area-inset-top, 0px) + 36px); right: max(14px, env(safe-area-inset-right, 0px)); width: clamp(320px, 30vw, 440px); }
 #excard .body { padding: 4px 10px 10px; display: grid; gap: 8px; font-size: 11px; color: var(--q-dim, #888); }
@@ -1634,14 +1639,24 @@ body.phone.phone-land #bodymenu { left: auto !important; width: min(380px, 46vw)
 #mlenv { text-align: right; font: 10px var(--hudf); color: var(--q-text); }
 #mbar .mpot { display: flex; align-items: center; gap: 8px; }
 #moments .colhead { display: none; }
-/* a short window (the body view's) folds the type, length and potential rows behind Filters */
-#mbar .msearch { grid-template-columns: minmax(0, 1fr); }
-#mmore { all: unset; display: none; height: 22px; padding: 0 8px; border: 1px solid var(--q-line); border-radius: 6px; color: var(--q-dim); cursor: default; }
+/* sort, types, length and the unconfirmed finds sit behind Filters (a dot on the button while any of them is set) */
+#mbar .msearch { grid-template-columns: minmax(0, 1fr) auto; }
+#mmore { all: unset; height: 22px; padding: 0 8px; border: 1px solid var(--q-line); border-radius: 6px; color: var(--q-dim); cursor: default; }
 #mmore:hover, #mmore[aria-expanded="true"] { color: var(--q-text); }
 #mmore:focus-visible { outline: 1px solid var(--q-accent); }
-#moments.mshort #mbar .msearch { grid-template-columns: minmax(0, 1fr) auto; }
-#moments.mshort #mmore { display: block; }
-#moments.mshort:not(.mopen) #mbar .mx { display: none; }
+#mmore.set::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--q-accent); vertical-align: 1px; }
+#moments:not(.mopen) #mbar .mx { display: none; }
+/* the tabs: Highlights, Flybys, Everything */
+#mtabs { flex: none; display: flex; gap: 4px; padding: 8px 10px 2px; }
+#mtabs button { all: unset; flex: 1; text-align: center; padding: 5px 0; font-size: 12px; border-radius: 6px; color: var(--q-dim); border: 1px solid transparent; cursor: default; white-space: nowrap; }
+#mtabs button[hidden] { display: none; }
+#mtabs button:hover { color: var(--q-text); background: rgba(255,255,255,.06); }
+#mtabs button:focus-visible { outline: 1px solid var(--q-accent); }
+#mtabs button small { margin-left: 5px; font: 10px var(--hudf); opacity: .65; }
+#mtabs button[aria-selected="true"] { background: rgba(138,182,255,.18); color: #fff; border-color: rgba(138,182,255,.3); }
+#moments[data-tab="hl"] :is(#mbar, #mlist) { display: none; }
+#moments[data-tab="fly"] #mbar :is(.mx, #mmore) { display: none; }
+#moments[data-tab="fly"] #mbar .msearch { grid-template-columns: minmax(0, 1fr); }
 /* a type's dot on each row, and potential entries set back a little */
 #mlist li[data-type] .t::before { content: ""; display: inline-block; width: 5px; height: 5px; margin-right: 6px; border-radius: 50%; background: var(--c, #888); vertical-align: 1px; }
 #mlist li.pot .t { color: rgba(232,236,242,.7); }
@@ -1655,6 +1670,8 @@ body.phone.phone-land #bodymenu { left: auto !important; width: min(380px, 46vw)
 body.phone #mbar { padding: 6px 8px; }
 body.phone #mbar .mrow { grid-template-columns: 40px minmax(0, 1fr); }
 body.phone #mbar .mrow.mlenrow { grid-template-columns: 40px minmax(0, 1fr) 48px; }
+body.phone #mbar .mrow.msearch { grid-template-columns: minmax(0, 1fr) auto; }
+body.phone #moments[data-tab="fly"] #mbar .mrow.msearch { grid-template-columns: minmax(0, 1fr); }
 
 .orbitdg { display: block; width: 100%; height: 100%; overflow: visible; }
 .orbitdg text { font: 500 5.2px var(--ui, -apple-system, sans-serif); fill: rgba(232,236,242,.62); letter-spacing: .02em; text-transform: none; }
@@ -1710,7 +1727,23 @@ body.phone #mbar .mrow.mlenrow { grid-template-columns: 40px minmax(0, 1fr) 48px
 .dk:hover::after { opacity: 1; }
 #appdock.side-left .dk::after { bottom: auto; top: 50%; left: calc(100% + 8px); transform: translateY(-50%); }
 #appdock.side-right .dk::after { bottom: auto; top: 50%; left: auto; right: calc(100% + 8px); transform: translateY(-50%); }
-/* All bodies: a folder that opens above its icon, as a stack does on the Mac */
+/* along the bottom of a desktop: every icon's name sits under it (a long one is cut short; the whole name is the tooltip) */
+body.dock-bottom:not(.phone) #appdock { height: calc(var(--ds) + 28px); padding: 5px 14px 21px; gap: 13px; }
+body.dock-bottom:not(.phone) #appdock .dk::after { content: attr(data-short); opacity: 1; bottom: auto; top: 100%; margin-top: 5px; padding: 0; border: 0; background: none; border-radius: 0;
+  font: 500 9.5px/1.1 var(--ui); color: rgba(232,236,242,.85); max-width: calc(var(--ds) + 12px); overflow: hidden; text-overflow: ellipsis; }
+body.dock-bottom:not(.phone) #appdock .dk:hover::after { color: #fff; }
+body.dock-bottom:not(.phone) #appdock .dk::before { bottom: -19px; }
+body.dock-bottom:not(.phone) #appdock .dsep { margin: 4px 0 -12px; }
+/* Tools: a short list above its icon */
+#dktools { position: fixed; z-index: 1360; min-width: 180px; box-sizing: border-box; padding: 5px; list-style: none; margin: 0;
+  background: var(--q-panel); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); border: 1px solid var(--q-line); border-radius: 10px; box-shadow: 0 12px 36px rgba(0,0,0,.55); font: 12.5px var(--ui); color: var(--q-text); }
+#dktools[hidden] { display: none; }
+#dktools li.sep { height: 1px; margin: 4px 6px; background: var(--q-line); }
+#dktools button { all: unset; display: flex; justify-content: space-between; gap: 18px; box-sizing: border-box; width: 100%; padding: 5px 10px; border-radius: 6px; cursor: default; white-space: nowrap; }
+#dktools button:hover, #dktools button:focus-visible { background: rgba(138,182,255,.22); color: #fff; }
+#dktools button[aria-checked="true"]::after { content: "on"; font: 10px var(--hudf); color: var(--q-accent); align-self: center; }
+body.idle #dktools { opacity: 0; pointer-events: none; }
+/* All worlds: a folder that opens above its icon, as a stack does on the Mac */
 #dkfolder { position: fixed; z-index: 1360; width: min(560px, calc(100vw - 20px)); max-height: min(520px, calc(100dvh - 140px)); overflow-y: auto; box-sizing: border-box; padding: 10px 12px 12px;
   background: var(--q-panel); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); border: 1px solid var(--q-line); border-radius: 12px; box-shadow: 0 12px 36px rgba(0,0,0,.55); font: 11px var(--ui); color: var(--q-text); }
 #dkfolder[hidden] { display: none; }
@@ -1757,6 +1790,53 @@ body.phone #appdock .dsep { width: 1px !important; height: auto !important; marg
 body.phone .dk::after { display: none; }
 body.phone .dk::before { left: 50% !important; right: auto !important; bottom: -5px !important; margin: 0 0 0 -2px !important; }
 body.phone.has-dock { --appdockh: 50px; }
+
+/* ---- the shelf: timeline on top, dock below, one piece ---- */
+body.shelf #dock .titlebar { display: none; }
+body.shelf #dock { left: 50% !important; right: auto !important; top: auto !important; transform: translateX(-50%) !important; height: auto !important;
+  width: min(980px, calc(100% - 20px)) !important; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--appdockh, 0px) + 5px) !important;
+  border-radius: 14px 14px 0 0; border-bottom-color: transparent; box-shadow: 0 -4px 28px rgba(0,0,0,.35); }
+body.shelf #dock.zoomed { width: min(1420px, calc(100% - 20px)) !important; }
+body.shelf #dock .toolbar { padding-top: 9px; }
+body.shelf #appdock { width: min(980px, calc(100% - 20px)); max-width: none; justify-content: center; border-radius: 0 0 14px 14px; border-top-color: rgba(255,255,255,.07); box-shadow: 0 10px 28px rgba(0,0,0,.45); }
+body.shelf:has(#dock.zoomed) #appdock { width: min(1420px, calc(100% - 20px)); }
+/* (the timeline cannot be closed there, so the Window menu does not list it; with the dock in reach the menu bar needs no gear) */
+body.shelf #menubar li:has(> [data-win="dock"]) { display: none; }
+body.has-dock:not(.phone) #sgear { display: none; }
+
+/* ---- the mode pill ---- */
+#modepill { display: flex; align-items: center; gap: 9px; height: 18px; margin-left: 14px; padding: 0 3px 0 10px; min-width: 0; border-radius: 10px; border: 1px solid rgba(138,182,255,.5);
+  background: rgba(138,182,255,.12); font-size: 12px; color: #fff; white-space: nowrap; }
+#modepill[hidden] { display: none; }
+#modepill .mk { all: unset; font-weight: 500; cursor: default; }
+#modepill .mk:focus-visible { outline: 1px solid var(--q-accent); outline-offset: 2px; border-radius: 3px; }
+#modepill .md { color: var(--q-dim); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#modepill .mx { all: unset; flex: none; padding: 0 9px; height: 14px; line-height: 14px; border-radius: 8px; background: rgba(138,182,255,.26); font-size: 11px; cursor: default; }
+#modepill .mx:hover, #modepill .mx:focus-visible { background: rgba(138,182,255,.5); }
+body.phone #modepill, body.hasfull #modepill { display: none; }
+@media (max-width: 1180px) { body.inmode #mread { display: none; } }
+@media (max-width: 900px) { #modepill .md { display: none; } }
+
+/* ---- Go to a Date, Keyboard Shortcuts: small cards under the menu bar ---- */
+.deskcard { position: absolute; z-index: 1500; top: calc(env(safe-area-inset-top, 0px) + 34px); left: 50%; transform: translateX(-50%); box-sizing: border-box; width: min(360px, calc(100% - 20px)); padding: 14px 16px 14px;
+  background: var(--q-panel); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); border: 1px solid var(--q-line); border-radius: 12px; box-shadow: 0 14px 40px rgba(0,0,0,.6); font: 12.5px/1.4 var(--ui); color: var(--q-text); }
+.deskcard[hidden] { display: none; }
+.deskcard h2 { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: #fff; }
+.deskcard .dx { all: unset; position: absolute; top: 8px; right: 10px; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; color: var(--q-dim); font-size: 15px; cursor: default; }
+.deskcard .dx:hover, .deskcard .dx:focus-visible { background: rgba(255,255,255,.1); color: #fff; }
+#godate .drow { display: flex; gap: 8px; align-items: center; }
+#godate input { font: inherit; color: var(--q-text); background: rgba(255,255,255,.06); border: 1px solid var(--q-line); border-radius: 6px; padding: 4px 7px; color-scheme: dark; min-width: 0; }
+#godate input:focus-visible { outline: none; border-color: var(--q-accent); }
+#gdday { flex: 1; }
+#gdgo { all: unset; padding: 5px 14px; border-radius: 12px; background: rgba(138,182,255,.26); border: 1px solid rgba(138,182,255,.45); color: #fff; cursor: default; }
+#gdgo:hover, #gdgo:focus-visible { background: rgba(138,182,255,.45); }
+#godate .dnote { margin: 9px 0 0; font-size: 11px; color: var(--q-dim); }
+#godate .dnote.bad { color: #f2c46d; }
+#deskkeys { width: min(430px, calc(100% - 20px)); }
+#deskkeys dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; align-items: baseline; }
+#deskkeys dt { justify-self: start; font: 11px/1 var(--hudf, monospace); color: #fff; padding: 3px 7px; border-radius: 5px; border: 1px solid var(--q-line); background: rgba(255,255,255,.05); white-space: nowrap; }
+#deskkeys dd { margin: 0; color: var(--q-text); }
+body.idle .deskcard { opacity: 0; pointer-events: none; }
 
 #about { width: min(600px, calc(100% - 20px)); height: min(500px, calc(100% - 80px)); z-index: 900; }
 #about .abody { flex: 1; min-height: 0; display: grid; grid-template-columns: 120px minmax(0, 1fr); border-top: 1px solid var(--q-line); }
@@ -2141,11 +2221,32 @@ body.ambient.phone .amb-where { font-size: 18px; }
 
   <nav id="menubar" aria-label="Menu bar">
     <div class="menu app"><button aria-haspopup="true"><svg viewBox="0 0 40 28" aria-hidden="true"><circle cx="20" cy="14" r="8" fill="#222"/><ellipse cx="20" cy="14" rx="18" ry="5" fill="none" stroke="#222" stroke-width="2.4" transform="rotate(-16 20 14)"/></svg>Cassini OS</button>
-      <ul><li><button data-act="about">About Cassini OS</button></li><li><button data-act="welcome">Welcome</button></li><li><button data-act="tour">Tour of Cassini OS</button></li><li class="sep"></li><li><button data-act="settings">Settings…<span class="kbd">⌘,</span></button></li><li class="sep"></li><li><button data-act="hud" role="menuitemcheckbox" aria-checked="true">Neon HUD</button></li><li><button data-act="autohide" role="menuitemcheckbox" aria-checked="true">Hide Interface When Idle</button></li></ul></div>
+      <ul><li><button data-act="about">About Cassini OS</button></li><li class="sep"></li><li><button data-act="settings">Settings…<span class="kbd">⌘,</span></button></li></ul></div>
+    <!-- Go is only for going places: a moment, a date, a world (the worlds open as the dock's icons do) -->
+    <div class="menu"><button aria-haspopup="true">Go</button>
+      <ul id="gomenu">
+        <li><button data-act="next">Next Moment<span class="kbd">⌘]</span></button></li>
+        <li><button data-act="prev">Previous Moment<span class="kbd">⌘[</span></button></li>
+        <li><button data-act="godate">Go to a Date…<span class="kbd">D</span></button></li>
+        <li class="sep"></li>
+        <li><button data-act="go" data-body="CASSINI">Cassini</button></li>
+        <li><button data-act="go" data-body="SATURN">Saturn</button></li>
+        <li><button data-act="go" data-body="TITAN">Titan</button></li>
+        <li><button data-act="go" data-body="ENCELADUS">Enceladus</button></li>
+        <li><button data-act="worlds">All Worlds…</button></li>
+        <li class="sep"></li>
+        <li><button data-act="copylink">Copy Link to This Moment<span class="kbd">⇧⌘C</span></button></li>
+      </ul></div>
+    <!-- Tools: the apps and the two modes; each module adds its own entry (gallery, movieedit, export, studio, movie, ambient) -->
+    <div class="menu"><button aria-haspopup="true">Tools</button>
+      <ul id="toolsmenu"><li class="sep" data-o="50"></li></ul></div>
     <div class="menu"><button aria-haspopup="true">View</button>
       <ul>
-        <li><button data-act="orbits" role="menuitemcheckbox" aria-checked="false">All Moons<span class="kbd">⌘M</span></button></li>
+        <li><button data-act="hud" role="menuitemcheckbox" aria-checked="true">Glowing Orbit Lines</button></li>
+        <li><button data-act="orbits" role="menuitemcheckbox" aria-checked="false">Show All Moons<span class="kbd">⌘M</span></button></li>
         <li><button data-act="enlarge" role="menuitemcheckbox" aria-checked="false">Enlarge Moons ×10</button></li>
+        <li class="sep"></li>
+        <li><button data-act="autohide" role="menuitemcheckbox" aria-checked="true">Hide Menus When Idle</button></li>
         <li class="sep"></li>
         <li><button data-act="span" data-v="86400">Timeline: Day</button></li>
         <li><button data-act="span" data-v="604800">Timeline: Week</button></li>
@@ -2154,21 +2255,21 @@ body.ambient.phone .amb-where { font-size: 18px; }
         <li data-rate class="slider"><label for="maxrate">Bursts: at most <b id="maxratev">10 images/s</b></label>
           <input type="range" id="maxrate" min="0" max="24" step="1" value="10" aria-label="Maximum new images per second during imaging bursts"></li>
       </ul></div>
-    <div class="menu"><button aria-haspopup="true">Go</button>
-      <ul id="gomenu">
-        <li><button data-act="prev">Previous Moment<span class="kbd">⌘[</span></button></li>
-        <li><button data-act="next">Next Moment<span class="kbd">⌘]</span></button></li>
-        <li><button data-act="copylink">Copy Link to This Moment<span class="kbd">⇧⌘C</span></button></li>
-        <li class="sep"></li>
-      </ul></div>
-    <div class="menu"><button aria-haspopup="true">Highlights</button>
-      <ul id="hlmenu"></ul></div>
     <div class="menu"><button aria-haspopup="true">Window</button>
       <ul>
-        <li><button data-act="win" data-win="dock" role="menuitemcheckbox" aria-checked="true">Cassini Replay</button></li>
+        <li><button data-act="tidy">Tidy Up Windows</button></li>
+        <li class="sep"></li>
+        <li><button data-act="win" data-win="dock" role="menuitemcheckbox" aria-checked="true">Timeline</button></li>
         <li><button data-act="win" data-win="imgcard" role="menuitemcheckbox" aria-checked="true">Narrow-angle Camera</button></li>
         <li><button data-act="win" data-win="wacard" role="menuitemcheckbox" aria-checked="true">Wide-angle Camera</button></li>
         <li><button data-act="win" data-win="moments" role="menuitemcheckbox" aria-checked="true">Moments</button></li>
+      </ul></div>
+    <div class="menu"><button aria-haspopup="true">Help</button>
+      <ul id="helpmenu">
+        <li><button data-act="welcome">Welcome</button></li>
+        <li><button data-act="tour">Take the Tour</button></li>
+        <li><button data-act="keys">Keyboard Shortcuts</button></li>
+        <li><button data-act="how">How the Pictures Are Made</button></li>
       </ul></div>
     <div class="menuright"><span id="mread" title="Cassini's altitude above the nearest body and its speed relative to it"></span><button id="gplay" aria-label="Pause" title="Pause (Space)"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="pz" d="M5 3.5v9M11 3.5v9"/><path class="pl" d="M5 3l8 5-8 5z"/></svg></button><div id="tray"></div><button id="sgear" aria-pressed="false" aria-label="Settings" title="Settings (⌘,)"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.3"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/></svg></button><span id="mclock">—</span></div>
   </nav>
@@ -2220,7 +2321,7 @@ body.ambient.phone .amb-where { font-size: 18px; }
   </aside>
 
   <div class="win" id="dock">
-    <div class="titlebar"><span class="lights"><button class="close" aria-label="Close">×</button><button class="min" aria-label="Minimize">–</button><button class="zoom" aria-label="Zoom">+</button></span>Cassini Replay</div>
+    <div class="titlebar"><span class="lights"><button class="close" aria-label="Close">×</button><button class="min" aria-label="Minimize">–</button><button class="zoom" aria-label="Zoom">+</button></span>Timeline</div>
     <div class="toolbar">
       <div class="col">
         <div class="seg" id="speeds" aria-label="Playback speed"></div>
@@ -2232,14 +2333,16 @@ body.ambient.phone .amb-where { font-size: 18px; }
             <button class="btn round skip" id="prev" aria-label="Previous moment">◀◀</button>
             <button class="btn round" id="play" aria-label="Play or pause">❚❚</button>
             <button class="btn round skip" id="next" aria-label="Next moment">▶▶</button>
-          <button class="btn round skip" id="movie" aria-pressed="false" aria-label="Movie mode" title="Movie mode: skip the time between pictures and play them at a set frame rate (M)"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M5 3v10M11 3v10M2 6.3h3M2 9.7h3M11 6.3h3M11 9.7h3"/></svg></button>
             <button class="btn round skip" id="phmom" aria-pressed="false" aria-label="Moments" title="Moments"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M3 8h10M3 12h10"/></svg></button>
           </div>
           <div class="speedtool" id="speedtool" title="Playback speed: how much mission time passes each second">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.6 12a6 6 0 1 1 10.8 0"/><path d="M8 10l3.2-3.6"/></svg>
+            <button type="button" class="spstep" id="spdown" aria-label="Slower" title="Slower (comma)">−</button>
             <input type="range" id="speed" min="0" max="1000" step="1" value="500" aria-label="Playback speed">
             <div class="warp" id="warp" role="group" aria-label="Time warp: comma slows down, period speeds up"></div>
             <div class="speedval"><span id="speedv">—</span><span id="speedeff" hidden></span></div>
+            <button type="button" class="spstep" id="spup" aria-label="Faster" title="Faster (period)">+</button>
+            <button type="button" class="mvsw" id="movie" role="switch" aria-pressed="false" aria-label="Movie mode" title="Movie mode: skip the time between pictures and play them at a set number of pictures a second (M)"><i aria-hidden="true"></i><span>Movie mode</span></button>
           </div>
           <div class="clockbox">
             <div class="clock" id="clock">—</div>
@@ -2288,7 +2391,8 @@ body.ambient.phone .amb-where { font-size: 18px; }
   <section class="win" id="settings" aria-label="Settings" hidden>
   <div class="titlebar"><span class="lights"><button class="close" aria-label="Close settings">×</button><button class="min" aria-label="Close settings">–</button><button class="zoom" aria-label="Zoom">+</button></span>Settings</div>
   <div class="sbody">
-    <nav id="snav" role="tablist" aria-label="Settings sections"></nav>
+    <div class="sside"><input id="sq" type="search" placeholder="Search settings" aria-label="Search settings" autocomplete="off" spellcheck="false">
+      <nav id="snav" role="tablist" aria-label="Settings sections"></nav></div>
     <div class="pane" id="spane" role="tabpanel"></div>
   </div>
   <footer><span id="snote">Saved on this device</span><button class="btn" id="sreset">Restore defaults</button></footer>
@@ -2316,15 +2420,13 @@ body.ambient.phone .amb-where { font-size: 18px; }
   </div>
 </section>
 
-  <section class="win" id="hlcard" aria-label="Highlights" hidden>
-  <div class="titlebar"><span class="lights"><button class="close" aria-label="Close the highlights">×</button><button class="min" aria-label="Close the highlights">–</button><button class="zoom" aria-label="Zoom">+</button></span>Highlights</div>
-  <div class="hlhead"><button id="hlplay">▶ Play all</button><span id="hlsum"></span><span id="hlnow"></span></div>
+  <section id="hlpane" aria-label="Highlights" hidden>
+  <div class="hlhead"><button id="hlplay">▶ Play all</button><span id="hlsum"></span></div>
   <ul id="hllist"></ul>
 </section>
-  <div id="hlbar" hidden role="status"><span class="hbk"></span><span class="hbt"></span><button id="hlbarlist" title="Show the highlights (H)">All highlights</button><button id="hlbarstop">Stop</button></div>
 
-  <section class="win" id="excard" aria-label="Export Movie" hidden>
-  <div class="titlebar"><span class="lights"><button class="close" aria-label="Close">×</button><button class="min" aria-label="Minimize">–</button><button class="zoom" aria-label="Zoom">+</button></span>Export Movie</div>
+  <section class="win" id="excard" aria-label="Save a Movie" hidden>
+  <div class="titlebar"><span class="lights"><button class="close" aria-label="Close">×</button><button class="min" aria-label="Minimize">–</button><button class="zoom" aria-label="Zoom">+</button></span>Save a Movie</div>
   <div class="body">
     <div id="exhint">Drag across the timeline to mark a stretch, or press I at its start and O at its end.</div>
     <div class="exrow"><span>From</span><input type="text" id="exfrom" placeholder="YYYY-MM-DD hh:mm:ss" spellcheck="false" aria-label="Start, UTC"><button class="exbtn" id="exin" title="Start at the mission clock (I)">Here</button></div>
@@ -2370,7 +2472,7 @@ body.ambient.phone .amb-where { font-size: 18px; }
     <div class="galtitle" id="galtitle"></div>
     <div class="galinfo" id="galinfo"></div>
     <div class="galacts">
-      <button class="galbtn" id="galedit" title="Edit in Cassini Studio (E)" hidden>Edit</button>
+      <button class="galbtn" id="galedit" title="Edit in Photo Studio (E)" hidden>Edit</button>
       <button class="galbtn go" id="galgo" title="Set the mission clock and the view to when this was saved">Go to this moment</button>
       <button class="galbtn" id="galsharebtn" aria-haspopup="true">Share…</button>
       <a class="galbtn" id="galdl" download>Download</a>
@@ -2387,8 +2489,8 @@ body.ambient.phone .amb-where { font-size: 18px; }
 
   <div id="loupe" aria-hidden="true"><canvas></canvas><span class="lzx"></span><span class="lzt"></span></div>
 
-  <section class="win" id="stucard" aria-label="Cassini Studio" hidden>
-  <div class="titlebar"><span class="lights"><button class="close" aria-label="Close the studio">×</button><button class="min" aria-label="Close the studio">–</button><button class="zoom" aria-label="Zoom">+</button></span>Cassini Studio</div>
+  <section class="win" id="stucard" aria-label="Photo Studio" hidden>
+  <div class="titlebar"><span class="lights"><button class="close" aria-label="Close the studio">×</button><button class="min" aria-label="Close the studio">–</button><button class="zoom" aria-label="Zoom">+</button></span>Photo Studio</div>
   <div class="stubody">
     <div class="stumain">
       <div id="stustage">
@@ -2573,6 +2675,19 @@ body.ambient.phone .amb-where { font-size: 18px; }
 
   <nav id="appdock" aria-label="Dock" hidden></nav>
 
+  <div id="modepill" hidden role="status"><button class="mk" type="button"></button><span class="md"></span><button class="mx" type="button"></button></div>
+<div class="deskcard" id="godate" role="dialog" aria-label="Go to a date" hidden>
+  <button class="dx" type="button" aria-label="Close">×</button>
+  <h2>Go to a date</h2>
+  <div class="drow"><input type="date" id="gdday" aria-label="Date"><input type="time" id="gdtime" aria-label="Time (UTC), optional" title="Time (UTC), optional"><button id="gdgo" type="button">Go</button></div>
+  <p class="dnote" id="gdnote"></p>
+</div>
+<div class="deskcard" id="deskkeys" role="dialog" aria-label="Keyboard shortcuts" hidden>
+  <button class="dx" type="button" aria-label="Close">×</button>
+  <h2>Keyboard shortcuts</h2>
+  <dl></dl>
+</div>
+
   <section class="win" id="about" aria-label="About Cassini OS" hidden>
   <div class="titlebar"><span class="lights"><button class="close" aria-label="Close About">×</button><button class="min" aria-label="Close About">–</button><button class="zoom" aria-label="Zoom">+</button></span>About Cassini OS</div>
   <div class="abody">
@@ -2651,7 +2766,7 @@ body.ambient.phone .amb-where { font-size: 18px; }
   <canvas class="amb-tl" aria-hidden="true"></canvas>
   <div class="amb-cap"><span class="amb-mode"><i hidden></i><span></span></span><span class="amb-where"></span><span class="amb-when"></span><span class="amb-next"></span></div>
   <div class="amb-snd">Click anywhere for sound</div><div class="amb-credit">Pictures NASA/JPL-Caltech/SSI</div>
-  <button class="amb-leave" aria-label="Leave ambient mode">Leave ambient mode · Esc</button>
+  <button class="amb-leave" aria-label="Leave the screensaver">Leave the screensaver · Esc</button>
 </div>
 
   <div id="loading"><div>Starting Cassini OS<br>Loading trajectories<div class="bar"></div></div></div>
@@ -2701,6 +2816,18 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
   const publicHidden = key => isPublic && PUBLIC.hidden.some(h => typeof h === "string" ? h === key : h.test(key));
   if (isPublic) document.documentElement.classList.add("public");
   const SECTIONS = ["Interface", "Cameras", "Processing", "Playback", "View", "Movie", "Data"];   // sections other code adds go after these
+  // What the window shows: five everyday groups, then three under Advanced. Each group gathers the sections the
+  // settings are defined in (a setting's "section" stays what its own code calls it); a section no group names gets
+  // its own entry under Advanced. TITLES: the heading over a section's rows inside a group that holds several.
+  const GROUPS = [
+    { name: "General", of: ["Interface"] }, { name: "Pictures", of: ["Cameras", "Processing"] }, { name: "Playback", of: ["Playback"] },
+    { name: "Space view", of: ["View", "Body view"] }, { name: "Sound", of: ["Sound"] },
+    { name: "Movies and export", of: ["Movie", "Export"], adv: true }, { name: "Gallery and Studio", of: ["Gallery", "Studio", "Zoom lens", "Ambient"], adv: true },
+    { name: "Speed and data", of: ["Performance", "Data"], adv: true }
+  ];
+  const TITLES = { Interface: "General", Cameras: "Camera windows", Processing: "How the pictures are made", View: "Space view", "Body view": "A world's view", Movie: "Movies", Export: "Saving a movie",
+    Studio: "Photo Studio", Ambient: "Screensaver", Performance: "Speed" };
+  const groups = () => GROUPS.concat(SECTIONS.filter(x => !GROUPS.some(g => g.of.includes(x))).map(x => ({ name: x, of: [x], adv: true })));
   const NOTES = {
     Cameras: "These settings choose what the camera windows show and how long. How each picture is made is under Processing.",
     Processing: "Each step the pictures go through, in the order they run. With everything on you see the mission's pictures processed; turn a step off to see what it does. A picture with a step off is made the first time it is asked for (a few seconds); with everything on it comes from the cache at once.",
@@ -2760,7 +2887,7 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
 
   // ---------- the window ----------
   const card = $("settings"), nav = $("snav"), pane = $("spane");
-  let section = "Interface";
+  let section = "General", query = "";
   try { section = sessionStorage.getItem("cassini-os-settings-tab") || section; } catch (e) {}
   const fmtVal = (d, v) => d.format ? d.format(v) : `${v}${d.unit ? " " + d.unit : ""}`;
   // a log range: the slider runs 0..1000 and the value between min and max, on the nearest of its stops
@@ -2771,11 +2898,27 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
   };
   function render() {
     const shown = S.defined.filter(d => !d.hidden);
-    const used = SECTIONS.filter(s => shown.some(d => d.section === s));
-    if (!used.includes(section)) section = used[0];
-    nav.innerHTML = used.map(s => `<button role="tab" aria-selected="${s === section}" data-s="${s}">${s}</button>`).join("");
-    pane.innerHTML = `<h3>${section}</h3>` + (NOTES[section] ? `<p class="note">${NOTES[section]}</p>` : "");
-    for (const d of shown.filter(d => d.section === section)) {
+    const used = groups().filter(g => shown.some(d => g.of.includes(d.section)));
+    // (a tab remembered by a section's old name opens the group that holds it now)
+    if (!used.some(g => g.name === section)) section = (used.find(g => g.of.includes(section)) || used[0]).name;
+    const q = query.trim().toLowerCase();
+    nav.innerHTML = used.map((g, i) => (g.adv && !(used[i - 1] || {}).adv ? '<div class="adv">Advanced</div>' : "")
+      + `<button role="tab" class="${g.adv ? "sub" : ""}" aria-selected="${!q && g.name === section}" data-s="${g.name}">${g.name}</button>`).join("");
+    const text = d => `${d.label} ${d.hint} ${d.section} ${TITLES[d.section] || ""} ${(d.options || []).map(o => o[1]).join(" ")}`.toLowerCase();
+    // a search looks through every group; without one the pane is the chosen group, a heading over each of its sections
+    const parts = (q ? used : used.filter(g => g.name === section)).map(g => [g, g.of.map(x => [x, shown.filter(d => d.section === x && (!q || q.split(/\s+/).every(w => text(d).includes(w))))]).filter(p => p[1].length)]).filter(p => p[1].length);
+    pane.innerHTML = q ? `<h3>Search</h3>` : `<h3>${section}</h3>`;
+    if (!parts.length) pane.insertAdjacentHTML("beforeend", `<p class="snone">No setting matches “${query.trim().replace(/[<&]/g, "")}”.</p>`);
+    for (const [g, secs] of parts) for (const [x, list] of secs) {
+      const title = q ? `${g.name}${TITLES[x] && TITLES[x] !== g.name ? " · " + TITLES[x] : g.of.length > 1 && x !== g.name ? " · " + x : ""}` : secs.length > 1 ? TITLES[x] || x : "";
+      if (title) pane.insertAdjacentHTML("beforeend", `<h4>${title}</h4>`);
+      if (!q && NOTES[x]) pane.insertAdjacentHTML("beforeend", `<p class="note">${NOTES[x]}</p>`);
+      for (const d of list) pane.appendChild(rowFor(d));
+    }
+    for (const [, secs] of parts) for (const [, list] of secs) for (const d of list) sync(d.key);
+  }
+  function rowFor(d) {
+    {
       const row = document.createElement("div"), id = "s-" + d.key.replace(/\W/g, "-");
       row.className = "srow"; row.dataset.key = d.key;
       const tag = d.reload ? '<span class="tag">after reload</span>' : "";
@@ -2793,8 +2936,7 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
       if (d.type === "choice") row.querySelectorAll(".seg .btn").forEach(b => b.addEventListener("click", () => S.set(d.key, d.options[+b.dataset.i][0])));
       if (d.type === "choice" && d.menu) row.querySelector("select").addEventListener("change", e => S.set(d.key, d.options[+e.target.value][0]));
       if (d.type === "action") row.querySelector(".act").addEventListener("click", () => d.run());
-      pane.appendChild(row);
-      sync(d.key);
+      return row;
     }
   }
   function sync(key) {
@@ -2807,9 +2949,13 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
   }
   nav.addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
-    section = b.dataset.s; render();
+    section = b.dataset.s; query = ""; $("sq").value = ""; render();
     try { sessionStorage.setItem("cassini-os-settings-tab", section); } catch (err) {}
   });
+  let sqt = 0;
+  $("sq").addEventListener("input", () => { clearTimeout(sqt); sqt = setTimeout(() => { query = $("sq").value; render(); pane.scrollTop = 0; }, 100); });
+  // keys typed into the search box are the box's; Escape clears it first, then closes the window
+  $("sq").addEventListener("keydown", e => { if (e.key === "Escape" && $("sq").value) { e.stopImmediatePropagation(); $("sq").value = ""; query = ""; render(); } else if (e.key !== "Escape") e.stopPropagation(); });
   function show(on) {
     if (on === !card.hidden) return;
     if (on) {
@@ -2846,7 +2992,7 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
   // value saved at the old default follows the new one)
   D({ key: "interface.idleDelay", section: "Interface", label: "Fade after", type: "range", value: 10, was: [3.5], min: 1, max: 60, step: 0.5, unit: "s",
       hint: "How long the pointer has to rest before the interface fades." });
-  D({ key: "interface.hud", section: "Interface", label: "Neon HUD", type: "toggle", value: true,
+  D({ key: "interface.hud", section: "Interface", label: "Glowing orbit lines", type: "toggle", value: true,
       hint: "Orbits, Cassini's trail and the camera cone drawn with a glow." });
   D({ key: "interface.labels", section: "Interface", label: "Body labels", type: "toggle", value: true,
       hint: "Names and ranges next to Saturn, the moons and Cassini, and the target bracket." });
@@ -3078,19 +3224,26 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
       const r = x => +x.toFixed(x < 10 && x % 1 ? 1 : 0), u = (x, one, many) => `${r(x)} ${r(x) === 1 ? one : many}/s`;
       return v <= 1 ? "real time" : v < 60 ? `${r(v)}×` : v < 3600 ? u(v / 60, "min", "min") : v < 86400 ? u(v / 3600, "h", "h")
         : v < 604800 ? u(v / 86400, "day", "days") : v < 2592000 ? u(v / 604800, "wk", "wk") : u(v / 2592000, "month", "months");
+    },
+    // the same in whole words, where there is room for them (the timeline's speed read-out): "10 minutes per second"
+    words(v) {
+      const r = x => +x.toFixed(x < 10 && x % 1 ? 1 : 0), u = (x, one) => `${r(x)} ${one}${r(x) === 1 ? "" : "s"} per second`;
+      return v <= 1 ? "Real time" : v < 60 ? `${r(v)}× real time` : v < 3600 ? u(v / 60, "minute") : v < 86400 ? u(v / 3600, "hour")
+        : v < 604800 ? u(v / 86400, "day") : v < 2592000 ? u(v / 604800, "week") : u(v / 2592000, "month");
     }
   };
   // movie mode's speed scale (movie.html), which the same dock slider switches to while movie mode is on: pictures a
   // second, from one a second to 30, on a log scale that lands on the usual frame rates
   const MF = window.cassiniMovieFps = {
     min: 1, max: 30, stops: [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 24, 30],
-    label: v => `${+(+v).toFixed(v < 10 && v % 1 ? 1 : 0)} fps`
+    label: v => `${+(+v).toFixed(v < 10 && v % 1 ? 1 : 0)} fps`,
+    words: v => { const n = +(+v).toFixed(v < 10 && v % 1 ? 1 : 0); return `${n} picture${n === 1 ? "" : "s"} a second`; }
   };
   D({ key: "playback.speed", section: "Playback", label: "Starting speed", type: "range", log: true, value: 600, min: SP.min, max: SP.max, stops: SP.stops, format: SP.label,
       hint: "Mission time per second of playback when the page opens; the time warp arrows (or the speed slider) in the replay window change it while you watch. Jumping to a moment still picks its own speed." });
-  D({ key: "playback.speedControl", section: "Playback", label: "Speed control", type: "choice", value: "warp",
-      options: [["warp", "Warp steps"], ["slider", "Slider"], ["both", "Both"]],
-      hint: "Warp steps: a row of arrows by the clock, one for each fixed speed from real time to a month a second; click one, or press period (.) to speed up a step and comma (,) to slow down. Slider: any speed in between. Both shows the two side by side. The keys work with either." });
+  D({ key: "playback.speedControl", section: "Playback", label: "Speed control", type: "choice", value: "plain",
+      options: [["plain", "Minus and plus"], ["warp", "Arrows"], ["slider", "Slider"], ["both", "Arrows and slider"]],
+      hint: "Minus and plus: the speed in words, with a button to slow down and one to speed up, a step at a time from real time to a month a second. Arrows: a row with one arrow for each of those steps. Slider: any speed in between. Period (.) speeds up a step and comma (,) slows down with any of them." });
   D({ key: "playback.span", section: "Playback", label: "Timeline shows", type: "choice", value: 432000,
       options: [[86400, "Day"], [432000, "5 days"], [604800, "Week"], [2592000, "Month"]],
       hint: "How much of the mission the timeline covers when the page opens." });
@@ -6066,7 +6219,7 @@ function targetLabel(k) {
   const START = Date.UTC(1997, 9, 15, 8, 43), END = Date.UTC(2017, 8, 15, 10, 32);
   const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const fmt = n => Math.round(n).toLocaleString("en-US");
-  const NAMES = { dock: "Cassini Replay", imgcard: "Narrow-angle", wacard: "Wide-angle", moments: "Moments" };
+  const NAMES = { dock: "Timeline", imgcard: "Narrow-angle", wacard: "Wide-angle", moments: "Moments" };
   // Aero glass is on unless the page is opened with ?skin=metal (the plain brushed-metal look)
   const glass = new URLSearchParams(location.search).get("skin") === "glass";
   document.body.classList.toggle("glass", glass);
@@ -6326,10 +6479,35 @@ function targetLabel(k) {
     if (a === "span") setView(+btn.dataset.v);
     if (a === "prev") $("prev").click();
     if (a === "next") $("next").click();
-    if (a === "go") setFocus(btn.dataset.body);
+    // a world opens as its dock icon does (its own view); without the dock the 3D view flies there
+    if (a === "go") { if (window.cassiniDock && cassiniDock.go) cassiniDock.go(btn.dataset.body); else setFocus(btn.dataset.body); }
+    // (after this click has finished: a click anywhere else closes the folder and the cards)
+    if (a === "worlds" && window.cassiniDock) setTimeout(() => cassiniDock.worlds(), 0);
+    if (a === "tidy") tidy();
+    if (a === "godate" || a === "keys") setTimeout(() => { const D = window.cassiniDesk; if (D) D[a === "keys" ? "keys" : "date"](); }, 0);
+    if (a === "how") window.open("how/", "_blank", "noopener");
     if (a === "win") { const w = $(btn.dataset.win); (w.hidden || w.classList.contains("shaded")) ? restore(w) : minimize(w); }
   }
   document.querySelectorAll(".menu ul").forEach(ul => ul.addEventListener("click", e => { const b = e.target.closest("button"); if (b) act(b); }));
+  // Window > Tidy Up Windows: every window back in its own place and size (what a drag, a resize or a zoom changed),
+  // and the two camera windows back on screen; Moments stays open or in the dock, as the viewer left it
+  function tidy() {
+    document.querySelectorAll(".win:not(.bodywin)").forEach(w => {
+      if (w.classList.contains("full")) return;
+      for (const k of ["left", "top", "right", "bottom", "transform", "width", "height"]) w.style[k] = "";
+      w.classList.remove("zoomed", "shaded");
+    });
+    for (const id of ["imgcard", "wacard", "dock"]) { const w = $(id); if (w && (w.hidden || w.dataset.min)) restore(w); }
+    dispatchEvent(new Event("resize"));
+  }
+  // the Tools menu: each app adds its own entry (order: the apps under 50, then the line, then the modes), and the
+  // dock's Tools icon lists the same entries
+  window.cassiniTools = (order, html, onclick) => {
+    const ul = $("toolsmenu"), li = document.createElement("li"); li.dataset.o = order; li.innerHTML = html;
+    ul.insertBefore(li, [...ul.children].find(c => +c.dataset.o > order) || null);
+    if (onclick) li.querySelector("button").addEventListener("click", onclick);
+    return li;
+  };
   window.addEventListener("keydown", e => {
     if (!(e.metaKey || e.ctrlKey)) return;
     if (e.key === "[") { e.preventDefault(); $("prev").click(); }
@@ -6381,6 +6559,8 @@ function targetLabel(k) {
   const spPos = (v, K = spScale()) => Math.round(1000 * Math.log(Math.min(K.max, Math.max(K.min, v)) / K.min) / Math.log(K.max / K.min));
   const spAt = (p, K = spScale()) => { const v = K.min * Math.pow(K.max / K.min, p / 1000); return K.stops.reduce((a, b) => Math.abs(Math.log(b / v)) < Math.abs(Math.log(a / v)) ? b : a); };
   let spShown = "", spHeld = false;
+  // the read-out: whole words where there is room ("10 minutes per second", "5 pictures a second"), short on a phone
+  const spWords = v => { const K = spScale(), wide = !document.body.classList.contains("phone") && document.body.classList.contains("warp-plain"); return wide && K.words ? K.words(v) : K.label(v); };
   function syncSpeedTool() {
     syncWarp();
     if (inMovie()) return syncMovieSpeed();
@@ -6395,7 +6575,7 @@ function targetLabel(k) {
     el.style.setProperty("--cut", cap >= SP.max ? "100%" : (spPos(cap, SP) / 10).toFixed(1) + "%");
     el.setAttribute("aria-label", "Playback speed");
     el.setAttribute("aria-valuetext", SP.label(v));
-    $("speedv").textContent = SP.label(v);
+    $("speedv").textContent = spWords(v);
     $("speedeff").hidden = !eff; $("speedeff").textContent = eff;
     $("speedtool").classList.toggle("nopics", fast);
     $("speedtool").classList.remove("movie");
@@ -6407,7 +6587,7 @@ function targetLabel(k) {
   // windows waiting on the frame server; movie mode slows, it never skips a picture)
   function syncMovieSpeed() {
     const v = cassiniMovie.fps(), real = state.playing ? cassiniMovie.rate() : 0;
-    const eff = real && real < v - 0.5 ? `showing ${real < 10 ? real.toFixed(1) : Math.round(real)}/s` : "movie mode";
+    const eff = real && real < v - 0.5 ? `showing ${real < 10 ? real.toFixed(1) : Math.round(real)} a second` : "movie mode";
     const key = `movie|${v}|${eff}`;
     if (key === spShown) return;
     spShown = key;
@@ -6416,7 +6596,7 @@ function targetLabel(k) {
     el.style.setProperty("--cut", "100%");
     el.setAttribute("aria-label", "Movie mode speed");
     el.setAttribute("aria-valuetext", `${MF.label(v)}, pictures a second`);
-    $("speedv").textContent = MF.label(v);
+    $("speedv").textContent = spWords(v);
     $("speedeff").hidden = false; $("speedeff").textContent = eff;
     $("speedtool").classList.remove("nopics");
     $("speedtool").classList.add("movie");
@@ -6490,9 +6670,13 @@ function targetLabel(k) {
     warpStep(e.key === "." ? 1 : -1);
   });
   window.cassiniSettings.on("playback.speedControl", v => {
-    document.body.classList.toggle("warp-steps", v !== "slider");
+    document.body.classList.toggle("warp-steps", v === "warp" || v === "both");
     document.body.classList.toggle("warp-only", v === "warp");
+    document.body.classList.toggle("warp-plain", v === "plain");
+    spShown = "";
   });
+  $("spdown").addEventListener("click", e => { warpStep(-1); e.currentTarget.blur(); });
+  $("spup").addEventListener("click", e => { warpStep(1); e.currentTarget.blur(); });
   $("tlout").addEventListener("click", () => zoomTimeline((state.view[1] - state.view[0]) * 2));
   $("tlin").addEventListener("click", () => zoomTimeline((state.view[1] - state.view[0]) / 2));
   $("tlnow").addEventListener("click", () => recenterTimeline());
@@ -6512,8 +6696,6 @@ function targetLabel(k) {
     const ms = picks.filter(e => e.kind === "milestone").length;
     $("mfoot").textContent = `${picks.length} moments, ${ms} milestone${ms === 1 ? "" : "s"}` + (cassiniSlice.spans ? ` · ${cassiniSlice.label} only` : "");
     if (cassiniSlice.spans) $("mfoot").title = `The picture cache holds ${cassiniSlice.label} (a slice); Settings > Playback shows the whole mission`;
-    const go = $("gomenu");
-    for (const n of FOCUS_LIST) { const li = document.createElement("li"); li.innerHTML = `<button data-act="go" data-body="${n}">${titleCase(n)}</button>`; go.appendChild(li); }
   };
 
   // body tags: name plus live range from Cassini; the focused body gets a target bracket
@@ -6741,6 +6923,8 @@ function targetLabel(k) {
   const FILTER_NM = {"N:BL1/BL2":441.2,"N:BL1/CB1":540.4,"N:BL1/CB1A":516.6,"N:BL1/CB1B":635.4,"N:BL1/CB2":585.9,"N:BL1/CB3":462.6,"N:BL1/CBB":603.8,"N:BL1/CL2":456.8,"N:BL1/GRN":497.4,"N:BL1/IR1":697.6,"N:BL1/IR3":806.7,"N:BL1/MT1":465.9,"N:BL1/MT2":520.2,"N:BL1/MT3":451.1,"N:BL1/UV3":389.6,"N:CL1/BL2":441.1,"N:CL1/CB1":619.5,"N:CL1/CB1A":602.9,"N:CL1/CB1B":634.5,"N:CL1/CB2":750.5,"N:CL1/CB3":937.9,"N:CL1/CBA":634.6,"N:CL1/CBB":603.0,"N:CL1/CL2":661.2,"N:CL1/GRN":569.3,"N:CL1/IR1":751.0,"N:CL1/IR3":925.9,"N:CL1/MT1":619.0,"N:CL1/MT2":727.4,"N:CL1/MT3":889.2,"N:CL1/UV3":343.1,"N:HAL/BL2":586.0,"N:HAL/CB1":650.5,"N:HAL/CB1A":604.2,"N:HAL/CB1B":650.6,"N:HAL/CB2":663.5,"N:HAL/CB3":656.3,"N:HAL/CBA":652.7,"N:HAL/CL2":655.6,"N:HAL/GRN":648.0,"N:HAL/IR1":663.7,"N:HAL/IR3":662.5,"N:HAL/MT1":623.4,"N:HAL/MT2":676.7,"N:HAL/MT3":655.0,"N:HAL/UV3":603.7,"N:IR2/BL2":871.1,"N:IR2/CB1":730.2,"N:IR2/CB1A":602.9,"N:IR2/CB1B":761.9,"N:IR2/CB2":768.4,"N:IR2/CB3":933.5,"N:IR2/CBA":638.9,"N:IR2/CL2":860.8,"N:IR2/GRN":829.6,"N:IR2/IR1":827.4,"N:IR2/IR3":901.4,"N:IR2/MT1":871.9,"N:IR2/MT2":791.9,"N:IR2/MT3":889.2,"N:IR2/UV3":845.0,"N:IR4/BL2":734.2,"N:IR4/CB1":624.1,"N:IR4/CB1A":602.9,"N:IR4/CB1B":634.6,"N:IR4/CB2":750.6,"N:IR4/CB3":972.9,"N:IR4/CL2":1001.5,"N:IR4/GRN":610.8,"N:IR4/IR1":914.6,"N:IR4/IR3":996.2,"N:IR4/MT1":878.9,"N:IR4/MT2":727.2,"N:IR4/MT3":972.4,"N:IR4/UV3":995.0,"N:IRP0/BL2":830.2,"N:IRP0/BL2_B":762.9,"N:IRP0/CB1":622.9,"N:IRP0/CB1A":604.4,"N:IRP0/CB1A_B":604.2,"N:IRP0/CB1B":634.6,"N:IRP0/CB1B_B":633.9,"N:IRP0/CB1_B":615.2,"N:IRP0/CB2":750.5,"N:IRP0/CB2_B":750.5,"N:IRP0/CB3":937.9,"N:IRP0/CB3_B":937.9,"N:IRP0/CBA":634.7,"N:IRP0/CBB":604.5,"N:IRP0/CL2":741.1,"N:IRP0/CL2_B":662.0,"N:IRP0/GRN":613.9,"N:IRP0/GRN_B":612.0,"N:IRP0/IR1":752.0,"N:IRP0/IR1_B":730.2,"N:IRP0/IR3":926.1,"N:IRP0/IR3_B":934.5,"N:IRP0/MT1":619.0,"N:IRP0/MT1_B":618.9,"N:IRP0/MT2":727.4,"N:IRP0/MT2_B":727.4,"N:IRP0/MT3":889.2,"N:IRP0/MT3_B":889.7,"N:IRP0/UV3":825.7,"N:IRP0/UV3_B":853.4,"N:P0/BL2":441.2,"N:P0/BL2_B":439.9,"N:P0/CB1":620.1,"N:P0/CB1A":602.9,"N:P0/CB1A_B":603.1,"N:P0/CB1B":634.6,"N:P0/CB1B_B":634.9,"N:P0/CB1_B":623.7,"N:P0/CB2":750.5,"N:P0/CB2_B":750.7,"N:P0/CB3":647.8,"N:P0/CB3_B":738.2,"N:P0/CBA":634.7,"N:P0/CBB":603.0,"N:P0/CL2":636.3,"N:P0/CL2_B":738.3,"N:P0/GRN":569.7,"N:P0/GRN_B":566.5,"N:P0/IR1":737.0,"N:P0/IR1_B":761.1,"N:P0/IR3":734.7,"N:P0/IR3_B":768.5,"N:P0/MT1":618.9,"N:P0/MT1_B":619.2,"N:P0/MT2":727.4,"N:P0/MT2_B":727.5,"N:P0/MT3":633.3,"N:P0/MT3_B":739.3,"N:P0/UV3":345.4,"N:P0/UV3_B":348.0,"N:P120/BL2":441.2,"N:P120/BL2_B":439.9,"N:P120/CB1":620.1,"N:P120/CB1A":602.9,"N:P120/CB1A_B":603.1,"N:P120/CB1B":634.6,"N:P120/CB1B_B":634.9,"N:P120/CB1_B":623.7,"N:P120/CB2":750.5,"N:P120/CB2_B":750.7,"N:P120/CB3":647.8,"N:P120/CB3_B":738.2,"N:P120/CBA":634.7,"N:P120/CBB":603.0,"N:P120/CL2":636.3,"N:P120/CL2_B":738.3,"N:P120/GRN":569.7,"N:P120/GRN_B":566.5,"N:P120/IR1":737.0,"N:P120/IR1_B":761.1,"N:P120/IR3":734.7,"N:P120/IR3_B":768.5,"N:P120/MT1":618.9,"N:P120/MT1_B":619.2,"N:P120/MT2":727.4,"N:P120/MT2_B":727.5,"N:P120/MT3":633.3,"N:P120/MT3_B":739.3,"N:P120/UV3":345.4,"N:P120/UV3_B":348.0,"N:P60/BL2":441.2,"N:P60/BL2_B":439.9,"N:P60/CB1":620.1,"N:P60/CB1A":602.9,"N:P60/CB1A_B":603.1,"N:P60/CB1B":634.6,"N:P60/CB1B_B":634.9,"N:P60/CB1_B":623.7,"N:P60/CB2":750.5,"N:P60/CB2_B":750.7,"N:P60/CB3":647.8,"N:P60/CB3_B":738.2,"N:P60/CBA":634.7,"N:P60/CBB":603.0,"N:P60/CL2":636.3,"N:P60/CL2_B":738.3,"N:P60/GRN":569.7,"N:P60/GRN_B":566.5,"N:P60/IR1":737.0,"N:P60/IR1_B":761.1,"N:P60/IR3":734.7,"N:P60/IR3_B":768.5,"N:P60/MT1":618.9,"N:P60/MT1_B":619.2,"N:P60/MT2":727.4,"N:P60/MT2_B":727.5,"N:P60/MT3":633.3,"N:P60/MT3_B":739.3,"N:P60/UV3":345.4,"N:P60/UV3_B":348.0,"N:RED/BL2":629.9,"N:RED/CB1":619.7,"N:RED/CB1A":603.0,"N:RED/CB1B":634.6,"N:RED/CB2":744.3,"N:RED/CB3":649.3,"N:RED/CBA":634.6,"N:RED/CBB":603.1,"N:RED/CL2":650.7,"N:RED/GRN":601.0,"N:RED/IR1":701.9,"N:RED/IR3":695.4,"N:RED/MT1":618.9,"N:RED/MT2":726.6,"N:RED/MT3":646.4,"N:RED/UV3":643.6,"N:UV1/BL2":438.0,"N:UV1/CB1":616.3,"N:UV1/CB1A":601.9,"N:UV1/CB1B":634.3,"N:UV1/CB2":747.4,"N:UV1/CB3":929.6,"N:UV1/CL2":266.7,"N:UV1/GRN":569.2,"N:UV1/IR1":753.2,"N:UV1/IR3":920.1,"N:UV1/MT1":611.5,"N:UV1/MT2":711.2,"N:UV1/MT3":886.3,"N:UV1/UV3":353.8,"N:UV2/BL2":413.9,"N:UV2/CB1":600.4,"N:UV2/CB1A":589.0,"N:UV2/CB1B":634.8,"N:UV2/CB2":720.7,"N:UV2/CB3":903.2,"N:UV2/CL2":306.5,"N:UV2/GRN":560.2,"N:UV2/IR1":767.3,"N:UV2/IR3":919.8,"N:UV2/MT1":524.1,"N:UV2/MT2":669.5,"N:UV2/MT3":862.7,"N:UV2/UV3":317.6,"W:CB2/BL1":533.6,"W:CB2/CL2":752.3,"W:CB2/GRN":570.7,"W:CB2/HAL":704.7,"W:CB2/IR1":752.3,"W:CB2/IRP0":752.3,"W:CB2/IRP0_B":752.3,"W:CB2/IRP90":752.3,"W:CB2/IRP90_B":752.3,"W:CB2/RED":747.3,"W:CB2/VIO":670.3,"W:CB3/BL1":485.4,"W:CB3/CL2":938.4,"W:CB3/GRN":579.8,"W:CB3/HAL":708.5,"W:CB3/IR1":817.0,"W:CB3/IRP0":938.6,"W:CB3/IRP0_B":938.5,"W:CB3/IRP90":938.6,"W:CB3/IRP90_B":938.5,"W:CB3/RED":642.8,"W:CB3/VIO":587.4,"W:CL1/BL1":462.0,"W:CL1/CL2":635.0,"W:CL1/GRN":568.6,"W:CL1/HAL":656.4,"W:CL1/IR1":740.5,"W:CL1/IRP0":706.4,"W:CL1/IRP0_B":637.1,"W:CL1/IRP90":706.4,"W:CL1/IRP90_B":637.1,"W:CL1/RED":647.6,"W:CL1/VIO":419.7,"W:IR2/BL1":822.9,"W:IR2/CL2":852.0,"W:IR2/GRN":806.2,"W:IR2/HAL":862.9,"W:IR2/IR1":826.3,"W:IR2/IRP0":852.1,"W:IR2/IRP0_B":883.1,"W:IR2/IRP90":852.1,"W:IR2/IRP90_B":883.1,"W:IR2/RED":718.7,"W:IR2/VIO":863.6,"W:IR3/BL1":907.9,"W:IR3/CL2":914.7,"W:IR3/GRN":907.8,"W:IR3/HAL":764.8,"W:IR3/IR1":783.2,"W:IR3/IRP0":914.7,"W:IR3/IRP0_B":925.7,"W:IR3/IRP90":914.7,"W:IR3/IRP90_B":925.7,"W:IR3/RED":690.2,"W:IR3/VIO":907.4,"W:IR4/BL1":496.3,"W:IR4/CL2":1001.2,"W:IR4/GRN":589.1,"W:IR4/HAL":721.4,"W:IR4/IR1":824.0,"W:IR4/IRP0":1001.3,"W:IR4/IRP0_B":1000.7,"W:IR4/IRP90":1001.3,"W:IR4/IRP90_B":1000.7,"W:IR4/RED":648.3,"W:IR4/VIO":636.5,"W:IR5/BL1":469.2,"W:IR5/CL2":1033.2,"W:IR5/GRN":562.0,"W:IR5/HAL":672.0,"W:IR5/IR1":759.7,"W:IR5/IRP0":1034.5,"W:IR5/IRP0_B":1034.9,"W:IR5/IRP90":1034.5,"W:IR5/IRP90_B":1034.9,"W:IR5/RED":651.3,"W:IR5/VIO":463.7,"W:MT2/BL1":488.1,"W:MT2/CL2":728.6,"W:MT2/GRN":582.4,"W:MT2/HAL":674.1,"W:MT2/IR1":728.4,"W:MT2/IRP0":728.6,"W:MT2/IRP0_B":728.7,"W:MT2/IRP90":728.6,"W:MT2/IRP90_B":728.7,"W:MT2/RED":727.6,"W:MT2/VIO":509.4,"W:MT3/BL1":578.7,"W:MT3/CL2":890.3,"W:MT3/GRN":614.4,"W:MT3/HAL":850.8,"W:MT3/IR1":860.6,"W:MT3/IRP0":890.4,"W:MT3/IRP0_B":890.0,"W:MT3/IRP90":890.4,"W:MT3/IRP90_B":890.0,"W:MT3/RED":656.8,"W:MT3/VIO":775.8};
   const SET_GAP = 300, SET_REPEAT_GAP = 120, SET_REPEAT_MAX = 5;   // sets_passes.SET_GAP, REPEAT_GAP, REPEAT_MAX
   const KIND = { true: "True color", false: "False color", two: "Two-filter color (approximate)" };
+  // (while a set is still being taken: "Color picture, 2 of 3 filters taken so far")
+  const PICTURE = { true: "Color picture", false: "False-color picture", two: "Two-filter color picture" };
   const colourFilter = k => {
     const a = catalog.f1[k], b = catalog.f2[k];
     if (/^(P\d|IRP)/.test(a) || /^IRP/.test(b)) return null;
@@ -7198,7 +7382,7 @@ function targetLabel(k) {
     let n = 0, nN = 0, sets = 0;
     for (let j = lastImageIndex(state.et - 86400) + 1; j <= i; j++) { const q = order[j]; n++; if (catalog.cam[q] === "N") nN++; }
     for (const st of catalog.sets) if (st.ready > state.et - 86400 && st.ready <= state.et) sets++;
-    $("l24").innerHTML = `Last 24 h: <b>${fmt(n)}</b> frames · <b>${fmt(nN)}</b> NAC · <b>${fmt(n - nN)}</b> WAC · <b>${fmt(sets)}</b> color sets`;
+    $("l24").innerHTML = `Last 24 h: <b>${fmt(n)}</b> pictures · <b>${fmt(nN)}</b> narrow-angle · <b>${fmt(n - nN)}</b> wide-angle · <b>${fmt(sets)}</b> color sets`;
   };
 
   // ---------- real frames, fetched one at a time from the frame server (web/frames/frame_server.py) ----------
@@ -7250,7 +7434,7 @@ function targetLabel(k) {
   window.addEventListener("keydown", e => {
     if (e.key !== "Escape" || !holding.size || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
     if (document.querySelector(".menu.open")) return;
-    const panel = document.querySelector("#settings.front, #hlcard.front, #reelcard.front, #excard.front");
+    const panel = document.querySelector("#settings.front, #godate:not([hidden]), #deskkeys:not([hidden]), #reelcard.front, #excard.front");
     if (panel && !panel.hidden) return;
     const list = [...holding], h = list.find(x => x.win.classList.contains("full")) || list.find(x => x.win.classList.contains("front")) || list[list.length - 1];
     e.stopImmediatePropagation(); h.back();
@@ -7269,10 +7453,10 @@ function targetLabel(k) {
   // (raw: /frames/<ID>, the frames phase; processed: /frames/processed/<ID>, the processed phase; color:
   // /frames/color.webp, the composites phase; full: what the window shows with every step, mosaics and movies). A
   // new stop is a row here, in its place in the pipeline, and its picture in the feed's viewOf
-  const LEVELS = [["raw", "Raw", "the frame as Cassini sent it, nothing done to it; with Auto center, placed by SPICE"],
-    ["processed", "Processed", "each frame on its own: repeats stacked, calibrated, cleaned, on the display stretch"],
+  const LEVELS = [["raw", "As sent", "the frame as Cassini sent it, nothing done to it; with Auto center, placed by SPICE"],
+    ["processed", "Cleaned", "each frame on its own: repeats stacked, calibrated, cleaned, on the display stretch"],
     ["color", "Color", "a filter set's frames put together as one color picture; no mosaics or movies"],
-    ["full", "Full", "everything: color, mosaics, steadied movies"]];
+    ["full", "Finished", "everything: color, mosaics, steadied movies"]];
   function winOpts(win, card) {
     const key = win.id || `body:${card.dataset.body}|${card.dataset.cam}`;
     const all = () => { try { return JSON.parse(localStorage.getItem(WINOPTS)) || {}; } catch (e) { return {}; } };
@@ -9047,7 +9231,7 @@ function targetLabel(k) {
       // still; after a jump to another frame, an old one is idle as at any time, never brought up)
       const keep = lastK >= 0 && k === lastK && well.classList.contains("has-frame") && window.cassiniPin && cassiniPin.pinned();
       if (k < 0 || (!holdUp && !keep && state.et - catalog.et[k] > stale * 3600)) {
-        field("status").textContent = k < 0 ? "Camera" : `Last frame ${fmtDur(state.et - catalog.et[k])} ago`;
+        field("status").textContent = k < 0 ? "Camera" : `Last picture ${fmtDur(state.et - catalog.et[k])} ago`;
         strip(null); filmstrip(-1);
         if (lastK !== -1) {
           lastK = -1; want = null; shownKey = null; shown = null; well.classList.remove("inpass");
@@ -9062,7 +9246,7 @@ function targetLabel(k) {
         return;
       }
       const ago = state.et - catalog.et[k];
-      field("status").textContent = coming ? `Next picture in ${fmtDur(-ago)}` : live ? "Imaging now" : `Last frame ${fmtDur(ago)} ago`;
+      field("status").textContent = coming ? `Next picture in ${fmtDur(-ago)}` : live ? "Taking pictures now" : `Last picture ${fmtDur(ago)} ago`;
       const si = catalog.setOf[k], s = si >= 0 ? catalog.sets[si] : null, ready = !!s && s.ready <= state.et;
       const held = !s && steady() ? nearSet(k) : null;
       strip(s || held, state.et, k);
@@ -9100,7 +9284,7 @@ function targetLabel(k) {
       if (!want.movie) { field("frame").innerHTML = pdsLinks(`${targetLabel(k)} · ${catalog.id[k]}`); rangeLine(k); }
       if (!want.movie) field("filter").innerHTML = filterHtml(k);
       field("colour").textContent = !s ? (colourFilter(k) ? "Single filter" : "Clear, no color") : ready
-        ? colourText(s, si) : `${KIND[s.kind]} set, ${s.use.filter(q => catalog.et[q] <= state.et).length} of ${s.use.length} channels taken`;
+        ? colourText(s, si) : `${PICTURE[s.kind]}, ${s.use.filter(q => catalog.et[q] <= state.et).length} of ${s.use.length} filters taken so far`;
       const n24 = p - lastOfCam(cam, state.et - 86400, body);
       field("details").textContent = `${fmt(n24)} frames in the last 24 h`;
       field("obs").textContent = catalog.obs ? catalog.obs[k] || "" : "";
@@ -9700,9 +9884,14 @@ function targetLabel(k) {
     if (window.cassiniSpeed) el.textContent = el.textContent.replace(` · ${cassiniSpeed.label(state.speed)}`, "");
     // the frame rate set, and the pictures a second it really shows when that is lower (waiting for the server)
     const real = state.playing ? shownRate(performance.now()) : 0;
-    let t = ` · movie, ${fps()} fps`;
-    if (real && real < fps() - 0.5) t += ` (showing ${real < 10 ? real.toFixed(1) : Math.round(real)} pictures/s)`;
-    if (M.waiting && state.playing) t += ", waiting for pictures";
+    // with the speed in words the read-out and the mode pill already say "movie mode, N pictures a second"
+    const plain = document.body.classList.contains("warp-plain") && !document.body.classList.contains("phone");
+    let t = plain ? "" : ` · movie, ${fps()} fps`;
+    if (real && real < fps() - 0.5) {
+      const n = real < 10 ? real.toFixed(1) : Math.round(real);
+      t += plain ? ` · showing ${n} pictures a second` : ` (showing ${n} pictures/s)`;
+    }
+    if (M.waiting && state.playing) t += plain ? " · waiting for pictures" : ", waiting for pictures";
     if (performance.now() - M.cutAt < 1500) t += ` · skipped ${fmtDur(M.cut)}`;
     el.textContent += t;
   };
@@ -9720,14 +9909,14 @@ function targetLabel(k) {
     M.cams = range && /^[NW]$/.test(range.cams || "") ? range.cams : null;
     M.fps = range && +range.fps > 0 ? +range.fps : 0;
     if (range && range.from !== undefined) { setTime(range.from - 1e-3); keepNowInView(); }
-    $("movie").setAttribute("aria-pressed", "true");
+    $("movie").setAttribute("aria-pressed", "true"); if ($("gomovie")) $("gomovie").setAttribute("aria-checked", "true"); document.dispatchEvent(new Event("cassini:movie"));
     if (play) setPlaying(true);
   }
   function stop() {
     if (!M.on) return;
     M.on = false; M.until = Infinity; M.cams = null; M.fps = 0;
     if (M.slow) { M.slow = false; document.dispatchEvent(new CustomEvent("cassini:movie-slow", { detail: { slow: false, share: 0, et: state.et } })); }
-    $("movie").setAttribute("aria-pressed", "false");
+    $("movie").setAttribute("aria-pressed", "false"); if ($("gomovie")) $("gomovie").setAttribute("aria-checked", "false"); document.dispatchEvent(new Event("cassini:movie"));
   }
   // the Movie button, M and Go > Movie mode: going in pauses (Sam: movie mode is for watching the pictures, so it
   // waits on the first one for play at its own speed, pictures a second on the dock slider); coming out keeps playing
@@ -9757,8 +9946,7 @@ function targetLabel(k) {
     else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); step(e.key === "ArrowRight" ? 1 : -1); }
     else if (e.key === "Escape" && !document.querySelector(".menu.open, .win.full")) stop();
   });
-  const go = $("gomenu");
-  if (go) { const li = document.createElement("li"); li.innerHTML = '<button id="gomovie">Movie mode<span class="kbd">M</span></button>'; go.prepend(li); li.querySelector("button").addEventListener("click", toggle); }
+  if (window.cassiniTools) cassiniTools(60, '<button id="gomovie" role="menuitemcheckbox" aria-checked="false">Movie Mode<span class="kbd">M</span></button>', toggle);
 })();
 </script>
 <script>
@@ -9859,7 +10047,7 @@ function targetLabel(k) {
   // from: a window of the same camera making way for this one: the new window takes its place and size, and the old
   // one stays under it until the new one has its picture, so the screen never shows a gap or a pop
   function open(name, cam, from) {
-    const k = key(name, cam), label = `${title(name)} · ${cam}AC`;
+    const k = key(name, cam), label = `${title(name)} · ${cam === "N" ? "Narrow" : "Wide"}-angle Camera`;
     const el = document.createElement("section");
     el.className = "win frame img camwin bodywin opening";
     el.dataset.body = name; el.dataset.cam = cam; el.dataset.name = label;
@@ -10176,8 +10364,7 @@ function targetLabel(k) {
   }, true);
   window.addEventListener("keydown", e => { if (!R.open && (e.key === "b" || e.key === "B") && !e.metaKey && !e.ctrlKey && e.target === document.body) open(); });
   $("play").addEventListener("click", () => { if (R.open) setReelPlaying(false); }, true);
-  const go = $("gomenu");
-  if (go) { const li = document.createElement("li"); li.innerHTML = '<button id="goreel">Play a Body…<span class="kbd">B</span></button>'; go.prepend(li); li.querySelector("button").addEventListener("click", open); }
+  if (window.cassiniTools) cassiniTools(45, '<button id="goreel">Play a Body…<span class="kbd">B</span></button>', open);
 })();
 </script>
 <script>
@@ -10185,7 +10372,7 @@ function targetLabel(k) {
 (function () {
   const $ = id => document.getElementById(id);
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
-  const card = $("hlcard"), list = $("hllist"), menu = $("hlmenu");
+  const pane = $("hlpane"), list = $("hllist");
   const CAMS = { N: "imgcard", W: "wacard" };
   // H: the reel. list: the highlights; i: the one playing (-1: none); auto: Play all is moving through them;
   // tucked: camera windows put away while a highlight that has no pictures from them plays
@@ -10196,8 +10383,7 @@ function targetLabel(k) {
   const fmtDate = s => { const d = new Date(s + "Z"); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
   function meta(e) {
     if (e.kind === "milestone") return `Probe camera (ESA/NASA/JPL/UA) · ${fmtLen(e.end_et - e.et)}`;
-    const cams = Object.keys(e.cams).map(c => c === "N" ? "NAC" : "WAC").join(" + ");
-    return `${fmtInt(e.frames)} pictures · ${cams}${e.rgb_sets ? " · color" : ""} · ${fmtLen(e.end_et - e.et)}`;
+    return `${fmtInt(e.frames)} pictures${e.rgb_sets ? " · color" : ""} · ${fmtLen(e.end_et - e.et)}`;
   }
 
   // ---- thumbnails: one small picture each, made by the frame server through the pipeline (/frames/thumb.webp: the
@@ -10234,14 +10420,9 @@ function targetLabel(k) {
   // ---- playing a highlight ----
   function mark() {
     [...list.children].forEach((li, k) => li.classList.toggle("on", k === H.i));
-    if (menu) menu.querySelectorAll("button[data-n]").forEach(b => b.classList.toggle("on", +b.dataset.n === H.i));
     $("hlplay").textContent = H.auto ? "❚❚ Stop" : "▶ Play all";
-    const e = H.list[H.i];
-    $("hlnow").textContent = e ? `${H.i + 1} / ${H.list.length} · ${e.label}` : "";
-    // the line under the menu bar: while a highlight plays and its window is out of the way
-    const bar = $("hlbar"), on = !!e && (H.auto || H.one);
-    bar.hidden = !on || !card.hidden;
-    if (on) { bar.querySelector(".hbk").textContent = `Highlight ${H.i + 1} of ${H.list.length}`; bar.querySelector(".hbt").textContent = e.label; }
+    // the mode pill in the menu bar says which highlight plays (desk.html)
+    document.dispatchEvent(new CustomEvent("cassini:highlight"));
   }
   function untuck() { H.tucked.forEach(w => { if (w.hidden) window.cassiniWM.restore(w); }); H.tucked = []; }
   // auto: Play all, moving on through the list; one: only this highlight (picked from the list or the menu)
@@ -10251,11 +10432,9 @@ function targetLabel(k) {
     H.i = i; H.auto = !!auto && !one; H.one = !!one; H.jumping = true;
     // a landing moment's caption (landing-caption.html, where the page has it) gives the top of the screen to the highlight
     if (window.cassiniLandingCaption) window.cassiniLandingCaption.hide();
-    // the window steps aside so the camera windows show the highlight (into the dock on a desktop; a phone closes it)
-    if (!card.hidden && !card.dataset.min) {
-      if (document.body.classList.contains("phone")) card.hidden = true;
-      else if (window.cassiniWM) window.cassiniWM.minimize(card).then(mark);
-    }
+    // (the Moments window stays where it is on a desktop, beside the camera windows; a phone's sheet closes itself,
+    // phone.html)
+    if (document.body.classList.contains("phone")) setTimeout(() => $("moments").classList.add("closed"), 150);
     mark();
     if (window.cassiniReel) window.cassiniReel.close();
     if (window.cassiniMovie && window.cassiniMovie.on) window.cassiniMovie.stop();
@@ -10292,7 +10471,7 @@ function targetLabel(k) {
     requestAnimationFrame(tick);
   }
 
-  // ---- the window and the menu ----
+  // ---- the list ----
   function build() {
     list.innerHTML = "";
     H.list.forEach((e, i) => {
@@ -10306,44 +10485,33 @@ function targetLabel(k) {
       li.querySelector("button").addEventListener("click", () => play(i, false, true));
       list.appendChild(li);
     });
-    $("hlsum").textContent = `${H.list.length} moments`;
-    if (menu) {
-      menu.innerHTML = '<li><button id="hlshow">Show Highlights<span class="kbd">H</span></button></li><li><button id="hlall">Play All Highlights</button></li><li class="sep"></li>'
-        + H.list.map((e, i) => `<li><button data-n="${i}">${i + 1}. ${e.label.replace(/</g, "&lt;")}</button></li>`).join("");
-      $("hlshow").addEventListener("click", open);
-      $("hlall").addEventListener("click", () => { open(); play(0, true); });
-      menu.querySelectorAll("button[data-n]").forEach(b => b.addEventListener("click", () => play(+b.dataset.n, false, true)));
-    }
+    $("hlsum").textContent = `The ${H.list.length} best moments, in order`;
   }
-  function open() {
-    if (!H.list.length) return;
-    card.hidden = false; delete card.dataset.min; window.cassiniWM.front(card); window.cassiniWM.syncMenu();
-    loadThumbs(); mark();
-  }
-  function close() { card.hidden = true; mark(); }
-  $("hlbarlist").addEventListener("click", e => { e.stopPropagation(); if (card.dataset.min) window.cassiniWM.restore(card).then(mark); else open(); mark(); });
-  $("hlbarstop").addEventListener("click", e => { e.stopPropagation(); stop(); H.i = -1; mark(); });
-  // the dock's tile brings the window back by the window manager: the line under the menu bar gives way to it
-  new MutationObserver(() => mark()).observe(card, { attributes: true, attributeFilter: ["hidden"] });
-  window.cassiniHighlights = { open, close, play, stop, get state() { return H; } };
+  // H, and anything that wants the list: the Moments window on its Highlights tab
+  const shown = () => { const m = $("moments"); return !pane.hidden && !m.hidden && !m.dataset.min && !m.classList.contains("closed"); };
+  function open() { if (H.list.length && window.cassiniMoments) cassiniMoments.show("hl"); }
+  function close() { const m = $("moments"); if (!shown()) return; if (document.body.classList.contains("phone")) m.classList.add("closed"); else window.cassiniWM.minimize(m); }
+  // thumbnails load the first time the list is on screen
+  new MutationObserver(() => { if (shown()) loadThumbs(); }).observe(pane, { attributes: true, attributeFilter: ["hidden"] });
+  new MutationObserver(() => { if (shown()) loadThumbs(); }).observe($("moments"), { attributes: true, attributeFilter: ["hidden", "class"] });
+  // stop(true) also forgets which one was playing (the mode pill's Stop)
+  window.cassiniHighlights = { open, close, play, stop: forget => { stop(); if (forget) { H.i = -1; mark(); } }, get state() { return H; } };
 
   // after the viewer's own script has run (this one comes first in the page), so its jump, state and formats exist
   const ready = document.readyState === "loading" ? new Promise(r => addEventListener("DOMContentLoaded", r)) : Promise.resolve();
   // a picture cache of some years only (cassiniSlice, head-quiet.html): only their highlights
   Promise.all([ready, fetch("data/highlights.json").then(r => r.ok ? r.json() : []).catch(() => []), window.cassiniSlice && cassiniSlice.ready]).then(([, h]) => {
     H.list = (h || []).filter(x => !window.cassiniSlice || cassiniSlice.has(x.et));
-    const m = menu && menu.closest(".menu");
-    if (!H.list.length) { if (m) m.hidden = true; return; }
+    document.dispatchEvent(new CustomEvent("cassini:highlights"));   // the Moments window shows or hides its Highlights tab
+    if (!H.list.length) return;
     build();
     requestAnimationFrame(tick);
-    if (!card.hidden) loadThumbs();
+    if (shown()) loadThumbs();
   });
   $("hlplay").addEventListener("click", () => { if (H.auto) stop(); else play(H.i >= 0 ? H.i : 0, true); });
-  card.addEventListener("click", e => { if (e.target.closest(".close, .min")) { e.stopPropagation(); close(); } }, true);
   window.addEventListener("keydown", e => {
     if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
-    if ((e.key === "h" || e.key === "H") && H.list.length) { e.preventDefault(); card.hidden ? open() : close(); }
-    else if (e.key === "Escape" && !card.hidden) close();
+    if ((e.key === "h" || e.key === "H") && H.list.length) { e.preventDefault(); shown() ? close() : open(); }
   });
 })();
 </script>
@@ -10788,19 +10956,16 @@ function targetLabel(k) {
   btn.id = "ssound"; btn.setAttribute("aria-label", "Sound");
   btn.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.5l3.5-3v10l-3.5-3h-2.5z"/><path class="on" d="M10.5 5.5a3.5 3.5 0 0 1 0 5M12.3 3.7a6 6 0 0 1 0 8.6"/><path class="off" d="M11 6l3.5 4M14.5 6l-3.5 4"/></svg>';
   const gear = document.getElementById("sgear"); if (gear) gear.before(btn);
-  // and a mute button in the replay window's transport, next to the play controls, where it is always in reach
-  const mute = document.createElement("button");
-  mute.className = "btn round skip"; mute.id = "mute"; mute.innerHTML = btn.innerHTML;
-  const after = document.getElementById("movie") || document.getElementById("next"); if (after) after.after(mute);
+  // (one speaker, in the menu bar: the second one that sat by the play controls is gone)
   function button() {
     const on = S.get("sound.on"); waiting = on && (!ctx || ctx.state !== "running");
-    for (const b of [btn, mute]) {
+    for (const b of [btn]) {
       b.setAttribute("aria-pressed", String(on)); b.classList.toggle("waiting", waiting);
       b.title = on ? (waiting ? "Sound starts at your first click (S mutes)" : "Mute (S)") : "Sound off: click to unmute (S)";
       b.setAttribute("aria-label", on ? "Mute" : "Unmute");
     }
   }
-  for (const b of [btn, mute]) b.addEventListener("click", e => { e.stopPropagation(); S.set("sound.on", !S.get("sound.on")); });
+  for (const b of [btn]) b.addEventListener("click", e => { e.stopPropagation(); S.set("sound.on", !S.get("sound.on")); });
   window.addEventListener("keydown", e => {
     if ((e.key === "s" || e.key === "S") && !e.metaKey && !e.ctrlKey && !e.altKey && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) S.set("sound.on", !S.get("sound.on"));
   });
@@ -11877,8 +12042,7 @@ function targetLabel(k) {
     else if (k === "e") { card.hidden ? open() : close(); }
     else if (e.key === "Escape" && !card.hidden) close();
   });
-  const go2 = $("gomenu");
-  if (go2) { const li = document.createElement("li"); li.innerHTML = '<button id="goexport">Export Movie…<span class="kbd">E</span></button>'; go2.appendChild(li); li.querySelector("button").addEventListener("click", () => open()); }
+  if (window.cassiniTools) cassiniTools(30, '<button id="goexport">Save a Movie…<span class="kbd">E</span></button>', () => open());
 })();
 
 // ---------- the 3D view for a film (export.view): the page's own view, drawn at each picture's moment ----------
@@ -12926,8 +13090,7 @@ function targetLabel(k) {
       if (G.items[j]) { e.preventDefault(); e.stopImmediatePropagation(); view(G.items[j].id); }
     } else if (e.key === "Escape") { e.stopImmediatePropagation(); back(); }
   }, true);
-  const go = $("gomenu");
-  if (go) { const li = document.createElement("li"); li.innerHTML = '<button id="gogallery">Gallery…</button>'; go.appendChild(li); li.querySelector("button").addEventListener("click", open); }
+  if (window.cassiniTools) cassiniTools(10, '<button id="gogallery">Gallery…</button>', open);
 
   window.cassiniGallery = { open, close, add, addWindow, view, link, share, fromWindow, moment, fullUrl: src => { const r = recipe(src); return r ? sized(r, "full") : src; },
     get state() { return G; }, _zip: zip, _unzip: unzip };
@@ -14020,8 +14183,7 @@ void main() {
     else if (e.key === "Escape") { e.stopImmediatePropagation(); close(); }
   }, true);
   window.addEventListener("keyup", e => { if (e.key === "\\") cmp(false); });
-  const go = $("gomenu");
-  if (go) { const li = document.createElement("li"); li.innerHTML = '<button id="gostudio">Cassini Studio…</button>'; go.appendChild(li); li.querySelector("button").addEventListener("click", () => open()); }
+  if (window.cassiniTools) cassiniTools(40, '<button id="gostudio">Photo Studio…</button>', () => open());
   sync();
 
   window.cassiniStudio = { open, close, apply, encode, decode, lookOf, renderer, fromScreen, save, get state() { return st; }, _map: mapOf, _effective: effective };
@@ -15395,8 +15557,7 @@ void main() {
   }, true);
   // the Export window opens it (the highlighted stretch's bar: segment.html's Edit); so do the Go menu and a link with &cut=
   if ($("exedit")) $("exedit").addEventListener("click", () => open());
-  const go = $("gomenu");
-  if (go) { const li = document.createElement("li"); li.innerHTML = '<button id="gomovieedit">Movie Editor…</button>'; go.appendChild(li); li.querySelector("button").addEventListener("click", () => open()); }
+  if (window.cassiniTools) cassiniTools(20, '<button id="gomovieedit">Movie Editor…</button>', () => open());
   const shared = new URLSearchParams(location.search).get("cut");
   if (shared) {
     const ready = () => typeof catalog !== "undefined" && catalog && $("loading") && $("loading").hidden;
@@ -15763,7 +15924,7 @@ void main() {
     if (!ix) { sel.hidden = true; return; }
     const names = Object.keys(ix), big = names.filter(n => ix[n].naif), small = names.filter(n => !ix[n].naif);
     const opt = n => `<option value="${n}">${tc(n)} · ${fmt(ix[n].frames)}</option>`;
-    sel.innerHTML = `<option value="">Other bodies (${names.length})…</option><optgroup label="Planets and major moons">${big.map(opt).join("")}</optgroup><optgroup label="Small moons and others">${small.map(opt).join("")}</optgroup>`;
+    sel.innerHTML = `<option value="">Other worlds (${names.length})…</option><optgroup label="Planets and major moons">${big.map(opt).join("")}</optgroup><optgroup label="Small moons and others">${small.map(opt).join("")}</optgroup>`;
   }
   $("bmpick").addEventListener("change", e => { const n = e.target.value; e.target.value = ""; if (n) enter(n); });
   const years = b => { const a = dateOf(b.first).getUTCFullYear(), z = dateOf(b.last).getUTCFullYear(); return a === z ? String(a) : `${a}–${z}`; };
@@ -15772,7 +15933,7 @@ void main() {
     $("bmname").innerHTML = `${tc(n)}${b ? ` <small>${years(b)}</small>` : ""}`; $("bmtitle").textContent = `${tc(n)}`;
     $("bmorb").setAttribute("style", bodyLook(n));
     $("bmstats").textContent = !b ? (M.index ? "No pictures of it in the archive" : "Loading…")
-      : `${fmt(b.frames)} pictures · ${fmt(b.sessions)} sessions\n${fmt(b.N)} NAC · ${fmt(b.W)} WAC${b.rgb_sets ? ` · ${fmt(b.rgb_sets)} in color` : ""}`;
+      : `${fmt(b.frames)} pictures · ${fmt(b.sessions)} sessions\n${fmt(b.N)} narrow-angle · ${fmt(b.W)} wide-angle${b.rgb_sets ? ` · ${fmt(b.rgb_sets)} in color` : ""}`;
     $("bmskip").checked = !!opt("bodies.skipGaps", true);
   }
   function fillList() {
@@ -15782,7 +15943,7 @@ void main() {
     M.sessions.forEach((s, i) => {
       const y = dateOf(s[1]).getUTCFullYear();
       if (y !== year) { year = y; out.push(`<li class="yr">${y}</li>`); }
-      const cams = [s[3] ? `${fmt(s[3])} NAC` : "", s[4] ? `${fmt(s[4])} WAC` : ""].filter(Boolean).join(" · ");
+      const cams = [s[3] ? `${fmt(s[3])} narrow-angle` : "", s[4] ? `${fmt(s[4])} wide-angle` : ""].filter(Boolean).join(" · ");
       out.push(`<li data-i="${i}"><button title="${obsName(s[0])} (the camera team's name for it)"><span class="d">${fmtDate(s[1])}</span><span class="o">${sessionWhat(s[0])}</span><span class="n">${cams} · ${fmtDur(s[2] - s[1])}</span>`
         + `<span class="c">${s[5] ? `${s[5]}<i style="background:#cc3a2e"></i><i style="background:#3e9b33"></i><i style="background:#2f63cc"></i>` : ""}</span></button></li>`);
     });
@@ -15878,8 +16039,8 @@ void main() {
   // ---- in and out ----
   function retitle() {
     const name = M.name ? tc(M.name) : null;
-    // as the per-body windows name theirs: "Titan · NAC"
-    for (const [id, base, short] of [["imgcard", "Narrow-angle Camera", "NAC"], ["wacard", "Wide-angle Camera", "WAC"]]) {
+    // as the per-body windows name theirs: "Titan · Narrow-angle Camera"
+    for (const [id, base, short] of [["imgcard", "Narrow-angle Camera", "Narrow-angle Camera"], ["wacard", "Wide-angle Camera", "Wide-angle Camera"]]) {
       const bar = $(id) && $(id).querySelector(".titlebar"); if (!bar) continue;
       const t = [...bar.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
       if (t) t.textContent = name ? `${name} · ${short}` : base;
@@ -16000,7 +16161,8 @@ void main() {
     { key: "movie", label: "Movies", c: "#6fd6d0" },
   ];
   const TYPE = Object.fromEntries(TYPES.map((t, i) => [t.key, { ...t, i }]));
-  const SORTS = [["date", "Date", 1], ["type", "Type", 1], ["body", "Body", 1], ["length", "Length", -1], ["score", "Photo", -1]];
+  const SORTS = [["date", "Date", 1], ["type", "Type", 1], ["body", "World", 1], ["length", "Length", -1], ["score", "Best pictures", -1]];
+  const TABS = [["hl", "Highlights"], ["fly", "Flybys"], ["all", "Everything"]];
   // Longer than: the slider's stops, in seconds
   const LENS = [0, 60, 300, 900, 1800, 3600, 2 * 3600, 4 * 3600, 8 * 3600, 12 * 3600, 86400];
   const KEY = "cassini.moments";
@@ -16010,19 +16172,33 @@ void main() {
     sort: SORTS.some(s => s[0] === saved.sort) ? saved.sort : "date", dir: saved.dir === -1 ? -1 : 1,
     off: new Set(Array.isArray(saved.off) ? saved.off.filter(k => k !== "movie") : []),
     movies: false, potential: false, len: Math.min(LENS.length - 1, Math.max(0, saved.len | 0)), q: "",
+    tab: TABS.some(t => t[0] === saved.tab) ? saved.tab : "hl",
   };
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ sort: V.sort, dir: V.dir, off: [...V.off], len: V.len })); } catch {} };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ sort: V.sort, dir: V.dir, off: [...V.off], len: V.len, tab: V.tab })); } catch {} };
+  const bodyName = () => window.cassiniBodyMode && cassiniBodyMode.name;
+  const hlCount = () => window.cassiniHighlights ? cassiniHighlights.state.list.length : 0;
+  // the tab on screen: Highlights gives way to Everything in a body's view and while there are no highlights
+  const tab = () => V.tab === "hl" && (bodyName() || !hlCount()) ? "all" : V.tab;
+  // Flybys is always by date; the sort belongs to Everything
+  const sortBy = () => tab() === "all" ? V.sort : "date", sortDir = () => tab() === "all" ? V.dir : 1;
 
   // ---- the bar ----
   const bar = document.createElement("div"); bar.id = "mbar";
   bar.innerHTML = `
-    <div class="mrow msearch"><input id="mq" type="search" placeholder="Search moments" aria-label="Search moments" autocomplete="off" spellcheck="false"><button id="mmore" aria-expanded="false" title="Sort and show">Filters</button></div>
-    <div class="mrow"><span class="mlab">Sort</span><div id="msort" role="group" aria-label="Sort by"></div></div>
+    <div class="mrow msearch"><input id="mq" type="search" placeholder="Search moments" aria-label="Search moments" autocomplete="off" spellcheck="false"><button id="mmore" aria-expanded="false" title="Sort the list and choose what it shows">Filters</button></div>
+    <div class="mrow mx"><span class="mlab">Sort</span><div id="msort" role="group" aria-label="Sort by"></div></div>
     <div class="mrow mx"><span class="mlab">Show</span><div id="mtypes" role="group" aria-label="Types shown"></div></div>
     <div class="mrow mx mlenrow"><span class="mlab" title="Keep the entries that last at least this long">At least</span><input id="mlen" type="range" min="0" max="${LENS.length - 1}" step="1" aria-label="Longer than"><span id="mlenv"></span></div>
     <div class="mrow mx mone"><div class="mpot"><button class="sw" id="mpot" role="switch" aria-checked="false" aria-label="Potential moments"></button>
-      <span title="Finds, transits and closest views the searches turned up that nobody has picked yet">Potential finds and transits too</span></div></div>`;
+      <span title="Finds, transits and closest views the searches turned up that nobody has picked yet">Include unconfirmed finds</span></div></div>`;
   win.insertBefore(bar, $("mlist"));
+  // the tabs, over the bar; the Highlights list (highlights.html's #hlpane) joins the window as the first tab's page
+  const tabs = document.createElement("div"); tabs.id = "mtabs"; tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "Which moments");
+  tabs.innerHTML = TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="false">${l}<small></small></button>`).join("");
+  win.insertBefore(tabs, bar);
+  const pane = $("hlpane"); if (pane) win.insertBefore(pane, list);
+  tabs.addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) setTab(b.dataset.tab); });
+  function setTab(t) { V.tab = t; save(); render(); }
   for (const [k, l] of SORTS) {
     const b = document.createElement("button"); b.dataset.sort = k; b.textContent = l;
     b.addEventListener("click", () => {
@@ -16050,7 +16226,6 @@ void main() {
     $("mtypes").appendChild(b);
   }
   $("mmore").addEventListener("click", () => { const on = win.classList.toggle("mopen"); $("mmore").setAttribute("aria-expanded", String(on)); });
-  new ResizeObserver(() => { if (!win.classList.contains("shaded")) win.classList.toggle("mshort", win.clientHeight > 0 && win.clientHeight < 440); }).observe(win);
   $("mlen").value = V.len;
   $("mlen").addEventListener("input", () => { V.len = +$("mlen").value; save(); render(); });
   $("mpot").addEventListener("click", () => { V.potential = !V.potential; if (V.potential) loadCandidates(); render(); });
@@ -16080,29 +16255,32 @@ void main() {
   }
   const all = () => cands ? picks.concat(cands) : picks;
   const shown = x => {
-    if (x.type === "movie") { if (!V.movies) return false; }
-    else if (V.off.has(x.type) || (x.potential && !V.potential)) return false;
-    if (V.len && x.len < LENS[V.len]) return false;
+    if (tab() === "fly") { if (x.type !== "flyby" || x.potential) return false; }
+    else {
+      if (x.type === "movie") { if (!V.movies) return false; }
+      else if (V.off.has(x.type) || (x.potential && !V.potential)) return false;
+      if (V.len && x.len < LENS[V.len]) return false;
+    }
     if (V.q && !V.q.split(/\s+/).every(w => x.text.includes(w))) return false;
     return true;
   };
-  const bodyName = () => window.cassiniBodyMode && cassiniBodyMode.name;
 
   // ---- sort and group ----
   const LEN_GROUPS = [[86400, "A day or more"], [4 * 3600, "4 hours or more"], [3600, "An hour or more"], [600, "10 minutes or more"], [1, "Under 10 minutes"], [0, "Moments (no length)"]];
   function group(x) {
-    if (V.sort === "date") return mission ? x.e.utc.slice(0, 4) : null;
-    if (V.sort === "type") return (TYPE[x.type] || { label: x.type }).label + (x.potential && x.type !== "movie" ? ", potential" : "");
-    if (V.sort === "body") return x.body ? titleCase(x.body) : "Other";
-    if (V.sort === "length") return LEN_GROUPS.find(([s]) => x.len >= s)[1];
+    const by = sortBy();
+    if (by === "date") return mission ? x.e.utc.slice(0, 4) : null;
+    if (by === "type") return (TYPE[x.type] || { label: x.type }).label + (x.potential && x.type !== "movie" ? ", potential" : "");
+    if (by === "body") return x.body ? titleCase(x.body) : "Other";
+    if (by === "length") return LEN_GROUPS.find(([s]) => x.len >= s)[1];
     return null;
   }
   function cmp(a, b) {
-    const d = V.dir, byEt = a.e.et - b.e.et;
-    if (V.sort === "type") return d * ((TYPE[a.type]?.i ?? 99) - (TYPE[b.type]?.i ?? 99) || (a.potential - b.potential)) || byEt;
-    if (V.sort === "body") return d * (a.body || "~").localeCompare(b.body || "~") || byEt;
-    if (V.sort === "length") return d * (a.len - b.len) || byEt;
-    if (V.sort === "score") return d * (a.score - b.score) || byEt;
+    const d = sortDir(), by = sortBy(), byEt = a.e.et - b.e.et;
+    if (by === "type") return d * ((TYPE[a.type]?.i ?? 99) - (TYPE[b.type]?.i ?? 99) || (a.potential - b.potential)) || byEt;
+    if (by === "body") return d * (a.body || "~").localeCompare(b.body || "~") || byEt;
+    if (by === "length") return d * (a.len - b.len) || byEt;
+    if (by === "score") return d * (a.score - b.score) || byEt;
     return d * byEt;
   }
 
@@ -16124,7 +16302,7 @@ void main() {
     li.className = (x.type === "milestone" ? "ms" : x.type === "flyby" ? "" : "ob") + (x.potential ? " pot" : "");
     li.dataset.et = e.et; li.dataset.body = x.body; li.dataset.type = x.type;
     if (TYPE[x.type]) li.style.setProperty("--c", TYPE[x.type].c);
-    const d = new Date(etToMs(e.et)), cams = { N: "NAC", W: "WAC", NW: "NAC + WAC" };
+    const d = new Date(etToMs(e.et)), cams = { N: "Narrow-angle", W: "Wide-angle", NW: "Both cameras" };
     const s = e.kind === "milestone" ? d.toISOString().slice(11, 16) + " UTC"
       : e.kind === "flyby" ? `${fmtInt(e.altitude_km)} km · ${e.speed_km_s.toFixed(1)} km/s`
       : e.kind === "observation" ? `${fmtInt(e.frames)} pictures${e.rgb_sets ? ` · ${e.rgb_sets} in color` : ""} · ${fmtSpan(e.end_et - e.et)}`
@@ -16132,7 +16310,7 @@ void main() {
     const n = Math.min(5, Math.max(1, Math.round(x.score / 20)));
     const right = x.score ? `<span class="sc" title="How good its pictures are, one to five stars (photo score ${Math.round(x.score)})">${"★".repeat(n) + "·".repeat(5 - n)}</span>`
       : `<span class="ty">${x.potential && x.type !== "movie" ? "potential" : ""}</span>`;
-    li.innerHTML = `<button><span class="d">${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}${V.sort !== "date" || !mission ? `<i>${d.getUTCFullYear()}</i>` : ""}</span><span class="t"></span>${right}<span class="s"></span></button>`;
+    li.innerHTML = `<button><span class="d">${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}${sortBy() !== "date" || !mission ? `<i>${d.getUTCFullYear()}</i>` : ""}</span><span class="t"></span>${right}<span class="s"></span></button>`;
     li.querySelector(".t").textContent = x.title; li.querySelector(".s").textContent = s;
     const b = li.querySelector("button");
     const why = e.why ? e.why + (e.source ? ` (${e.source})` : "") : "";
@@ -16164,10 +16342,19 @@ void main() {
     // the viewer's past/next shading reads the list again
     try { momentEts = null; lastPast = -1; } catch {}
     sync(rows.length, name);
-    if (V.sort === "date" && V.dir === 1 && !toTop) { if (typeof scrollMoments === "function") scrollMoments(); }
+    if (sortBy() === "date" && sortDir() === 1 && !toTop) { if (typeof scrollMoments === "function") scrollMoments(); }
     else list.scrollTop = 0;
   }
   function sync(n, name) {
+    const t = tab(), fly = picks.filter(x => x.type === "flyby" && (!name || x.body === name)).length;
+    win.dataset.tab = t; if (pane) pane.hidden = t !== "hl";
+    for (const b of tabs.children) {
+      const k = b.dataset.tab;
+      b.setAttribute("aria-selected", String(k === t));
+      b.hidden = k === "hl" && (!!name || !hlCount());
+      b.querySelector("small").textContent = k === "hl" ? hlCount() || "" : k === "fly" ? fmtInt(fly) : fmtInt(name ? picks.filter(x => x.body === name).length : picks.length);
+    }
+    $("mmore").classList.toggle("set", V.off.size > 0 || V.len > 0 || V.potential || V.movies || V.sort !== "date" || V.dir !== 1);
     for (const b of $("msort").children) {
       const on = b.dataset.sort === V.sort;
       b.setAttribute("aria-pressed", String(on));
@@ -16186,6 +16373,8 @@ void main() {
     const foot = $("mfoot"); delete foot.dataset.all;
     const ms = picks.filter(x => x.type === "milestone").length;
     const pot = cands ? all().filter(x => x.potential).length : 0;
+    if (t === "hl") { foot.textContent = `${hlCount()} highlights`; foot.title = ""; return; }
+    if (t === "fly") { foot.textContent = `${fmtInt(n)} flyby${n === 1 ? "" : "s"}${name ? ` of ${titleCase(name)}` : ""}`; foot.title = ""; return; }
     foot.textContent = (name ? `${fmtInt(n)} moment${n === 1 ? "" : "s"} of ${titleCase(name)}`
       : n === picks.length && !V.movies && !V.potential ? `${fmtInt(n)} moments, ${ms} milestone${ms === 1 ? "" : "s"}` : `${fmtInt(n)} shown`)
       + (window.cassiniSlice && cassiniSlice.spans ? ` · ${cassiniSlice.label} only` : "")
@@ -16202,7 +16391,15 @@ void main() {
   };
   // the body view: its own filter ran; the list is drawn again for the body, or for everything
   document.addEventListener("cassini:bodymode", () => render());
-  window.cassiniMoments = { render, load: loadCandidates, state: V, get entries() { return all(); } };
+  // the highlights arrive after the list (highlights.html): the first tab shows itself then
+  document.addEventListener("cassini:highlights", () => render());
+  // show(tab): the window on screen and in front, on that tab (H, the mode pill, the dock)
+  function show(t) {
+    if (document.body.classList.contains("phone")) { win.classList.remove("closed", "shaded"); win.hidden = false; delete win.dataset.min; }
+    else if (window.cassiniWM) { if (win.hidden || win.dataset.min || win.classList.contains("shaded")) cassiniWM.restore(win); else cassiniWM.front(win); }
+    if (t && TABS.some(x => x[0] === t)) setTab(t);
+  }
+  window.cassiniMoments = { render, show, load: loadCandidates, state: V, get tab() { return tab(); }, get entries() { return all(); } };
 })();
 </script>
 <script>
@@ -16396,7 +16593,7 @@ void main() {
   const D = d => S ? S.define(d) : d.value;
   const pref = {
     on: D({ key: "interface.dock", section: "Interface", label: "Dock", type: "toggle", value: true,
-      hint: "A strip of apps at the edge of the screen: Cassini and each body (click to fly there), Moments, Highlights, Gallery, Studio, Ambient mode and Settings. Minimized windows shrink into it." }),
+      hint: "A strip of named icons at the edge of the screen: Cassini, Saturn, Titan, Enceladus, All worlds, Moments, Gallery, Tools and Settings. Minimized windows shrink into it." }),
     side: D({ key: "interface.dockPosition", section: "Interface", label: "Dock position", type: "choice", value: "bottom",
       options: [["bottom", "Bottom"], ["left", "Left"], ["right", "Right"]], hint: "On a phone the dock always sits under the replay controls." }),
     size: D({ key: "interface.dockSize", section: "Interface", label: "Dock icon size", type: "range", value: 40, min: 28, max: 72, step: 2, unit: "px" }),
@@ -16416,7 +16613,8 @@ void main() {
   // rendered icons, 256 px (icons/make_icons.html renders them again): Cassini is NASA's model, Huygens ESA's descent
   // module as it stood on Titan, Saturn and All bodies (seven of its moons) from their maps, and the apps (Ambient mode: a
   // display with Saturn on it) and cameras are lit as the planets are
-  const ICON = { CASSINI: "cassini", HUYGENS: "huygens", SATURN: "saturn", moments: "moments", highlights: "highlights", gallery: "gallery", settings: "settings", ambient: "ambient", folder: "bodies", N: "nac", W: "wac" };
+  const ICON = { CASSINI: "cassini", HUYGENS: "huygens", SATURN: "saturn", moments: "moments", gallery: "gallery", settings: "settings", folder: "bodies", N: "nac", W: "wac" };
+  GLYPH.tools = GLYPH.studio;
   const icon = k => !ICON[k] && GLYPH[k] ? `<span class="gl">${GLYPH[k]}</span>` : `<img class="ic${k === "SATURN" ? " ringed" : ""}" src="icons/${ICON[k]}.webp" alt="" draggable="false">`;
   const MAP = { SATURN: "saturn", TITAN: "titan", ENCELADUS: "enceladus", MIMAS: "mimas", TETHYS: "tethys", DIONE: "dione", RHEA: "rhea", HYPERION: "hyperion",
     IAPETUS: "iapetus", PHOEBE: "phoebe", VENUS: "venus", EARTH: "earth", MOON: "moon", JUPITER: "jupiter", IO: "io", EUROPA: "europa", GANYMEDE: "ganymede", CALLISTO: "callisto" };
@@ -16430,10 +16628,12 @@ void main() {
   }
   // each icon is made once and kept, so the dock can be laid out again under the pointer without losing it
   const made = new Map();
-  function item(key, label, html, onclick) {
+  // short: the name under the icon when the whole label is long (a minimized window's)
+  function item(key, label, html, onclick, short) {
     if (made.has(key)) return made.get(key);
     const b = document.createElement("button"); made.set(key, b);
-    b.className = "dk"; b.dataset.key = key; b.dataset.label = label; b.setAttribute("aria-label", label); b.innerHTML = html;
+    b.className = "dk"; b.dataset.key = key; b.dataset.label = label; b.dataset.short = short || label; b.setAttribute("aria-label", label); b.innerHTML = html;
+    if (short && short !== label) b.title = label;
     b.addEventListener("click", e => { e.stopPropagation(); onclick(b); });
     return b;
   }
@@ -16452,19 +16652,36 @@ void main() {
   const APPS = [
     { key: "moments", label: "Moments", open: () => shown($("moments")),
       run() { if (phone() && $("phmom")) $("phmom").click(); else toggleWin($("moments")); } },
-    { key: "highlights", label: "Highlights", open: () => !!$("hlcard") && !$("hlcard").hidden,
-      run() { const H = window.cassiniHighlights, c = $("hlcard"); if (!H || !c) return; if (c.hidden) H.open(); else if (inFront(c)) H.close(); else WM.front(c); } },
     { key: "gallery", label: "Gallery", open: () => !!$("galcard") && !$("galcard").hidden,
       run() { const G = window.cassiniGallery, c = $("galcard"); if (!G || !c) return; if (c.hidden) G.open(); else if (inFront(c)) G.close(); else WM.front(c); } },
-    { key: "studio", label: "Studio", open: () => !!$("stucard") && !$("stucard").hidden,
-      run() { const T = window.cassiniStudio, c = $("stucard"); if (!T || !c) return; if (c.hidden) T.open(); else if (inFront(c)) T.close(); else WM.front(c); } },
-    { key: "ambient", label: "Ambient mode", open: () => false,
-      run() { if (window.cassiniAmbient) cassiniAmbient.start(); } },
+    { key: "tools", label: "Tools", open: () => !tools.hidden, run(b) { toggleTools(b); } },
     { key: "settings", label: "Settings", open: () => !!$("settings") && !$("settings").hidden,
       run() { const c = $("settings"); if (c && !c.hidden && !inFront(c)) WM.front(c); else $("sgear").click(); } }
   ];
 
-  // ---- bodies: the viewer's focus list (Cassini, the Sun, the bodies on stage) ----
+  // ---- Tools: the Tools menu's entries (the apps add them there), as a list above the icon ----
+  const tools = document.createElement("ul");
+  tools.id = "dktools"; tools.hidden = true; tools.setAttribute("role", "menu"); tools.setAttribute("aria-label", "Tools");
+  document.body.appendChild(tools);
+  function toggleTools(anchor) {
+    if (!tools.hidden) { closeTools(); return; }
+    closeFolder();
+    tools.replaceChildren(...[...document.querySelectorAll("#toolsmenu > li")].filter(li => !li.hidden).map(li => {
+      const src = li.querySelector("button"), out = document.createElement("li");
+      if (!src) { out.className = "sep"; return out; }
+      const b = document.createElement("button"); b.setAttribute("role", "menuitem");
+      b.textContent = [...src.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join("").replace(/…$/, "");
+      if (src.getAttribute("aria-checked") === "true") b.setAttribute("aria-checked", "true");
+      b.addEventListener("click", e => { e.stopPropagation(); closeTools(); src.click(); });
+      out.appendChild(b); return out;
+    }));
+    tools.hidden = false; placeOver(tools, anchor); marks();
+  }
+  function closeTools() { if (tools.hidden) return; tools.hidden = true; marks(); }
+  document.addEventListener("click", closeTools);
+  addEventListener("keydown", e => { if (e.key === "Escape") closeTools(); });
+
+  // ---- worlds: Cassini and the three most visited, plus the one in view ----
   const bodyWins = n => [...document.querySelectorAll(".bodywin")].filter(w => w.dataset.body === n);
   function goBody(n) {
     const BM = window.cassiniBodyMode;
@@ -16474,20 +16691,22 @@ void main() {
     // its windows come back from the dock and forward
     for (const w of bodyWins(n)) { if (w.dataset.min) WM.restore(w); else WM.front(w); }
   }
-  let bodies = [], away = [], bodyKey = "";
+  let bodies = [], bodyKey = "";
   function focusList() { try { return typeof focusChoices === "function" ? focusChoices() : []; } catch (e) { return []; } }
-  // Huygens is not a body to come back to often: it waits in All bodies (below), not in the row
-  const bodyList = () => focusList().filter(n => n !== "HUYGENS");
+  // the row: four names that never move, then the world whose view is open or that the 3D view is on (when it is
+  // another one), so the blue dot always has a place; every other world is one click away in All worlds
+  const FEATURED = ["CASSINI", "SATURN", "TITAN", "ENCELADUS"];
+  function bodyList() {
+    const BM = window.cassiniBodyMode, more = [BM && BM.name, typeof state !== "undefined" && state.focus].filter(n => n && n !== "HUYGENS" && !FEATURED.includes(n));
+    return [...FEATURED, ...new Set(more)];
+  }
   // ...and only once it has left Cassini (until then it is part of Cassini's model)
   const huygensOut = () => typeof HUYGENS_RELEASE_ET !== "undefined" && typeof state !== "undefined" && state.et >= HUYGENS_RELEASE_ET && focusList().includes("HUYGENS");
-  // the planets (and the body in view) that are not on stage now
-  function awayList(list) { try { return window.cassiniBodyMode ? cassiniBodyMode.planets().filter(n => !list.includes(n)) : []; } catch (e) { return []; } }
-
   // ---- All bodies: every body Cassini photographed, in groups ----
   // the group: a planet (or the Sun) by its NAIF id, a moon by its planet's; a body with no track by where Cassini was
   // when it took most of its pictures (at Saturn from mid-2004, at Jupiter for the flyby months)
   const AT_SATURN = typeof utcToEt === "function" ? utcToEt("2004-06-01T00:00:00") : 139320000;
-  const GROUPS = [["planets", "Planets and the Sun"], ["saturn", "Saturn's moons"], ["jupiter", "Jupiter's moons"], ["earth", "Earth's Moon"], ["other", "Other bodies"]];
+  const GROUPS = [["planets", "Planets and the Sun"], ["saturn", "Saturn's moons"], ["jupiter", "Jupiter's moons"], ["earth", "Earth's Moon"], ["other", "Other worlds"]];
   function groupOf(n, b) {
     const id = b.naif;
     if (n === "SUN" || (id && id % 100 === 99)) return "planets";
@@ -16503,12 +16722,12 @@ void main() {
     return `<span class="fic"><span class="pic" style="background-image:url('${cassiniFeeds.frames}/frames/${b.best}.webp?size=512')"></span></span>`;
   }
   const folder = document.createElement("div");
-  folder.id = "dkfolder"; folder.hidden = true; folder.setAttribute("role", "dialog"); folder.setAttribute("aria-label", "All bodies");
+  folder.id = "dkfolder"; folder.hidden = true; folder.setAttribute("role", "dialog"); folder.setAttribute("aria-label", "All worlds");
   document.body.appendChild(folder);
   let folderMade = false;
   async function fillFolder() {
     const BM = window.cassiniBodyMode, ix = BM && (BM.index || await BM.loadIndex());
-    if (!ix) { folder.textContent = "The list of bodies could not be loaded."; return; }
+    if (!ix) { folder.textContent = "The list of worlds could not be loaded."; return; }
     const by = {};
     for (const [n, b] of Object.entries(ix.bodies)) (by[groupOf(n, b)] = by[groupOf(n, b)] || []).push([n, b]);
     folder.innerHTML = GROUPS.filter(([g]) => by[g]).map(([g, label]) => `<h3>${label}</h3><div class="fgrid">${by[g].sort((a, c) => c[1].frames - a[1].frames)
@@ -16517,7 +16736,8 @@ void main() {
     folderMade = true;
   }
   folder.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button[data-body]"); if (b) { closeFolder(); goBody(b.dataset.body); } });
-  function placeFolder(anchor) {
+  const placeFolder = anchor => placeOver(folder, anchor);
+  function placeOver(folder, anchor) {
     const r = anchor.getBoundingClientRect(), fw = folder.offsetWidth, fh = folder.offsetHeight;
     const side = dock.classList.contains("side-left") ? "left" : dock.classList.contains("side-right") ? "right" : "bottom";
     let x = side === "left" ? r.right + 12 : side === "right" ? r.left - 12 - fw : r.left + r.width / 2 - fw / 2;
@@ -16527,6 +16747,7 @@ void main() {
   }
   async function toggleFolder(anchor) {
     if (!folder.hidden) { closeFolder(); return; }
+    closeTools();
     if (!folderMade) await fillFolder();
     const now = window.cassiniBodyMode && cassiniBodyMode.name;
     folder.querySelectorAll("button[data-body]").forEach(b => b.classList.toggle("inview", b.dataset.body === now));
@@ -16538,7 +16759,7 @@ void main() {
   addEventListener("keydown", e => { if (e.key === "Escape" && !folder.hidden) closeFolder(); });
 
   // ---- minimized windows ----
-  const winLabel = w => w.dataset.name || ({ dock: "Cassini Replay", imgcard: "Narrow-angle Camera", wacard: "Wide-angle Camera" })[w.id] || w.getAttribute("aria-label") || "Window";
+  const winLabel = w => w.dataset.name || ({ dock: "Timeline", imgcard: "Narrow-angle Camera", wacard: "Wide-angle Camera" })[w.id] || w.getAttribute("aria-label") || "Window";
   // a camera window's camera: the main windows by id, a body's windows by data-cam
   const winCam = w => ({ imgcard: "N", wacard: "W" })[w.id] || (/^[NW]$/.test(w.dataset.cam || "") ? w.dataset.cam : "");
   const winGlyph = w => w.id === "dock" ? GLYPH.replay : w.id === "moments" ? icon("moments") : winCam(w) ? icon(winCam(w)) : GLYPH.window;
@@ -16554,7 +16775,8 @@ void main() {
   function tileFor(w) {
     let t = tiles.get(w);
     if (!t) {
-      t = item("win:" + (w.id || w.dataset.name) + ":" + (++tileN), winLabel(w), `<span class="gl">${winGlyph(w)}</span>`, () => WM.restore(w));
+      const short = ({ imgcard: "Narrow cam", wacard: "Wide cam", dock: "Timeline", moments: "Moments" })[w.id] || (w.dataset.cam && w.dataset.body ? name(w.dataset.body) : "");
+      t = item("win:" + (w.id || w.dataset.name) + ":" + (++tileN), winLabel(w), `<span class="gl">${winGlyph(w)}</span>`, () => WM.restore(w), short);
       t.classList.add("mini", "arrive");
       t.addEventListener("animationend", () => t.classList.remove("arrive"), { once: true });
       const tag = (w.dataset.cam ? (w.dataset.body ? name(w.dataset.body) + " " : "") + w.dataset.cam + "AC" : "");
@@ -16578,14 +16800,14 @@ void main() {
     dock.classList.toggle("side-left", side === "left"); dock.classList.toggle("side-right", side === "right");
     for (const k of ["bottom", "left", "right"]) document.body.classList.toggle("dock-" + k, side === k);
     dock.style.setProperty("--ds", (S ? S.get("interface.dockSize") : pref.size) + "px");
-    const mins = [...document.querySelectorAll(".win[data-min]")];
+    // (Moments has its own icon: its window goes into that, not into a second tile)
+    const mins = [...document.querySelectorAll(".win[data-min]")].filter(w => w.id !== "moments");
     for (const w of [...tiles.keys()]) if (!mins.includes(w) || !w.isConnected) { made.delete(tiles.get(w).dataset.key); tiles.delete(w); }
     const kids = [
       ...bodies.map(n => item("body:" + n, name(n), bodyIcon(n), () => goBody(n))),
-      ...(away.length ? [seps[2], ...away.map(n => item("body:" + n, name(n), bodyIcon(n), () => goBody(n)))] : []),
-      item("app:bodies", "All bodies", icon("folder"), b => toggleFolder(b)),
+      item("app:bodies", "All worlds", icon("folder"), b => toggleFolder(b)),
       seps[0],
-      ...APPS.map(a => item("app:" + a.key, a.label, icon(a.key), () => a.run())),
+      ...APPS.map(a => item("app:" + a.key, a.label, icon(a.key), b => a.run(b))),
       seps[1],
       ...mins.map(tileFor)
     ];
@@ -16638,7 +16860,10 @@ void main() {
   // the window manager minimizes into the dock: it asks where a window's tile is, and tells the dock when its list changes
   window.cassiniDock = {
     get on() { return !dock.hidden; },
-    tile(w) { if (dock.hidden || !w.dataset.min) return null; if (!tiles.has(w)) render(); return tiles.get(w) || null; },
+    tile(w) { if (dock.hidden || !w.dataset.min) return null; if (w.id === "moments") return made.get("app:moments") || null; if (!tiles.has(w)) render(); return tiles.get(w) || null; },
+    // the Go menu's worlds and All Worlds…, and the Tools list, open as the icons do
+    go: goBody,
+    worlds() { const a = made.get("app:bodies"); if (a && !dock.hidden && folder.hidden) toggleFolder(a); },
     sync() { if (built) render(); },
     render
   };
@@ -16650,12 +16875,119 @@ void main() {
   let lastMarks = 0;
   window.studyHud = ms => {
     if (base) base(ms);
-    const list = bodyList(), aw = awayList(list), key = list.join() + "|" + aw.join();
-    if (key !== bodyKey) { bodyKey = key; bodies = list; away = aw; render(); }
+    const list = bodyList(), key = list.join();
+    if (key !== bodyKey) { bodyKey = key; bodies = list; render(); }
     const now = performance.now();
     if (now - lastMarks > 250) { lastMarks = now; marks(); }
   };
   render();
+})();
+</script>
+<script>
+// ---------- the desk: the shelf, the mode pill, Go to a Date, Keyboard Shortcuts (desk.html) ----------
+(function () {
+  const $ = id => document.getElementById(id);
+  const body = document.body, phone = () => body.classList.contains("phone");
+
+  // ---- the shelf ----
+  const tl = $("dock");
+  function shelf() {
+    const on = body.classList.contains("has-dock") && body.classList.contains("dock-bottom") && !phone();
+    if (on === body.classList.contains("shelf")) return;
+    body.classList.toggle("shelf", on);
+    // a timeline that was put away while it was a window comes back: on the shelf there is no way to put it away
+    if (on && tl && (tl.hidden || tl.dataset.min || tl.classList.contains("shaded"))) { tl.classList.remove("shaded"); if (window.cassiniWM) cassiniWM.restore(tl); }
+  }
+  new MutationObserver(shelf).observe(body, { attributes: true, attributeFilter: ["class"] });
+  shelf();
+
+  // ---- the mode pill ----
+  const pill = $("modepill"), bar = $("menubar");
+  if (bar && pill) bar.insertBefore(pill, bar.querySelector(".menuright"));
+  const tc = n => n.charAt(0) + n.slice(1).toLowerCase();
+  let shown = "", leave = null, more = null;
+  function mode() {
+    const M = window.cassiniMovie, H = window.cassiniHighlights, B = window.cassiniBodyMode;
+    if (M && M.on) {
+      const n = +(+M.fps()).toFixed(1);
+      return ["Movie mode", `pictures only, ${n} a second`, "Leave", () => M.stop(), null];
+    }
+    const h = H && H.state, e = h && (h.auto || h.one) ? h.list[h.i] : null;
+    if (e) return [`Highlight ${h.i + 1} of ${h.list.length}`, e.label, "Stop", () => H.stop(true), () => H.open()];
+    if (B && B.name) return [`${tc(B.name)} only`, `every ${tc(B.name)} picture, nothing in between`, "Back to the whole mission", () => B.exit(), null];
+    return null;
+  }
+  function sync() {
+    const m = mode(), key = m ? m.slice(0, 3).join("|") : "";
+    if (key === shown) return;
+    shown = key; pill.hidden = !m; body.classList.toggle("inmode", !!m);
+    if (!m) return;
+    pill.querySelector(".mk").textContent = m[0];
+    pill.querySelector(".md").textContent = m[1];
+    pill.querySelector(".mx").textContent = m[2] + " ✕";
+    leave = m[3]; more = m[4];
+    pill.querySelector(".mk").title = more ? "Show the highlights" : "";
+  }
+  pill.querySelector(".mx").addEventListener("click", e => { e.stopPropagation(); if (leave) leave(); sync(); });
+  pill.querySelector(".mk").addEventListener("click", e => { e.stopPropagation(); if (more) more(); });
+  ["cassini:highlight", "cassini:bodymode", "cassini:movie"].forEach(t => document.addEventListener(t, () => setTimeout(sync, 0)));
+  setInterval(sync, 250);
+
+  // ---- small cards ----
+  const cards = [$("godate"), $("deskkeys")];
+  const close = () => cards.forEach(c => { c.hidden = true; });
+  cards.forEach(c => {
+    c.querySelector(".dx").addEventListener("click", close);
+    c.addEventListener("click", e => e.stopPropagation());
+    // keys typed in a card are the card's (Space, M, comma and the rest drive the viewer elsewhere)
+    c.addEventListener("keydown", e => { if (e.key === "Escape") { close(); return; } e.stopPropagation(); });
+  });
+  document.addEventListener("click", close);
+  addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+
+  // ---- Go to a Date ----
+  const day = $("gdday"), time = $("gdtime"), note = $("gdnote");
+  const iso = et => new Date(etToMs(et)).toISOString();
+  const pretty = et => { const d = new Date(etToMs(et)); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+  function date() {
+    close();
+    const from = iso(coverage[0]).slice(0, 10), to = iso(coverage[1]).slice(0, 10);
+    day.min = from; day.max = to; day.value = iso(state.et).slice(0, 10); time.value = "";
+    note.className = "dnote"; note.textContent = `Cassini's pictures here run from ${pretty(coverage[0])} to ${pretty(coverage[1])}. Times are UTC.`;
+    $("godate").hidden = false; day.focus();
+  }
+  function go() {
+    if (!day.value) { note.className = "dnote bad"; note.textContent = "Pick a date first."; return; }
+    const et = utcToEt(`${day.value}T${time.value || "12:00"}:00`);
+    if (!(et >= coverage[0] && et <= coverage[1])) { note.className = "dnote bad"; note.textContent = `That is outside the mission here: ${pretty(coverage[0])} to ${pretty(coverage[1])}.`; return; }
+    // a world's view skips the days without its pictures, so the mission's own clock takes over for a date
+    if (window.cassiniBodyMode && cassiniBodyMode.name) cassiniBodyMode.exit();
+    if (window.cassiniHighlights) cassiniHighlights.stop(true);
+    setPlaying(false); setTime(et); keepNowInView();
+    close();
+  }
+  $("gdgo").addEventListener("click", go);
+  [day, time].forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go(); } }));
+
+  // ---- Keyboard Shortcuts ----
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform || ""), cmd = mac ? "⌘" : "Ctrl ";
+  const KEYS = [
+    ["Space", "Play or pause"], [", and .", "Slower and faster"], [`${cmd}[ and ${cmd}]`, "Previous and next moment"], ["D", "Go to a date"],
+    ["H", "Highlights"], ["M", "Movie mode: pictures only (← and → step one picture)"], ["F", "The front picture, full screen"], ["G", "Add the picture to the Gallery"],
+    ["E", "Save a movie"], ["A", "Screensaver"], ["S", "Sound on or off"], [`${cmd}M`, "Show all moons"], [`⇧${cmd}C`, "Copy a link to this moment"], [`${cmd},`, "Settings"], ["Esc", "Close, or leave a mode"]
+  ];
+  function keys() {
+    close();
+    const hide = k => (k === "E" && !$("goexport")) || (k === "G" && !$("gogallery")) || (k === "A" && !$("goambient")) || (k === "H" && !(window.cassiniHighlights && cassiniHighlights.state.list.length));
+    $("deskkeys").querySelector("dl").innerHTML = KEYS.filter(([k]) => !hide(k)).map(([k, t]) => `<dt>${k}</dt><dd>${t}</dd>`).join("");
+    $("deskkeys").hidden = false; $("deskkeys").querySelector(".dx").focus();
+  }
+  // D opens Go to a Date (not while typing, with a modifier, or under a card or full view)
+  addEventListener("keydown", e => {
+    if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.target !== body) return;
+    if ((e.key === "d" || e.key === "D") && !(window.cassiniAmbient && cassiniAmbient.on) && !(window.cassiniCutscene && cassiniCutscene.active)) { e.preventDefault(); date(); }
+  });
+  window.cassiniDesk = { date, keys, sync };
 })();
 </script>
 <script>
@@ -16708,7 +17040,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"bdf265571be4";
+  const BUILD = /*BUILD*/"01e9b7bdba3f";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
@@ -16894,7 +17226,8 @@ void main() {
     { id: "play", at: ["#speedtool", "#play"], title: "Play and speed",
       text: () => {
         const cl = document.body.classList, warp = "The arrows are time warp: each one is a faster speed, from real time up to a month a second. Click one, or press period to warp faster and comma to slow down.";
-        return "Play or pause the mission here. " + (cl.contains("warp-only") ? warp
+        return "Play or pause the mission here. " + (cl.contains("warp-plain") ? "The minus and plus beside the speed slow the mission down or speed it up a step at a time, from real time up to a month a second. Comma and period do the same."
+          : cl.contains("warp-only") ? warp
           : cl.contains("warp-steps") ? warp + " The slider beside them reaches any speed in between."
           : "The speed slider sets how much mission time passes each second, from real time up to days a second. Period and comma step the speed up and down.");
       } },
@@ -16905,8 +17238,8 @@ void main() {
     { id: "bodies", at: ["#appdock", "#focusrow"], title: "Moons and planets",
       text: p => `${p ? "Tap" : "Click"} a moon or planet here to see the mission from its side: only its pictures, its moments and its imaging sessions. Cassini brings you back.` },
     { id: "moments", at: ["#moments", "#phmom", '#appdock [data-key="app:moments"]'], title: "Moments",
-      text: p => `The mission's big moments, in order. ${p ? "Tap" : "Click"} one to jump there${p ? "" : `, or step through them from the Go menu (${key("[")} and ${key("]")})`}. <b>Highlights</b> in the dock plays the best pictures as a reel.` },
-    { id: "settings", at: ["#sgear"], title: "Make it yours",
+      text: p => `The mission's big moments, in order. ${p ? "Tap" : "Click"} one to jump there${p ? "" : `, or step through them from the Go menu (${key("[")} and ${key("]")})`}. It opens on <b>Highlights</b>, the best pictures of the mission; <b>Play all</b> runs through them as a reel.` },
+    { id: "settings", at: ['#appdock [data-key="app:settings"]', "#sgear"], title: "Make it yours",
       text: p => `Settings holds every option, from the dock to how the pictures are processed.${p ? "" : " Windows can be moved, minimized into the dock and brought back from the Window menu."} This tour is in the Cassini OS menu whenever you want it again.` }
   ];
   function add(step) {
@@ -19046,7 +19379,7 @@ function updateHud() {
   const ms = etToMs(state.et);
   const iso = new Date(ms).toISOString();
   $("clock").innerHTML = `${iso.slice(0, 10)} ${iso.slice(11, 19)}<small>UTC</small>`;
-  $("mday").textContent = `Mission day ${fmtInt(Math.floor((ms - LAUNCH_MS) / 86400000))} · ${cassiniSpeed.label(state.speed)}${state.playing ? "" : " · paused"}`;
+  $("mday").textContent = `Mission day ${fmtInt(Math.floor((ms - LAUNCH_MS) / 86400000))} ${document.body.classList.contains("warp-plain") ? "" : ` · ${cassiniSpeed.label(state.speed)}`}${state.playing ? "" : " · paused"}`;
   if (window.studyHud) window.studyHud(ms);
 
   // Cassini relative to the focus body, or to the nearest large body when the view is on Cassini
@@ -23775,7 +24108,7 @@ window.huygensModels = (() => {
     hint: "Softer, slower chimes with more echo, a quiet bed under them and no flyby pulse. Off plays the sound as in Cassini OS." });
   D({ key: "ambient.fps", label: "Frame rate", type: "range", value: 30, min: 10, max: 60, step: 5, unit: "fps",
     hint: "The 3D view is drawn at most this often. A slow drift looks the same at 30 as at 60, for half the work." });
-  D({ key: "ambient.start", label: "Ambient mode", type: "action", button: "Start", run: () => { S.close(); start(); } });
+  D({ key: "ambient.start", label: "Screensaver", type: "action", button: "Start", run: () => { S.close(); start(); } });
 
   const A = { on: false, mode: "live", subject: null, saved: null, since: 0, woke: 0, nextSwitch: 0, cand: null, candAt: 0, dx: 0, dy: 0, shiftAt: 0,
     lastCap: "", liveAt: 0, wrapAt: 0, stallAt: 0, hlAt: 0 };
@@ -24034,7 +24367,7 @@ window.huygensModels = (() => {
     for (const id of ["imgcard", "wacard"]) {
       const c = $(id), tag = c.querySelector(".ambtag"), st = c.querySelector('[data-f="status"]'), f = c.querySelector('[data-f="filter"]');
       const bits = [id === "imgcard" ? "Narrow angle" : "Wide angle"];
-      if (st && /ago|now/i.test(st.textContent)) bits.push(st.textContent.replace(/^Last frame /, ""));
+      if (st && /ago|now/i.test(st.textContent)) bits.push(st.textContent.replace(/^Last picture /, ""));
       if (f && f.textContent && f.textContent !== "—") bits.push(f.textContent);
       if (tag && tag.textContent !== bits.join(" · ")) tag.textContent = bits.join(" · ");
     }
@@ -24182,13 +24515,8 @@ window.huygensModels = (() => {
     if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
     if ((e.key === "a" || e.key === "A") && e.target === document.body) { e.preventDefault(); start(); }
   }, true);
-  const go = $("gomenu");
-  if (go) {
-    const li = document.createElement("li");
-    li.innerHTML = '<button id="goambient">Ambient Mode<span class="kbd">A</span></button>';
-    const movie = $("gomovie"); if (movie && movie.parentNode.parentNode === go) movie.parentNode.after(li); else go.prepend(li);
-    li.querySelector("button").addEventListener("click", e => { e.stopPropagation(); document.querySelectorAll(".menu.open").forEach(m => m.classList.remove("open")); start(); });
-  }
+  if (window.cassiniTools) cassiniTools(70, '<button id="goambient">Screensaver<span class="kbd">A</span></button>',
+    e => { e.stopPropagation(); document.querySelectorAll(".menu.open").forEach(m => m.classList.remove("open")); start(); });
 
   // ?ambient=1 (the Settings mode) or ?ambient=<mode> opens in ambient mode, once the page and a shared link's view are set up
   const q = new URLSearchParams(location.search);
