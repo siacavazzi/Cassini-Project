@@ -3504,8 +3504,8 @@ def own_tops(u, scale, note=None, hand=True):
     has no such frame). None where it cannot be
     measured. Each frame is read as pass_scale reads it (merged in I/F, handed on to its tile; hand=False: handed on
     to nothing, a survey's). note: a dict given here gets "sky" (each frame's share of sky, None in a pass with no
-    dark sky), "least" (each frame's FRAME_TOP_PCT percentile over its black) and "still" (its still_white, measured
-    for the sky frames too), in order, for a survey of the rule."""
+    dark sky), "least" (each frame's FRAME_TOP_PCT percentile over its black) and "still" (its still_white), in
+    order, for a survey of the rule."""
     frames, cam = u["frames"], u["key"][2]
     blacks, white = scale.get("blacks") or {}, float(scale.get("white") or 0.0)
     gamma = scale.get("gamma", 2.2)
@@ -3539,7 +3539,7 @@ def own_tops(u, scale, note=None, hand=True):
                 least = float(np.percentile(q, FRAME_TOP_PCT))
                 mostly = sky is not None and sky > FRAME_SKY_MOST
                 still = None
-                if not mostly or note is not None:
+                if not mostly:
                     still = still_white(lbl, iof, blacks[fr[2]], gamma, float(np.mean(clip)) if clip is not None else 0.0)
                 if note is not None:
                     seen[fr[1]] = (sky, least - blacks[fr[2]], still)
