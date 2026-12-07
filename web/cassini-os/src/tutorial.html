@@ -96,7 +96,7 @@ body.phone #tourhint button { padding: 6px 11px; }
       text: p => `Each mark is a picture Cassini took: narrow-angle camera on one lane, wide-angle on the other. ${p ? "Drag" : "Drag or scroll"} to move through time.` },
     { id: "cameras", at: ["#imgcard", "#wacard", "#phnote"], title: "Cassini's cameras",
       text: p => p && !document.body.classList.contains("phone-land")
-        ? "The pictures Cassini took show here as it takes them: the <b>narrow-angle</b> camera for close detail and the <b>wide-angle</b> for the wider scene. When both are busy, tap the small one to make it the big one. Tap the big one to see it full size. In a quiet stretch they fold into a line that says what comes next."
+        ? "The pictures Cassini took show here as it takes them: the <b>narrow-angle</b> camera for close detail and the <b>wide-angle</b> for the wider scene. When both are busy, tap the small one to make it the big one. Tap the big one to see it full size. After hours without a new picture they fold into a line that says what comes next."
         : `These windows show the pictures Cassini took at this moment: the <b>narrow-angle</b> camera for close detail and the <b>wide-angle</b> for the wider scene. ${p ? "Tap" : "Double-click"} a picture to see it full size.` },
     { id: "bodies", at: ['body.phone #appdock [data-key="app:bodies"]', "#appdock", "#focusrow"], title: "Moons and planets",
       text: p => p ? "<b>Worlds</b> lists every moon and planet Cassini photographed. Tap one to see the mission from its side: only its pictures, its moments and its imaging sessions. <b>Cassini</b> brings you back."

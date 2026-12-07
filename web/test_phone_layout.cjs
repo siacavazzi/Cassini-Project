@@ -1,7 +1,8 @@
 // The phone layout in portrait (phone.html; Sam 2026-12-07, the layout he picked as "A3"): the camera pictures sit at the
 // top and change size by what the cameras are doing. Both cameras busy: one big, one small, a tap on the small one swaps
 // them and a tap on the big one opens it full screen. One busy: its picture alone, with a line for the other camera's
-// next picture. Neither: one line that names the next picture, with a button that goes there. The replay controls are
+// next picture. A picture stays up until the next one replaces it; only after hours without one do the pictures fold
+// into one line that names the next picture, with a button that goes there. The replay controls are
 // a short drawer whose handle opens the rest, and the 3D view centers on the room between the pictures and the drawer.
 // The rest of the interface fits a phone too: the menu bar is one menu, the dock is five named tabs, and every other
 // window (Highlights, Gallery, Settings, About, Worlds) is a sheet with a close button, one at a time.
@@ -81,15 +82,22 @@ const at = async (page, t, wait = 1200) => { await page.evaluate(e => setTime(e)
   ok(Math.abs(off - ((n.b + dock.y) / 2 - ih / 2)) < 6 && off > 0, `the view is shifted ${Math.round(off)} px down, to the middle of the room between the pictures and the drawer`);
   ok(await page.evaluate("typeof closeCam === 'undefined' || closeCam.view === camera.view"), "the close-up camera shares the shift");
 
-  // a quiet stretch (18:05: the last pictures were at 17:49, the next come at 18:21): one line, with a button
+  // between visits (18:05: the last pictures were at 17:49, the next come at 18:21) the pictures stay up: a picture
+  // is there until the next one replaces it (Sam, 2026-12-07: folding after each visit made them come and go)
   await at(page, "2005-10-11T18:05:00");
-  ok(await roles(page) === "ph-fold,ph-fold" && !(await shown(page, "#imgcard")) && !(await shown(page, "#wacard")), "a quiet stretch folds both pictures away");
-  ok(await shown(page, "#phnote") && /^Next: Dione in 1[67] min$/.test((await page.textContent("#phnote b")).trim()), `the line names the next picture: "${(await page.textContent("#phnote b")).trim()}"`);
+  ok(await roles(page) === "ph-big,ph-small" && await shown(page, "#imgcard") && await shown(page, "#wacard") && !(await shown(page, "#phnote")), "between two visits both pictures stay up");
+  await at(page, "2005-10-11T19:30:00");
+  ok(await roles(page) === "ph-big,ph-small", "and an hour after the flyby's last picture they are still up");
+  // only when the windows themselves have let go (the day before: the last pictures are 16 and 29 hours old) is
+  // there one line, with a button
+  await at(page, "2005-10-10T12:00:00", 2000);
+  ok(await roles(page) === "ph-fold,ph-fold" && !(await shown(page, "#imgcard")) && !(await shown(page, "#wacard")), "after many hours without a picture both fold away");
+  ok(await shown(page, "#phnote") && /^Next: .+ in 7 h \d+ min$/.test((await page.textContent("#phnote b")).trim()), `the line names the next picture: "${(await page.textContent("#phnote b")).trim()}"`);
   await page.tap("#phnote button"); await page.waitForTimeout(600);
   const went = await page.evaluate("state.et");
-  ok(went > et("2005-10-11T18:21:00") && went < et("2005-10-11T18:21:46"), "Go to it puts the clock just before that picture");
-  await at(page, "2005-10-11T18:21:50");
-  ok(await roles(page) === "ph-big,ph-small", "and the pictures open again as it arrives");
+  ok(went > et("2005-10-10T19:00:00") && went < et("2005-10-10T19:20:00"), "Go to it puts the clock just before that picture");
+  await page.evaluate("setTime(state.et + 45)"); await page.waitForTimeout(1500);
+  ok(/ph-(solo|big)/.test(await roles(page)), `and the picture opens as it arrives (${await roles(page)})`);
 
   // one camera busy (26 Apr 2017, the first dive: wide-angle only)
   await page.close();
@@ -100,11 +108,11 @@ const at = async (page, t, wait = 1200) => { await page.evaluate(e => setTime(e)
   ok(await shown(page, "#phpill") && /^Narrow camera: next picture in 6 h \d+ min$/.test((await page.textContent("#phpill")).trim()), `the other camera's next picture is on a line under it: "${(await page.textContent("#phpill")).trim()}"`);
   const pill = await box(page, "#phpill"), dk = await box(page, "#dock");
   ok(pill.y >= w.b && pill.b < dk.y, "that line sits between the picture and the drawer");
-  // soon after the visit's last picture (09:09, the sky frames after the dive) the window folds, long before the
-  // six-hour "clear a quiet camera" time
+  // after the visit's last picture (09:09, the sky frames after the dive) the picture stays up
   await at(page, "2017-04-26T09:40:00");
-  ok(await roles(page) === "ph-fold,ph-fold" && await shown(page, "#phnote"), "half an hour after the last picture of the visit the picture has folded away");
-  ok(await page.evaluate("!!document.querySelector('#wacard .well.has-frame')"), "(the window itself still holds that picture: the fold goes by the visit, not by the window)");
+  ok(await roles(page) === "ph-fold,ph-solo" && await shown(page, "#wacard") && !(await shown(page, "#phnote")), "half an hour after the last picture of the visit the picture is still up");
+  await at(page, "2017-04-26T14:00:00");
+  ok(await roles(page) === "ph-fold,ph-solo", "and five hours after it too");
   await page.close();
 
   // ---- the rest of the interface on a phone (Sam, 2026-12-07: menus ran off the screen, the dock scrolled sideways) ----

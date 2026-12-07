@@ -5,8 +5,8 @@
      Settings > Interface > Phone layout: Always) the same windows dock into fixed places instead of floating:
        portrait   the camera pictures at the top, sized by what the cameras are doing (Sam, 2026-12-07, the layout he
                   picked as "A3"): while both cameras take pictures, one big and one small side by side (a tap on the
-                  small one swaps them); while one does, its picture alone; in a quiet stretch they fold into one line
-                  that says what comes next. The 3D view in the middle, the replay controls as a short drawer along
+                  small one swaps them); while one does, its picture alone. A picture stays up until the next one
+                  replaces it; after hours without a picture they fold into one line that says what comes next. The 3D view in the middle, the replay controls as a short drawer along
                   the bottom (play, clock, speed, timeline; its handle opens the rest), Moments as a sheet that slides
                   up over the view (the list button)
        landscape  the camera pictures stacked down the left edge, the same short drawer along the bottom right,
@@ -65,8 +65,8 @@ body.phone #wacard .well::after { content: "WAC"; }
 body.phone .camwin .kindtag { top: 4px; }
 body.phone .camwin:not(.full) .shottag { font-size: 8px; }
 /* portrait: the pictures grow and fold (the script below names each window's place: .ph-big and .ph-small while both
-   cameras are busy, .ph-solo while one is, .ph-fold for a camera with nothing to show). A camera is busy from the
-   first picture of a visit until shortly after its last; a visit ends when 15 minutes pass without a picture.
+   cameras have a picture up, .ph-solo while one has, .ph-fold for a camera with nothing to show). A picture stays up
+   until the next one replaces it; it folds only after the camera has been quiet for hours (cameras.stale).
    --ph1: the picture alone (Sam: nearly full width was a little too big); --phb, --phm: the big and the small one */
 body.phone:not(.phone-land) { --phw: calc(100vw - var(--side) - var(--sider)); --ph1: calc(var(--phw) * .76 * var(--phs)); --phm: calc((var(--phw) - var(--gap)) * .29 * var(--phs)); --phb: calc((var(--phw) - var(--gap)) * .71 * var(--phs)); }
 body.phone:not(.phone-land) .camwin:not(.full, .bodywin) { transition: left .45s cubic-bezier(.3,.8,.3,1), width .45s cubic-bezier(.3,.8,.3,1), opacity .3s ease, visibility 0s; background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
@@ -267,12 +267,10 @@ body.phone.phone-land .bodywin.alone[data-cam="W"]:not(.full) { top: calc(var(--
     sync();
 
     // ---------- portrait: the pictures grow and fold, the controls are a drawer ----------
-    // Which camera is busy comes from the catalog, not from what a window happens to show: a camera is busy from the
-    // first picture of a visit until shortly after its last (a visit ends when VISIT seconds pass without a picture
-    // from that camera), so a window opens as its pictures start and folds away soon after they stop, long before
-    // the camera windows' own "clear a quiet camera" time. Both busy: one big, one small (the narrow-angle one big
-    // until the small one is tapped; the choice is remembered). One busy: its picture alone. None: one line that
-    // names the next picture, with a button that goes there.
+    // A camera's picture is up from its first picture until the window lets go of it (camState below): it does not
+    // fold away between visits. Both up: one big, one small (the narrow-angle one big until the small one is
+    // tapped; the choice is remembered). One up: its picture alone. None (before a camera's first picture, or after
+    // hours without one): one line that names the next picture, with a button that goes there.
     const CAMS = ["N", "W"], card = { N: $("imgcard"), W: $("wacard") }, WORD = { N: "Narrow", W: "Wide" }, VISIT = 900;
     const ROLES = ["ph-big", "ph-small", "ph-solo", "ph-fold"], other = c => c === "N" ? "W" : "N";
     const mk = (id, html) => { const e = document.createElement("div"); e.id = id; e.hidden = true; e.innerHTML = html || ""; $("app").appendChild(e); return e; };
@@ -291,8 +289,14 @@ body.phone.phone-land .bodywin.alone[data-cam="W"]:not(.full) { top: calc(var(--
       const f = F.framesOf(c, body), p = F.lastOfCam(c, state.et, body);
       const lastEt = p >= 0 ? f.et[p] : -Infinity, nk = f.ks[p + 1], nextEt = nk !== undefined ? f.et[p + 1] : Infinity;
       const open = !w.hidden && !w.dataset.min, fast = w.querySelector(".well").classList.contains("toofast");
-      const linger = Math.max(120, Math.abs(state.speed) * 1.5);   // mission seconds a picture stays up after the last of a visit
-      return { open, fast, nk, nextEt, busy: open && !fast && p >= 0 && (state.et - lastEt <= linger || nextEt - lastEt <= VISIT) };
+      // a picture stays up until the next one replaces it (Sam, 2026-12-07: folding at the end of each visit made the
+      // pictures go away and come back again and again). It goes only when the window itself lets go of it: after the
+      // camera has been quiet for the "clear a quiet camera" time (cameras.stale, six hours of the mission), as on
+      // the desktop. The catalog says so before the picture has loaded; the window's own picture says so for one it
+      // keeps longer (a color set, a mosaic, a pinned one)
+      const well = w.querySelector(".well"), holds = well.classList.contains("has-frame") || well.classList.contains("kept");
+      const stale = F.stale ? F.stale() : 21600;
+      return { open, fast, nk, nextEt, busy: open && !fast && p >= 0 && (state.et - lastEt <= stale || nextEt - lastEt <= VISIT || holds) };
     }
     let viewTo = 0;
     function place() {
