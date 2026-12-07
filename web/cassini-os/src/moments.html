@@ -119,7 +119,14 @@ body.phone #mbar .mrow.mlenrow { grid-template-columns: 40px minmax(0, 1fr) 48px
     b.innerHTML = `${t.key === "movie" ? "Potential movies" : t.label}<small></small>`;
     b.addEventListener("click", () => {
       if (t.key === "movie") { V.movies = !V.movies; if (V.movies) loadCandidates(); }
-      else if (V.off.has(t.key)) V.off.delete(t.key); else V.off.add(t.key);
+      else {
+        // with every type shown, a chip picks its type alone (first-visitor review, 2026-12: clicking "Milestones" used
+        // to hide the milestones); then each chip adds or takes away its type, and the last one shown brings them all back
+        const kinds = TYPES.filter(x => x.key !== "movie").map(x => x.key), shown = kinds.filter(k => !V.off.has(k));
+        if (shown.length === kinds.length) kinds.forEach(k => { if (k !== t.key) V.off.add(k); });
+        else if (shown.length === 1 && shown[0] === t.key) V.off.clear();
+        else if (V.off.has(t.key)) V.off.delete(t.key); else V.off.add(t.key);
+      }
       save(); render();
     });
     $("mtypes").appendChild(b);
@@ -205,7 +212,7 @@ body.phone #mbar .mrow.mlenrow { grid-template-columns: 40px minmax(0, 1fr) 48px
       : e.kind === "observation" ? `${fmtInt(e.frames)} pictures${e.rgb_sets ? ` · ${e.rgb_sets} in color` : ""} · ${fmtSpan(e.end_et - e.et)}`
       : [cams[e.cam], e.steps ? `${fmtInt(e.steps)} steps` : "", `${fmtInt(e.frames)} pictures`, e.color ? "color" : "", x.len ? fmtSpan(x.len) : ""].filter(Boolean).join(" · ");
     const n = Math.min(5, Math.max(1, Math.round(x.score / 20)));
-    const right = x.score ? `<span class="sc" title="Photo score ${Math.round(x.score)}">${"★".repeat(n) + "·".repeat(5 - n)}</span>`
+    const right = x.score ? `<span class="sc" title="How good its pictures are, one to five stars (photo score ${Math.round(x.score)})">${"★".repeat(n) + "·".repeat(5 - n)}</span>`
       : `<span class="ty">${x.potential && x.type !== "movie" ? "potential" : ""}</span>`;
     li.innerHTML = `<button><span class="d">${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}${V.sort !== "date" || !mission ? `<i>${d.getUTCFullYear()}</i>` : ""}</span><span class="t"></span>${right}<span class="s"></span></button>`;
     li.querySelector(".t").textContent = x.title; li.querySelector(".s").textContent = s;

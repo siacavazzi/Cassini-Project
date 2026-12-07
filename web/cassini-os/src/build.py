@@ -304,7 +304,9 @@ hl = open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])), "highlight
 part = lambda tag: hl[hl.index(f"<{tag}"):hl.index(f"</{tag}>") + len(tag) + 3]
 for old, new in [
     ("</style>\n</head>", part("style")[len("<style>"):] + "\n</head>"),
-    ('  <div id="loading">', "  " + part("section") + "\n\n" + '  <div id="loading">'),
+    # (and the line under the menu bar that names the highlight playing, #hlbar)
+    ('  <div id="loading">', "  " + part("section") + "\n  " + hl[hl.index('<div id="hlbar"'):hl.index("</div>", hl.index('<div id="hlbar"')) + 6]
+     + "\n\n" + '  <div id="loading">'),
     ('    <div class="menu"><button aria-haspopup="true">Window</button>',
      '    <div class="menu"><button aria-haspopup="true">Highlights</button>\n      <ul id="hlmenu"></ul></div>\n'
      '    <div class="menu"><button aria-haspopup="true">Window</button>'),
