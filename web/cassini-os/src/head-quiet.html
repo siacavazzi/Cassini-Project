@@ -538,8 +538,7 @@ body.s-steady .info dd { white-space: nowrap; overflow: hidden; text-overflow: e
 /* the main window starts compact: transport and the timeline only; zoom (+) shows everything */
 #dock { left: 50%; right: auto; transform: translateX(-50%); width: min(980px, calc(100% - 20px)); }
 #dock:not(.zoomed) .toolbar { grid-template-columns: auto minmax(0, 1fr); padding-bottom: 6px; }
-#dock:not(.zoomed) :is(#speeds, #zooms, .col.right, #focusrow, .statusbar) { display: none; }
-#dock:not(.zoomed) #l24 { display: none; }   /* the timeline's key stays: what its colors mean (Sam 2026-12-06) */
+#dock:not(.zoomed) :is(#speeds, #zooms, .col.right, #focusrow, .statusbar, .legend) { display: none; }
 #dock #speeds { display: none; }   /* the speed slider (.speedtool) took over from the speed buttons */
 #dock.zoomed { width: min(1420px, calc(100% - 20px)); }
 #dock.zoomed #tl { height: 76px; }
@@ -626,8 +625,8 @@ body.warp-only .speedtool > svg { display: none; }
 /* following the clock it rests; scrolled away it lights up to bring you back */
 #tlnow[aria-pressed="true"] { background: none; color: var(--q-dim); }
 #tlnow[aria-pressed="false"] { background: rgba(138,182,255,.24); color: #fff; border-color: rgba(138,182,255,.5); }
-#tl { height: 132px; }
-#dock.zoomed #tl { height: 150px; }
+#tl { height: 76px; }
+#dock.zoomed #tl { height: 104px; }
 /* what is under the pointer on the timeline (tlTip): above the timeline, in the dock's own type */
 #tltip { position: absolute; z-index: 20; max-width: 420px; padding: 6px 9px; border-radius: 6px; background: rgba(12,14,18,.94); border: 1px solid rgba(255,255,255,.14);
   color: rgba(232,236,242,.82); font: 11px/1.45 var(--q-font, -apple-system, sans-serif); pointer-events: none; box-shadow: 0 6px 18px rgba(0,0,0,.45); text-align: left; }
@@ -1589,9 +1588,11 @@ function targetLabel(k) {
   const CLS = [["Clear", "#98a1ab"], ["Red", "#e0503c"], ["Green", "#4cb646"], ["Blue", "#4a7ee8"], ["IR / methane", "#b4468f"], ["UV", "#8c66f0"]];
   // the rows in pixels for a timeline h tall: two rows of moment names and the "Looking at" row only where there is room
   function lanes(h) {
-    const mRows = h >= 118 ? 2 : h >= 70 ? 1 : 0, mTop = 21, mEnd = mRows ? mTop + mRows * 13 + 2 : 17, look = h >= 100 ? 14 : 0;
-    const top = mEnd + look + 2, rH = h >= 100 ? 8 : 6, rTop = h - rH - 2, nBase = top + Math.round((rTop - 3 - top) * .52) - 1;
-    return { mRows, mTop, look, lookY: mEnd + 7, nTop: top, nBase, wTop: nBase + 3, wBase: rTop - 3, rTop, rH };
+    // (Sam 2026-12-07: shorter than the old timeline; below 100 px what Cassini looked at shares the moments' row)
+    const big = h >= 100, rowH = big ? 13 : 12, mRows = h >= 118 ? 2 : h >= 64 ? 1 : 0, mTop = big ? 21 : 19;
+    const mEnd = mRows ? mTop + mRows * rowH + (big ? 2 : 0) : 16, look = big ? 14 : 0;
+    const top = mEnd + look + 2, rH = big ? 8 : 5, rTop = h - rH - 1, nBase = top + Math.round((rTop - 3 - top) * .54) - 1;
+    return { mRows, rowH, mTop, look, lookY: mEnd + 7, nTop: top, nBase, wTop: nBase + 3, wBase: rTop - 2, rTop, rH };
   }
   // each camera's lane as [top, base] in pixels; with one camera off (lc: the one on), the camera on takes both lanes' room
   function laneBox(h, lc) {
@@ -1599,8 +1600,8 @@ function targetLabel(k) {
     return lc ? { N: lc === "N" ? all : null, W: lc === "W" ? all : null } : both;
   }
   // a stack of one slice's filter classes (cnt, tot pictures) from base up to H tall: gray with one filter, the filters'
-  // own colours washed toward gray with two, half washed with three, full with four or more
-  const ONE = "#8b939e", WASH = [0, 0, .4, .78, 1, 1, 1];
+  // own colours a little washed toward gray with two, in full with three or more
+  const ONE = "#8b939e", WASH = [0, 0, .62, 1, 1, 1, 1];
   const washed = (() => {
     const hex = v => [parseInt(v.slice(1, 3), 16), parseInt(v.slice(3, 5), 16), parseInt(v.slice(5, 7), 16)], g0 = hex(ONE);
     return WASH.map(f => CLS.map(([, c]) => { const a = hex(c); return `rgb(${a.map((v, i) => Math.round(g0[i] + (v - g0[i]) * f)).join(",")})`; }));
@@ -1620,8 +1621,9 @@ function targetLabel(k) {
   }
   // "Looking at": runs of the target with most frames in each slice, written as words (no colour of their own)
   const lookName = t => !t || t === "UNK" || t === "NONE" ? "" : /SKY/.test(t) ? "Stars" : titleCase(t);
+  let lookRuns = null;   // a short timeline's runs, written into the gaps between moments (studyTlMoments)
   function lookRow(g, w, h, runs) {
-    const L = lanes(h); if (!L.look) return;
+    const L = lanes(h); if (!L.look) { lookRuns = runs; return; }
     g.font = THEME.efont.replace(/\d+px/, "10.5px"); g.textBaseline = "middle";
     let last = w >= 520 ? g.measureText("Looking at").width + 2 : -1e9;   // clear of the row's own name
     for (const r of runs) {
@@ -1782,10 +1784,7 @@ function targetLabel(k) {
       catalog.byCam[cam] = { ks, et: Float64Array.from(ks, k => catalog.et[k]) };
     }
     catalog.cls = cls; catalog.rgb = rgb; catalog.setOf = setOf; catalog.sets = sets; catalog.repeat = repeats();
-    const grad = cs => `linear-gradient(90deg,${cs.join(",")})`;
-    $("lkeys").innerHTML = `<span><i style="background:${ONE}"></i>One filter</span><span><i style="background:${grad([washed[2][1], washed[2][3]])}"></i>Two filters</span>` +
-      `<span title="${CLS.map(c => c[0]).join(", ")}"><i style="background:${grad(CLS.slice(1, 4).map(c => c[1]))}"></i>Three or more (each filter its color)</span>` +
-      `<span><i style="background:${grad(SETCOL[3])}"></i>True color</span><span><i style="background:${grad(SETCOL[2])}"></i>False color</span><span><i style="background:${SETCOL[1][0]}"></i>Two-filter color</span>`;
+    // no key under the timeline (Sam 2026-12-07): pointing at it says what is there (tlTip)
   }
   // position in catalog.byCam[cam] of the camera's latest frame at et, or -1
   function lastOfCam(cam, et, body) {
@@ -1858,7 +1857,7 @@ function targetLabel(k) {
   // the body in view in the body view (bodymode.html), whose pictures alone the timeline and camera windows show
   const viewBody = () => (window.cassiniBodyMode && cassiniBodyMode.name) || null;
   window.studyBars = (g, w, h) => {
-    prep(); applyCams();
+    prep(); applyCams(); lookRuns = null;
     const vb = viewBody(), lc = liveCams();
     if (vb) return bodyBars(g, w, h, vb, lc);
     const bw = 2, L = laneBox(h, lc), LL = lanes(h), runs = [];
@@ -1996,17 +1995,19 @@ function targetLabel(k) {
   // the rows' names in words, on a patch of the LCD so they stay readable over the bars (lc: the camera that is on
   // alone, whose lane is the only one named; the pill on the timeline says the other is off)
   function laneNames(g, w, h, lc) {
-    const L = laneBox(h, lc), LL = lanes(h), wide = w >= 520;
+    const L = laneBox(h, lc), LL = lanes(h), wide = w >= 520 && LL.look > 0, fs = LL.look ? 10.5 : 9;
     g.fillStyle = "rgba(255,255,255,0.10)";
     for (const cam of ["N", "W"]) if (L[cam]) g.fillRect(0, L[cam][1], w, 1);
-    g.font = THEME.efont.replace(/\d+px/, "10.5px"); g.textBaseline = "middle";
+    g.font = THEME.efont.replace(/\d+px/, fs + "px"); g.textBaseline = "middle";
+    // a short timeline names only the camera rows and the colour row, in short words (its moments row also holds
+    // what Cassini looked at)
     const rows = [[wide && LL.mRows ? "Moments" : "", LL.mTop + 4], [LL.look ? "Looking at" : "", LL.lookY],
-      [L.N ? (wide ? "Narrow camera" : "Narrow") : "", (L.N || [0, 0])[0] + 7], [L.W ? (wide ? "Wide camera" : "Wide") : "", (L.W || [0, 0])[0] + 7],
-      [wide ? "Color pictures" : "Color", LL.rTop + LL.rH / 2]];
+      [L.N ? (wide ? "Narrow camera" : "Narrow") : "", (L.N || [0, 0])[0] + fs * .6], [L.W ? (wide ? "Wide camera" : "Wide") : "", (L.W || [0, 0])[0] + fs * .6],
+      [wide ? "Color pictures" : "Color", Math.min(h - fs * .6, LL.rTop + LL.rH / 2)]];
     for (const [t, y] of rows) {
       if (!t) continue;
       const tw = g.measureText(t).width;
-      g.fillStyle = "rgba(14,16,20,0.82)"; g.fillRect(0, y - 6, tw + 8, 12); g.fillStyle = "rgba(232,236,242,0.78)"; g.fillText(t, 3, y + .5);
+      g.fillStyle = "rgba(14,16,20,0.82)"; g.fillRect(0, y - fs * .6, tw + 6, fs * 1.2); g.fillStyle = "rgba(232,236,242,0.72)"; g.fillText(t, 3, y + .5);
     }
     g.textBaseline = "top";
   }
@@ -2024,6 +2025,10 @@ function targetLabel(k) {
     const L = lanes(h), v0 = xToEt(0, w), v1 = xToEt(w, w), pad = (v1 - v0) * .3, ends = Array.from({ length: L.mRows }, () => []);
     const vb = viewBody();
     g.font = THEME.efont.replace(/\d+px/, "10.5px"); g.textBaseline = "middle";
+    if (!L.mRows) {   // no room for names: the most important moments as marks along the ruler
+      for (const e of encounters) { const x = etToX(e.et, w); if (x < -4 || x > w + 4 || !mShown(e) || mPrio(e) > 2) continue; g.fillStyle = MCOL[mType(e)]; g.beginPath(); g.moveTo(x - 3, 13); g.lineTo(x + 3, 13); g.lineTo(x, 18); g.fill(); }
+      placedMoments = []; return;
+    }
     const list = encounters.filter(e => e.et > v0 - pad && e.et < v1 && mShown(e) && (!window.studyEncounterShown || studyEncounterShown(e)) && (!vb || e.body === vb || (typeof momentBody === "function" && momentBody(e) === vb)))
       .sort((a, b) => mPrio(a) - mPrio(b) || a.et - b.et);
     placedMoments = [];
@@ -2032,12 +2037,22 @@ function targetLabel(k) {
       const lab = mLabel(e), lw = g.measureText(lab).width + 12, x = Math.max(0, Math.min(sx, w - lw));
       for (let r = 0; r < L.mRows; r++) {
         if (!ends[r].every(([a, b]) => x + lw + 4 < a || x > b + 4)) continue;
-        ends[r].push([x, x + lw]); placedMoments.push({ e, sx, x, lw, y: L.mTop + 4 + r * 13, lab }); break;
+        ends[r].push([x, x + lw]); placedMoments.push({ e, sx, x, lw, y: L.mTop + 4 + r * L.rowH, lab }); break;
       }
     }
     for (const p of placedMoments) {
       g.fillStyle = MCOL[mType(p.e)]; g.beginPath(); g.moveTo(p.sx - 3.5, p.y - 3); g.lineTo(p.sx + 3.5, p.y - 3); g.lineTo(p.sx, p.y + 3); g.fill();
       g.fillStyle = "rgba(232,236,242,0.9)"; g.fillText(p.lab, p.x + (p.x < p.sx - 1 ? 0 : 6), p.y + (p.x < p.sx - 1 ? 9 : .5));
+    }
+    // what Cassini looked at, dimmer, in the gaps of the first row
+    if (lookRuns && !L.look) {
+      const y = L.mTop + 4 + (L.mRows - 1) * L.rowH, row = ends[L.mRows - 1]; let last = -1e9;
+      for (const r of lookRuns) {
+        if (!r.name) continue;
+        const tw = g.measureText(r.name).width, x = Math.max(r.x0, last + 10);
+        if (x >= w || x > r.x1 + 30 || !row.every(([a, b]) => x + tw + 6 < a || x > b + 6)) continue;
+        g.fillStyle = "rgba(200,210,224,0.5)"; g.fillText(r.name, x, y + .5); last = x + tw;
+      }
     }
     g.textBaseline = "alphabetic";
   };
