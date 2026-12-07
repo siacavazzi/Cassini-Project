@@ -43,12 +43,6 @@ const get = (page, key) => page.evaluate(k => cassiniSettings.get(k), key);
     ["exposure: saved off at its default off", { [EXPOSURE]: false, "~defaults": { [EXPOSURE]: false } }, EXPOSURE, true],
     ["exposure: saved off before the defaults were kept", { [EXPOSURE]: false }, EXPOSURE, true],
     ["exposure: turned off while the default was on", { [EXPOSURE]: false, "~defaults": { [EXPOSURE]: true } }, EXPOSURE, false],
-    // Mosaic movie frames: Automatic by default (Sam, 12-07), was Rolling ["rolling"]
-    ["mosaic frames: fresh browser", null, "movies.mosaicFrames", "auto"],
-    ["mosaic frames: rolling saved before the defaults were kept", { "movies.mosaicFrames": "rolling" }, "movies.mosaicFrames", "auto"],
-    ["mosaic frames: rolling saved at its default rolling", { "movies.mosaicFrames": "rolling", "~defaults": { "movies.mosaicFrames": "rolling" } }, "movies.mosaicFrames", "auto"],
-    ["mosaic frames: whole chosen", { "movies.mosaicFrames": "whole" }, "movies.mosaicFrames", "whole"],
-    ["mosaic frames: rolling chosen while the default was automatic", { "movies.mosaicFrames": "rolling", "~defaults": { "movies.mosaicFrames": "auto" } }, "movies.mosaicFrames", "rolling"],
   ];
   for (const [name, seed, key, want] of cases) {
     const { ctx, page } = await open(br, seed);

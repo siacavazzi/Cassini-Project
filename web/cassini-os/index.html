@@ -2891,7 +2891,7 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
   // composites on) makes a set one picture at its last channel, as movie mode steps; off, every channel is its own
   window.cassiniSetsQ = () => (S.get("movie.completeFrames") === false || S.get("cameras.composites") === false ? "&sets=0" : "");
   window.cassiniMovieStyle = (o = {}) => `${(o.center ?? S.get("cameras.autoCenter")) === false ? "&center=0" : ""}&trail=${o.trail ?? (S.get("movies.trail") || 0)}&laps=${S.get("movies.laps") || 1}` +
-    ((o.fade ?? S.get("movies.fade")) && !(o.whole ?? S.get("movies.mosaicFrames") === "whole") ? `&fade=${o.fade ?? S.get("movies.fade")}&persist=${S.get("movies.persist") ?? 35}` : "") +
+    ((o.fade ?? S.get("movies.fade")) && S.get("movies.mosaicFrames") !== "whole" ? `&fade=${o.fade ?? S.get("movies.fade")}&persist=${S.get("movies.persist") ?? 35}` : "") +
     ((o.steady ?? window.cassiniStabilize()) ? `&steady=${o.steady ?? window.cassiniStabilize()}` : "") +
     ((o.exposure ?? window.cassiniExposure()) ? `&exposure=${o.exposure ?? window.cassiniExposure()}` : "");
   // Cameras (the camera windows read cameras.steady, cameras.passes, cameras.fullRes, cameras.fullDelay, cameras.drill, cameras.pointingLook, cameras.newestTile, cameras.stale and cameras.lingerColor / lingerMosaic)
@@ -2915,7 +2915,7 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
       options: [["mosaic", "As in the mosaic"], ["own", "On its own"]],
       hint: "Hover a mosaic to outline a frame (arrow keys step to the others) and click to open it. As in the mosaic shows that spot of the mosaic, larger: the same levels, seams and colors. On its own shows the frames as a picture of their own, on their own scale. The switch by a held frame's breadcrumb changes it." });
   D({ key: "cameras.newestTile", section: "Cameras", label: "Mark the newest tile", type: "toggle", value: true,
-      hint: "While a mosaic or a mosaic movie builds, a faint line goes round the tile Cassini just took. It moves with each new tile and fades when none follows. A mosaic movie played a lap at a time has no line: every place in it is new. On screen only: saved pictures and films never have it." });
+      hint: "While a mosaic or a mosaic movie builds, a faint line goes round the tile Cassini just took. It moves with each new tile and fades when none follows. On screen only: saved pictures and films never have it." });
   D({ key: "cameras.stale", section: "Cameras", label: "Clear a quiet camera after", type: "range", value: 6, min: 1, max: 48, step: 1, unit: "h",
       hint: "A camera that has taken nothing for this long shows Idle instead of its last picture (an important picture stays longer, below)." });
   D({ key: "cameras.lingerColor", section: "Cameras", label: "Color pictures stay longer", type: "range", value: 1.5, min: 1, max: 4, step: 0.25, format: v => `${v}×`,
@@ -3097,17 +3097,10 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
       hint: "With Additional stabilization Off, a movie of a small body (under a tenth of the frame across, as Atlas or Pan in the narrow-angle camera, where SPICE's few pixels of error are a good part of the body) is steadied anyway, over 12 pictures. The Movie Editor's Framing slider still sets it for each movie, Off included." });
   D({ key: "movies.laps", section: "Movie", label: "Mosaic movies keep", type: "range", value: 1, min: 1, max: 6, step: 1, unit: "laps",
       hint: "A mosaic movie (the camera going over the same mosaic again and again, as on the approach to Jupiter) plays as a mosaic that never empties: each new tile replaces its own earlier copy. 1 is a time-lapse; more keeps that many copies of each tile, older ones under the newest." });
-  // how often a mosaic movie's picture changes (head-quiet.html complete and cameraFeed, export.py whole=);
-  // Automatic (the default since 12-07, was Rolling): each mosaic movie as cassiniWholeAuto has it
-  D({ key: "movies.mosaicFrames", section: "Movie", label: "Mosaic movie frames", type: "choice", value: "auto", was: ["rolling"],
-      options: [["auto", "Automatic"], ["rolling", "Rolling"], ["whole", "Whole mosaics"]],
-      hint: "Rolling puts each new tile of a mosaic movie into the mosaic as it is taken. Whole mosaics waits until the camera has gone round every place again: a four-panel mosaic shows a new picture once all four new panels are in, so every frame of the movie is a whole new mosaic (movie mode steps lap to lap, and older tiles never fade). Automatic plays a mosaic movie whose laps are long (ten minutes or more, three laps or more, as Saturn's hexagon movies) as whole mosaics, since its neighbouring panels were taken far apart while the clouds moved, and the others rolling." });
-  // Automatic (movies.mosaicFrames "auto"): whether a mosaic movie of repeats laps over seconds (its first frame to its
-  // last) plays as whole mosaics; the twin of obs_mosaic.whole_auto (WHOLE_LAPS, WHOLE_LAP_S), which the film's plan
-  // uses (export.py whole=auto)
-  window.cassiniWholeAuto = (repeats, seconds) => !!repeats && repeats >= 3 && seconds / repeats >= 600;
-  // the Mosaic movie frames choice as the windows and films read it: "auto", "rolling" or "whole"
-  window.cassiniMosaicFrames = () => S.get("movies.mosaicFrames") || "auto";
+  // how often a mosaic movie's picture changes (head-quiet.html complete and cameraFeed, export.py whole=)
+  D({ key: "movies.mosaicFrames", section: "Movie", label: "Mosaic movie frames", type: "choice", value: "rolling",
+      options: [["rolling", "Rolling"], ["whole", "Whole mosaics"]],
+      hint: "Rolling puts each new tile of a mosaic movie into the mosaic as it is taken. Whole mosaics waits until the camera has gone round every place again: a four-panel mosaic shows a new picture once all four new panels are in, so every frame of the movie is a whole new mosaic (movie mode steps lap to lap, and older tiles never fade)." });
   // a mosaic movie's older tiles fade (obs_mosaic.rolling_layout fade=, persist=): Rolling rather than Time-lapse
   D({ key: "movies.fade", section: "Movie", label: "Older tiles fade over", type: "range", value: 0, min: 0, max: 120, step: 4,
       format: v => v ? `${v} frames` : "Off",
@@ -4347,8 +4340,7 @@ onmessage = async e => {
     // the fade this computer puts on a mosaic movie's frame ({fade, persist, laps}), or null when the server draws it
     want(frames, id) {
       const s = S();
-      // (a pass that plays a lap at a time, Whole mosaics or Automatic's pick, is never faded: head-quiet cassiniWholeLaps)
-      if (!s || !s.get("movies.stabilizeLocal") || !s.get("movies.fade") || (window.cassiniWholeLaps ? window.cassiniWholeLaps(id) : s.get("movies.mosaicFrames") === "whole")) return null;
+      if (!s || !s.get("movies.stabilizeLocal") || !s.get("movies.fade") || s.get("movies.mosaicFrames") === "whole") return null;
       if (window.cassiniLook && window.cassiniLook()) return null;
       const laps = s.get("movies.laps") || 1;
       if (fades.has(`${laps}:${id}`) && !fades.get(`${laps}:${id}`)) return null;
@@ -6061,17 +6053,7 @@ function targetLabel(k) {
   // finished, every place taken again, so each frame of it is a whole new mosaic. lapEnds: the frames that finish a
   // lap, as the server's note on each observation lists them (kind_of lap_ends); lapKnown: cam|pass (passKey)
   // the note has come back for (until then the pass rolls tile by tile)
-  // Automatic (the setting's default): a pass as cassiniWholeAuto (settings.html) has it, from the note's repeats and
-  // the pass's frame times (autoWhole: cam|pass -> true for a pass that plays a lap at a time); a pass whose note has
-  // not come back yet rolls, as before. k: the frame asked about
-  const autoWhole = new Map();
-  const wholeLaps = k => {
-    const c = window.cassiniMosaicFrames ? window.cassiniMosaicFrames() : (S.get("movies.mosaicFrames") || "auto");
-    if (c !== "auto") return c === "whole";
-    return k !== undefined && k >= 0 && autoWhole.get(`${catalog.cam[k]}|${passKey(k)}`) === true;
-  };
-  // (steady-local.html: a frame whose pass plays whole is never faded on this computer)
-  window.cassiniWholeLaps = id => wholeLaps(kOf(id));
+  const wholeLaps = () => S.get("movies.mosaicFrames") === "whole";
   const lapEnds = new Set(), lapKnown = new Set();
   // the frames of a mosaic pass that movie mode stops on, as the server's note on each observation lists them
   // (kind_of mosaic_steps): it passes over a frame whose mosaic is the same picture as the frame before's (a
@@ -6087,7 +6069,7 @@ function targetLabel(k) {
   const movieSame = { 0: new Map(), 1: new Map() };
   // the same for a mosaic movie's pictures (kind_of rolling_same: frames whose tile changes nothing on screen, a colour
   // filter's copy before its place's set is whole), at the laps and fade they were worked out for (rollStyle)
-  const rollingSame = new Map(), rollStyle = k => `${S.get("movies.laps") || 1}|${!wholeLaps(k) && S.get("movies.fade") || 0}|${S.get("movies.persist") ?? 35}`;
+  const rollingSame = new Map(), rollStyle = () => `${S.get("movies.laps") || 1}|${S.get("movies.mosaicFrames") !== "whole" && S.get("movies.fade") || 0}|${S.get("movies.persist") ?? 35}`;
   // a frame's pass: the pass id the data gives it (build_data.py --groups: the frame server's passes, obs_mosaic.units,
   // which split an observation where the camera pauses or the distance changes), else its target and observation
   const passKey = k => catalog.pass && catalog.pass[k] >= 0 ? `p${catalog.pass[k]}` : `${catalog.target[k]}|${catalog.obs[k]}`;
@@ -6580,9 +6562,7 @@ function targetLabel(k) {
         // request is answered from the browser cache), which a color pass holds over its clear and other frames
         fetch(v.key).then(r => JSON.parse(r.headers.get("X-Movie") || "null"), () => null).then(rep => {
           if (!rep || shown !== v) return;
-          // (not in a mosaic movie played a lap at a time: every place is new there, and a line round the lap's last
-          // tile, always the same place, read as the one panel that changes, Sam 12-07)
-          if (rep.rolling && rep.newest && !wholeLaps(v.k)) newest(shot.src, rep.newest);
+          if (rep.rolling && rep.newest) newest(shot.src, rep.newest);
           if (rep.rolling && rep.lap) card.querySelector(".kindtag").textContent = `${rep.filters >= 2 ? ((rep.filter_names || []).includes("GRN") ? "COLOR " : "FALSE COLOR ") : ""}MOSAIC MOVIE · LAP ${rep.lap} OF ${Math.max(rep.lap, rep.laps || 0)} · ${rep.places} PLACES`;
           if (rep.color) field("colour").textContent = field("colour").title = `${rep.ids && rep.ids.includes(catalog.id[v.k]) ? "Color" : "Color held"}: ${rep.color.join(" · ")}`;
           else if (rep.filter_names && rep.filter_names.length >= 2) field("colour").textContent = field("colour").title = `Mosaic movie: ${rep.filter_names.join(" · ")}`;
@@ -6806,7 +6786,7 @@ function targetLabel(k) {
     const playsRolling = k => playsAs(k) === "mosaic_movie";
     window.cassiniRolling = true;   // so the pass mosaic lane leaves mosaic movies to this route (mosaicOf)
     // (Whole mosaics: the server makes every tile of the lap before it answers, whole=1)
-    const rollingUrl = (id, sz, fade) => `${FRAMES}/frames/movie/${id}.webp?mode=rolling&size=${sz || size()}${window.cassiniMovieStyle({ center: centreOn(), fade, whole: wholeLaps(kOf(id)) })}${window.cassiniLook()}${wholeLaps(kOf(id)) ? "&whole=1" : ""}${window.cassiniHdr ? window.cassiniHdr(sz || size()) : ""}`;
+    const rollingUrl = (id, sz, fade) => `${FRAMES}/frames/movie/${id}.webp?mode=rolling&size=${sz || size()}${window.cassiniMovieStyle({ center: centreOn(), fade })}${window.cassiniLook()}${wholeLaps() ? "&whole=1" : ""}${window.cassiniHdr ? window.cassiniHdr(sz || size()) : ""}`;
     // the filmstrip: the pass the frame on screen is in (/frames/movie/<ID>.json: its frames, in time order), its
     // frames drawn along a strip by time, colored by filter, with the frame shown marked and the frames around it
     const passInfos = new Map(), filmAsked = new Set();
@@ -7618,7 +7598,7 @@ function targetLabel(k) {
       }
       // Whole mosaics: inside a lap of a mosaic movie the window keeps the last finished lap (the picture from before
       // the pass in its first lap), so the mosaic changes once a lap, all of it new
-      if (k >= 0 && !coming && fullLevel() && wholeLaps(k) && playsAs(k) === "mosaic_movie" && lapKnown.has(`${cam}|${passOf(k)}`)) {
+      if (k >= 0 && !coming && fullLevel() && wholeLaps() && playsAs(k) === "mosaic_movie" && lapKnown.has(`${cam}|${passOf(k)}`)) {
         const [first] = passSpan(cam, body, p), ks = framesOf(cam, body).ks;
         while (p >= first && !lapEnds.has(catalog.id[ks[p]])) p--;
         if (p < first) p = first - 1;
@@ -7714,15 +7694,9 @@ function targetLabel(k) {
             if (a && a.kind === "mosaic_movie") { lapPasses.add(o); chipText(); }
             if (a && a.tossup) { tossPasses.add(o); chipText(); }
             if (a && a.lap_ends) { a.lap_ends.forEach(id => lapEnds.add(id)); lapKnown.add(`${cam}|${o}`); }
-            // Automatic: whether this mosaic movie plays a lap at a time (its laps, over the time from its first frame
-            // to its last)
-            if (a && a.kind === "mosaic_movie" && window.cassiniWholeAuto && catalog === c0) {
-              const [f0, f1] = passSpan(cam, body, p + d), fs = framesOf(cam, body).ks;
-              autoWhole.set(`${cam}|${o}`, window.cassiniWholeAuto(a.repeats, catalog.et[fs[f1]] - catalog.et[fs[f0]]));
-            }
             if (a && a.mosaic_steps) { a.mosaic_steps.forEach(id => mosaicSteps.add(id)); stepsKnown.add(`${cam}|${o}`); }
             if (a && a.movie_same) for (const c of ["0", "1"]) for (const [id, run] of Object.entries(a.movie_same[c] || {})) movieSame[c].set(id, run);
-            if (a && a.rolling_same) for (const [id, run] of Object.entries(a.rolling_same)) rollingSame.set(id, `${rollStyle(q)}|${run}`);
+            if (a && a.rolling_same) for (const [id, run] of Object.entries(a.rolling_same)) rollingSame.set(id, `${rollStyle()}|${run}`);
             // the window is in that pass already: its frame is steadied (or rolls) from now on
             if (a && catalog === c0 && lastK >= 0 && passOf(lastK) === o && (playsMovie(lastK) || playsRolling(lastK))) update(true);
             if (!a || !a.mosaic) return;
@@ -7756,9 +7730,9 @@ function targetLabel(k) {
       const pos = q => lastOfCam(cam, catalog.et[q], body), now = performance.now();
       // nothing up yet (the window's first picture, or a month that just came in): the picture asked for counts as
       // one behind until it is up, so movie mode waits for a mosaic movie's first whole lap instead of running past
-      if (!shown || shown.cat !== catalog) return now - wantAt < (want.rolling && wholeLaps(want.k) ? WHOLE_STUCK : STUCK) ? 1 : 0;
+      if (!shown || shown.cat !== catalog) return now - wantAt < (want.rolling && wholeLaps() ? WHOLE_STUCK : STUCK) ? 1 : 0;
       // a whole lap of a mosaic movie (Whole mosaics) may take the server a while to make cold: waited for longer
-      const stuck = want.rolling && wholeLaps(want.k) ? WHOLE_STUCK : STUCK;
+      const stuck = want.rolling && wholeLaps() ? WHOLE_STUCK : STUCK;
       let b = shownKey !== want.key && now - shownAt < stuck ? pos(want.k) - pos(shown.k) : 0;
       // (not when the server has no mosaic for the frame the clock is at: no tile is coming for it, and movie mode
       // held STUCK ms on one, 2026-10-27)
@@ -7847,7 +7821,7 @@ function targetLabel(k) {
     // the run's first frame that is a picture of its own
     const cam = catalog.cam[k], as = how => [...allFeeds].some(f => f.cam === cam && f.playsAs && f.playsAs(k) === how);
     let runs = movieSame[S.get("cameras.composites") ? 1 : 0], run = runs.get(catalog.id[k]);
-    if (run === undefined && rollingSame.has(catalog.id[k])) { runs = rollingSame; run = runs.get(catalog.id[k]); if (!run.startsWith(rollStyle(k) + "|") || !as("mosaic_movie")) return true; }
+    if (run === undefined && rollingSame.has(catalog.id[k])) { runs = rollingSame; run = runs.get(catalog.id[k]); if (!run.startsWith(rollStyle() + "|") || !as("mosaic_movie")) return true; }
     else if (run === undefined || !as("movie")) return true;
     const ks = framesOf(cam, body).ks;
     for (let p = lastOfCam(cam, catalog.et[k] - 1e-3, body); p >= 0 && runs.get(catalog.id[ks[p]]) === run; p--)
@@ -7858,7 +7832,7 @@ function targetLabel(k) {
     const cam = catalog.cam[k];
     // how the camera's windows play k's pass (any of them), asked only when a rule needs it
     const plays = how => { for (const f of allFeeds) if (f.cam === cam && f.playsAs && f.playsAs(k) === how) return true; return false; };
-    if (wholeLaps(k) && lapKnown.has(`${cam}|${passKey(k)}`) && plays("mosaic_movie")) return lapEnds.has(catalog.id[k]);
+    if (wholeLaps() && lapKnown.has(`${cam}|${passKey(k)}`) && plays("mosaic_movie")) return lapEnds.has(catalog.id[k]);
     if (stepsKnown.has(`${cam}|${passKey(k)}`) && !completeMosaics() && plays("mosaic")) return mosaicSteps.has(catalog.id[k]);
     const si = catalog.setOf ? catalog.setOf[k] : -1;
     if (si >= 0 && S.get("movie.completeFrames") !== false && S.get("cameras.composites") && catalog.et[k] !== catalog.sets[si].ready) return false;
@@ -9558,7 +9532,7 @@ function targetLabel(k) {
     // only off (Settings > Playback): every channel of a color set as well (sets=0); the Movie Editor's cut
     // and look for this stretch (movieedit.html): frames left out, the look on every picture, and its Mosaics (mos=,
     // over both settings)
-    return q.toString() + window.cassiniLook() + (window.cassiniMovieStyle ? window.cassiniMovieStyle() : "") + bgQ() + ({ whole: "&whole=1", auto: "&whole=auto" }[opt("movies.mosaicFrames", "auto")] || "")
+    return q.toString() + window.cassiniLook() + (window.cassiniMovieStyle ? window.cassiniMovieStyle() : "") + bgQ() + (opt("movies.mosaicFrames", "rolling") === "whole" ? "&whole=1" : "")
       + (opt("playback.completeMosaics", false) && opt("cameras.mosaics", true) !== false ? "&complete=1" : "") + (window.cassiniSetsQ ? window.cassiniSetsQ() : "")
       + (window.cassiniMovieCut ? window.cassiniMovieCut() : "")
       // Color smoothing (Settings > Processing): its strength, as the windows move a film's color pictures
@@ -9806,9 +9780,7 @@ function targetLabel(k) {
   // a picture's address at the pane's size, with the look and movie style the plan was made with (the makers
   // export.py's Pictures.make calls)
   // a mosaic movie shown a lap at a time: the Movie Editor's Mosaics for this stretch, else Settings > Movie
-  // (Automatic: the plan's mosaic movies that play a lap at a time hold only lap ends, whose pictures the build made;
-  // whole=1 only makes the server wait for every tile of a lap, which those already have)
-  const wholeLaps = () => { const m = /[&?]mos=(\w+)/.exec(window.cassiniMovieCut ? window.cassiniMovieCut() : ""); return m ? m[1] === "whole" : opt("movies.mosaicFrames", "auto") === "whole"; };
+  const wholeLaps = () => { const m = /[&?]mos=(\w+)/.exec(window.cassiniMovieCut ? window.cassiniMovieCut() : ""); return m ? m[1] === "whole" : opt("movies.mosaicFrames", "rolling") === "whole"; };
   // Auto center for the film: the Movie Editor's Framing for this stretch (ctr=), else Settings > Processing, as the
   // server's film has it (export.py options ctr, Pictures._centred); the film made here ignored the editor's choice
   // and never centred a picture shown on its own (2026-10-30)
@@ -10292,9 +10264,7 @@ function targetLabel(k) {
       mosaics: opt("cameras.mosaics", true) && window.cassiniMosaics !== false ? "1" : "0", steady: opt("movies.steady", true) ? "1" : "0",
       color: opt("cameras.composites", true) ? "1" : "0", processed: opt("cameras.processedFrames", true) === false ? "0" : "1",
       center: opt("cameras.autoCenter", true) === false ? "0" : "1", trail: String(opt("movies.trail", 0) || 0), laps: String(opt("movies.laps", 1) || 1),
-      // (Automatic: a stretch's passes that play whole show only lap ends, whose fade-0 pictures the build made; the
-      // rest roll with the fade asked)
-      fade: String(opt("movies.mosaicFrames", "auto") === "whole" ? 0 : opt("movies.fade", 0) || 0), persist: String(opt("movies.persist", 35) ?? 35),
+      fade: String(opt("movies.mosaicFrames", "rolling") === "whole" ? 0 : opt("movies.fade", 0) || 0), persist: String(opt("movies.persist", 35) ?? 35),
       steady_smooth: String(window.cassiniStabilize ? window.cassiniStabilize() : 0),
       exposure: String(window.cassiniExposure ? window.cassiniExposure() : 0) });
     return q.toString() + (window.cassiniLook ? window.cassiniLook() : "");
@@ -12368,12 +12338,10 @@ void main() {
   // Mosaics: the editor's choice (whole: a mosaic pass once, finished, and a mosaic movie a lap at a time; tiles: every
   // tile as it is taken), else as the windows have them (Settings > Movie > Mosaic movie frames for mosaic movies,
   // Settings > Playback > Complete mosaics only for mosaic passes); the plan's, the levels' and the film's (export.py mos=)
-  const winWhole = () => opt("movies.mosaicFrames", "auto") === "whole";
-  // Automatic (the setting's default): the film's plan plays each mosaic movie as obs_mosaic.plays_whole has it
-  const winAuto = () => opt("movies.mosaicFrames", "auto") === "auto";
+  const winWhole = () => opt("movies.mosaicFrames", "rolling") === "whole";
   const winComplete = () => !!opt("playback.completeMosaics", false) && opt("cameras.mosaics", true) !== false;
   const wholeLaps = () => ME.mos ? ME.mos === "whole" : winWhole();
-  const mosQ = () => ME.mos ? `&mos=${ME.mos}` : `${winWhole() ? "&whole=1" : winAuto() ? "&whole=auto" : ""}${winComplete() ? "&complete=1" : ""}`;
+  const mosQ = () => ME.mos ? `&mos=${ME.mos}` : `${winWhole() ? "&whole=1" : ""}${winComplete() ? "&complete=1" : ""}`;
   const why = e => !camsOf().includes(e.cam) ? "camera" : ME.drop.has(e.id) ? "removed" : ME.targets && !ME.targets.has(e.target || "UNKNOWN") ? "target"
     : ME.filters && !ME.filters.has(e.filters) ? "filter" : "";
   const kept = e => !why(e);
@@ -13019,7 +12987,7 @@ void main() {
     $("mectr").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === (ME.ctr == null ? "" : ME.ctr ? "1" : "0"))));
     $("memos").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === (ME.mos || ""))));
     const mp = new Set(ME.frames.filter(e => e.pass && ofCam(e)).map(e => e.pass)).size;
-    $("memosnote").textContent = ME.mos === "off" ? "No mosaics: every frame of a mosaic or a ring strip on its own, its color picture once a filter set is complete." : !ME.mos && winAuto() ? `Default (as the camera windows): mosaic movies with long laps (as Saturn's hexagon movies) a lap at a time, the others tile by tile; mosaic passes ${winComplete() ? `once, finished${mp ? ` (${mp.toLocaleString()} here)` : ""}` : "tile by tile"}.` : ME.mos === "tiles" || !ME.mos && !winWhole() && !winComplete() ? "Each mosaic builds up tile by tile."
+    $("memosnote").textContent = ME.mos === "off" ? "No mosaics: every frame of a mosaic or a ring strip on its own, its color picture once a filter set is complete." : ME.mos === "tiles" || !ME.mos && !winWhole() && !winComplete() ? "Each mosaic builds up tile by tile."
       : ME.mos === "whole" || winWhole() && winComplete() ? `Each mosaic whole: a pass once, finished${mp ? ` (${mp.toLocaleString()} here)` : ""}, a mosaic movie once a lap.`
       : winWhole() ? "Default (as the camera windows): mosaic movies a lap at a time, mosaic passes tile by tile." : `Default (as the camera windows): mosaic passes once, finished${mp ? ` (${mp.toLocaleString()} here)` : ""}; mosaic movies tile by tile.`;
     $("mecrop").setAttribute("aria-pressed", String(!!cropping));
@@ -14701,7 +14669,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"66b607b0d047";
+  const BUILD = /*BUILD*/"bf9834898c8a";
   const FRAMES = (() => {                       // the frame server, chosen as the camera window chooses it
     const q = new URLSearchParams(location.search).get("frames");
     if (q) return q.replace(/\/$/, "");
