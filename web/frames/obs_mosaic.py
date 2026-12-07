@@ -10486,25 +10486,6 @@ def _unturn(a, turn, middle, w, h):
     return np.ascontiguousarray(a[y0:y0 + h, x0:x0 + w])
 
 
-RING_REACH = 140500   # km from Saturn's centre: the F ring's outer edge; a Saturn pass whose frames reach this far shows
-                     # Saturn's rings, which take Saturn's north as their up (body_in_view)
-
-
-def body_in_view(target, cam, places):
-    """True when a frame of places ((x, y, fz) each: find_target's shift that centres the body, full resolution
-    pixels, and the frame's distance in km) shows its target: the body's disk (RADIUS), for Saturn its rings
-    (RING_REACH), reaches into the frame, or for a body of no known size its centre is on the frame."""
-    if not target:
-        return False
-    r_km = RING_REACH if target == "SATURN" else RADIUS.get(target, 0)
-    for x, y, fz in places:
-        r = r_km / (fz * IFOV.get(cam, IFOV["N"])) if fz else 0.0
-        dx, dy = max(abs(x) - FRAME / 2, 0.0), max(abs(y) - FRAME / 2, 0.0)
-        if dx * dx + dy * dy <= r * r:
-            return True
-    return False
-
-
 def pass_turn(u=None, frame_id=None, target=None, cam=None):
     """The pass's orientation (degrees, as reel.north_angles: the turn that would put celestial north up), which
     every picture of the pass (a camera window's still, a movie's or mosaic's tile) is turned short of
@@ -10518,30 +10499,14 @@ def pass_turn(u=None, frame_id=None, target=None, cam=None):
     the top: m less the multiple of 90 nearest it, so a picture is never turned more than 45 degrees from north up
     and never by an angle that cuts its corners (Sam 2026-11-08: square, untilted pictures, but many planets and moons
     came out sideways). North is SPICE's celestial north; the Saturn system's bodies and rings have their north within
-    about 7 degrees of it, Jupiter within about 25. A pass that shows no body (body_in_view: sky, stars, a target
-    off the frames) keeps the camera's axes (m). 0.0 (north up) when the geometry cache has none of its frames.
-    target, cam: frame_id's (from the index when not given)."""
-    if u:
-        placed = [fr for fr in u["frames"] if fr[7]]
-        places = [(fr[5], fr[6], fr[7]) for fr in placed]
-        ids = [fr[1] for fr in placed]
-        target, cam = (u.get("key") or (None, None, None))[0], (u.get("key") or (None, None, None))[2]
-    else:
-        ids = [frame_id]
-        g = reel.geometry([frame_id]).get(frame_id)
-        places = [tuple(g[:3])] if g and g[2] else []
-        if target is None:
-            try:
-                idx, row = _row_of()
-                r = idx.iloc[row[frame_id]]
-                target, cam = r["TARGET_NAME"], "N" if r["INSTRUMENT_ID"] == "ISSNA" else "W"
-            except Exception:   # noqa: BLE001  (no index, or a frame not in it: no body known)
-                target = None
+    about 7 degrees of it, Jupiter within about 25. A pass that shows no body (sky, stars, a target off the frames)
+    is turned the same way: its pictures face as the passes before and after it do (Sam 2026-12-07: 2004-05-08's
+    APPSATSRC016 moon search, Saturn just off its frames, came out a quarter turn from the approach movie round it).
+    0.0 (north up) when the geometry cache has none of its frames. target, cam: unused, kept for callers."""
+    ids = [fr[1] for fr in u["frames"] if fr[7]] if u else [frame_id]
     m = mean_turn(ids)
     if m is None:
         return 0.0
-    if not body_in_view(target, cam, places):
-        return m
     return round(m - 90.0 * round(m / 90.0), 2)
 
 
@@ -10698,12 +10663,11 @@ def centre_view(frame_id):
         axes = view_axes(u) if found else mean_turn([frame_id])
         if axes is not None:
             hit["axes"] = axes   # the camera's own axes over the pass (mean_turn)
-        places = [(fr[5], fr[6], fr[7]) for fr in u["frames"] if fr[7]] if found else [tuple(g[:3])]
-        if not half and not hit.get("north") and axes is not None and body_in_view(target, cam, places):
-            # a ring or spoke pass, or sky beside its body (the camera's own orientation is the steady one): each
-            # still turned by a whole quarter only (square_turn: the pass's, so they face as its movie and mosaic
-            # do, unless the camera rolled north past 45 degrees from the top); a sky pass that shows no body is
-            # shown as it is
+        if not half and not hit.get("north") and axes is not None:
+            # a ring or spoke pass, or sky beside its body or with no body at all (the camera's own orientation is
+            # the steady one): each still turned by a whole quarter only (square_turn: the pass's, so they face as
+            # its movie and mosaic do, unless the camera rolled north past 45 degrees from the top). A sky pass that
+            # shows no body is turned too, so it faces as the pictures round it (2004-05-08 APPSATSRC016)
             hit["quarter"] = quarter_of(hit["turn"], axes)
         with _lock:
             _centre_views[key] = hit

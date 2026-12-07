@@ -125,7 +125,8 @@ def test_pass_turn():
 def test_quarter_snap():
     """The pass's axes are the camera's own turned the quarter that brings north closest to the top (Sam 2026-11-08:
     no tilt, but planets and moons came out sideways): never more than 45 degrees from north up, always a whole
-    number of quarters from the camera's square; a pass that shows no body keeps the camera's axes."""
+    number of quarters from the camera's square; a pass that shows no body is turned the same way, so it faces as
+    the pictures round it do (Sam 2026-12-07: 2004-05-08 APPSATSRC016 came out a quarter turn from its neighbours)."""
     angles = {}
     om.reel.north_angles = lambda ids: {i: angles[i] for i in ids if i in angles}
     # the body's centre on the frames (a Saturn stare, a moon's disk), each frame 100 px apart
@@ -141,22 +142,22 @@ def test_quarter_snap():
             # drawn turned m - turn: a whole number of quarters
             assert abs(((m - turn) / 90.0) - round((m - turn) / 90.0)) < 1e-6
             assert om.quarter_of(turn, m) == int(round((m - turn) / 90.0)) % 4
-        # the body far off every frame (a star field with the body named its target): the camera's own axes
+        # the body far off every frame (a star field with the body named its target): turned the same quarter
         off = dict(on, frames=[fr[:5] + (5000.0, 5000.0, Z) for fr in on["frames"]])
         angles.update({f"R{i}": 100.0 for i in range(3)})
-        assert om.pass_turn(off) == 100.0
-        # Saturn's rings count as Saturn in view: frames 100,000 km from its centre, off its disk
+        assert om.pass_turn(off) == 10.0
+        # Saturn's rings, and sky far beyond them: the same quarter
         k = 100000 / (Z * om.IFOV["N"])
         rings = {"z": Z, "key": ("SATURN", "RING", "N"), "frames": [(None, "S0", "CL1", 0.0, 650, k, 0.0, Z)]}
         angles["S0"] = 100.0
         assert om.pass_turn(rings) == 10.0
         far = dict(rings, frames=[(None, "S0", "CL1", 0.0, 650, 3 * k, 0.0, Z)])
-        assert om.pass_turn(far) == 100.0
-        # a frame in no pass: its own turn, snapped when its body is on it
+        assert om.pass_turn(far) == 10.0
+        # a frame in no pass: its own turn, snapped, whatever it shows
         geometry, om.reel.geometry = om.reel.geometry, lambda ids: {"R0": (0.0, 0.0, Z)}
         angles["R0"] = 100.0
         assert om.pass_turn(frame_id="R0", target="RHEA", cam="N") == 10.0
-        assert om.pass_turn(frame_id="R0", target="", cam="N") == 100.0   # no body known
+        assert om.pass_turn(frame_id="R0", target="", cam="N") == 10.0   # no body known
         assert om.view_shown({"centre": False, "quarter": 1}) and not om.view_shown({"centre": False})
         # a frame the camera rolled far from its pass: shown square on the pass's quarter while north stays within
         # 45 degrees of the top, else on its own nearest quarter
