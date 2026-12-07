@@ -10,6 +10,8 @@
 // camera window showing a plain frame (/frames/processed/) while the pass plays as a movie, past its first frame.
 //   npm i playwright-core
 //   node left_out_frames.cjs INDEX.html UPSTREAM [MOMENTS.json]     exits 1 on either defect
+//   INDEX may be a public build's folder (build.py --public --frames http://127.0.0.1:PORT --out DIR): its files are
+//   served too, and PORT=<that port> makes this listen where the build sends its pictures
 //   MOMENTS.json: [{"t": "2010-12-20T15:30:00", "speed": 60, "seconds": 40, "movie": 1}, ...] (movie: in movie mode;
 //   default: the two plume moments at Sam's times and around them)
 //   CHANNEL=chrome  use the installed Google Chrome; SOFTWARE=1  SwiftShader (cloud containers)
@@ -22,7 +24,9 @@ const MOMENTS = momentsFile ? JSON.parse(fs.readFileSync(momentsFile, "utf8")) :
   { t: "2017-04-27T20:48:42", speed: 600, seconds: 30, pass: "271EN PLUME001 NAC (clear pairs 46 s apart), Sam's link" },
   { t: "2017-04-27T20:39:30", speed: 600, seconds: 10, pass: "271EN PLUME001 NAC, opening on a left-out frame" },
 ];
-const page0 = fs.readFileSync(index), up = upstream.replace(/\/$/, "");
+const path = require("path"), folder = fs.statSync(index).isDirectory() ? index : null;
+const page0 = fs.readFileSync(folder ? path.join(folder, "index.html") : index), up = upstream.replace(/\/$/, "");
+const TYPES = { ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".woff2": "font/woff2", ".svg": "image/svg+xml", ".png": "image/png", ".webp": "image/webp", ".jpg": "image/jpeg", ".glb": "model/gltf-binary", ".txt": "text/plain" };
 const lists = new Map(), asked = [];
 function get(url) {
   return new Promise(res => http.get(url, r => { const b = []; r.on("data", c => b.push(c)); r.on("end", () => res({ status: r.statusCode, headers: r.headers, body: Buffer.concat(b) })); }).on("error", () => res({ status: 502, headers: {}, body: Buffer.alloc(0) })));
@@ -39,6 +43,11 @@ async function listed(id) {
 }
 const server = http.createServer(async (q, s) => {
   if (q.url === "/" || q.url.startsWith("/?")) { s.writeHead(200, { "Content-Type": "text/html" }); return s.end(page0); }
+  // a public build's own files (vendor/, data/, ...): from its folder
+  const own = folder && !q.url.startsWith("/frames/") && path.join(path.resolve(folder), decodeURIComponent(q.url.split("?")[0]));
+  if (own && own.startsWith(path.resolve(folder)) && fs.existsSync(own) && fs.statSync(own).isFile()) {
+    s.writeHead(200, { "Content-Type": TYPES[path.extname(own)] || "application/octet-stream", "Access-Control-Allow-Origin": "*" }); return s.end(fs.readFileSync(own));
+  }
   const m = /^\/frames\/movie\/([^/.]+)\.webp/.exec(q.url);
   if (m && !q.url.includes("warm=1") && !(await listed(m[1]))) {
     asked.push(q.url);
@@ -46,10 +55,11 @@ const server = http.createServer(async (q, s) => {
   }
   const r = await get(up + q.url), h = {};
   for (const k of ["content-type", "x-movie", "x-center", "cache-control", "access-control-allow-origin", "access-control-expose-headers"]) if (r.headers[k]) h[k] = r.headers[k];
+  h["access-control-allow-origin"] = "*";
   s.writeHead(r.status, h); s.end(r.body);
 });
 (async () => {
-  await new Promise(res => server.listen(0, "127.0.0.1", res));
+  await new Promise(res => server.listen(+(env.PORT || 0), "127.0.0.1", res));
   const base = `http://127.0.0.1:${server.address().port}`;
   const args = ["--ignore-gpu-blocklist"];
   if (env.SOFTWARE) args.push("--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader");
