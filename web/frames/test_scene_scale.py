@@ -45,6 +45,18 @@ def test_one_bright_frame_does_not_dim_its_neighbours():
     assert np.allclose(np.delete(track, 6), 0.1) and np.isclose(track[6], 0.4)
 
 
+def test_a_frame_whose_still_alone_is_dark_plays_as_its_neighbours():
+    # (its still's white 20 times its neighbours' on the same rings: no bright frame, and no dark one among them)
+    u = {"frames": _frames(40)}
+    own = [(W * 0.04, W * 0.03)] * 40
+    own[20] = (W * 0.9, W * 0.03)
+    assert om.frame_whites(u, {"white": W, "gamma": 3.0}, own) == {}
+    # (a frame that is bright by its own pixels is the pass's brightest scene: the others are followed, it is not)
+    own[20] = (W * 0.9, W * 0.9)
+    whites = om.frame_whites(u, {"white": W, "gamma": 3.0}, own)
+    assert "F20" not in whites and len(whites) == 39 and all(w >= W * 0.04 for w in whites.values())
+
+
 def test_so_far_never_falls():
     tops = [1.0, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
     assert np.allclose(om.scene_track(tops, so_far=True)[2:], om.scene_track(tops, so_far=True)[2])

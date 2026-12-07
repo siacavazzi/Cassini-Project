@@ -3477,18 +3477,22 @@ def frame_top(lbl, iof, valid=None):
     return float(np.percentile(q, FRAME_TOP_PCT))
 
 
-def scene_track(tops, half=SCENE_SMOOTH, so_far=False):
+def scene_track(tops, half=SCENE_SMOOTH, so_far=False, hard=None):
     """(pure) The white a movie's scene asks for at each frame, from its frames' own tops in order (I/F over black, each
     over 0): in log, a top lasting under EXPOSURE_FLASH frames (one bright frame, then back) taken down to its
     neighbours' by a running median; then at each frame the highest of the frames within half of it (so_far: of every
     frame before it too, a mosaic's tiles staying in its picture), averaged over the same reach with a Gaussian of
     sigma half / 2. Every frame averaged at a frame holds that frame's top in its own reach, so the track is never under
     a frame's (median) top, and it moves no faster than the average lets it. The frame the median took down is given
-    its own top back (drawn on it, it is as bright as its neighbours: the flash evened, nothing of it clipped)."""
+    back what it must have (hard: each frame's top by its own pixels, under which it would clip; the tops themselves
+    when not given): a frame brighter than its neighbours is drawn on its own top, as bright as they are, nothing of
+    it clipped, while one whose still alone is darker than theirs (030RI SPKDKFORM001's frame 427 of 552: its still's
+    white 20 times its neighbours' on the same rings) plays as they do instead of as one dark frame among them."""
     L = np.log(np.asarray(tops, float))
     n = len(L)
     if n == 0:
         return L
+    H = L if hard is None else np.minimum(np.log(np.asarray(hard, float)), L)
     h = EXPOSURE_FLASH // 2
     pad = np.concatenate([np.repeat(L[:1], h), L, np.repeat(L[-1:], h)])
     steady = np.array([np.median(pad[k:k + EXPOSURE_FLASH]) for k in range(n)]) if n >= EXPOSURE_FLASH else L.copy()
@@ -3498,7 +3502,7 @@ def scene_track(tops, half=SCENE_SMOOTH, so_far=False):
     d = i[None, :] - i[:, None]
     w = np.where(np.abs(d) <= half, np.exp(-0.5 * (d / (half / 2.0)) ** 2), 0.0)
     eased = (w @ highest) / w.sum(axis=1)
-    return np.exp(np.maximum(eased, L))
+    return np.exp(np.maximum(eased, np.maximum(H, np.minimum(steady, L))))
 
 
 def followed(track, white, gamma=2.2, ref=None):
@@ -3527,7 +3531,8 @@ def own_tops(u, scale, note=None, hand=True):
     still's white is on its lit pixels, and a frame lit all over, a ring close-up, went over it in a third of its
     picture, the bench of 12-03) and the
     DISK_WHITE percentile of the body's disk on it, as the pass's white is; with the pass's headroom (a ring movie's,
-    the Saturn look's), at most the pass's white. None where it cannot be measured, and for a frame that is mostly
+    the Saturn look's), at most the pass's white. With it the top by its own pixels alone (the percentile and the
+    disk: what it must have not to clip), as (top, hard). None where it cannot be measured, and for a frame that is mostly
     sky at the pass's black (over FRAME_SKY_MOST of it; a pass with no dark sky has no such frame): its still's lit
     pixels are a speck or the sky's own grain, no measure of a scene, so its neighbours' top stands for it
     (frame_whites, step_gains). Each frame is read as pass_scale reads it (merged in I/F, handed on to its tile; hand=False: handed on
@@ -3573,22 +3578,24 @@ def own_tops(u, scale, note=None, hand=True):
                 if note is not None:
                     seen[fr[1]] = (sky, least - blacks[fr[2]], still)
                 if still is not None:
-                    top = max(still + blacks[fr[2]], least)
+                    hard = least
                     if fr[7] and km > 0:
                         disk = _disk_pixels(q.astype(np.float32), iof.shape, fr[5], fr[6], km / (fr[7] * IFOV[cam]))
                         if disk.size >= DISK_LEAST:
-                            top = max(top, float(np.percentile(disk, DISK_WHITE)))
+                            hard = max(hard, float(np.percentile(disk, DISK_WHITE)))
+                    top = (max(still + blacks[fr[2]], hard), hard)
             if whole is not None and hand:
                 stacking.hand_on(fr[0], gap, whole)   # (the tile's own from here on)
-        return None if top is None else top - blacks[fr[2]]
+        return None if top is None else (top[0] - blacks[fr[2]], top[1] - blacks[fr[2]])
     with concurrent.futures.ThreadPoolExecutor(MOVIE_WORKERS) as pool:
         own = list(pool.map(read, frames))
     if note is not None:
         for j, name in enumerate(("sky", "least", "still")):
             note[name] = [seen.get(fr[1], (None, None, None))[j] for fr in frames]
+        note["hard"] = [None if w is None else w[1] for w in own]
     k = (scale["headroom"] if scale.get("sat_white") and scale.get("headroom") else 1.0) * (RING_HEADROOM if _ring(u) and u.get("movie") and not u.get("mosaic") else 1.0)
     # (a top over the pass's white, or not over 0, is the pass's: the track never goes over it)
-    return [None if w is None else white if not w > 0 else min(w * k, white) for w in own]
+    return [None if w is None else tuple(white if not v > 0 else min(v * k, white) for v in w) for w in own]
 
 
 def may_follow(scale, least):
@@ -3603,12 +3610,25 @@ def may_follow(scale, least):
     return any(v is not None and (max(v, 0.0) / white) ** (1.0 / g) < SCENE_DEADBAND[0] for v in least)
 
 
+def _own(own, white):
+    """(frame_whites, step_gains) own_tops' answer as two lists, each frame's top and its hard top (a plain number is
+    both), None where it has none, neither over the pass's white."""
+    tops, hard = [], []
+    for w in own:
+        if w is not None and not isinstance(w, (tuple, list)):
+            w = (w, w)
+        ok = w is not None and all(v is not None and math.isfinite(v) and v > 0 for v in w)
+        tops.append(min(float(w[0]), white) if ok else None)
+        hard.append(min(float(w[1]), float(w[0]), white) if ok else None)
+    return tops, hard
+
+
 def frame_whites(u, scale, own=None):
     """{frame id: white (I/F over the pass's black for its filter)} of a movie pass's frames that are drawn on a white
     under the pass's (frame_scaled): each frame's own top (own_tops; one with none, a frame of sky, takes the nearest
     of its filter's in its stretch), the scene's white through each stretch of the movie (scene_track; a pause
     STRETCH_GAP times the movie's usual step starts another), followed as far as SCENE_FOLLOW against the brightest
-    of the pass's frames (followed), at most SCENE_MOST under the pass's white. Each filter's frames among themselves:
+    scene of the pass (followed), at most SCENE_MOST under the pass's white. Each filter's frames among themselves:
     a methane band's frame is darker than the continuum frame before it by its filter, not by the scene (076SA
     COMPSIT001's MT3 frame, a twentieth of its RED one, is no dark scene), and a set of filters that dims together
     is followed by each of its bands alike (one_white then puts a colour set's bands on the highest of their whites,
@@ -3618,8 +3638,7 @@ def frame_whites(u, scale, own=None):
     white = float(scale.get("white") or 0.0)
     if white <= 0 or not frames:
         return {}
-    own = own_tops(u, scale) if own is None else own
-    own = [None if w is None or w == math.inf or not w > 0 else min(float(w), white) for w in own]
+    own, hard = _own(own_tops(u, scale) if own is None else own, white)
     gamma = scale.get("gamma", 2.2)
     steps = np.diff([fr[3] for fr in frames])
     usual = float(np.median(steps)) if len(steps) else 0.0
@@ -3628,20 +3647,26 @@ def frame_whites(u, scale, own=None):
         if k and usual > 0 and steps[k - 1] > STRETCH_GAP * usual:
             stretch += 1
         stretches.append(stretch)
-    out = {}
+    tracks = {}
     for f in dict.fromkeys(fr[2] for fr in frames):
         mine = [k for k in range(len(frames)) if frames[k][2] == f]
-        lit = [own[k] for k in mine if own[k] is not None]
-        if not lit or (min(lit) >= max(lit) and SCENE_REF != "white"):
-            continue
-        ref = white if SCENE_REF == "white" else max(lit)   # (the filter's brightest scene, which keeps the pass's white)
         for s in dict.fromkeys(stretches[k] for k in mine):
             ks = [k for k in mine if stretches[k] == s]
             known = [k for k in ks if own[k] is not None]
-            if not known:
-                continue
-            tops = [own[min(known, key=lambda q: abs(q - k))] for k in ks]
-            for k, w in zip(ks, followed(scene_track(tops), white, gamma, ref)):
+            if known:
+                near = [min(known, key=lambda q: abs(q - k)) for k in ks]
+                tracks.setdefault(f, []).append((ks, scene_track([own[q] for q in near], hard=[hard[q] for q in near])))
+    if not tracks:
+        return {}
+    # (each filter's brightest scene keeps the pass's white. SCENE_REF "white", a trial: the pass's brightest scene is
+    # itself followed down from the pass's white, the filters keeping their places under it)
+    tops = {f: min(max(float(t.max()) for _, t in got), white) for f, got in tracks.items()}
+    best = max(tops.values())
+    out = {}
+    for f, got in tracks.items():
+        ref = white * tops[f] / best if SCENE_REF == "white" else tops[f]
+        for ks, track in got:
+            for k, w in zip(ks, followed(track, white, gamma, ref)):
                 w = max(float(w), white / SCENE_MOST)
                 if abs(w / white - 1) > 1e-4:
                     out[frames[k][1]] = round(w, 7)
@@ -3660,15 +3685,15 @@ def step_gains(u, scale, own=None):
     white = float(scale.get("white") or 0.0)
     if white <= 0 or len(frames) < 2:
         return {}
-    own = own_tops(u, scale) if own is None else own
-    own = [None if w is None or w == math.inf or not w > 0 else min(float(w), white) for w in own]
+    own, hard = _own(own_tops(u, scale) if own is None else own, white)
     least = np.full(len(frames), np.inf)
     for f in dict.fromkeys(fr[2] for fr in frames):
         ks = [k for k in range(len(frames)) if frames[k][2] == f]
         known = [k for k in ks if own[k] is not None]
         if not known:
             continue
-        track = scene_track([own[min(known, key=lambda q: abs(q - k))] for k in ks], STEP_SMOOTH, so_far=True)
+        near = [min(known, key=lambda q: abs(q - k)) for k in ks]
+        track = scene_track([own[q] for q in near], STEP_SMOOTH, so_far=True, hard=[hard[q] for q in near])
         end = float(track[-1])
         gains = end / followed(track, end, scale.get("gamma", 2.2))
         # (the filter's gain holds from each of its tiles to its next; before its first it has no say)
