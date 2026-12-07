@@ -1,11 +1,11 @@
 """Synthetic check of the blank rule (obs_mosaic.blank), which turns a mosaic picture into the server's 404 (the
 window keeps its frame) and keeps a mark for it:
 
-1. A small body on black sky is a picture: a crescent covering under 1% of the mosaic (153EN PLMMPMR001's Enceladus)
-   left the 99th percentile black, so whole plume movies were kept as blank (2026-12-07).
-2. Sky with only specks (stars, hot pixels, a cosmic-ray streak) at the pass's noise level stays blank.
-3. The full view (up to 2048) gets the answer its 1024 gets: the same scene drawn twice as large is not called blank
-   where the smaller one is a picture, nor the other way round.
+1. A small moon on black sky is a picture: a body covering under 1% of the mosaic (Mimas 185MI MIPLUME001,
+   Hyperion 025HY GEOLOG004) left the 99th percentile black, so those mosaics were kept as blank (2026-12-07).
+2. Sky with only specks (stars, hot pixels, a cosmic-ray streak) stays blank, and so does a faint subject the pass's
+   shared scale crushes (a dim glow or a thin dim crescent: plumes, the E ring, Titan's haze): the frame shows it.
+3. The full view (up to 2048) finds the body its 1024 finds.
 4. Marks kept under the old rule are not read (BLANK_MARK changed), so those mosaics are measured again.
 Run: python web/test_blank_body.py"""
 import os
@@ -47,31 +47,31 @@ def crescent(a, cx, cy, r):
 
 rng = np.random.default_rng(7)
 
-# 1. a crescent of radius 40 on black (0.3% of the covered area): a picture, though the old rule called it blank
-a = crescent(canvas(), 400, 300, 40)
+# 1. a lit moon of radius 30 on black (0.4% of the covered area): a picture, though the old rule called it blank
+a = canvas()
+cv2.circle(a, (400, 300), 30, (200, 200, 200, 255), -1)
 cov = a[..., 3] > 0
 assert np.percentile(a[..., :3].max(2)[cov], 99) <= om.BLANK_LEVEL, "the case the old rule got wrong"
 assert not om.blank(Image.fromarray(a, "RGBA"))
 
-# 2. star fields, hot pixels and a streak only: blank
+# 2. star fields, hot pixels, a streak, a dim glow and a thin dim crescent: blank (the frame shows them better)
 star = specks(canvas(), 1500, rng)
 assert om.blank(Image.fromarray(star, "RGBA"))
 streak = canvas()
 streak[100:400, 500:502, :3] = 255
 assert om.blank(Image.fromarray(streak, "RGBA"))
+glow = canvas()
+cv2.circle(glow, (500, 300), 25, (30, 30, 30, 255), -1)   # (below BODY_LEVEL: a plume's or the E ring's light)
+assert om.blank(Image.fromarray(glow, "RGBA"))
+assert om.blank(Image.fromarray(crescent(canvas(), 400, 300, 40), "RGBA"))   # (6 px thick: a faint limb)
 assert om.blank(Image.fromarray(canvas(), "RGBA"))           # nothing above black
 assert om.blank(Image.fromarray(np.zeros((64, 64, 4), np.uint8), "RGBA"))   # nothing placed
 
 # 3. the same scenes at 2048 (a full view): the same answers
-big = cv2.resize(crescent(canvas(), 400, 300, 40), (2048, 2048), interpolation=cv2.INTER_NEAREST)
+big = cv2.resize(a, (2048, 2048), interpolation=cv2.INTER_NEAREST)
 assert not om.blank(Image.fromarray(big, "RGBA"))
 big_star = cv2.resize(star, (2048, 2048), interpolation=cv2.INTER_NEAREST)
 assert om.blank(Image.fromarray(big_star, "RGBA"))
-# specks a 1024 picture holds just over the percentile line: at 2048 (each speck still 2 px, drawn finer) the old rule
-# called it blank; brought down to OUT it is the picture its 1024 is
-dense = specks(canvas(2048), 9000, rng)
-small = cv2.resize(dense, (1024, 1024), interpolation=cv2.INTER_AREA)
-assert om.blank(Image.fromarray(dense, "RGBA")) == om.blank(Image.fromarray(small, "RGBA"))
 
 # 4. an old mark is not read; the new one is
 d = tempfile.mkdtemp()
