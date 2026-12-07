@@ -3389,6 +3389,7 @@ def undrawn_blacks(blacks, drawn, tops):
 # Mosaic movies and toss-ups keep the one scale.
 SCENE_ON = os.environ.get("CASSINI_FRAME_SCALE", "1") != "0"   # 0: every pass on one scale, as before
 SCENE_FOLLOW = float(os.environ.get("CASSINI_SCENE_FOLLOW", "0.75"))   # of the way (log) from the pass's white to the scene's
+SCENE_REF = os.environ.get("CASSINI_SCENE_REF", "scene")   # (trial) "white": a movie's frames followed against the pass's white itself
 SCENE_SMOOTH = int(os.environ.get("CASSINI_SCENE_SMOOTH", "4"))   # frames either side whose tops a frame's white is over, and the easing's reach (together EXPOSURE_SMOOTH's 8)
 SCENE_DEADBAND = (0.8, 0.6)   # a scene's top as the pass's gamma draws it against its brightest scene's (= 1): the pass's white kept (0.8 and over) to followed (0.6)
 SCENE_MOST = 10.0      # the most a frame's white is under the pass's, and a mosaic so far is brightened (its tiles are 8 bit pictures on the pass's scale)
@@ -3631,9 +3632,9 @@ def frame_whites(u, scale, own=None):
     for f in dict.fromkeys(fr[2] for fr in frames):
         mine = [k for k in range(len(frames)) if frames[k][2] == f]
         lit = [own[k] for k in mine if own[k] is not None]
-        if not lit or min(lit) >= max(lit):
+        if not lit or (min(lit) >= max(lit) and SCENE_REF != "white"):
             continue
-        ref = max(lit)   # (the filter's brightest scene, which keeps the pass's white)
+        ref = white if SCENE_REF == "white" else max(lit)   # (the filter's brightest scene, which keeps the pass's white)
         for s in dict.fromkeys(stretches[k] for k in mine):
             ks = [k for k in mine if stretches[k] == s]
             known = [k for k in ks if own[k] is not None]
