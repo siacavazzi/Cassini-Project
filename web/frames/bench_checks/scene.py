@@ -60,7 +60,7 @@ def _still_level(ctx, fr, gap):
     got = cal.load_linear([lbl], [None], [iof], floor=cal.saturated_floor(share), glow=cal.saturated_glow(share))
     if got is None:
         return None
-    shown = cal.tone(got[0], got[1], got[2])
+    shown = cal.tone(got[0], got[1], got[2], night=got[3] if len(got) > 3 else None)
     shown = [np.asarray(x) for x in shown] if isinstance(shown, (list, tuple)) else [np.asarray(shown)]
     grey = np.max(np.stack([x.max(axis=2) if x.ndim == 3 else x for x in shown]), axis=0)
     return lit_level(grey)

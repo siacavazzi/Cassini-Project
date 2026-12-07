@@ -3430,7 +3430,8 @@ def still_white(lbl, iof, black, gamma, share=0.0):
                                       glow=calibration.saturated_glow(share))
         if got is None:
             return None
-        shown = calibration.tone(got[0], got[1], got[2])
+        # (night: load_linear's fourth, the frames' labels, for Saturn's night side's black, as color_image hands it on)
+        shown = calibration.tone(got[0], got[1], got[2], night=got[3] if len(got) > 3 else None)
     except Exception:   # noqa: BLE001  (a frame the still cannot draw keeps the pass's white)
         return None
     c = np.asarray(got[0][0], np.float32)
