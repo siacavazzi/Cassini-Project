@@ -12912,13 +12912,54 @@ def rolling_base(u, p, tiles, used):
     return {t["n"] for t in base} if lum_base(u, p, tiles, used, base) else set()
 
 
-def _drawable(report):
-    """(set_laps) whether tile j is a copy a colour set at its place can be made of: placed, not partial, no lines
-    lost past MOVIE_LOST and something lit (patchy); a tile not made yet (report(j) None) is taken as one, so the
-    picture drawn while it is made (made_only, named apart) waits for nothing."""
+def _fit_copy(t):
+    """(_drawable, _overdue) Whether tile report t is a copy a mosaic movie draws at its place as it is: placed, not
+    partial, no lines lost past MOVIE_LOST and something lit (patchy); a tile not made yet (None) is taken as one, so
+    the picture drawn while it is made (made_only, named apart) waits for nothing."""
+    return t is None or ("offset" in t and not partial(t) and not patchy(t))
+
+
+def _overdue(u, report):
+    """(rolling_layout, set_laps) Whether tile j of a mosaic movie is a copy with lines lost (past MOVIE_LOST, so
+    patchy, but placed, lit and not partial) that is drawn as a fit one would be, because its place's newest fit copy
+    of its filter before it (_fit_copy) is older than the lap before its own. (A place with no fit copy before it
+    holds nothing: its copy is drawn where nothing else is, as it always was.) Held for its lines
+    lost, it held its place's last fit copy up for as long as every later copy of that filter lost lines: the 2006
+    halo search, 024SA HALOSRCHF001 (16 laps), lost 3-5% of every GRN copy at its fifth place after the first, and
+    that place stayed frozen at its first lap while the other four moved on through the fifteen more. So a place
+    falls at most one lap behind. A partial copy (most of it lost), one SPICE could not place, one showing nothing lit
+    (empty: a dark panel would flash up over a lit one) and one a movie would hold for its lost lines (lost_held: more
+    than MOVIE_HOLD_LOST lost, or lines lost across the picture rather than a strip along an edge) still hold their
+    place."""
+    if report is None:
+        return lambda j: False
+    where, lap, prev, memo = slots(u), lap_of(u), _lap_prev(u), {}
+
+    def overdue(j):
+        if j not in memo:
+            t = report(j)
+            # (only a copy whose lost lines are a strip along an edge, as a movie plays one (lost_held): lines lost
+            # across the picture drew it as a comb of black bars, 095SA NPOLEDYN001 N_0's last three frames (14-21%
+            # lost inside), 238SA FEATRAK001's and 2X2MOVIEA009's late copies (5-17%), so they still hold)
+            hit = (t is not None and where[j] is not None and "offset" in t and not partial(t) and not empty(t)
+                   and t.get("lost", 0.0) > MOVIE_LOST and not lost_held(t))
+            # (the newest fit copy before it at its place: one there in this lap or the last holds it, as before; none
+            # at all holds nothing, the copy is drawn where nothing else is, as before)
+            i = prev[j] if hit else None
+            while i is not None and not _fit_copy(report(i)):
+                i = prev[i]
+            memo[j] = hit and i is not None and lap[i] < lap[j] - 1
+        return memo[j]
+    return overdue
+
+
+def _drawable(report, u=None):
+    """(set_laps) whether tile j is a copy a colour set at its place can be made of: a fit copy (_fit_copy), or, of
+    pass u, one with lines lost that its place is overdue for (_overdue)."""
+    late = _overdue(u, report) if u is not None else (lambda j: False)
+
     def ok(j):
-        t = report(j) if report is not None else None
-        return t is None or ("offset" in t and not partial(t) and not patchy(t))
+        return _fit_copy(report(j) if report is not None else None) or late(j)
     return ok
 
 
@@ -12926,7 +12967,7 @@ def _whole_sets(u, upto, colour, report=None):
     """{slot: (lap, {filter: frame}, the frame that completed it)} of the newest lap at each slot of a mosaic movie
     that has taken a copy of every colour filter there that can be drawn (_drawable) by frame upto, and in order of
     frames the slots as each first completes ({slot: frame}): set_laps' and colour_start's one scan."""
-    where, lap, ok = slots(u), lap_of(u), _drawable(report)
+    where, lap, ok = slots(u), lap_of(u), _drawable(report, u)
     want = set(colour)
     took, best, first = {}, {}, {}
     for j in range(upto + 1):
@@ -13057,6 +13098,7 @@ def rolling_layout(u, n, cache, laps=1, made_only=False, skipped=None, fade=(0, 
     # each place's newest copies that are there to draw: a copy not made yet (made_only) or one SPICE could not
     # place leaves the copy before it up, so a place never drops out of the mosaic and comes back
     keep, seen, spare = [], {}, {}
+    late = _overdue(u, report)
     for j in range(n, -1, -1):
         # (a frame the classifier gave no place stays up on its own, under the newer ones, rather than taking the
         # place of every other such frame)
@@ -13072,10 +13114,11 @@ def rolling_layout(u, n, cache, laps=1, made_only=False, skipped=None, fade=(0, 
             continue
         if "offset" not in t:
             continue
-        if partial(t) or patchy(t):
+        if (partial(t) or patchy(t)) and not late(j):
             # a partial copy (most of it lost in downlink), or one with lines lost or nothing lit (patchy), holds the
             # place's whole copy before it up instead, and is drawn (a partial one under the rest, _window) only where
-            # its place has no whole copy
+            # its place has no whole copy; one with lines lost whose place has had no whole copy of its filter for a
+            # lap is drawn as a whole one (_overdue), so the place does not stay frozen a lap behind the others
             spare.setdefault(key, t)
             continue
         seen[key] = seen.get(key, 0) + 1
