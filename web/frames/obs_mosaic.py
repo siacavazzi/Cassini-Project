@@ -2162,11 +2162,13 @@ def plan(u, cache):
         for f in count:
             mine = [fr for fr in frames if fr[2] == f]
             picks += mine[::max(1, math.ceil(len(mine) / SCALE_FRAMES))]
-        levels, gains = {}, {}
+        levels, gains, least = {}, {}, []
         scale = pass_scale(sorted(picks, key=frames.index), u, colour or [max(count, key=count.get)],
                            bool(colour and len(colour) == 3 and colour[1] == "GRN" and colour[2] in reel.TRUE_BLUES),
-                           lit_levels=levels)
-        if frame_scaled(u):
+                           lit_levels=levels, frame_tops=least)
+        if not may_follow(scale, least):
+            pass   # (every frame measured is near the pass's white as it is: one scale, nothing read again)
+        elif frame_scaled(u):
             # (a movie pass's frames that its one white crushes get whites of their own; the pass's scale, measured on
             # the same frames as ever, is left as it is)
             whites = frame_whites(u, scale)
@@ -3491,7 +3493,7 @@ def followed(track, white, gamma=2.2):
     return white + e * (mine - white)
 
 
-def own_tops(u, scale):
+def own_tops(u, scale, note=None, hand=True):
     """Each frame's own top (I/F over the pass's black for its filter) for every frame of pass u, in order: the white
     on which it is as bright as its own still (still_white), at least FRAME_TOP_PCT of it (the pass's own measure: a
     still's white is on its lit pixels, and a frame lit all over, a ring close-up, went over it in a third of its
@@ -3500,11 +3502,17 @@ def own_tops(u, scale):
     the Saturn look's). math.inf for a frame that keeps the pass's white: mostly sky at the pass's black (a narrower
     white lifts its sky's grain off black, the bench of 12-03's full_black and full_banding; a pass with no dark sky
     has no such frame). None where it cannot be
-    measured. Each frame is read as pass_scale reads it (merged in I/F, handed on to its tile)."""
+    measured. Each frame is read as pass_scale reads it (merged in I/F, handed on to its tile; hand=False: handed on
+    to nothing, a survey's). note: a dict given here gets "sky" (each frame's share of sky, None in a pass with no
+    dark sky), "least" (each frame's FRAME_TOP_PCT percentile over its black) and "still" (its still_white, measured
+    for the sky frames too), in order, for a survey of the rule."""
     frames, cam = u["frames"], u["key"][2]
     blacks, white = scale.get("blacks") or {}, float(scale.get("white") or 0.0)
     gamma = scale.get("gamma", 2.2)
-    toe = float(scale.get("toe") or 0.0)   # (the soft toe over the pass's blacks: the height of its sky's grain; none in a pass with no dark sky)
+    # (the soft toe over the pass's blacks, the height of its sky's grain, where the pass has dark sky: a filled pass's
+    # toe is its shadows', and 40% of an Iapetus frame at the terminator is under twice it)
+    toe = float(scale.get("toe") or 0.0) if scale.get("sky_tops") else 0.0
+    seen = {}
     gap = u.get("repeat_gap", mosaic_benchmark.REPEAT_GAP)
     mode = calibration.mode()
     km = RADIUS.get(u["key"][0]) or SPECKS.get(u["key"][0], 0)
@@ -3512,38 +3520,60 @@ def own_tops(u, scale):
 
     def read(fr):
         with calibration.in_mode(mode):
-            whole, note = None, {}
-            if stacking.hand_room():
+            whole, differ = None, {}
+            if stacking.hand_room() or not hand:
                 try:
-                    whole = stacking.load_hdr(fr[0], gap, valid=True, clipped=True, note=note)
+                    whole = stacking.load_hdr(fr[0], gap, valid=True, clipped=True, note=differ)
                 except Exception:   # noqa: BLE001
                     whole = None
-            if whole is not None and not note.get("differ"):
+            if whole is not None and not differ.get("differ"):
                 lbl, iof = whole[0], whole[1]
                 clip = whole[4] if len(whole) > 4 else None
             else:
                 lbl, iof, _ = stacking.load_hdr(fr[0], gap)
                 clip = None
             top = None
-            if iof is not None and fr[2] in blacks and toe and float(np.mean(iof[::4, ::4] <= blacks[fr[2]] + FRAME_SKY_LEVEL * toe)) > FRAME_SKY_MOST:
-                top = math.inf
-            elif iof is not None and fr[2] in blacks:
-                top = still_white(lbl, iof, blacks[fr[2]], gamma, float(np.mean(clip)) if clip is not None else 0.0)
-                if top is not None:
-                    top = max(top + blacks[fr[2]], float(np.percentile(iof[::4, ::4], FRAME_TOP_PCT)))
-                if top is not None and fr[7] and km > 0:
-                    q = iof[::4, ::4].astype(np.float32)
-                    disk = _disk_pixels(q, iof.shape, fr[5], fr[6], km / (fr[7] * IFOV[cam]))
-                    if disk.size >= DISK_LEAST:
-                        top = max(top, float(np.percentile(disk, DISK_WHITE)))
-            if whole is not None:
+            if iof is not None and fr[2] in blacks:
+                q = iof[::4, ::4]
+                sky = float(np.mean(q <= blacks[fr[2]] + FRAME_SKY_LEVEL * toe)) if toe else None
+                least = float(np.percentile(q, FRAME_TOP_PCT))
+                mostly = sky is not None and sky > FRAME_SKY_MOST
+                still = None
+                if not mostly or note is not None:
+                    still = still_white(lbl, iof, blacks[fr[2]], gamma, float(np.mean(clip)) if clip is not None else 0.0)
+                if note is not None:
+                    seen[fr[1]] = (sky, least - blacks[fr[2]], still)
+                if mostly:
+                    top = math.inf
+                elif still is not None:
+                    top = max(still + blacks[fr[2]], least)
+                    if fr[7] and km > 0:
+                        disk = _disk_pixels(q.astype(np.float32), iof.shape, fr[5], fr[6], km / (fr[7] * IFOV[cam]))
+                        if disk.size >= DISK_LEAST:
+                            top = max(top, float(np.percentile(disk, DISK_WHITE)))
+            if whole is not None and hand:
                 stacking.hand_on(fr[0], gap, whole)   # (the tile's own from here on)
         return None if top is None else top if top == math.inf else top - blacks[fr[2]]
     with concurrent.futures.ThreadPoolExecutor(MOVIE_WORKERS) as pool:
         own = list(pool.map(read, frames))
+    if note is not None:
+        for j, name in enumerate(("sky", "least", "still")):
+            note[name] = [seen.get(fr[1], (None, None, None))[j] for fr in frames]
     k = (scale["headroom"] if scale.get("sat_white") and scale.get("headroom") else 1.0) * (RING_HEADROOM if _ring(u) and u.get("movie") and not u.get("mosaic") else 1.0)
     # (a top over the pass's white, or not over 0, is the pass's: the track never goes over it)
     return [None if w is None else white if w == math.inf or not w > 0 else min(w * k, white) for w in own]
+
+
+def may_follow(scale, least):
+    """(pure) False where no frame of a pass can leave its white: every frame the scale was measured on (least: their
+    FRAME_TOP_PCT percentiles over their blacks, pass_scale's) is drawn at SCENE_DEADBAND's 80% of white or over by the
+    pass's white and gamma. A frame's own top is at least that percentile, and the scene's white at least its top, so
+    such a pass keeps its one scale whatever its stills show, and its frames need not be read again (own_tops)."""
+    white, gamma = float(scale.get("white") or 0.0), scale.get("gamma", 2.2)
+    if white <= 0 or not least:
+        return False
+    g = float(gamma) if isinstance(gamma, (int, float)) and gamma > 0 else 2.2
+    return any(v is not None and (max(v, 0.0) / white) ** (1.0 / g) < SCENE_DEADBAND[0] for v in least)
 
 
 def frame_whites(u, scale, own=None):
@@ -3633,7 +3663,7 @@ def frame_scale(scale, fid):
     return out
 
 
-def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_levels=None):
+def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_levels=None, frame_tops=None):
     """The display scale of every tile of the pass (calibration.shared_scale over its frames merged in I/F, as
     mosaic_benchmark.display_scale): {"blacks": {filter: I/F}, "white": I/F, "gamma"}. Where the body fills
     the frames (the middle of most frames on its disk, as in Titan's maps), black goes to the darkest of the body, white to
@@ -3643,7 +3673,8 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
     true colour set; sky_tops = optional {filter: I/F} overriding how far above its sky each filter's black sits
     (the measured values come back as "sky_tops", with the soft "toe" above black). lit_levels: a dict given here gets
     each filter's lit median on the scale (linear, white = 1), which the luminance base's gains come from; the
-    scale itself is the same with or without it."""
+    scale itself is the same with or without it. frame_tops: a list given here gets each frame's FRAME_TOP_PCT
+    percentile over its black (may_follow's)."""
     by, disks, each, bodies, times = {}, {}, [], {}, {}
     # the frames read and calibrated MOVIE_WORKERS at once (in order: the same scale), so a cold pass's plan is not
     # one frame after another (021TI REGMAPNA001: 67 frames, 28 s of a 100 s first movie frame)
@@ -3900,6 +3931,9 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
             # half the toe, so from there up the picture is as before and the darkest percent keeps its shape
             out["toe"] = FILLED_TOE * white
             out["blacks"] = {f: b - out["toe"] / 2 for f, b in blacks.items()}
+    if frame_tops is not None:
+        frame_tops.extend(float(np.percentile(g[0], FRAME_TOP_PCT)) - out["blacks"][fr[2]]
+                          for fr, g in zip(frames, read_all) if g is not None and fr[2] in out["blacks"])
     mine = [f for f in (drawn or []) if f in by]
     if calibration.false_balanced() and len(mine) == 3 and not true_colour:
         # false color: each band's gain to bring the body's lit median (above that band's black) to the bands'
