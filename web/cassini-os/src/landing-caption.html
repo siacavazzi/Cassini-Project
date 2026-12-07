@@ -46,11 +46,13 @@ body.phone #landcap { top: calc(env(safe-area-inset-top, 0px) + 40px); font-size
   const ready = () => typeof state !== "undefined" && document.getElementById("loading") && document.getElementById("loading").hidden;
   const covered = () => (window.cassiniWelcome && cassiniWelcome.on) || [...document.querySelectorAll(".cutscene, #ambient")].some(e => !e.hidden && e.offsetParent);
   const win = L.full === "W" ? document.getElementById("wacard") : L.full === "N" ? document.getElementById("imgcard") : null;
-  const until = L.fullUntil ? utcToEt(L.fullUntil) : null;
-  let fullState = win && until !== null ? "wait" : "done";   // wait, on, done
+  let until = null;                                        // utcToEt is defined in a later script: read it on the first ready tick
+  let fullState = win && L.fullUntil ? "wait" : "done";   // wait, on, done
+  let seenAt = 0;                                          // wall clock of the last uncovered tick: ticks slow down on a busy page
 
   const tick = setInterval(() => {
     if (!ready()) return;
+    if (until === null && L.fullUntil) until = utcToEt(L.fullUntil);
     // the mosaic's window in full view while its mosaic builds (under the welcome too: the clock waits with it)
     if (fullState === "wait" && window.cassiniWM && !win.hidden) { cassiniWM.full(win, true); fullState = "on"; }
     else if (fullState === "on") {
@@ -59,10 +61,12 @@ body.phone #landcap { top: calc(env(safe-area-inset-top, 0px) + 40px); font-size
     }
     // the caption, for its time on an uncovered view
     if (!gone && !covered()) {
-      if (!shownFor) show(L.label, date);
-      shownFor += 250;
+      const now = Date.now();
+      if (!seenAt && !shownFor) show(L.label, date);
+      if (seenAt) shownFor += now - seenAt;
+      seenAt = now;
       if (shownFor >= SHOW_MS) hide();
-    }
+    } else seenAt = 0;
     if (gone && fullState === "done") clearInterval(tick);
   }, 250);
 })();
