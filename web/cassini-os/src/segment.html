@@ -99,7 +99,9 @@ body.phone #segbar button { padding: 6px 11px; }
       mosaics: opt("cameras.mosaics", true) && window.cassiniMosaics !== false ? "1" : "0", steady: opt("movies.steady", true) ? "1" : "0",
       color: opt("cameras.composites", true) ? "1" : "0", processed: opt("cameras.processedFrames", true) === false ? "0" : "1",
       center: opt("cameras.autoCenter", true) === false ? "0" : "1", trail: String(opt("movies.trail", 0) || 0), laps: String(opt("movies.laps", 1) || 1),
-      fade: String(opt("movies.mosaicFrames", "rolling") === "whole" ? 0 : opt("movies.fade", 0) || 0), persist: String(opt("movies.persist", 35) ?? 35),
+      // (Automatic: a stretch's passes that play whole show only lap ends, whose fade-0 pictures the build made; the
+      // rest roll with the fade asked)
+      fade: String(opt("movies.mosaicFrames", "auto") === "whole" ? 0 : opt("movies.fade", 0) || 0), persist: String(opt("movies.persist", 35) ?? 35),
       steady_smooth: String(window.cassiniStabilize ? window.cassiniStabilize() : 0),
       exposure: String(window.cassiniExposure ? window.cassiniExposure() : 0) });
     return q.toString() + (window.cassiniLook ? window.cassiniLook() : "");

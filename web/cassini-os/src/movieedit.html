@@ -490,10 +490,12 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
   // Mosaics: the editor's choice (whole: a mosaic pass once, finished, and a mosaic movie a lap at a time; tiles: every
   // tile as it is taken), else as the windows have them (Settings > Movie > Mosaic movie frames for mosaic movies,
   // Settings > Playback > Complete mosaics only for mosaic passes); the plan's, the levels' and the film's (export.py mos=)
-  const winWhole = () => opt("movies.mosaicFrames", "rolling") === "whole";
+  const winWhole = () => opt("movies.mosaicFrames", "auto") === "whole";
+  // Automatic (the setting's default): the film's plan plays each mosaic movie as obs_mosaic.plays_whole has it
+  const winAuto = () => opt("movies.mosaicFrames", "auto") === "auto";
   const winComplete = () => !!opt("playback.completeMosaics", false) && opt("cameras.mosaics", true) !== false;
   const wholeLaps = () => ME.mos ? ME.mos === "whole" : winWhole();
-  const mosQ = () => ME.mos ? `&mos=${ME.mos}` : `${winWhole() ? "&whole=1" : ""}${winComplete() ? "&complete=1" : ""}`;
+  const mosQ = () => ME.mos ? `&mos=${ME.mos}` : `${winWhole() ? "&whole=1" : winAuto() ? "&whole=auto" : ""}${winComplete() ? "&complete=1" : ""}`;
   const why = e => !camsOf().includes(e.cam) ? "camera" : ME.drop.has(e.id) ? "removed" : ME.targets && !ME.targets.has(e.target || "UNKNOWN") ? "target"
     : ME.filters && !ME.filters.has(e.filters) ? "filter" : "";
   const kept = e => !why(e);
@@ -1179,7 +1181,7 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
     $("mectr").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === (ME.ctr == null ? "" : ME.ctr ? "1" : "0"))));
     $("memos").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === (ME.mos || ""))));
     const mp = new Set(ME.frames.filter(e => e.pass && ofCam(e)).map(e => e.pass)).size;
-    $("memosnote").textContent = ME.mos === "off" ? "No mosaics: every frame of a mosaic or a ring strip on its own, its color picture once a filter set is complete." : ME.mos === "tiles" || !ME.mos && !winWhole() && !winComplete() ? "Each mosaic builds up tile by tile."
+    $("memosnote").textContent = ME.mos === "off" ? "No mosaics: every frame of a mosaic or a ring strip on its own, its color picture once a filter set is complete." : !ME.mos && winAuto() ? `Default (as the camera windows): mosaic movies with long laps (as Saturn's hexagon movies) a lap at a time, the others tile by tile; mosaic passes ${winComplete() ? `once, finished${mp ? ` (${mp.toLocaleString()} here)` : ""}` : "tile by tile"}.` : ME.mos === "tiles" || !ME.mos && !winWhole() && !winComplete() ? "Each mosaic builds up tile by tile."
       : ME.mos === "whole" || winWhole() && winComplete() ? `Each mosaic whole: a pass once, finished${mp ? ` (${mp.toLocaleString()} here)` : ""}, a mosaic movie once a lap.`
       : winWhole() ? "Default (as the camera windows): mosaic movies a lap at a time, mosaic passes tile by tile." : `Default (as the camera windows): mosaic passes once, finished${mp ? ` (${mp.toLocaleString()} here)` : ""}; mosaic movies tile by tile.`;
     $("mecrop").setAttribute("aria-pressed", String(!!cropping));
