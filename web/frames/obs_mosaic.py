@@ -8045,6 +8045,11 @@ TINT_SET_MOVE = 10.0   # canvas px: a colour set whose bodies the movie moves fu
 #                        as colour (Dione 141DI MUTUALEVE002 with Tethys passing: R/B 1.22 on Dione against Full color's 1.07)
 
 
+SET_HUE_DISK = 0.9      # of the target's radius: set_hue measures the set's colour on its disk this far in
+SET_HUE_LIT = 0.25      # of the disk's bright end (99th percentile): its lit pixels
+SET_HUE_LEAST = 100     # lit pixels: fewer on the disk, and the set's frames play grey (a speck's)
+
+
 def set_moves(moved):
     """The furthest the movie moved any body of a colour set's planes (_per_body_planes' {name: [[dx, dy] or None]}),
     canvas px."""
@@ -8074,16 +8079,22 @@ def set_hue(u, ids):
     try:
         path = {fr[1]: fr[0] for fr in u["frames"]}
         if len(ids) == 3 and all(i in path for i in ids):
-            imgs, valid, _, report = color_image.load_aligned([path[i] for i in ids])
+            imgs, valid, lbl, report = color_image.load_aligned([path[i] for i in ids])
             if len(imgs) == 3 and not report.get("per_body_failed") and not color_image.unaligned(report.get("aligned") or []):
                 # (as drawn: each channel over the pixel's mean, so the movie's frame, drawn on its own gamma,
                 # comes out in the same colour Full color shows, tint_hue)
                 disp = np.stack([(im[..., 0] if im.ndim == 3 else im).astype(np.float32) / 255 for im in imgs], -1)
                 y = disp.mean(axis=2)
                 ok = np.asarray(valid, bool) & (disp.min(axis=2) > 0)
-                if ok.sum() >= LUM_MATCH_MIN:
-                    lit = ok & (y > TINT_LIT * float(np.percentile(y[ok], 99)))
-                    if lit.sum() >= LUM_MATCH_MIN:
+                # (on the target's own disk where SPICE puts it, SET_HUE_DISK of its radius in: 028MI PHOTOM001's set
+                # is mostly Saturn behind Mimas, and all that was lit took Saturn's hue, a blue Mimas)
+                disk = color_image._still_disk(lbl, disp.shape[:2]) if lbl is not None else None
+                if disk is not None:
+                    yy, xx = np.ogrid[:disp.shape[0], :disp.shape[1]]
+                    ok &= (xx - disk[0]) ** 2 + (yy - disk[1]) ** 2 <= (SET_HUE_DISK * disk[2]) ** 2
+                if ok.sum() >= SET_HUE_LEAST:
+                    lit = ok & (y > SET_HUE_LIT * float(np.percentile(y[ok], 99)))
+                    if lit.sum() >= SET_HUE_LEAST:
                         got = np.median(disp[lit] / y[lit][:, None], axis=0).astype(np.float32)
     except Exception as e:   # noqa: BLE001  (no registered set: grey, as a set whose registration fails)
         print(f"No registered hue for the set {ids}: {e}", flush=True)
