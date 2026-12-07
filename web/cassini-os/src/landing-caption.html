@@ -44,7 +44,10 @@ body.phone #landcap { top: calc(env(safe-area-inset-top, 0px) + 40px); font-size
 
   const date = new Date(L.t + "Z").toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   const ready = () => typeof state !== "undefined" && document.getElementById("loading") && document.getElementById("loading").hidden;
-  const covered = () => (window.cassiniWelcome && cassiniWelcome.on) || [...document.querySelectorAll(".cutscene, #ambient")].some(e => !e.hidden && e.offsetParent);
+  // covered: the welcome is up, or due and not yet seen (on a first visit it opens only after a few quiet seconds, so the
+  // caption waits for it rather than showing first), or a cutscene or ambient mode is
+  const W = () => window.cassiniWelcome;
+  const covered = () => (W() && (W().on || (W().due && !W().seen))) || [...document.querySelectorAll(".cutscene, #ambient")].some(e => !e.hidden && e.offsetParent);
   const win = L.full === "W" ? document.getElementById("wacard") : L.full === "N" ? document.getElementById("imgcard") : null;
   let until = null;                                        // utcToEt is defined in a later script: read it on the first ready tick
   let fullState = win && L.fullUntil ? "wait" : "done";   // wait, on, done

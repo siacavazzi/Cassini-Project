@@ -14691,7 +14691,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"ba33131e2638";
+  const BUILD = /*BUILD*/"46ab1f6132ed";
   const FRAMES = (() => {                       // the frame server, chosen as the camera window chooses it
     const q = new URLSearchParams(location.search).get("frames");
     if (q) return q.replace(/\/$/, "");
@@ -14744,7 +14744,10 @@ void main() {
 
   const date = new Date(L.t + "Z").toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
   const ready = () => typeof state !== "undefined" && document.getElementById("loading") && document.getElementById("loading").hidden;
-  const covered = () => (window.cassiniWelcome && cassiniWelcome.on) || [...document.querySelectorAll(".cutscene, #ambient")].some(e => !e.hidden && e.offsetParent);
+  // covered: the welcome is up, or due and not yet seen (on a first visit it opens only after a few quiet seconds, so the
+  // caption waits for it rather than showing first), or a cutscene or ambient mode is
+  const W = () => window.cassiniWelcome;
+  const covered = () => (W() && (W().on || (W().due && !W().seen))) || [...document.querySelectorAll(".cutscene, #ambient")].some(e => !e.hidden && e.offsetParent);
   const win = L.full === "W" ? document.getElementById("wacard") : L.full === "N" ? document.getElementById("imgcard") : null;
   let until = null;                                        // utcToEt is defined in a later script: read it on the first ready tick
   let fullState = win && L.fullUntil ? "wait" : "done";   // wait, on, done
