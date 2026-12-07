@@ -3391,6 +3391,7 @@ FRAME_SKY_LEVEL = 2.0  # ... sky: at most this many times the pass's toe (the he
                        # the very frames the pass's white crushes
 FRAME_TOP_PCT = 99.9   # (own_tops) a frame's top at least this percentile of it (the pass's own percentile, shared_scale's)
 STRETCH_GAP = 5.0      # (frame_whites) a pause this many times a movie's usual step starts a new stretch
+STEP_SMOOTH = int(os.environ.get("CASSINI_STEP_SMOOTH", "2"))   # (step_gains) SCENE_SMOOTH for a mosaic so far: it dims this many frames ahead of a brighter tile
 STEP_TAG = "-xw"       # (layout) in the name of a mosaic so far that is brightened: its gain in hundredths after it
 
 
@@ -3590,7 +3591,7 @@ def step_gains(u, scale, own=None):
     known = [k for k in range(len(frames)) if own[k] is not None]
     if not known or not any(own[k] < (1 - SCENE_DEADBAND[0]) * white for k in known):
         return {}
-    track = scene_track([own[min(known, key=lambda q: abs(q - k))] for k in range(len(frames))], so_far=True)
+    track = scene_track([own[min(known, key=lambda q: abs(q - k))] for k in range(len(frames))], STEP_SMOOTH, so_far=True)
     end = float(track[-1])
     out = {}
     for k, mine in enumerate(followed(track, end)):
