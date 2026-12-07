@@ -12908,8 +12908,9 @@ def _fit_copy(t):
 
 def _overdue(u, report):
     """(rolling_layout, set_laps) Whether tile j of a mosaic movie is a copy with lines lost (past MOVIE_LOST, so
-    patchy, but placed, lit and not partial) that is drawn as a fit one would be, because its place has taken no fit
-    copy of its filter (_fit_copy) in its lap or the lap before, back to the frame before it. Held for its lines
+    patchy, but placed, lit and not partial) that is drawn as a fit one would be, because its place's newest fit copy
+    of its filter before it (_fit_copy) is older than the lap before its own. (A place with no fit copy before it
+    holds nothing: its copy is drawn where nothing else is, as it always was.) Held for its lines
     lost, it held its place's last fit copy up for as long as every later copy of that filter lost lines: the 2006
     halo search, 024SA HALOSRCHF001 (16 laps), lost 3-5% of every GRN copy at its fifth place after the first, and
     that place stayed frozen at its first lap while the other four moved on through the fifteen more. So a place
@@ -12924,12 +12925,12 @@ def _overdue(u, report):
             t = report(j)
             hit = (t is not None and where[j] is not None and "offset" in t and not partial(t) and not empty(t)
                    and t.get("lost", 0.0) > MOVIE_LOST)
+            # (the newest fit copy before it at its place: one there in this lap or the last holds it, as before; none
+            # at all holds nothing, the copy is drawn where nothing else is, as before)
             i = prev[j] if hit else None
-            while hit and i is not None and lap[i] >= lap[j] - 1:
-                if _fit_copy(report(i)):
-                    hit = False
+            while i is not None and not _fit_copy(report(i)):
                 i = prev[i]
-            memo[j] = hit
+            memo[j] = hit and i is not None and lap[i] < lap[j] - 1
         return memo[j]
     return overdue
 

@@ -7,7 +7,8 @@
    pass of one filter (rolling_layout's hold) alike.
 2. A partial copy (most of the frame lost), one SPICE could not place and one with nothing lit (empty) still hold.
 3. The pictures of a pass the rule does not change keep their names (the layout's name, which the cache files are
-   named by): a pass with no lost lines, and one whose lossy copies are each followed by a fit one within a lap.
+   named by): a pass with no lost lines, one whose lossy copies are each followed by a fit one within a lap, and one
+   whose place lost lines in a filter from its first copy on (no fit copy to hold up).
 Run: python web/test_mosaic_stuck_place.py"""
 import json
 import os
@@ -160,7 +161,10 @@ print("partial, unplaced and empty copies hold as before; ok")
 # ---------- 3. passes the rule does not change keep their pictures' names ----------
 for name, bad in (("CLEAN", {}),
                   # a lossy copy here and there, each place's next lap fit again: held a lap, as before
-                  ("SPOTTY", {at(2, 0, "GRN"): LOSSY, at(4, 1, "RED"): LOSSY, at(5, 2, "BL1"): LOSSY, at(6, 2, "BL1"): {"lost": 0.02}})):
+                  ("SPOTTY", {at(2, 0, "GRN"): LOSSY, at(4, 1, "RED"): LOSSY, at(5, 2, "BL1"): LOSSY, at(6, 2, "BL1"): {"lost": 0.02}}),
+                  # a place whose every copy of a filter lost lines, from the first: no fit copy is held up there, its
+                  # newest is drawn where nothing else is, as before (024SA HALOSRCHF001's other four places' GRN)
+                  ("LOSSY1", {at(lap, 1, "GRN"): LOSSY for lap in range(1, LAPS + 1)})):
     with old_rule():
         u, cache = make_pass(name, colour_seq, COLOUR, "RED", bad)
         _, old = worst_lag(u, cache, COLOUR)
