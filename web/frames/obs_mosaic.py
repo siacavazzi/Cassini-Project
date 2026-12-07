@@ -12940,8 +12940,10 @@ def _overdue(u, report):
     lost, it held its place's last fit copy up for as long as every later copy of that filter lost lines: the 2006
     halo search, 024SA HALOSRCHF001 (16 laps), lost 3-5% of every GRN copy at its fifth place after the first, and
     that place stayed frozen at its first lap while the other four moved on through the fifteen more. So a place
-    falls at most one lap behind. A partial copy (most of it lost), one SPICE could not place, and one showing nothing lit
-    (empty: a dark panel would flash up over a lit one) still hold their place."""
+    falls at most one lap behind. A partial copy (most of it lost), one SPICE could not place, one showing nothing lit
+    (empty: a dark panel would flash up over a lit one) and one a movie would hold for its lost lines (lost_held: more
+    than MOVIE_HOLD_LOST lost, or lines lost across the picture rather than a strip along an edge) still hold their
+    place."""
     if report is None:
         return lambda j: False
     where, lap, prev, memo = slots(u), lap_of(u), _lap_prev(u), {}
@@ -12949,8 +12951,11 @@ def _overdue(u, report):
     def overdue(j):
         if j not in memo:
             t = report(j)
+            # (only a copy whose lost lines are a strip along an edge, as a movie plays one (lost_held): lines lost
+            # across the picture drew it as a comb of black bars, 095SA NPOLEDYN001 N_0's last three frames (14-21%
+            # lost inside), 238SA FEATRAK001's and 2X2MOVIEA009's late copies (5-17%), so they still hold)
             hit = (t is not None and where[j] is not None and "offset" in t and not partial(t) and not empty(t)
-                   and t.get("lost", 0.0) > MOVIE_LOST)
+                   and t.get("lost", 0.0) > MOVIE_LOST and not lost_held(t))
             # (the newest fit copy before it at its place: one there in this lap or the last holds it, as before; none
             # at all holds nothing, the copy is drawn where nothing else is, as before)
             i = prev[j] if hit else None

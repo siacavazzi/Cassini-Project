@@ -5,7 +5,9 @@
    024SA HALOSRCHF001: its fifth place's GRN lost 3-5% of every copy after the first, and the place stayed on lap 1
    through fifteen more laps), the newest is drawn from the lap after the last fit one, in colour (set_laps) and in a
    pass of one filter (rolling_layout's hold) alike.
-2. A partial copy (most of the frame lost), one SPICE could not place and one with nothing lit (empty) still hold.
+2. A partial copy (most of the frame lost), one SPICE could not place, one with nothing lit (empty) and one a movie
+   holds for its lost lines (lost_held: lines lost across the picture, 095SA NPOLEDYN001's combs, or past
+   MOVIE_HOLD_LOST) still hold.
 3. The pictures of a pass the rule does not change keep their names (the layout's name, which the cache files are
    named by): a pass with no lost lines, one whose lossy copies are each followed by a fit one within a lap, and one
    whose place lost lines in a filter from its first copy on (no fit copy to hold up).
@@ -30,7 +32,9 @@ sys.argv = [sys.argv[0]]
 OFFS = [(-380, -380), (380, -380), (0, 380)]
 SCALE = {"blacks": {}, "white": 1, "gamma": 2.2}
 COLOUR = ["RED", "GRN", "BL1"]
-LOSSY = {"lost": 0.05}                              # lines lost past MOVIE_LOST, under PARTIAL: patchy, not partial
+LOSSY = {"lost": 0.05, "lost_inside": 0.006}       # lines lost past MOVIE_LOST as a strip along an edge: patchy, not partial
+ACROSS = {"lost": 0.15, "lost_inside": 0.12}         # lines lost across the picture (a comb): a movie holds it (lost_held)
+HEAVY = {"lost": 0.3, "lost_inside": 0.005}          # a strip, but past MOVIE_HOLD_LOST: a movie holds it too
 PARTIAL = {"lost": 0.6}
 EMPTY = {"top": 20, "floor": 10}                     # nothing lit (empty)
 UNPLACED = "unplaced"
@@ -145,7 +149,7 @@ assert before == LAPS - 2 and after <= 1, (before, after)
 print(f"one filter: {before} laps behind before, {after} after; ok")
 
 # ---------- 2. partial, unplaced and empty copies still hold ----------
-for kind, what in (("partial", PARTIAL), ("unplaced", UNPLACED), ("empty", EMPTY)):
+for kind, what in (("partial", PARTIAL), ("unplaced", UNPLACED), ("empty", EMPTY), ("across", ACROSS), ("heavy", HEAVY)):
     bad = {at(lap, 2, "GRN"): what for lap in range(2, LAPS + 1)}
     with old_rule():
         u, cache = make_pass("HOLD" + kind, colour_seq, COLOUR, "RED", bad)
@@ -156,7 +160,7 @@ for kind, what in (("partial", PARTIAL), ("unplaced", UNPLACED), ("empty", EMPTY
     report = lambda j: om.tile(u, j, cache, SCALE)
     held = om.set_laps(u, len(colour_seq) - 1, COLOUR, report)
     assert held[(om.slots(u)[at(1, 2, "GRN")], "GRN")] == at(1, 2, "GRN"), (kind, held)
-print("partial, unplaced and empty copies hold as before; ok")
+print("partial, unplaced, empty, lost-across and heavily lost copies hold as before; ok")
 
 # ---------- 3. passes the rule does not change keep their pictures' names ----------
 for name, bad in (("CLEAN", {}),
