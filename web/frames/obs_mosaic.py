@@ -2176,7 +2176,7 @@ def plan(u, cache):
                 scale["frame_white"] = whites
         elif step_scaled(u):
             # (a mosaic's picture as it builds is brightened to what it holds so far: so_far; its tiles as they were)
-            gains = step_gains(u, scale)
+            gains = step_gains(u, scale, drawn=colour or [max(count, key=count.get)])
         # the rotation from the camera's frame to north up: the angle between where the geometry cache puts
         # the body and where processed_frame does, from the first tile placed well off the body's centre
         angle, ref = 0.0, None
@@ -3673,21 +3673,25 @@ def frame_whites(u, scale, own=None):
     return out
 
 
-def step_gains(u, scale, own=None):
+def step_gains(u, scale, own=None, drawn=None):
     """{tile n: gain} of a mosaic's picture so far (so_far with tiles 0..n) where it is brightened (step_scaled): the
     scene's white so far (scene_track over the tiles' own tops, every tile taken staying in the picture), against the
     finished mosaic's (the track's end, so the finished mosaic's gain is 1 and its picture as before), followed as
     far as SCENE_FOLLOW, at most SCENE_MOST, to 1/100; only the tiles whose picture is brightened are listed. Each
     filter's tiles among themselves, as a movie's frames (frame_whites), and the picture by the least of the gains of
-    the filters in it so far, so a colour mosaic waits for its brightest band. A tile of sky is no scene of its own:
-    its filter's nearest top stands for it, and it is brightened with the picture."""
+    the filters it is drawn from (drawn: plan's colour, or its grey filter; every filter when not given) in it so far,
+    so a colour mosaic waits for its brightest band, and a tile or two of another filter in a grey mosaic (049IA
+    ORSHIRES001's GRN and VIO tiles among 17 clear ones), each the only scene of its filter, do not hold the picture
+    at the pass's white. A tile of sky is no scene of its own: its filter's nearest top stands for it, and it is
+    brightened with the picture."""
     frames = u["frames"]
     white = float(scale.get("white") or 0.0)
     if white <= 0 or len(frames) < 2:
         return {}
     own, hard = _own(own_tops(u, scale) if own is None else own, white)
     least = np.full(len(frames), np.inf)
-    for f in dict.fromkeys(fr[2] for fr in frames):
+    mine = [f for f in dict.fromkeys(fr[2] for fr in frames) if not drawn or f in drawn]
+    for f in mine or dict.fromkeys(fr[2] for fr in frames):
         ks = [k for k in range(len(frames)) if frames[k][2] == f]
         known = [k for k in ks if own[k] is not None]
         if not known:
@@ -3697,10 +3701,10 @@ def step_gains(u, scale, own=None):
         end = float(track[-1])
         gains = end / followed(track, end, scale.get("gamma", 2.2))
         # (the filter's gain holds from each of its tiles to its next; before its first it has no say)
-        mine = np.full(len(frames), np.inf)
+        held = np.full(len(frames), np.inf)
         for j, k in enumerate(ks):
-            mine[k:] = gains[j]
-        least = np.minimum(least, mine)
+            held[k:] = gains[j]
+        least = np.minimum(least, held)
     out = {}
     for k, g in enumerate(least):
         g = round(min(float(g), SCENE_MOST) * 100) / 100 if np.isfinite(g) else 1.0

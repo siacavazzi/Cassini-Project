@@ -98,6 +98,14 @@ def test_a_dark_filter_is_no_dark_scene():
     assert gains[2] > 3 and 23 not in gains
 
 
+def test_a_grey_mosaic_is_not_held_by_another_filter_s_tile():
+    u = {"frames": _frames(len(IAPETUS))}
+    u["frames"][3] = u["frames"][3][:2] + ("GRN",) + u["frames"][3][3:]
+    own = [W * v for v in IAPETUS]
+    gains = om.step_gains(u, {"white": W}, own, drawn=["CL1/CL2"])
+    assert gains[3] > 3 and gains[10] > 3 and om.step_gains(u, {"white": W}, own)[2] > 3 and 10 not in om.step_gains(u, {"white": W}, own)
+
+
 def test_sky_frames_follow_their_neighbours():
     u = {"frames": _frames(len(IAPETUS))}
     own = [W * v for v in IAPETUS]
