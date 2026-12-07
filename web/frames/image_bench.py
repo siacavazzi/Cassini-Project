@@ -1010,14 +1010,20 @@ def check_row(it, bd, cd, bm=None, cm=None):
     return out
 
 
-def compare(base_dir, cand_dir, out, targets=(), notes=None, log=print, procs=None):
+def compare(base_dir, cand_dir, out, targets=(), notes=None, log=print, procs=None, only=None):
     """The report: summary.json, report.md and index.html in out, with a sheet for every changed picture (the
-    items measured side by side over the free cores)."""
+    items measured side by side over the free cores). only: the items a scoped run built (--items), so the items it
+    left out on purpose are not counted as not built."""
     os.makedirs(os.path.join(out, "sheets"), exist_ok=True)
     B, C = (json.load(open(os.path.join(d, "build.json"))) for d in (base_dir, cand_dir))
     notes = notes or {}
     items = load_items()
     names = {it["name"] for it in items}
+    if only:
+        unknown = sorted(set(only) - names)
+        if unknown:
+            raise SystemExit(f"--items name items not in image_bench_items.json: {', '.join(unknown)}")
+        items = [it for it in items if it["name"] in only]
     targets = set(targets)
     unknown = sorted((targets - {"all"}) - names) + sorted(set(notes) - names)
     if unknown:
@@ -1228,6 +1234,7 @@ def main():
     c.add_argument("base")
     c.add_argument("candidate")
     c.add_argument("--out", required=True)
+    c.add_argument("--items", help="only these items (comma separated): a scoped run's, the rest left out of the report")
     c.add_argument("--target", default="")
     c.add_argument("--notes")
     k = sub.add_parser("check", help="judge one results folder with the checks (no base): every item's check results")
@@ -1246,7 +1253,8 @@ def main():
         REPO = os.environ["CASSINI_BENCH_REPO"]
     if args.cmd == "compare":
         notes = json.load(open(args.notes)) if args.notes else {}
-        s = compare(args.base, args.candidate, args.out, set(filter(None, args.target.split(","))), notes)
+        s = compare(args.base, args.candidate, args.out, set(filter(None, args.target.split(","))), notes,
+                    only=set(args.items.split(",")) if args.items else None)
         sys.exit(1 if s["verdict"] == "FAIL" else 0)
     if args.cmd == "check":
         sys.exit(check_result(args.result, set(args.items.split(",")) if args.items else None, args.json))
@@ -1278,7 +1286,7 @@ def main():
     cand = build_commit(args.candidate, hosts, cfg, names, args.slots, args.keep_cache, log, args.keep_worktree)
     out = args.out or os.path.join(cfg["root"], "reports", f"{os.path.basename(base)[:12]}-{os.path.basename(cand)[:12]}")
     notes = json.load(open(args.notes)) if args.notes else {}
-    s = compare(base, cand, out, set(filter(None, args.target.split(","))), notes, log)
+    s = compare(base, cand, out, set(filter(None, args.target.split(","))), notes, log, only=names)
     log(f"done in {(time.time() - t0) / 60:.1f} min: {s['verdict']}")
     sys.exit(1 if s["verdict"] == "FAIL" else 0)
 
