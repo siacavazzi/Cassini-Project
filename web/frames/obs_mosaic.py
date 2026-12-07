@@ -8140,6 +8140,7 @@ def _onto_frame(colour, grey):
                           borderMode=cv2.BORDER_CONSTANT, borderValue=0)
 
 
+TINT_TOP = 0.97         # linear: the most a channel of a frame drawn in one set hue reaches over the frame's own grey
 TINT_SET_MOVE = 10.0   # canvas px: a colour set whose bodies the movie moves further than this between its filters
 #                        (_per_body_planes) is tinted with one hue measured on the set as Full color registers it
 #                        (set_hue), not per pixel: its channels do not line up, and per pixel their misregistration came out
@@ -8335,12 +8336,14 @@ def tinted_frame(colour, grey, gamma=2.2, same=False, body=None, speck=False, on
     h = own * w + rest * (1 - w)
     out = h * (g * match)[..., None]
     if one_hue is not None:
-        # (one hue over the whole frame: a channel the hue raises past 1 is rolled off with the others by the same
-        # share (calibration._shoulder, as a composite's brightest channel is), not cut at white alone: Janus's warm
-        # set hue (1.20 red) drew 6.7% of m-janus10's evened frame 23 red at 255, its own picture there under white)
-        lin = np.ascontiguousarray(out.transpose(2, 0, 1), dtype=np.float32)
-        calibration._shoulder(lin, calibration.SHOULDER)
-        out = lin.transpose(1, 2, 0)
+        # (one hue over the whole frame: where it would take a channel past TINT_TOP, the pixel's hue fades toward
+        # its own grey, as a bright highlight loses its colour, instead of one channel cutting at white: Janus's warm
+        # set hue (1.20 red) drew 5.7% of m-janus10's evened frame 23 red at 255, its own picture there under white)
+        lum = (g * match)[..., None].astype(np.float32)
+        top = out.max(axis=2, keepdims=True)
+        room = np.maximum(lum, TINT_TOP)
+        share = np.where(top > room, (room - lum) / np.maximum(top - lum, 1e-6), 1.0)
+        out = lum + (out - lum) * np.clip(share, 0, 1)
     out = np.clip(out, 0, 1)
     # where the frame clipped (a clear frame over-exposed on the planet behind the body it was exposed for) its
     # brightness says nothing: the set's own picture there, fading in from CLIP_FROM, so no flat white blotch

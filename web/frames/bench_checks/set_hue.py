@@ -66,9 +66,11 @@ ITEMS = [
      "watch": "Dione with Tethys passing, 2010-12-06: pink and green streaks and a yellow cast in movie mode only",
      "checks": {"set_hue_streaks": {}}},
     {"name": "wind138-saturn-movie", "kind": "pass", "frame": "N1663229817_1", "group": "hard",
-     "watch": "Saturn wind movie whose colour sets the movie moves 134 px between filters", "checks": {"set_hue_streaks": {}}},
+     "watch": "Saturn wind movie, a false colour set (CB2, MT2, BL1) whose bodies move 134 px between filters: stays as main draws it",
+     "checks": {"set_hue_streaks": {}}},
     {"name": "photom028-mimas-movie", "kind": "pass", "frame": "N1536636034_1", "group": "hard",
-     "watch": "Mimas photometry pass whose colour sets move up to 225 px between filters", "checks": {"set_hue_streaks": {}}},
+     "watch": "Mimas photometry pass, a false colour set (IR1, GRN, UV3) whose bodies move up to 225 px between filters: stays as main draws it",
+     "checks": {"set_hue_streaks": {}}},
     {"name": "mutual158-titan-movie", "kind": "pass", "frame": "N1702247101_1", "group": "hard",
      "watch": "Titan mutual event whose colour sets move up to 75 px between filters", "checks": {"set_hue_streaks": {}}},
 ]
