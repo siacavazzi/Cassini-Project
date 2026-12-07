@@ -37,7 +37,7 @@
 body.idle #reelcard { opacity: 1; pointer-events: auto; background: transparent; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 body.idle #reelcard :is(.titlebar, .rlbar, .rlpick) { opacity: 0; }
 body.idle .rlwell { border-color: transparent; box-shadow: 0 6px 30px rgba(0,0,0,.6); }
-body.phone #reelcard:not(.full) { width: calc(100% - 16px) !important; left: 8px !important; top: calc(env(safe-area-inset-top, 0px) + 30px) !important; }
+/* on a phone the Body Reel is a screen (phone.html places it) */
 </style>
 
 <section class="win" id="reelcard" aria-label="Body reel" hidden>

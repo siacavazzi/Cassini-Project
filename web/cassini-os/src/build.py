@@ -651,7 +651,11 @@ t2 = tl
 for a, b in [
   ('g.font = "400 10px \'IBM Plex Mono\', monospace";', 'g.font = THEME.font;'),
   ('g.fillStyle = "rgba(150,172,205,0.18)"; g.fillRect(Math.round(x), 0, 1, h);', 'g.fillStyle = THEME.grid; g.fillRect(Math.round(x), 0, 1, h);'),
-  ('g.fillStyle = "#8794a8"; g.fillText(lab, x + 4, 5);', 'g.fillStyle = THEME.text; g.fillText(lab, x + 4, 5);'),
+  # the canvas follows its box's height too (a phone's drawer makes the timeline taller when it opens; the width alone
+  # was checked, so the rows were drawn stretched)
+  ('if (tl.width !== Math.round(w * dpr)) {', 'if (tl.width !== Math.round(w * dpr) || tl.height !== Math.round(h * dpr)) {'),
+  # ...and a date that would run off the right edge is left out instead of drawn cut off ("Oct 1" for Oct 15)
+  ('g.fillStyle = "#8794a8"; g.fillText(lab, x + 4, 5);', 'g.fillStyle = THEME.text; if (x + 4 + g.measureText(lab).width <= w - 2) g.fillText(lab, x + 4, 5);'),
   ('g.fillStyle = "rgba(142,201,255,0.75)";', 'g.fillStyle = THEME.barN;'),
   ('g.fillStyle = "rgba(111,143,179,0.65)";', 'g.fillStyle = THEME.barW;'),
   ('g.fillStyle = "rgba(150,172,205,0.25)"; g.fillRect(0, base, w, 1);', 'g.fillStyle = THEME.axis; g.fillRect(0, base, w, 1);'),

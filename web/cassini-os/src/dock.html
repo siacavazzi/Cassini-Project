@@ -18,8 +18,8 @@
        Ambient                               a click starts ambient mode (ambient.html; Escape or Leave ends it)
        minimized windows                     a minimized window shrinks into the dock (instead of the menu-bar tray)
                                              as a tile showing its last picture; a click brings it back
-     The dock fades with the rest of the interface when the pointer rests. On a phone it is five named tabs under the
-     replay controls. -->
+     The dock fades with the rest of the interface when the pointer rests. On a phone it is a tab bar of five named tabs along
+     the bottom edge. -->
 <style>
 #appdock { position: fixed; z-index: 1350; display: flex; align-items: flex-end; gap: 4px; padding: 5px 6px; --ds: 40px;
   left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); transform: translateX(-50%); max-width: calc(100% - 20px);
@@ -109,29 +109,34 @@ body.dock-right:not(.phone) #moments { right: calc(max(14px, env(safe-area-inset
 body.idle #appdock { opacity: 0; pointer-events: none; }
 body.hasfull #appdock { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { #appdock, .dk { transition: none; } .dk.arrive { animation: none; } }
-/* phone: five tabs with their names under the replay controls, none of them off the screen (Sam, 2026-12-07; it
-   was a strip that scrolled sideways): Cassini (back to the mission), Worlds (the All bodies folder, as a sheet),
-   Moments, Highlights and Gallery. Studio, Ambient mode and Settings are in the menu at the top (phone.html) */
-body.phone #appdock { left: var(--side) !important; right: var(--sider) !important; top: auto !important; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--gap)) !important; transform: none !important;
-  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; align-items: stretch !important; max-width: none; max-height: none; width: auto !important; height: auto !important; overflow: hidden; padding: 3px 4px; border-radius: 14px; --ds: 26px !important; }
+/* phone: a tab bar along the bottom edge, five tabs with their names, none of them off the screen (Sam, 2026-12-07; it
+   was a strip that scrolled sideways): Cassini (the view and the mission), Worlds (the All bodies folder, as a
+   screen of its own), Moments, Highlights and Gallery. Studio, Ambient mode and Settings are in the menu at the top
+   (phone.html). A phone always has it, whatever Settings > Interface > Dock says: it is how the screens are reached */
+body.phone #appdock { left: 0 !important; right: 0 !important; top: auto !important; bottom: 0 !important; transform: none !important; z-index: 1470;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; align-items: stretch !important; max-width: none; max-height: none; width: auto !important; height: auto !important; overflow: hidden;
+  padding: 4px max(4px, env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left, 0px)); border: 0; border-top: 1px solid var(--q-line); border-radius: 0; box-shadow: none;
+  background: rgb(14,15,18); -webkit-backdrop-filter: none; backdrop-filter: none; --ds: 26px !important; }
 body.phone #appdock[hidden] { display: none; }
 body.phone #appdock > :not([data-key="body:CASSINI"], [data-key="app:bodies"], [data-key="app:moments"], [data-key="app:highlights"], [data-key="app:gallery"]) { display: none !important; }
-body.phone.phone-land #appdock { left: calc(var(--side) + var(--col) + var(--gap)) !important; }
+body.phone.phone-land #appdock { left: calc(var(--side) + var(--col) + var(--gap)) !important; border-left: 1px solid var(--q-line); border-top-left-radius: 12px; }
 body.phone .dk { width: auto !important; height: 44px !important; grid-template-rows: 27px 13px; align-content: center; justify-items: center; row-gap: 2px; border-radius: 10px; }
 body.phone .dk .ic { width: 26px; height: 26px; }
 body.phone .dk::after { content: attr(data-label); position: static; transform: none; opacity: 1; padding: 0; border: 0; background: none; font: 500 10px/13px var(--ui); color: var(--q-dim); transition: none; }
 body.phone .dk[data-key="app:bodies"]::after { content: "Worlds"; }
 body.phone .dk::before { display: none; }
-/* one tab is lit: the sheet that is open, or else where the view is (Cassini's mission, or a world's) */
+/* one tab is lit: the screen that is open, or else where the view is (Cassini's mission, or a world's) */
 body.phone .dk.open::after, body.phone #appdock:not(:has(.dk.open, .dk.inview)) .dk.here::after, body.phone #appdock:has(.dk.inview):not(:has(.dk.open)) .dk[data-key="app:bodies"]::after { color: var(--q-accent); }
 body.phone .dk:active { background: rgba(255,255,255,.08); }
-body.phone.has-dock { --appdockh: 58px; }
-/* ...and Worlds opens as a sheet over the view, with its name and a close button */
+body.phone.has-dock { --appdockh: 53px; }
+body.phone.idle #appdock { opacity: 0; }
+/* ...and Worlds is a screen of its own between the menu bar and the tabs */
 #dkfolder .fhead { display: none; }
-body.phone #dkfolder { left: var(--side) !important; right: var(--sider); top: calc(var(--menu) + var(--gap)) !important; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--appdockh, 0px) + 2 * var(--gap)); width: auto; max-height: none; padding: 0 12px 14px; border-radius: 16px; background: rgba(17,19,24,.95); font-size: 12.5px; }
-body.phone.phone-land #dkfolder { left: calc(var(--side) + var(--col) + var(--gap)) !important; }
-body.phone #dkfolder .fhead { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 2; height: 44px; margin: 0 -12px 4px; padding: 0 6px 0 14px; background: rgba(17,19,24,.96); font: 600 15px var(--ui); }
-body.phone #dkfolder .fhead .fx { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; background: rgba(255,255,255,.1); font: 400 22px/1 var(--ui); color: var(--q-text); }
+body.phone #dkfolder { left: 0 !important; right: 0; top: var(--menu) !important; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--appdockh, 0px)); width: auto; max-height: none; padding: 0 14px 16px; border: 0; border-radius: 0; box-shadow: none;
+  background: rgb(14,15,18); -webkit-backdrop-filter: none; backdrop-filter: none; font-size: 12.5px; z-index: 1465; }
+body.phone.phone-land #dkfolder { left: calc(var(--side) + var(--col) + var(--gap)) !important; border-left: 1px solid var(--q-line); }
+body.phone #dkfolder .fhead { display: flex; align-items: center; position: sticky; top: 0; z-index: 2; height: 46px; margin: 0 -14px 2px; padding: 0 14px; background: rgb(14,15,18); font: 600 19px var(--ui); color: var(--q-text); }
+body.phone #dkfolder .fhead .fx { display: none; }
 body.phone #dkfolder .fgrid { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); }
 body.phone #dkfolder h3 { font-size: 11px; margin-top: 12px; }
 </style>
@@ -204,9 +209,9 @@ body.phone #dkfolder h3 { font-size: 11px; margin-top: 12px; }
     { key: "moments", label: "Moments", open: () => shown($("moments")),
       run() { if (phone() && $("phmom")) $("phmom").click(); else toggleWin($("moments")); } },
     { key: "highlights", label: "Highlights", open: () => !!$("hlcard") && !$("hlcard").hidden,
-      run() { const H = window.cassiniHighlights, c = $("hlcard"); if (!H || !c) return; if (c.hidden) H.open(); else if (inFront(c)) H.close(); else WM.front(c); } },
+      run() { const H = window.cassiniHighlights, c = $("hlcard"); if (!H || !c) return; if (c.hidden) H.open(); else if (inFront(c) || phone()) H.close(); else WM.front(c); } },
     { key: "gallery", label: "Gallery", open: () => !!$("galcard") && !$("galcard").hidden,
-      run() { const G = window.cassiniGallery, c = $("galcard"); if (!G || !c) return; if (c.hidden) G.open(); else if (inFront(c)) G.close(); else WM.front(c); } },
+      run() { const G = window.cassiniGallery, c = $("galcard"); if (!G || !c) return; if (c.hidden) G.open(); else if (inFront(c) || phone()) G.close(); else WM.front(c); } },
     { key: "studio", label: "Studio", open: () => !!$("stucard") && !$("stucard").hidden,
       run() { const T = window.cassiniStudio, c = $("stucard"); if (!T || !c) return; if (c.hidden) T.open(); else if (inFront(c)) T.close(); else WM.front(c); } },
     { key: "ambient", label: "Ambient mode", open: () => false,
@@ -321,7 +326,7 @@ body.phone #dkfolder h3 { font-size: 11px; margin-top: 12px; }
   // ---- layout ----
   let built = false;
   function render() {
-    const on = !!(S ? S.get("interface.dock") : pref.on);
+    const on = phone() || !!(S ? S.get("interface.dock") : pref.on);   // a phone's screens are reached from it
     document.body.classList.toggle("has-dock", on);
     dock.hidden = !on;
     if (!on) { ["bottom", "left", "right"].forEach(k => document.body.classList.remove("dock-" + k)); measure(); return; }

@@ -60,8 +60,18 @@
 #mlist li.mempty button { all: unset; color: var(--q-accent); cursor: default; display: inline; height: auto; }
 #moments { height: min(560px, calc(100% - 260px)); }
 #moments.zoomed { width: 480px; }
-body.phone #mbar { padding: 6px 8px; }
+/* on a phone Moments is a tab's screen (phone.html places it): the search and the sort stay up, the rest folds behind
+   Filters so the list has the room; the search is 16 px so the phone does not zoom in on it */
+body.phone #mbar { padding: 2px 14px 10px; gap: 8px; font-size: 13px; }
+body.phone #mbar .mrow.msearch { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+body.phone #mq { height: 38px; padding: 0 12px; border-radius: 10px; font-size: 16px; }
+body.phone #mmore { display: block; height: 36px; padding: 0 14px; border-radius: 10px; font-size: 14px; color: var(--q-text); }
+body.phone #mmore[aria-expanded="true"] { background: rgba(138,182,255,.2); border-color: transparent; }
+body.phone #moments:not(.mopen) #mbar .mx { display: none; }
+body.phone :is(#msort, #mtypes) button { height: 30px; line-height: 30px; padding: 0 10px; font-size: 13px; }
+body.phone #mbar .mpot { font-size: 13px; }
 body.phone #mbar .mrow { grid-template-columns: 40px minmax(0, 1fr); }
+body.phone #mbar .mrow.mone { grid-template-columns: minmax(0, 1fr); }
 body.phone #mbar .mrow.mlenrow { grid-template-columns: 40px minmax(0, 1fr) 48px; }
 </style>
 <script>

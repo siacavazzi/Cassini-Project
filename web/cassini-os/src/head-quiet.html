@@ -1625,7 +1625,7 @@ function targetLabel(k) {
   function lookRow(g, w, h, runs) {
     const L = lanes(h); if (!L.look) { lookRuns = runs; return; }
     g.font = THEME.efont.replace(/\d+px/, "10.5px"); g.textBaseline = "middle";
-    let last = w >= 520 ? g.measureText("Looking at").width + 2 : -1e9;   // clear of the row's own name
+    let last = g.measureText("Looking at").width + 2;   // clear of the row's own name (laneNames writes it at every width)
     for (const r of runs) {
       if (!r.name) continue;
       if (r.x1 < last + 8) continue;

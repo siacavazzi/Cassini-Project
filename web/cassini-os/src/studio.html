@@ -115,8 +115,7 @@
   #stucard .stubody { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(160px, 1fr) minmax(0, 1fr); }
   .stupanel { border-left: 0; border-top: 1px solid var(--q-line); }
 }
-body.phone #stucard { left: var(--side, 6px) !important; right: var(--sider, 6px) !important; width: auto !important; transform: none; top: calc(var(--menu, 30px) + var(--gap, 6px)) !important;
-  height: calc(100dvh - var(--menu, 30px) - var(--appdockh, 0px) - 3 * var(--gap, 6px)) !important; z-index: 1460 !important; }
+/* on a phone the Studio is a screen (phone.html places it) */
 body.phone #stucard .stubody { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(180px, 46%) minmax(0, 1fr); }
 body.phone .stupanel { border-left: 0; border-top: 1px solid var(--q-line); }
 body.phone .sturow input { height: 26px; }

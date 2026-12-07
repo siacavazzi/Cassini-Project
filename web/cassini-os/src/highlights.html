@@ -44,9 +44,11 @@ body.phone #hlbar, body.hasfull #hlbar { display: none; }
   #hllist li button { grid-template-columns: 64px minmax(0, 1fr); min-height: 64px; }
   .hlthumb { width: 64px; height: 64px; }
 }
-body.phone #hlcard { left: var(--side, 6px) !important; right: var(--sider, 6px) !important; width: auto !important; transform: none; top: calc(var(--menu, 30px) + var(--gap, 6px)) !important;
-  max-height: calc(100dvh - var(--menu, 30px) - var(--dockh, 150px) - var(--appdockh, 0px) - 4 * var(--gap, 6px)); z-index: 1450 !important; }
-body.phone #hllist { grid-template-columns: 1fr; }
+/* on a phone Highlights is a tab's screen (phone.html places it) */
+body.phone #hllist { grid-template-columns: 1fr; padding: 0 10px 12px; }
+body.phone #hlcard .hlhead { padding: 2px 14px 10px; font-size: 13px; }
+body.phone #hlcard .hlhead button { padding: 8px 14px; font-size: 14px; }
+body.phone .hlt { font-size: 15px; } body.phone .hlm { font-size: 10.5px; } body.phone .hlw { font-size: 12.5px; line-height: 1.35; }
 </style>
 
 <section class="win" id="hlcard" aria-label="Highlights" hidden>

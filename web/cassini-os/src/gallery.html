@@ -105,10 +105,13 @@ body.idle .win.full .galpic { opacity: .35; } body.idle .win.full .galpic:hover 
   #galcard, #galcard.zoomed { width: calc(100% - 12px); left: 6px !important; transform: none; top: calc(env(safe-area-inset-top, 0px) + 36px) !important; max-height: calc(100dvh - 60px); }
   #galgrid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 }
-body.phone #galcard { left: var(--side, 6px) !important; right: var(--sider, 6px) !important; width: auto !important; transform: none; top: calc(var(--menu, 30px) + var(--gap, 6px)) !important;
-  max-height: calc(100dvh - var(--menu, 30px) - var(--dockh, 150px) - var(--appdockh, 0px) - 4 * var(--gap, 6px)); z-index: 1450 !important; }
+/* on a phone the Gallery is a tab's screen (phone.html places it): how much is saved on a line of its own, so it is
+   not cut off beside the buttons; two pictures a row with their captions on as many lines as they take */
+body.phone #galcard #galsum { flex: 1 1 100%; white-space: normal; overflow: visible; }
+body.phone #galcard #galsum:empty, body.phone #galcard .galhead .sp { display: none; }
+body.phone #galgrid :is(.galt, .galm) { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
 .gal-phone, body.phone .gal-desk { display: none; } body.phone .gal-phone { display: inline; }
-body.phone #galgrid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+body.phone #galgrid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 body.phone #galview .galstage :is(img, video) { max-height: 40vh; }
 body.phone #galtoast { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--appdockh, 0px) + 16px); }
 </style>
