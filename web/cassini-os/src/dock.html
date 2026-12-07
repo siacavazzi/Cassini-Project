@@ -18,7 +18,7 @@
        Ambient                               a click starts ambient mode (ambient.html; Escape or Leave ends it)
        minimized windows                     a minimized window shrinks into the dock (instead of the menu-bar tray)
                                              as a tile showing its last picture; a click brings it back
-     The dock fades with the rest of the interface when the pointer rests. On a phone it is a scrolling strip under the
+     The dock fades with the rest of the interface when the pointer rests. On a phone it is five named tabs under the
      replay controls. -->
 <style>
 #appdock { position: fixed; z-index: 1350; display: flex; align-items: flex-end; gap: 4px; padding: 5px 6px; --ds: 40px;
@@ -109,15 +109,31 @@ body.dock-right:not(.phone) #moments { right: calc(max(14px, env(safe-area-inset
 body.idle #appdock { opacity: 0; pointer-events: none; }
 body.hasfull #appdock { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { #appdock, .dk { transition: none; } .dk.arrive { animation: none; } }
-/* phone: a strip under the replay controls that scrolls sideways; names show on a long press only */
+/* phone: five tabs with their names under the replay controls, none of them off the screen (Sam, 2026-12-07; it
+   was a strip that scrolled sideways): Cassini (back to the mission), Worlds (the All bodies folder, as a sheet),
+   Moments, Highlights and Gallery. Studio, Ambient mode and Settings are in the menu at the top (phone.html) */
 body.phone #appdock { left: var(--side) !important; right: var(--sider) !important; top: auto !important; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--gap)) !important; transform: none !important;
-  flex-direction: row !important; align-items: center !important; max-width: none; max-height: none; width: auto !important; height: auto !important; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 4px 6px 7px; border-radius: 11px; --ds: 34px !important; }
-body.phone #appdock::-webkit-scrollbar { display: none; }
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; align-items: stretch !important; max-width: none; max-height: none; width: auto !important; height: auto !important; overflow: hidden; padding: 3px 4px; border-radius: 14px; --ds: 26px !important; }
+body.phone #appdock[hidden] { display: none; }
+body.phone #appdock > :not([data-key="body:CASSINI"], [data-key="app:bodies"], [data-key="app:moments"], [data-key="app:highlights"], [data-key="app:gallery"]) { display: none !important; }
 body.phone.phone-land #appdock { left: calc(var(--side) + var(--col) + var(--gap)) !important; }
-body.phone #appdock .dsep { width: 1px !important; height: auto !important; margin: 4px 3px !important; }
-body.phone .dk::after { display: none; }
-body.phone .dk::before { left: 50% !important; right: auto !important; bottom: -5px !important; margin: 0 0 0 -2px !important; }
-body.phone.has-dock { --appdockh: 50px; }
+body.phone .dk { width: auto !important; height: 44px !important; grid-template-rows: 27px 13px; align-content: center; justify-items: center; row-gap: 2px; border-radius: 10px; }
+body.phone .dk .ic { width: 26px; height: 26px; }
+body.phone .dk::after { content: attr(data-label); position: static; transform: none; opacity: 1; padding: 0; border: 0; background: none; font: 500 10px/13px var(--ui); color: var(--q-dim); transition: none; }
+body.phone .dk[data-key="app:bodies"]::after { content: "Worlds"; }
+body.phone .dk::before { display: none; }
+/* one tab is lit: the sheet that is open, or else where the view is (Cassini's mission, or a world's) */
+body.phone .dk.open::after, body.phone #appdock:not(:has(.dk.open, .dk.inview)) .dk.here::after, body.phone #appdock:has(.dk.inview):not(:has(.dk.open)) .dk[data-key="app:bodies"]::after { color: var(--q-accent); }
+body.phone .dk:active { background: rgba(255,255,255,.08); }
+body.phone.has-dock { --appdockh: 58px; }
+/* ...and Worlds opens as a sheet over the view, with its name and a close button */
+#dkfolder .fhead { display: none; }
+body.phone #dkfolder { left: var(--side) !important; right: var(--sider); top: calc(var(--menu) + var(--gap)) !important; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--appdockh, 0px) + 2 * var(--gap)); width: auto; max-height: none; padding: 0 12px 14px; border-radius: 16px; background: rgba(17,19,24,.95); font-size: 12.5px; }
+body.phone.phone-land #dkfolder { left: calc(var(--side) + var(--col) + var(--gap)) !important; }
+body.phone #dkfolder .fhead { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 2; height: 44px; margin: 0 -12px 4px; padding: 0 6px 0 14px; background: rgba(17,19,24,.96); font: 600 15px var(--ui); }
+body.phone #dkfolder .fhead .fx { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; background: rgba(255,255,255,.1); font: 400 22px/1 var(--ui); color: var(--q-text); }
+body.phone #dkfolder .fgrid { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); }
+body.phone #dkfolder h3 { font-size: 11px; margin-top: 12px; }
 </style>
 
 <nav id="appdock" aria-label="Dock" hidden></nav>
@@ -246,12 +262,12 @@ body.phone.has-dock { --appdockh: 50px; }
     if (!ix) { folder.textContent = "The list of bodies could not be loaded."; return; }
     const by = {};
     for (const [n, b] of Object.entries(ix.bodies)) (by[groupOf(n, b)] = by[groupOf(n, b)] || []).push([n, b]);
-    folder.innerHTML = GROUPS.filter(([g]) => by[g]).map(([g, label]) => `<h3>${label}</h3><div class="fgrid">${by[g].sort((a, c) => c[1].frames - a[1].frames)
+    folder.innerHTML = '<div class="fhead"><span>Worlds</span><button class="fx" type="button" aria-label="Close">×</button></div>' + GROUPS.filter(([g]) => by[g]).map(([g, label]) => `<h3>${label}</h3><div class="fgrid">${by[g].sort((a, c) => c[1].frames - a[1].frames)
       .map(([n, b]) => `<button data-body="${n}" title="${name(n)}: ${b.frames.toLocaleString("en-US")} pictures">${folderIcon(n, b)}<span class="fn">${name(n)}</span><span class="fc">${b.frames.toLocaleString("en-US")}</span></button>`).join("")}</div>`).join("")
       + `<div class="fcraft" hidden><h3>Spacecraft</h3><div class="fgrid"><button data-body="HUYGENS" title="Huygens, ESA's probe to Titan"><span class="fic">${icon("HUYGENS")}</span><span class="fn">Huygens</span><span class="fc">probe</span></button></div></div>`;
     folderMade = true;
   }
-  folder.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button[data-body]"); if (b) { closeFolder(); goBody(b.dataset.body); } });
+  folder.addEventListener("click", e => { e.stopPropagation(); if (e.target.closest(".fx")) { closeFolder(); return; } const b = e.target.closest("button[data-body]"); if (b) { closeFolder(); goBody(b.dataset.body); } });
   function placeFolder(anchor) {
     const r = anchor.getBoundingClientRect(), fw = folder.offsetWidth, fh = folder.offsetHeight;
     const side = dock.classList.contains("side-left") ? "left" : dock.classList.contains("side-right") ? "right" : "bottom";
@@ -339,7 +355,7 @@ body.phone.has-dock { --appdockh: 50px; }
         b.classList.toggle("open", bodyWins(n).length > 0);
         b.classList.toggle("held", bodyWins(n).some(w => w.dataset.held));
       } else if (k.startsWith("app:")) {
-        const a = APPS.find(a => "app:" + a.key === k); b.classList.toggle("open", !!a && a.open());
+        const a = APPS.find(a => "app:" + a.key === k); b.classList.toggle("open", k === "app:bodies" ? !folder.hidden : !!a && a.open());
       }
     }
   }

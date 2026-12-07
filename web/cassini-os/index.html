@@ -938,15 +938,29 @@ body.phone .srow input[type=range] { width: 96px; }
 #phmom svg * { fill: none; stroke: currentColor; stroke-width: 1.5; }
 
 body.phone { --phs: 1; --menu: calc(env(safe-area-inset-top, 0px) + 30px); --gap: 6px; --side: max(6px, env(safe-area-inset-left, 0px)); --sider: max(6px, env(safe-area-inset-right, 0px)); }
-/* menu bar: taller targets for fingers; the date is on the replay controls already */
-body.phone #menubar { height: var(--menu); padding-left: var(--side); padding-right: var(--sider); }
-body.phone #menubar .menu.app > button { white-space: nowrap; }   /* "Cassini OS" on one line at 390 px */
-body.phone .camwin .kindtag { left: 34px; text-align: right; }   /* clear of the NAC/WAC corner label */
-body.phone .menu > button { height: 30px; line-height: 30px; padding: 0 9px; }
-body.phone .menu.app > button { padding-left: 4px; }
-body.phone .menu ul { top: 30px; max-width: calc(100vw - 12px); max-height: calc(100dvh - 40px); overflow-y: auto; }
-body.phone .menu:nth-last-child(2) ul { left: auto; right: 0; }
-body.phone .menu li button { padding-top: 6px; padding-bottom: 6px; }
+/* menu bar: one menu that fits the screen (Sam, 2026-12-07: the desktop's row of menus ran off the right edge, and so
+   did the lists under them). The bar shows the Cassini OS button, the sound and the Settings buttons. A tap on
+   Cassini OS grows the bar into a sheet with every menu's items under its name. What a phone has elsewhere (the
+   worlds, the highlights, the timeline's zoom and step buttons: the tabs and the drawer) and what stays on the
+   desktop (the Movie Editor, Export Movie) is left out of it */
+body.phone #menubar { height: var(--menu); padding-left: var(--side); padding-right: var(--sider); flex-wrap: wrap; align-content: flex-start; overflow: hidden; }
+body.phone #menubar .menu { display: contents; }
+body.phone #menubar .menu > button { order: 2; flex: 0 0 100%; display: none; box-sizing: border-box; height: auto; padding: 14px 14px 3px; font: 600 11px/1.2 var(--ui); letter-spacing: .1em; text-transform: uppercase; color: var(--q-dim); background: none; pointer-events: none; }
+body.phone #menubar .menu.app > button { order: 0; flex: 1 1 auto; display: flex; height: 30px; padding: 0 9px 0 4px; font: bold 14px/30px var(--ui); letter-spacing: 0; text-transform: none; color: var(--q-text); pointer-events: auto; white-space: nowrap; }
+body.phone #menubar .menu.app > button::before { content: ""; flex: none; width: 15px; height: 11px; margin: 0 5px 0 4px; background: linear-gradient(currentColor, currentColor) 0 0 / 100% 1.6px, linear-gradient(currentColor, currentColor) 0 50% / 100% 1.6px, linear-gradient(currentColor, currentColor) 0 100% / 100% 1.6px; background-repeat: no-repeat; }
+body.phone #menubar .menuright { order: 1; flex: none; height: 30px; margin-left: 0; gap: 4px; }
+body.phone #menubar .menu ul { order: 2; flex: 0 0 100%; display: none; position: static; box-sizing: border-box; min-width: 0; max-width: none; max-height: none; overflow: visible; margin: 0; padding: 0 4px; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.phone #menubar:has(.menu.app.open) { height: auto; max-height: 100dvh; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 14px; background: rgba(14,15,18,.97); border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; box-shadow: 0 18px 50px rgba(0,0,0,.6); }
+body.phone #menubar:has(.menu.app.open) .menu > button { display: block; }
+body.phone #menubar:has(.menu.app.open) .menu.app > button { display: flex; }
+body.phone #menubar:has(.menu.app.open) .menu ul { display: block; }
+body.phone #menubar:has(.menu.app.open) :is(.menu.app > button, .menuright) { position: sticky; top: 0; z-index: 2; background: rgb(14,15,18); }
+body.phone .menu li button { padding: 9px 12px 9px 6px; font-size: 15px; line-height: 1.3; border-radius: 8px; white-space: normal; }
+body.phone .menu li button::before { flex: none; width: 18px; }
+body.phone .menu li :is(.kbd, .sep), body.phone .menu li.sep { display: none; }
+body.phone .menu li:has(> :is([data-act="span"], [data-act="prev"], [data-act="next"], [data-act="go"], [data-win="dock"], [data-win="moments"], #goexport, #gomovieedit, #hlshow, #gogallery)), body.phone #hlmenu li:has(> button[data-n]) { display: none; }
+body.phone #gplay { display: none; }
+body.phone #ssound { width: 30px; height: 30px; margin: 0; }
 body.phone #mclock, body.phone #mread { display: none; }
 body.phone #sgear { width: 30px; height: 30px; }
 body.phone .grip { display: none; }
@@ -1045,25 +1059,25 @@ body.phone #focusrow .btn { padding: 7px 10px; }
 body.phone .seg .btn { padding: 7px 8px; }
 body.phone.phone-land .lcd .sub.probe, body.phone.phone-land .legend { display: none; }
 body.phone.phone-land #tl { height: 44px; }
-/* portrait: the controls are a short drawer: play, the clock, the speed and the list button on one line, the timeline
+/* the controls are a short drawer (held sideways too): play, the clock and the speed on one line, the timeline
    under it. A tap on the handle (or the speed) opens the rest: the other transport buttons, the speed slider, the
    timeline zoom */
 #phgrab { display: none; }
-body.phone:not(.phone-land) #dock { border-radius: 18px; }
-body.phone:not(.phone-land) #dock > .titlebar { height: 16px; font-size: 0; color: transparent; }
-body.phone:not(.phone-land) #dock > .titlebar .lights { display: none; }
-body.phone:not(.phone-land) #phgrab { all: unset; display: block; position: absolute; left: 0; right: 0; top: 0; height: 22px; cursor: pointer; z-index: 2; }
-body.phone:not(.phone-land) #phgrab::before { content: ""; position: absolute; left: 50%; top: 6px; width: 38px; height: 5px; margin-left: -19px; border-radius: 3px; background: rgba(255,255,255,.34); }
-body.phone:not(.phone-land) #phgrab:focus-visible::before { background: var(--q-accent, #8ab6ff); }
-body.phone:not(.phone-land) #dock:not(.phmore) .lcdhead { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "tr clock speed"; align-items: center; column-gap: 10px; }
-body.phone:not(.phone-land) #dock:not(.phmore) .transport > :not(#play, #phmom) { display: none !important; }
-body.phone:not(.phone-land) #dock:not(.phmore) .transport { gap: 6px; }
-body.phone:not(.phone-land) #dock:not(.phmore) #play { width: 42px; height: 42px; }
-body.phone:not(.phone-land) #dock:not(.phmore) :is(.tltools, .legend, #probe, #focusrow, .col) { display: none !important; }
-body.phone:not(.phone-land) #dock:not(.phmore) .clockbox { text-align: left; min-width: 0; }
-body.phone:not(.phone-land) #dock:not(.phmore) .clockbox .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-body.phone:not(.phone-land) #dock:not(.phmore) .speedtool { height: 34px; padding: 0 9px; border: 1px solid rgba(255,255,255,.2); border-radius: 9px; cursor: pointer; }
-body.phone:not(.phone-land) #dock:not(.phmore) .speedtool > :not(.speedval) { display: none !important; }
+body.phone #dock { border-radius: 18px; }
+body.phone #dock > .titlebar { height: 16px; font-size: 0; color: transparent; }
+body.phone #dock > .titlebar .lights { display: none; }
+body.phone #phgrab { all: unset; display: block; position: absolute; left: 0; right: 0; top: 0; height: 22px; cursor: pointer; z-index: 2; }
+body.phone #phgrab::before { content: ""; position: absolute; left: 50%; top: 6px; width: 38px; height: 5px; margin-left: -19px; border-radius: 3px; background: rgba(255,255,255,.34); }
+body.phone #phgrab:focus-visible::before { background: var(--q-accent, #8ab6ff); }
+body.phone #dock:not(.phmore) .lcdhead { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "tr clock speed"; align-items: center; column-gap: 10px; }
+body.phone #dock:not(.phmore) .transport > :not(#play, #phmom) { display: none !important; }
+body.phone #dock:not(.phmore) .transport { gap: 6px; }
+body.phone #dock:not(.phmore) #play { width: 42px; height: 42px; }
+body.phone #dock:not(.phmore) :is(.tltools, .legend, #probe, #focusrow, .col) { display: none !important; }
+body.phone #dock:not(.phmore) .clockbox { text-align: left; min-width: 0; }
+body.phone #dock:not(.phmore) .clockbox .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.phone #dock:not(.phmore) .speedtool { height: 34px; padding: 0 9px; border: 1px solid rgba(255,255,255,.2); border-radius: 9px; cursor: pointer; }
+body.phone #dock:not(.phmore) .speedtool > :not(.speedval) { display: none !important; }
 /* the expanded controls never run off the screen: they scroll inside their window */
 body.phone #dock { max-height: calc(100dvh - var(--menu) - 2 * var(--gap) - var(--appdockh, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
 body.phone.phone-land #dock.zoomed :is(.nowcam, .legend, #zooms) { display: none; }
@@ -1074,6 +1088,32 @@ body.phone #moments { left: var(--side) !important; right: var(--sider) !importa
 body.phone.phone-land #moments { left: auto !important; width: min(380px, 46vw) !important; top: calc(var(--menu) + var(--gap)) !important; height: auto !important; }
 body.phone #mlist button { height: 44px; }
 body.phone #mlist { background: none; }
+
+/* every other window (Highlights, Gallery, Settings, About, Studio, Play a Body) is a sheet: the whole room between
+   the menu bar and the tabs, its name on the left and one close button a finger can hit on the right. One sheet at
+   a time (the script below puts the others away), and the notes that go with the pictures stay under it */
+body.phone .win:not(.camwin, #dock) > .titlebar { height: 40px; justify-content: flex-start; padding-left: 14px; font: 600 15px var(--ui); letter-spacing: 0; color: var(--q-text); }
+body.phone .win:not(.camwin, #dock) > .titlebar .lights { left: auto; right: 5px; top: 4px; }
+body.phone .win:not(.camwin, #dock) > .titlebar .lights :is(.min, .zoom) { display: none; }
+body.phone .win:not(.camwin, #dock) > .titlebar .lights .close { width: 32px; height: 32px; background: rgba(255,255,255,.1); color: var(--q-text); font: 400 22px/1 var(--ui); }
+body.phone .win:not(.camwin, #dock, #moments, #bodymenu, .full) { left: var(--side) !important; right: var(--sider) !important; top: calc(var(--menu) + var(--gap)) !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--appdockh, 0px) + 2 * var(--gap)) !important; width: auto !important; height: auto !important; max-height: none !important; transform: none !important;
+  z-index: 1460 !important; border-radius: 16px; background: rgba(17,19,24,.95); }
+body.phone .win:not(.camwin, #dock) > .titlebar :is(.fullbtn, .flagbtn, .galadd, .winopt) { transform: translate(-40px, 10px); }   /* a window's own buttons: beside the close button */
+body.phone.phone-land .win:not(.camwin, #dock, #moments, #bodymenu, .full) { left: calc(var(--side) + var(--col) + var(--gap)) !important; }   /* sideways: beside the pictures */
+body.phone.phsheet :is(#phnote, #phpill, #phcap) { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
+body.phone :is(#settings, #about) nav { flex-wrap: wrap; overflow-x: visible; }
+/* what is playing (highlights.html's line, with its All highlights and Stop buttons): over the controls */
+body.phone:not(.hasfull) #hlbar:not([hidden]) { display: flex; position: fixed; left: var(--side); right: var(--sider); top: auto; transform: none; max-width: none; box-sizing: border-box; z-index: 1250;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--dockh, 150px) + var(--appdockh, 0px) + 3 * var(--gap)); padding: 6px 6px 6px 12px; border-radius: 14px; font-size: 13px; }
+body.phone:not(.hasfull) #hlbar:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 6px; row-gap: 1px; align-items: center; }
+body.phone #hlbar .hbk { grid-area: 1 / 1; font-size: 9.5px; }
+body.phone #hlbar .hbt { grid-area: 2 / 1; min-width: 0; }
+body.phone #hlbar button { grid-row: 1 / span 2; }
+body.phone #hlbar button { padding: 6px 11px; font-size: 12.5px; }
+/* the Moments tab opens the list, so the drawer's own list button is only there without the tabs */
+body.phone.has-dock #phmom { display: none; }
+@media (max-width: 350px) { body.phone #dock:not(.phmore) #clock { font-size: 13px; white-space: nowrap; } body.phone #dock:not(.phmore) #clock small { display: none; } #phcap { font-size: 10.5px; padding: 6px 7px; } #phcap b { font-size: 12px; } }
 
 /* full view on a phone: the whole screen under the menu bar */
 body.phone .win.full { inset: var(--menu) 0 env(safe-area-inset-bottom, 0px) 0 !important; border-radius: 0; border: 0; }
@@ -1337,6 +1377,7 @@ body.idle .win.full .galpic { opacity: .35; } body.idle .win.full .galpic:hover 
 }
 body.phone #galcard { left: var(--side, 6px) !important; right: var(--sider, 6px) !important; width: auto !important; transform: none; top: calc(var(--menu, 30px) + var(--gap, 6px)) !important;
   max-height: calc(100dvh - var(--menu, 30px) - var(--dockh, 150px) - var(--appdockh, 0px) - 4 * var(--gap, 6px)); z-index: 1450 !important; }
+.gal-phone, body.phone .gal-desk { display: none; } body.phone .gal-phone { display: inline; }
 body.phone #galgrid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
 body.phone #galview .galstage :is(img, video) { max-height: 40vh; }
 body.phone #galtoast { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--appdockh, 0px) + 16px); }
@@ -1796,15 +1837,31 @@ body.dock-right:not(.phone) #moments { right: calc(max(14px, env(safe-area-inset
 body.idle #appdock { opacity: 0; pointer-events: none; }
 body.hasfull #appdock { opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { #appdock, .dk { transition: none; } .dk.arrive { animation: none; } }
-/* phone: a strip under the replay controls that scrolls sideways; names show on a long press only */
+/* phone: five tabs with their names under the replay controls, none of them off the screen (Sam, 2026-12-07; it
+   was a strip that scrolled sideways): Cassini (back to the mission), Worlds (the All bodies folder, as a sheet),
+   Moments, Highlights and Gallery. Studio, Ambient mode and Settings are in the menu at the top (phone.html) */
 body.phone #appdock { left: var(--side) !important; right: var(--sider) !important; top: auto !important; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--gap)) !important; transform: none !important;
-  flex-direction: row !important; align-items: center !important; max-width: none; max-height: none; width: auto !important; height: auto !important; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 4px 6px 7px; border-radius: 11px; --ds: 34px !important; }
-body.phone #appdock::-webkit-scrollbar { display: none; }
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; align-items: stretch !important; max-width: none; max-height: none; width: auto !important; height: auto !important; overflow: hidden; padding: 3px 4px; border-radius: 14px; --ds: 26px !important; }
+body.phone #appdock[hidden] { display: none; }
+body.phone #appdock > :not([data-key="body:CASSINI"], [data-key="app:bodies"], [data-key="app:moments"], [data-key="app:highlights"], [data-key="app:gallery"]) { display: none !important; }
 body.phone.phone-land #appdock { left: calc(var(--side) + var(--col) + var(--gap)) !important; }
-body.phone #appdock .dsep { width: 1px !important; height: auto !important; margin: 4px 3px !important; }
-body.phone .dk::after { display: none; }
-body.phone .dk::before { left: 50% !important; right: auto !important; bottom: -5px !important; margin: 0 0 0 -2px !important; }
-body.phone.has-dock { --appdockh: 50px; }
+body.phone .dk { width: auto !important; height: 44px !important; grid-template-rows: 27px 13px; align-content: center; justify-items: center; row-gap: 2px; border-radius: 10px; }
+body.phone .dk .ic { width: 26px; height: 26px; }
+body.phone .dk::after { content: attr(data-label); position: static; transform: none; opacity: 1; padding: 0; border: 0; background: none; font: 500 10px/13px var(--ui); color: var(--q-dim); transition: none; }
+body.phone .dk[data-key="app:bodies"]::after { content: "Worlds"; }
+body.phone .dk::before { display: none; }
+/* one tab is lit: the sheet that is open, or else where the view is (Cassini's mission, or a world's) */
+body.phone .dk.open::after, body.phone #appdock:not(:has(.dk.open, .dk.inview)) .dk.here::after, body.phone #appdock:has(.dk.inview):not(:has(.dk.open)) .dk[data-key="app:bodies"]::after { color: var(--q-accent); }
+body.phone .dk:active { background: rgba(255,255,255,.08); }
+body.phone.has-dock { --appdockh: 58px; }
+/* ...and Worlds opens as a sheet over the view, with its name and a close button */
+#dkfolder .fhead { display: none; }
+body.phone #dkfolder { left: var(--side) !important; right: var(--sider); top: calc(var(--menu) + var(--gap)) !important; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--appdockh, 0px) + 2 * var(--gap)); width: auto; max-height: none; padding: 0 12px 14px; border-radius: 16px; background: rgba(17,19,24,.95); font-size: 12.5px; }
+body.phone.phone-land #dkfolder { left: calc(var(--side) + var(--col) + var(--gap)) !important; }
+body.phone #dkfolder .fhead { display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 2; height: 44px; margin: 0 -12px 4px; padding: 0 6px 0 14px; background: rgba(17,19,24,.96); font: 600 15px var(--ui); }
+body.phone #dkfolder .fhead .fx { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border-radius: 50%; background: rgba(255,255,255,.1); font: 400 22px/1 var(--ui); color: var(--q-text); }
+body.phone #dkfolder .fgrid { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); }
+body.phone #dkfolder h3 { font-size: 11px; margin-top: 12px; }
 
 #about { width: min(600px, calc(100% - 20px)); height: min(500px, calc(100% - 80px)); z-index: 900; }
 #about .abody { flex: 1; min-height: 0; display: grid; grid-template-columns: 120px minmax(0, 1fr); border-top: 1px solid var(--q-line); }
@@ -2124,6 +2181,7 @@ body.cutscene #mcov, body.ambient #mcov { display: none; }
 #placewin li .s { grid-column: 2 / span 2; font: 10px var(--hudf, monospace); color: var(--q-dim, #555); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #placewin .plnone { padding: 14px 12px; font-size: 12px; color: var(--q-dim, #555); }
 
+body.phone .amb-esc { display: none; }
 #ambient { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
 #ambient[hidden] { display: none; }
 #ambient .amb-tl { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 1.6vh); transform: translateX(-50%); translate: var(--amb-dx, 0) var(--amb-dy, 0);
@@ -2410,7 +2468,7 @@ body.ambient.phone .amb-where { font-size: 18px; }
     <button class="galbtn" id="galimport" title="Add the items of a gallery .zip exported with its metadata">Import</button>
     <input type="file" id="galfile" accept=".zip,application/zip" hidden>
   </div>
-  <div id="galempty" hidden>Nothing saved yet.<br>Press <b>G</b>, or the ＋ in a picture window's title bar, to add the picture on screen. A finished movie export has <b>Add to Gallery</b> too.</div>
+  <div id="galempty" hidden>Nothing saved yet.<br><span class="gal-desk">Press <b>G</b>, or the ＋ in a picture window's title bar, to add the picture on screen. A finished movie export has <b>Add to Gallery</b> too.</span><span class="gal-phone">Tap a picture to open it full screen, then tap <b>Add to Gallery</b> to save it here.</span></div>
   <ul id="galgrid"></ul>
   <div id="galview" hidden>
     <div class="galacts"><button class="galbtn" id="galback">‹ Gallery</button><span class="sp"></span><span class="galinfo" id="galpos"></span></div>
@@ -2699,7 +2757,7 @@ body.ambient.phone .amb-where { font-size: 18px; }
   <canvas class="amb-tl" aria-hidden="true"></canvas>
   <div class="amb-cap"><span class="amb-mode"><i hidden></i><span></span></span><span class="amb-where"></span><span class="amb-when"></span><span class="amb-next"></span></div>
   <div class="amb-snd">Click anywhere for sound</div><div class="amb-credit">Pictures NASA/JPL-Caltech/SSI</div>
-  <button class="amb-leave" aria-label="Leave ambient mode">Leave ambient mode · Esc</button>
+  <button class="amb-leave" aria-label="Leave ambient mode">Leave ambient mode<span class="amb-esc"> · Esc</span></button>
 </div>
 
   <div id="loading"><div>Starting Cassini OS<br>Loading trajectories<div class="bar"></div></div></div>
@@ -3438,6 +3496,32 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
       if (camera.view && typeof closeCam !== "undefined" && closeCam.view !== camera.view) closeCam.view = camera.view;   // the close-up camera renders with the same shift
     })();
 
+    // ---------- sheets: one at a time ----------
+    // Highlights, Gallery, Settings, About and the like take the whole room between the menu bar and the tabs (the
+    // style above). When one opens, the others, the Moments list and the Worlds folder are put away, each by its
+    // own close button, so every window's own closing runs. body.phsheet: a sheet is up (the notes hide under it)
+    const SHEET = ".win:not(.camwin, #dock, #moments, #bodymenu)", up = w => !w.hidden && !w.dataset.min && !w.classList.contains("closed") && !w.classList.contains("full");
+    const shut = w => { const x = w.querySelector(":scope > .titlebar .close"); if (x) x.click(); if (up(w)) w.hidden = true; };
+    let sheetUp = new Set();
+    function sheets() {
+      if (!document.body.classList.contains("phone")) { document.body.classList.remove("phsheet"); sheetUp = new Set(); return; }
+      const now = new Set([...document.querySelectorAll(SHEET)].filter(up)), fresh = [...now].filter(w => !sheetUp.has(w));
+      if (fresh.length) {
+        const keep = fresh[fresh.length - 1];
+        for (const w of now) if (w !== keep) { shut(w); now.delete(w); }
+        if (!mom.classList.contains("closed")) mom.classList.add("closed");
+        const f = $("dkfolder"); if (f && !f.hidden) { const x = f.querySelector(".fx"); if (x) x.click(); }
+      }
+      sheetUp = now;
+      document.body.classList.toggle("phsheet", now.size > 0);
+    }
+    setInterval(sheets, 150);
+    // ...and the Moments list or the Worlds folder, opened over a sheet, puts the sheet away
+    const dropSheets = () => { for (const w of sheetUp) shut(w); };
+    btn.addEventListener("click", () => { if (!mom.classList.contains("closed")) dropSheets(); });
+    document.addEventListener("click", e => { if (document.body.classList.contains("phone") && e.target.closest && e.target.closest('#appdock [data-key="app:bodies"], #appdock [data-key="body:CASSINI"]')) dropSheets(); }, true);
+    sheets();
+
     // the drawer's handle: a tap opens and closes the rest of the controls (a tap on the speed opens them too,
     // since the speed slider is there)
     const grab = document.createElement("button"); grab.id = "phgrab"; grab.type = "button";
@@ -3445,7 +3529,7 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
     dock.appendChild(grab);
     const more = on => { dock.classList.toggle("phmore", on); grab.setAttribute("aria-expanded", String(on)); };
     grab.addEventListener("click", () => more(!dock.classList.contains("phmore")));
-    $("speedtool").addEventListener("click", () => { if (portrait() && !dock.classList.contains("phmore")) more(true); });
+    $("speedtool").addEventListener("click", () => { if (document.body.classList.contains("phone") && !dock.classList.contains("phmore")) more(true); });
   });
 })();
 </script>
@@ -16319,12 +16403,12 @@ void main() {
     if (!ix) { folder.textContent = "The list of bodies could not be loaded."; return; }
     const by = {};
     for (const [n, b] of Object.entries(ix.bodies)) (by[groupOf(n, b)] = by[groupOf(n, b)] || []).push([n, b]);
-    folder.innerHTML = GROUPS.filter(([g]) => by[g]).map(([g, label]) => `<h3>${label}</h3><div class="fgrid">${by[g].sort((a, c) => c[1].frames - a[1].frames)
+    folder.innerHTML = '<div class="fhead"><span>Worlds</span><button class="fx" type="button" aria-label="Close">×</button></div>' + GROUPS.filter(([g]) => by[g]).map(([g, label]) => `<h3>${label}</h3><div class="fgrid">${by[g].sort((a, c) => c[1].frames - a[1].frames)
       .map(([n, b]) => `<button data-body="${n}" title="${name(n)}: ${b.frames.toLocaleString("en-US")} pictures">${folderIcon(n, b)}<span class="fn">${name(n)}</span><span class="fc">${b.frames.toLocaleString("en-US")}</span></button>`).join("")}</div>`).join("")
       + `<div class="fcraft" hidden><h3>Spacecraft</h3><div class="fgrid"><button data-body="HUYGENS" title="Huygens, ESA's probe to Titan"><span class="fic">${icon("HUYGENS")}</span><span class="fn">Huygens</span><span class="fc">probe</span></button></div></div>`;
     folderMade = true;
   }
-  folder.addEventListener("click", e => { e.stopPropagation(); const b = e.target.closest("button[data-body]"); if (b) { closeFolder(); goBody(b.dataset.body); } });
+  folder.addEventListener("click", e => { e.stopPropagation(); if (e.target.closest(".fx")) { closeFolder(); return; } const b = e.target.closest("button[data-body]"); if (b) { closeFolder(); goBody(b.dataset.body); } });
   function placeFolder(anchor) {
     const r = anchor.getBoundingClientRect(), fw = folder.offsetWidth, fh = folder.offsetHeight;
     const side = dock.classList.contains("side-left") ? "left" : dock.classList.contains("side-right") ? "right" : "bottom";
@@ -16412,7 +16496,7 @@ void main() {
         b.classList.toggle("open", bodyWins(n).length > 0);
         b.classList.toggle("held", bodyWins(n).some(w => w.dataset.held));
       } else if (k.startsWith("app:")) {
-        const a = APPS.find(a => "app:" + a.key === k); b.classList.toggle("open", !!a && a.open());
+        const a = APPS.find(a => "app:" + a.key === k); b.classList.toggle("open", k === "app:bodies" ? !folder.hidden : !!a && a.open());
       }
     }
   }
@@ -16516,7 +16600,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"f0330ca3e1a8";
+  const BUILD = /*BUILD*/"2caf4cfc8705";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
@@ -16702,18 +16786,22 @@ void main() {
     { id: "play", at: ["#speedtool", "#play"], title: "Play and speed",
       text: () => {
         const cl = document.body.classList, warp = "The arrows are time warp: each one is a faster speed, from real time up to a month a second. Click one, or press period to warp faster and comma to slow down.";
+        if (cl.contains("phone") && !cl.contains("phone-land")) return "Play or pause the mission here. A tap on the speed opens the rest of the controls: faster and slower, a step back and forward, and the timeline's zoom.";
         return "Play or pause the mission here. " + (cl.contains("warp-only") ? warp
           : cl.contains("warp-steps") ? warp + " The slider beside them reaches any speed in between."
           : "The speed slider sets how much mission time passes each second, from real time up to days a second. Period and comma step the speed up and down.");
       } },
     { id: "timeline", at: ["#tl"], title: "The timeline",
       text: p => `Each mark is a picture Cassini took: narrow-angle camera on one lane, wide-angle on the other. ${p ? "Drag" : "Drag or scroll"} to move through time.` },
-    { id: "cameras", at: ["#imgcard", "#wacard"], title: "Cassini's cameras",
-      text: p => `These windows show the pictures Cassini took at this moment: the <b>narrow-angle</b> camera for close detail and the <b>wide-angle</b> for the wider scene. ${p ? "Tap" : "Double-click"} a picture to see it full size.` },
-    { id: "bodies", at: ["#appdock", "#focusrow"], title: "Moons and planets",
-      text: p => `${p ? "Tap" : "Click"} a moon or planet here to see the mission from its side: only its pictures, its moments and its imaging sessions. Cassini brings you back.` },
+    { id: "cameras", at: ["#imgcard", "#wacard", "#phnote"], title: "Cassini's cameras",
+      text: p => p && !document.body.classList.contains("phone-land")
+        ? "The pictures Cassini took show here as it takes them: the <b>narrow-angle</b> camera for close detail and the <b>wide-angle</b> for the wider scene. When both are busy, tap the small one to make it the big one. Tap the big one to see it full size. In a quiet stretch they fold into a line that says what comes next."
+        : `These windows show the pictures Cassini took at this moment: the <b>narrow-angle</b> camera for close detail and the <b>wide-angle</b> for the wider scene. ${p ? "Tap" : "Double-click"} a picture to see it full size.` },
+    { id: "bodies", at: ['body.phone #appdock [data-key="app:bodies"]', "#appdock", "#focusrow"], title: "Moons and planets",
+      text: p => p ? "<b>Worlds</b> lists every moon and planet Cassini photographed. Tap one to see the mission from its side: only its pictures, its moments and its imaging sessions. <b>Cassini</b> brings you back."
+        : "Click a moon or planet here to see the mission from its side: only its pictures, its moments and its imaging sessions. Cassini brings you back." },
     { id: "moments", at: ["#moments", "#phmom", '#appdock [data-key="app:moments"]'], title: "Moments",
-      text: p => `The mission's big moments, in order. ${p ? "Tap" : "Click"} one to jump there${p ? "" : `, or step through them from the Go menu (${key("[")} and ${key("]")})`}. <b>Highlights</b> in the dock plays the best pictures as a reel.` },
+      text: p => `The mission's big moments, in order. ${p ? "Tap" : "Click"} one to jump there${p ? "" : `, or step through them from the Go menu (${key("[")} and ${key("]")})`}. <b>Highlights</b>${p ? ", next to it," : " in the dock"} plays the best pictures as a reel.` },
     { id: "settings", at: ["#sgear"], title: "Make it yours",
       text: p => `Settings holds every option, from the dock to how the pictures are processed.${p ? "" : " Windows can be moved, minimized into the dock and brought back from the Window menu."} This tour is in the Cassini OS menu whenever you want it again.` }
   ];

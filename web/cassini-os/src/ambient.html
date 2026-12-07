@@ -25,6 +25,7 @@
 
      window.cassiniAmbient: { start(mode), stop(), on, mode, subject } -->
 <style>
+body.phone .amb-esc { display: none; }
 #ambient { position: fixed; inset: 0; z-index: 40; pointer-events: none; }
 #ambient[hidden] { display: none; }
 #ambient .amb-tl { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 1.6vh); transform: translateX(-50%); translate: var(--amb-dx, 0) var(--amb-dy, 0);
@@ -84,7 +85,7 @@ body.ambient.phone .amb-where { font-size: 18px; }
   <canvas class="amb-tl" aria-hidden="true"></canvas>
   <div class="amb-cap"><span class="amb-mode"><i hidden></i><span></span></span><span class="amb-where"></span><span class="amb-when"></span><span class="amb-next"></span></div>
   <div class="amb-snd">Click anywhere for sound</div><div class="amb-credit">Pictures NASA/JPL-Caltech/SSI</div>
-  <button class="amb-leave" aria-label="Leave ambient mode">Leave ambient mode · Esc</button>
+  <button class="amb-leave" aria-label="Leave ambient mode">Leave ambient mode<span class="amb-esc"> · Esc</span></button>
 </div>
 
 <script>

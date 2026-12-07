@@ -3,7 +3,9 @@
 // them and a tap on the big one opens it full screen. One busy: its picture alone, with a line for the other camera's
 // next picture. Neither: one line that names the next picture, with a button that goes there. The replay controls are
 // a short drawer whose handle opens the rest, and the 3D view centers on the room between the pictures and the drawer.
-// Sideways (landscape) and the desktop are as they were.
+// The rest of the interface fits a phone too: the menu bar is one menu, the dock is five named tabs, and every other
+// window (Highlights, Gallery, Settings, About, Worlds) is a sheet with a close button, one at a time.
+// Sideways (landscape) keeps the pictures down the left edge; the desktop is as it was.
 // Run: node web/test_phone_layout.cjs http://127.0.0.1:PORT [THREE_DIR]
 // (the port serving Cassini OS with replay data for 2005 and 2017, a frame server or a fake one; THREE_DIR an
 // `npm pack three@0.128.0` unpacked, for when the CDN is blocked)
@@ -61,8 +63,8 @@ const at = async (page, t, wait = 1200) => { await page.evaluate(e => setTime(e)
 
   // the drawer: short by default, the handle opens the rest
   const d0 = await box(page, "#dock");
-  ok(!(await shown(page, "#prev")) && !(await shown(page, "#tlzoom")) && await shown(page, "#play") && await shown(page, "#phmom") && await shown(page, "#tl") && await shown(page, "#clock") && await shown(page, "#speedv"),
-    "the drawer shows play, the list button, the clock, the speed and the timeline");
+  ok(!(await shown(page, "#prev")) && !(await shown(page, "#tlzoom")) && await shown(page, "#play") && !(await shown(page, "#phmom")) && await shown(page, "#tl") && await shown(page, "#clock") && await shown(page, "#speedv"),
+    "the drawer shows play, the clock, the speed and the timeline (the list button is the Moments tab now)");
   await page.tap("#phgrab"); await page.waitForTimeout(500);
   const d1 = await box(page, "#dock");
   ok(await shown(page, "#prev") && await shown(page, "#tlzoom") && d1.h > d0.h + 40, `the handle opens the rest of the controls (${Math.round(d0.h)} to ${Math.round(d1.h)} px)`);
@@ -105,10 +107,76 @@ const at = async (page, t, wait = 1200) => { await page.evaluate(e => setTime(e)
   ok(await page.evaluate("!!document.querySelector('#wacard .well.has-frame')"), "(the window itself still holds that picture: the fold goes by the visit, not by the window)");
   await page.close();
 
-  // ---- sideways: as before (no roles, no notes, the full controls) ----
+  // ---- the rest of the interface on a phone (Sam, 2026-12-07: menus ran off the screen, the dock scrolled sideways) ----
+  page = await open(br, "iPhone 13", "t=2005-10-11T17:30:10&view=follow");
+  const inside = (page, sel) => page.evaluate(s => [...document.querySelectorAll(s)].filter(e => { const c = getComputedStyle(e); return c.display !== "none" && c.visibility !== "hidden" && e.getBoundingClientRect().width > 0; })
+    .every(e => { const r = e.getBoundingClientRect(); return r.left >= -1 && r.right <= innerWidth + 1; }), sel);
+  const tap = async (sel, wait = 600) => { await page.tap(sel); await page.waitForTimeout(wait); };
+  // the menu bar: one button, the sound and Settings, all on the screen
+  ok(await page.evaluate("document.getElementById('menubar').scrollWidth <= innerWidth") && await inside(page, "#menubar *"), "the menu bar fits the screen: nothing in it is off the right edge");
+  ok(await shown(page, "#sgear") && await shown(page, "#ssound") && await page.evaluate("[...document.querySelectorAll('#menubar .menu:not(.app) > button')].every(b => getComputedStyle(b).display === 'none')"),
+    "it shows the Cassini OS button, the sound and Settings; the desktop's row of menus is folded into that button");
+  await tap("#menubar .menu.app > button");
+  ok(await inside(page, "#menubar li button") && await shown(page, '[data-act="about"]') && await shown(page, "#gomovie") && await shown(page, "#hlall") && await shown(page, '[data-win="imgcard"]'),
+    "a tap opens one menu with every menu's items in it, each inside the screen");
+  ok(!(await shown(page, "#gomovieedit")) && !(await shown(page, "#goexport")) && !(await shown(page, '#gomenu [data-act="go"]')) && !(await shown(page, "#hlmenu [data-n]")),
+    "the Movie Editor and Export Movie are left to the desktop; the worlds and the highlights are not listed twice");
+  await tap('[data-act="about"]', 900);
+  ok(!(await page.evaluate("!!document.querySelector('.menu.open')")) && await shown(page, "#about"), "an item closes the menu and does its job (About opens)");
+  let sh = await box(page, "#about");
+  const menuH = await page.evaluate("document.getElementById('menubar').getBoundingClientRect().bottom"), tabs = await box(page, "#appdock");
+  ok(sh.x >= 0 && sh.x + sh.w <= vw && sh.y >= menuH && sh.b <= tabs.y, "About is a sheet between the menu bar and the tabs");
+  const x = await box(page, "#about > .titlebar .close");
+  ok(x.w >= 30 && x.h >= 30 && x.x + x.w <= vw, `its close button is ${Math.round(x.w)} px, on the right`);
+  ok(!(await shown(page, "#phcap")) && !(await shown(page, "#phnote")) && !(await shown(page, "#phpill")), "the notes that go with the pictures stay under a sheet");
+  // the tabs: five, named, none off the screen
+  const tabNames = await page.evaluate(() => [...document.querySelectorAll("#appdock .dk")].filter(b => getComputedStyle(b).display !== "none").map(b => getComputedStyle(b, "::after").content.replace(/"/g, "")));
+  ok(tabNames.join(",") === "Cassini,Worlds,Moments,Highlights,Gallery" && await inside(page, "#appdock .dk") && await page.evaluate("(d => d.scrollWidth <= d.clientWidth + 1)(document.getElementById('appdock'))"),
+    `the bar at the bottom is five named tabs that fit, with no sideways scrolling (${tabNames.join(", ")})`);
+  // one sheet at a time
+  await tap('#appdock [data-key="app:highlights"]', 900);
+  ok(await shown(page, "#hlcard") && !(await shown(page, "#about")), "the Highlights tab opens Highlights and puts About away: one sheet at a time");
+  sh = await box(page, "#hlcard");
+  ok(sh.x >= 0 && sh.x + sh.w <= vw && sh.y >= menuH && sh.b <= tabs.y && await inside(page, "#hllist li button, #hllist .hlt, #hllist .hlw"), "Highlights fits the screen: no highlight is cut off at the side");
+  await tap("#hllist li:nth-child(8) button", 2500);
+  ok(!(await shown(page, "#hlcard")) && await shown(page, "#hlbar") && await inside(page, "#hlbar, #hlbar *"), "a tap on a highlight plays it: the sheet steps aside and a line over the controls says what is playing");
+  const bar = await box(page, "#hlbar"), dk2 = await box(page, "#dock");
+  ok(bar.b <= dk2.y + 1 && /Dione/.test(await page.textContent("#hlbar .hbt")), "that line sits just over the drawer and names the highlight");
+  await tap("#hlbarstop");
+  await tap("#play", 300);
+  // Worlds: a sheet of every body; one tap is that world's view, Cassini brings the mission back
+  await tap('#appdock [data-key="app:bodies"]', 900);
+  ok(await shown(page, "#dkfolder") && await inside(page, "#dkfolder, #dkfolder button") && await shown(page, "#dkfolder .fx"), "Worlds opens every body as a sheet with a close button");
+  await tap('#dkfolder button[data-body="SATURN"]', 1500);
+  ok(await page.evaluate("window.cassiniBodyMode && cassiniBodyMode.name") === "SATURN" && !(await shown(page, "#dkfolder")), "a tap on Saturn opens Saturn's view");
+  await tap('#appdock [data-key="body:CASSINI"]', 1200);
+  ok(!(await page.evaluate("window.cassiniBodyMode && cassiniBodyMode.name")), "the Cassini tab brings the mission back");
+  // Moments: the tab opens the list; Settings (the gear) puts it away
+  await tap('#appdock [data-key="app:moments"]');
+  ok(await page.evaluate("!document.getElementById('moments').classList.contains('closed')") && await inside(page, "#moments, #moments button"), "the Moments tab opens the list");
+  await tap("#sgear", 900);
+  ok(await shown(page, "#settings") && await page.evaluate("document.getElementById('moments').classList.contains('closed')") && await inside(page, "#settings nav button"), "Settings opens as a sheet over it, its sections wrapped onto the screen");
+  await page.close();
+
+  // a small phone (320 px): the same, nothing off the side
+  let ctxS = await br.newContext({ ...devices["iPhone SE"], viewport: { width: 320, height: 568 } });
+  page = await ctxS.newPage();
+  if (three) await page.route("https://cdn.jsdelivr.net/npm/three@0.128.0/**", r => r.fulfill({ path: `${three}/${r.request().url().split("three@0.128.0/")[1]}`, headers: { "Content-Type": "application/javascript" } }));
+  await page.route("https://fonts.googleapis.com/**", r => r.fulfill({ status: 200, body: "", headers: { "Content-Type": "text/css" } }));
+  await page.addInitScript(() => { try { localStorage.setItem("cassini-os-welcome", "1"); } catch (e) {} });
+  await page.goto(`${base}/?t=2005-10-11T17:30:10&view=follow&play=0&tour=0`);
+  await page.waitForFunction("document.getElementById('loading') ? document.getElementById('loading').hidden : true", null, { timeout: 180000 });
+  await page.waitForTimeout(2500);
+  ok(await inside(page, "#menubar *") && await inside(page, "#appdock .dk") && await inside(page, "#dock, #dock #clock, #dock #speedtool"), "320 px wide: the menu bar, the drawer and the tabs fit");
+  await page.close();
+
+  // ---- sideways: the pictures down the left edge as before; the same short drawer, tabs and sheets ----
   page = await open(br, "iPhone 13 landscape", "t=2005-10-11T17:30:10&view=follow");
-  ok(await roles(page) === "none,none" && !(await shown(page, "#phcap")) && !(await shown(page, "#phnote")) && !(await shown(page, "#phgrab")), "sideways: the pictures and controls are laid out as before");
-  ok(await shown(page, "#prev") && await page.evaluate("!camera.view || !camera.view.enabled"), "sideways: the full controls, and no shift of the view");
+  ok(await roles(page) === "none,none" && !(await shown(page, "#phcap")) && !(await shown(page, "#phnote")), "sideways: the pictures are stacked down the left edge, with no notes");
+  ok(await shown(page, "#phgrab") && !(await shown(page, "#prev")) && await shown(page, "#play") && await page.evaluate("!camera.view || !camera.view.enabled"), "sideways: the short drawer, and no shift of the view");
+  await page.tap('#appdock [data-key="app:highlights"]'); await page.waitForTimeout(900);
+  const lh = await box(page, "#hlcard"), ln = await box(page, "#imgcard");
+  ok(lh.x >= ln.x + ln.w && lh.h > 150 && lh.x + lh.w <= await page.evaluate("innerWidth"), `sideways: Highlights is a sheet beside the pictures (${Math.round(lh.w)} by ${Math.round(lh.h)} px)`);
   await page.close();
 
   // ---- desktop: untouched ----
