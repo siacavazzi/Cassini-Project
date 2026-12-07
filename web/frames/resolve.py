@@ -7,7 +7,8 @@ resolve() takes each route's decisions from the route's own code: frame_server's
 (frame_server.frame_path, color_base, processed_base, thumb_base, centre_decision, rolling_out; obs_mosaic.mosaic_pass,
 tiles_made_through, layout, _mosaic_path, movie_ready, movie_path, rolling_layout, rolling_path; reel.shot_path), which
 the makers themselves call for their file names, so it can never name a different file than the maker writes. It never
-makes a picture, never starts background work (warm_frame, tiles_ahead, warm_movie, rolling_ahead, _map_later or a
+keeps a picture (one exception draws in memory: a centred composite missing from the cache, to learn whether SPICE can
+place it, _unplaced; nothing is written, and the guards below still hold), never starts background work (warm_frame, tiles_ahead, warm_movie, rolling_ahead, _map_later or a
 startup warmer) and never waits for a slot: while it runs (cache_only) any file written, folder made, file moved or
 removed, or thread started in its context stops it (NotMade), and it answers "none".
 
@@ -33,7 +34,9 @@ What it answers is what the server sends for the same request on the same cache,
 picture the server sends as a stand-in it asks for again (a mosaic behind its frame, a mosaic movie drawn without some
 of its tiles, a movie whose pass is being worked out) is "none", since the public site keeps only finished pictures;
 and an Auto center 404 the server decides only while making the picture (a frame SPICE cannot place, LookupError) is
-not in the cache, so it is "none" too (the publisher writes no marker for it).
+not in the cache: for a centred composite missing from it, resolve() draws the composite in memory as the server does
+and answers that 404 when it fails the same way (_unplaced, the 2010 Janus set); for a processed frame it stays "none".
+A mosaic movie's frame before any tile is drawn is the server's 404 "no tile placed yet", a marker (_no_tile).
 """
 import contextlib
 import contextvars

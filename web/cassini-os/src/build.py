@@ -304,7 +304,9 @@ hl = open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])), "highlight
 part = lambda tag: hl[hl.index(f"<{tag}"):hl.index(f"</{tag}>") + len(tag) + 3]
 for old, new in [
     ("</style>\n</head>", part("style")[len("<style>"):] + "\n</head>"),
-    ('  <div id="loading">', "  " + part("section") + "\n\n" + '  <div id="loading">'),
+    # (and the line under the menu bar that names the highlight playing, #hlbar)
+    ('  <div id="loading">', "  " + part("section") + "\n  " + hl[hl.index('<div id="hlbar"'):hl.index("</div>", hl.index('<div id="hlbar"')) + 6]
+     + "\n\n" + '  <div id="loading">'),
     ('    <div class="menu"><button aria-haspopup="true">Window</button>',
      '    <div class="menu"><button aria-haspopup="true">Highlights</button>\n      <ul id="hlmenu"></ul></div>\n'
      '    <div class="menu"><button aria-haspopup="true">Window</button>'),
@@ -677,6 +679,10 @@ t2 = t2.replace('g.fillStyle = THEME.axis; g.fillRect(0, base, w, 1);\n', 'g.fil
 # the months not loaded: Cassini OS draws them in its own lanes (studyBars, head-quiet.html)
 assert t2.count('  drawUnloadedBars(g, w, h);\n') == 1
 t2 = t2.replace('  drawUnloadedBars(g, w, h);\n', '  if (!window.studyBars) drawUnloadedBars(g, w, h);\n')
+# the moments along the top: Cassini OS draws its own (window.studyTlMoments, head-quiet.html), named, in two rows
+assert t2.count('  // encounters\n') == 1 and t2.count('  // now\n') == 1
+t2 = t2.replace('  // encounters\n', '  if (window.studyTlMoments) window.studyTlMoments(g, w, h); else {\n  // encounters\n')
+t2 = t2.replace('  // now\n', '  }\n  // now\n')
 script = script.replace(tl, '''function barRect(g, x, y, w, h) {
   if (THEME.barStyle !== "dots") { g.fillRect(x, y, w, h); return; }
   for (let yy = Math.round(y + h); yy > y; yy -= 3) g.fillRect(x, yy - 2, w, 2);
