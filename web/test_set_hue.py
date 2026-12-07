@@ -9,6 +9,11 @@ import obs_mosaic as om  # noqa: E402
 import color_image  # noqa: E402
 from bench_checks import set_hue as sh  # noqa: E402
 
+# true_colour_set: only a true colour set takes one hue; a false colour set's hue per pixel is its data
+assert om.true_colour_set(["RED", "GRN", "BL1"]) and om.true_colour_set(["RED", "GRN", "VIO"])
+assert not om.true_colour_set(["MT3", "CB2", "MT2"]) and not om.true_colour_set(["IR3", "GRN", "UV3"])
+assert not om.true_colour_set(["RED", "BL1"])
+
 # set_moves: the furthest any body of a set was moved, None planes and the "_away" key aside
 assert om.set_moves({"_target": [[3.0, 4.0], None], "TETHYS": [[-24.8, 0.4], [9.4, -0.8], None]}) == np.hypot(24.8, 0.4)
 assert om.set_moves(None) == 0.0 and om.set_moves({}) == 0.0
@@ -40,6 +45,13 @@ core = disk & ((xx - 48) ** 2 + (yy - 48) ** 2 < 24 ** 2)
 r = one[..., 0][core].astype(float) / np.maximum(one[..., 2][core], 1)
 assert r.std() < 0.02 and abs(r.mean() - 1.03 / 0.97) < 0.03, (r.mean(), r.std())
 assert sh.spread(per_pixel) > sh.spread(one) and sh.spread(one) < 0.05, (sh.spread(per_pixel), sh.spread(one))
+# a warm hue on a frame near white: no channel cut at white alone (rolled off with the others, calibration._shoulder)
+bright = grey.copy()
+bright[..., 0] = np.where(disk, 250, 0)
+warm = om.tinted_frame(colour, bright, 2.2, one_hue=om.tint_hue([1.2, 1.0, 0.8], 2.2))
+assert (warm[..., 0][disk] < 254).mean() > 0.99, (warm[..., 0][disk] >= 254).mean()
+assert (warm[..., 0][core].astype(int) > warm[..., 2][core].astype(int)).all()   # (still warm)
+
 # grey (speck path, the set's registration failed): no hue at all
 g = om.tinted_frame(colour, grey, 2.2, speck=True)
 assert (g[..., 0] == g[..., 2])[disk].all()

@@ -8151,6 +8151,15 @@ SET_HUE_LIT = 0.25      # of the disk's bright end (99th percentile): its lit pi
 SET_HUE_LEAST = 100     # lit pixels: fewer on the disk, and the set's frames play grey (a speck's)
 
 
+def true_colour_set(used):
+    """Whether a colour set's filters (red to blue) are a true colour set, as plan's display scale takes one (three,
+    GRN in the middle, a true blue last): only those take one hue for a set whose bodies moved (set_hue). In a false
+    colour set (methane bands, IR, UV) the colour from pixel to pixel is the data: 196SA STORMW014's MT3/CB2/MT2 storm
+    rider, Saturn 19 px between its filters, came out one flat hue."""
+    used = list(used or [])
+    return len(used) == 3 and used[1] == "GRN" and used[2] in reel.TRUE_BLUES
+
+
 def set_moves(moved):
     """The furthest the movie moved any body of a colour set's planes (_per_body_planes' {name: [[dx, dy] or None]}),
     canvas px."""
@@ -8324,7 +8333,15 @@ def tinted_frame(colour, grey, gamma=2.2, same=False, body=None, speck=False, on
         w = np.zeros_like(w)   # (a speck: gray, no hue of the set's at any pixel; one_hue: that hue at every pixel)
     rest = hue[None, None, :] * frame_lit + (1 - frame_lit)
     h = own * w + rest * (1 - w)
-    out = np.clip(h * (g * match)[..., None], 0, 1)
+    out = h * (g * match)[..., None]
+    if one_hue is not None:
+        # (one hue over the whole frame: a channel the hue raises past 1 is rolled off with the others by the same
+        # share (calibration._shoulder, as a composite's brightest channel is), not cut at white alone: Janus's warm
+        # set hue (1.20 red) drew 6.7% of m-janus10's evened frame 23 red at 255, its own picture there under white)
+        lin = np.ascontiguousarray(out.transpose(2, 0, 1), dtype=np.float32)
+        calibration._shoulder(lin, calibration.SHOULDER)
+        out = lin.transpose(1, 2, 0)
+    out = np.clip(out, 0, 1)
     # where the frame clipped (a clear frame over-exposed on the planet behind the body it was exposed for) its
     # brightness says nothing: the set's own picture there, fading in from CLIP_FROM, so no flat white blotch
     clip = np.clip(cv2.GaussianBlur(near, (0, 0), max(4 * TINT_BLUR, TINT_FEATHER * side)), 0, 1) * ca
@@ -12090,7 +12107,7 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
                     body = None
 
             one_hue, greyed = None, False
-            if tint and moved and set_moves(moved) > TINT_SET_MOVE:
+            if tint and moved and set_moves(moved) > TINT_SET_MOVE and true_colour_set(used):
                 # (a set whose bodies moved apart between its filters, past TINT_SET_MOVE: one hue, measured on the set
                 # registered as Full color registers it (set_hue); grey when that registration fails)
                 drawn_hue = set_hue_near(u, [got[f] for f in used if f in got])
