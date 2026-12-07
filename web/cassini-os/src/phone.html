@@ -77,7 +77,8 @@ body.phone #phmom { display: grid; }
 body.phone #phmom[aria-pressed="true"] { background: rgba(138,182,255,.24); color: #fff; }
 body.phone .lcd { padding: 0 2px; }
 body.phone .lcd .sub { font-size: 10px; }
-body.phone #tl { height: 58px; }
+body.phone #tl { height: 84px; }
+body.phone #dock:not(.zoomed) .legend { display: none; }
 body.phone :is(.statusbar, .progress, .progress-cap, #mtoggle) { display: none; }
 body.phone #dock.zoomed .col.right { display: flex; }
 body.phone #dock.zoomed .col.right .nowcam { flex: 1 1 100%; min-height: 0; }
@@ -85,7 +86,7 @@ body.phone #focusrow { margin: 0 8px 6px; }
 body.phone #focusrow .btn { padding: 7px 10px; }
 body.phone .seg .btn { padding: 7px 8px; }
 body.phone.phone-land .lcd .sub.probe, body.phone.phone-land .legend { display: none; }
-body.phone.phone-land #tl { height: 44px; }
+body.phone.phone-land #tl { height: 52px; }
 /* the expanded controls never run off the screen: they scroll inside their window */
 body.phone #dock { max-height: calc(100dvh - var(--menu) - 2 * var(--gap) - var(--appdockh, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
 body.phone.phone-land #dock.zoomed :is(.nowcam, .legend, #zooms) { display: none; }
