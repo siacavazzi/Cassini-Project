@@ -7,7 +7,10 @@
 // This serves the page under test and passes everything else to a frame server (UPSTREAM), answering 404 where the
 // public site has no picture: a movie or rolling picture of a frame its pass's list (/frames/movie/<id>.json) leaves
 // out. It plays each moment and fails on (a) any movie/rolling picture asked for a left-out frame, or (b) the main
-// camera window showing a plain frame (/frames/processed/) while the pass plays as a movie, past its first frame.
+// camera window showing a plain frame (/frames/processed/) while the pass plays as a movie, past its first frame, or
+// (c) any window putting up another picture between two movie pictures at most 180 s of mission time apart (the
+// public page's flip: there the pass's colour table places no left-out frame, so it showed the plain frame or colour
+// set without asking the movie at all).
 //   npm i playwright-core
 //   node left_out_frames.cjs INDEX.html UPSTREAM [MOMENTS.json]     exits 1 on either defect
 //   INDEX may be a public build's folder (build.py --public --frames http://127.0.0.1:PORT --out DIR): its files are
@@ -96,9 +99,22 @@ const server = http.createServer(async (q, s) => {
       if (/\/frames\/movie\//.test(x.src)) movieSeen.add(x.win);
       else if (movieSeen.has(x.win) && /\/frames\/processed\//.test(x.src) && /STEADYING|MOSAIC MOVIE|PREPARING/.test(x.tag)) plain.push(x);
     }
-    const ok = !asked.length && !plain.length;
+    // (c): any other picture (plain frame, colour set) put up between two movie pictures of a window that are at most
+    // FLIP_GAP s of mission time apart: the public page did this without a 404, its pass table placing no left-out frame
+    const FLIP_GAP = 180, isMovie = x => /\/frames\/movie\//.test(x.src), flips = [];
+    for (const win of new Set(shown.map(x => x.win))) {
+      const w = shown.filter(x => x.win === win);
+      for (let i = 1; i < w.length - 1; i++) {
+        if (isMovie(w[i])) continue;
+        let a = i - 1, b = i + 1;
+        while (b < w.length && !isMovie(w[b])) b++;
+        if (!isMovie(w[a]) || b >= w.length) continue;
+        if ((Date.parse(w[b].utc) - Date.parse(w[a].utc)) / 1000 <= FLIP_GAP) flips.push(w[i]);
+      }
+    }
+    const ok = !asked.length && !plain.length && !flips.length;
     out.push({ moment: mo.t, speed: mo.speed, pass: mo.pass || "", pictures: shown.length, leftOutAsked: asked.length, plainAfterMovie: plain.length,
-               examples: { asked: asked.slice(0, 3), plain: plain.slice(0, 3) }, ok });
+               flips: flips.length, examples: { asked: asked.slice(0, 3), plain: plain.slice(0, 3), flips: flips.slice(0, 3) }, ok });
   }
   await br.close(); server.close();
   const ok = out.every(o => o.ok);

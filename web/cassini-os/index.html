@@ -8182,8 +8182,15 @@ function targetLabel(k) {
     // frames come from /frames/movie
     // (public: and a frame the pass's steady table places, once that table is here: a frame SPICE could not place has no
     // movie picture, prebuild.make_pass; until the table says, the frame as it is, cassiniSteadyLocal.placed)
-    const playsMovie = k => S.get("movies.steady") && playsAs(k) === "movie"
-      && (!PUB || !window.cassiniSteadyLocal || window.cassiniSteadyLocal.placed(FRAMES, catalog.id[k]) === true);
+    // (public: as far as the pass's colour table places the frame the movie shows for k, playsFrom: a repeat exposure
+    // the pass leaves out has no movie picture of its own, and its table no place, so asking about its own id put up
+    // the plain frame or colour set between two movie frames; until the pass's list is here (listOut) it waits)
+    const playsMovie = k => {
+      if (!S.get("movies.steady") || playsAs(k) !== "movie") return false;
+      if (!PUB || !window.cassiniSteadyLocal) return true;
+      const p = window.cassiniSteadyLocal.placed(FRAMES, playsFrom(k));
+      return p === true || (p === false && listOut(k));
+    };
     const movieUrl = (id, sz, steady, exposure, color, trail) => PUB ? publicMovieUrl(id, sz, exposure, color) : `${FRAMES}/frames/movie/${id}.webp?size=${sz || size()}&color=${(color ?? (S.get("cameras.composites") ? 1 : 0))}${window.cassiniMovieStyle({ center: centreOn(), steady, exposure, trail })}${window.cassiniLook()}${window.cassiniHdr ? window.cassiniHdr(sz || size()) : ""}`;
     // public: only the movie frames the pre-build makes (prebuild.make_pass, make_planes, make_evened): centred, no
     // trail and no stabilization from the server (the page does both, steady-local.html), a colour frame at 128, 512 or
@@ -16774,7 +16781,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"5eed9844e943";
+  const BUILD = /*BUILD*/"62122667134b";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
