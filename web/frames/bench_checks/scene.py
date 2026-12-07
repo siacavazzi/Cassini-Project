@@ -146,17 +146,22 @@ def scene_step(p, limit=1.35):
         return Result(None, limit, True, "nothing to judge")
     levels = got["scale"]   # each frame's white (or 1 / gain) in order, the pass's white = 1; gamma
     gamma = got.get("gamma") if isinstance(got.get("gamma"), (int, float)) else 2.2
-    # (one frame on a white of its own between two that agree is a flash drawn on its own top, as bright on screen as
-    # its neighbours: not a step of the movie's brightness. The running median of three takes it out)
-    levels = [sorted(levels[max(0, k - 1):k + 2])[1] if 0 < k < len(levels) - 1 else levels[k] for k in range(len(levels))]
+    filters = got.get("filters") if got.get("kind") != "mosaic" else None
     worst, at = 1.0, None
-    for k in range(1, len(levels)):
-        a, b = levels[k - 1], levels[k]
-        if not (a and b):
-            continue
-        step = math.exp(abs(math.log(a / b)) / gamma)
-        if step > worst:
-            worst, at = step, k
+    # (a movie's frames of one filter among themselves, as the scale follows them: frame_whites)
+    for f in (dict.fromkeys(filters) if filters and len(filters) == len(levels) else [None]):
+        ks = [k for k in range(len(levels)) if f is None or filters[k] == f]
+        mine = [levels[k] for k in ks]
+        # (one frame on a white of its own between two that agree is a flash drawn on its own top, as bright on screen
+        # as its neighbours: not a step of the movie's brightness. The running median of three takes it out)
+        mine = [sorted(mine[max(0, j - 1):j + 2])[1] if 0 < j < len(mine) - 1 else mine[j] for j in range(len(mine))]
+        for j in range(1, len(mine)):
+            a, b = mine[j - 1], mine[j]
+            if not (a and b):
+                continue
+            step = math.exp(abs(math.log(a / b)) / gamma)
+            if step > worst:
+                worst, at = step, ks[j]
     return Result(round(worst, 3), limit, worst <= limit,
                   "one scale for the pass" if at is None else
                   f"largest step {worst:.2f}x in display level, into frame {at}", where=None if at is None else f"frame {at}")
@@ -165,7 +170,7 @@ def scene_step(p, limit=1.35):
 @scene_dark.collect
 def _levels(ctx):
     """Each sampled frame's own still, measured, and for a mosaic its picture so far at that frame; the scale's
-    brightness through the pass. (measure v1)"""
+    brightness through the pass. (measure v2)"""
     u, om = ctx.unit, ctx.om
     if u is None or u.get("kind") == "mosaic_movie" or not u.get("frames"):
         return None
@@ -201,4 +206,4 @@ def _levels(ctx):
         whites = scale.get("frame_white") or {}
         levels = [float(whites.get(fr[1], white)) / white if white > 0 else 1.0 for fr in frames]
     return {"kind": "mosaic" if mosaic else "movie", "frames": out, "scale": [round(v, 4) for v in levels],
-            "gamma": scale.get("gamma"), **({"errors": errors} if errors else {})}
+            "filters": [fr[2] for fr in frames], "gamma": scale.get("gamma"), **({"errors": errors} if errors else {})}

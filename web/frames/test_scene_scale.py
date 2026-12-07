@@ -17,8 +17,8 @@ W = 0.468
 IAPETUS = [0.08, 0.08, 0.1, 0.1, 0.09, 0.1, 0.07, 0.06, 0.1, 0.08, 0.08, 0.09, 0.11, 0.2, 0.24, 0.33, 0.71, 1.0, 1.0]
 
 
-def _frames(n, step=60.0):
-    return [("p", f"F{k}", "CL1/CL2", 1000.0 + k * step, None, 0.0, 0.0, 0.0) for k in range(n)]
+def _frames(n, step=60.0, filters=("CL1/CL2",)):
+    return [("p", f"F{k}", filters[k % len(filters)], 1000.0 + k * step, None, 0.0, 0.0, 0.0) for k in range(n)]
 
 
 def test_track_is_never_under_a_top():
@@ -65,10 +65,43 @@ def test_a_dark_pass_of_one_brightness_is_untouched():
     own = [W * 0.35] * 30
     assert om.frame_whites(u, {"white": W, "gamma": 3.0}, own) == {}
     assert om.step_gains(u, {"white": W, "gamma": 3.0}, own) == {}
-    # (and with frames of sky among them, which keep the pass's white)
-    own = [W * 0.35] * 10 + [math.inf] * 10 + [W * 0.35] * 10
+    # (and with frames of sky among them, which have no top of their own)
+    own = [W * 0.35] * 10 + [None] * 10 + [W * 0.35] * 10
     assert om.frame_whites(u, {"white": W, "gamma": 3.0}, own) == {}
-    assert om.frame_whites(u, {"white": W, "gamma": 3.0}, [math.inf] * 30) == {}
+    assert om.frame_whites(u, {"white": W, "gamma": 3.0}, [None] * 30) == {}
+
+
+def test_a_dark_filter_is_no_dark_scene():
+    # (a methane band's frames a twentieth of the continuum's, turn about: each filter is one brightness)
+    u = {"frames": _frames(24, filters=("CB3", "MT3"))}
+    own = [W * (1.0 if k % 2 == 0 else 0.05) for k in range(24)]
+    assert om.frame_whites(u, {"white": W, "gamma": 1.5}, own) == {}
+    assert om.step_gains(u, {"white": W, "gamma": 1.5}, own) == {}
+    # (and a scene that dims is followed by both bands, the dim band no further than the bright one)
+    own = [W * (1.0 if k % 2 == 0 else 0.05) * (0.1 if k < 12 else 1.0) for k in range(24)]
+    whites = om.frame_whites(u, {"white": W, "gamma": 1.5}, own)
+    assert "F0" in whites and "F1" in whites and "F22" not in whites and "F23" not in whites
+    assert abs(whites["F2"] / whites["F3"] - 1) < 0.02
+    gains = om.step_gains(u, {"white": W, "gamma": 1.5}, own)
+    assert gains[2] > 3 and 23 not in gains
+
+
+def test_sky_frames_follow_their_neighbours():
+    u = {"frames": _frames(len(IAPETUS))}
+    own = [W * v for v in IAPETUS]
+    whites = om.frame_whites(u, {"white": W}, own)
+    own[5] = None
+    assert abs(om.frame_whites(u, {"white": W}, own)["F5"] / whites["F5"] - 1) < 0.1
+
+
+def test_the_lift_keeps_the_sky():
+    x = np.linspace(0, 1, 2001)
+    toe = 0.01
+    shown = np.where(x <= toe, x * x / (2 * toe), x - toe / 2)
+    out = om.scene_lift(shown, 4.0, toe)
+    assert np.allclose(out[x <= toe], shown[x <= toe]) and (out >= shown - 1e-12).all() and (np.diff(out) >= 0).all()
+    assert np.allclose(out[x > 0.5], 4.0 * (x[x > 0.5] - 4.0 * toe / 2))   # (as a white 4 times lower, a toe 4 times wider)
+    assert np.allclose(om.scene_lift(shown, 4.0, 0.0), 4.0 * shown)
 
 
 def test_dark_frames_get_a_white_of_their_own():
