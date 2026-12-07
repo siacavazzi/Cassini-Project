@@ -3384,7 +3384,7 @@ SCENE_FOLLOW = float(os.environ.get("CASSINI_SCENE_FOLLOW", "0.75"))   # of the 
 SCENE_SMOOTH = int(os.environ.get("CASSINI_SCENE_SMOOTH", "4"))   # frames either side whose tops a frame's white is over, and the easing's reach (together EXPOSURE_SMOOTH's 8)
 SCENE_DEADBAND = (0.2, 0.4)   # a scene's top this far under the pass's white: from the pass's white (0.2) to following (0.4)
 SCENE_MOST = 8.0       # the most a mosaic so far is brightened (its tiles are 8 bit pictures on the pass's scale)
-FRAME_SKY_MOST = 0.4   # (own_tops) a frame with more than this share of sky keeps the pass's white ...
+FRAME_SKY_MOST = float(os.environ.get("CASSINI_SCENE_SKY", "0.4"))   # (own_tops) a frame with more than this share of sky keeps the pass's white ...
 FRAME_SKY_LEVEL = 2.0  # ... sky: at most this many times the pass's toe (the height of its sky's grain) over its black. Not a
                        # share of the pass's white: under 2% of it was most of Iapetus' dark terrain in 049IA ORSHIRES001,
                        # the very frames the pass's white crushes
