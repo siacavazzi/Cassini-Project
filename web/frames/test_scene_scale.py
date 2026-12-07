@@ -1,8 +1,8 @@
-"""A movie's brightness scale follows its scene, on made-up tops: the track is never under a frame's own top (nothing
-clips that the pass's white did not), has no step between frames, takes a one-frame flash out, and a pass of one
-brightness keeps the pass's white to the bit (obs_mosaic.scene_track, followed, frame_whites, step_gains, brightened).
+"""A mosaic as it builds is as bright as what it holds so far, on made-up tops: the scene's white so far is never under
+a tile's own top (nothing clips that the pass's white did not), never falls, has no step between pictures, and a
+mosaic of one brightness is the same picture to the bit (obs_mosaic.scene_track, followed, step_gains, brightened,
+scene_lift).
 python web/frames/test_scene_scale.py (or pytest)"""
-import math
 import os
 import sys
 
@@ -21,82 +21,65 @@ def _frames(n, step=60.0, filters=("CL1/CL2",)):
     return [("p", f"F{k}", filters[k % len(filters)], 1000.0 + k * step, None, 0.0, 0.0, 0.0) for k in range(n)]
 
 
-def test_track_is_never_under_a_top():
+def test_track_is_never_under_a_top_and_never_falls():
     rng = np.random.default_rng(1)
     for _ in range(200):
         tops = np.exp(rng.normal(0, 1.0, rng.integers(1, 60)))
-        for so_far in (False, True):
-            track = om.scene_track(tops, so_far=so_far)
+        for half in (1, 2, 4):
+            track = om.scene_track(tops, half)
             assert (track >= tops * (1 - 1e-9)).all()
+            assert (np.diff(track) >= -1e-12).all()
+    # (a bright first tile stays in the picture: the tiles after it are never shown brighter than with it)
+    tops = [1.0, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
+    assert np.allclose(om.scene_track(tops), 1.0)
 
 
-def test_no_step_between_frames():
+def test_no_step_between_pictures():
     tops = np.array(IAPETUS) * W
     track = om.scene_track(tops)
     steps = np.abs(np.diff(np.log(track)))
-    # (a tenfold change of the scene spread over the frames round it: no frame over 1.7 times the one before)
-    assert steps.max() < np.log(1.7), steps.max()
-    assert np.abs(np.diff(np.log(tops))).max() > np.log(2.0)
+    # (a tenfold change of the scene spread over the tiles round it: no picture over 2.2 times the one before)
+    assert steps.max() < np.log(2.2), np.exp(steps.max())
+    assert np.abs(np.diff(np.log(tops))).max() > np.log(2.1)
+    gains = om.step_gains({"frames": _frames(len(tops))}, {"white": W}, list(tops))
+    shown = [gains.get(k, 1.0) ** (1 / 2.2) for k in range(len(tops))]   # (display level of the same ground)
+    assert max(a / b for a, b in zip(shown, shown[1:])) < 1.35
 
 
-def test_one_bright_frame_does_not_dim_its_neighbours():
-    tops = [0.1] * 6 + [0.4] + [0.1] * 6
-    track = om.scene_track(tops)
-    assert np.allclose(np.delete(track, 6), 0.1) and np.isclose(track[6], 0.4)
+def test_a_tile_whose_still_alone_is_bright_does_not_dim_the_picture():
+    # (one tile's still white 9 times its neighbours' on the same ground: the picture is as bright with it as without)
+    own = [(W * 0.1, W * 0.1)] * 6 + [(W * 0.9, W * 0.1)] + [(W * 0.1, W * 0.1)] * 3 + [(W, W)] * 3
+    plain = [(W * 0.1, W * 0.1)] * 10 + [(W, W)] * 3
+    u = {"frames": _frames(len(own))}
+    assert om.step_gains(u, {"white": W}, own) == om.step_gains(u, {"white": W}, plain)
+    # (a tile bright by its own pixels stays in the picture from there on)
+    own[6] = (W * 0.9, W * 0.9)
+    gains = om.step_gains(u, {"white": W}, own)
+    assert gains[3] > 3 and 6 not in gains and 9 not in gains
 
 
-def test_a_frame_whose_still_alone_is_dark_plays_as_its_neighbours():
-    # (its still's white 20 times its neighbours' on the same rings: no bright frame, and no dark one among them)
-    u = {"frames": _frames(40)}
-    own = [(W * 0.04, W * 0.03)] * 40
-    own[20] = (W * 0.9, W * 0.03)
-    assert om.frame_whites(u, {"white": W, "gamma": 3.0}, own) == {}
-    # (a frame that is bright by its own pixels is the pass's brightest scene: the others are followed, it is not)
-    own[20] = (W * 0.9, W * 0.9)
-    whites = om.frame_whites(u, {"white": W, "gamma": 3.0}, own)
-    assert "F20" not in whites and len(whites) == 39 and all(w >= W * 0.04 for w in whites.values())
-
-
-def test_so_far_never_falls():
-    for seed in range(50):
-        tops = np.exp(np.random.default_rng(seed).normal(0, 1.0, 25))
-        assert (np.diff(om.scene_track(tops, 2, so_far=True)) >= -1e-12).all()
-    tops = [1.0, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
-    assert np.allclose(om.scene_track(tops, so_far=True)[2:], om.scene_track(tops, so_far=True)[2])
-    assert om.scene_track(tops)[-1] < 0.2
-
-
-def test_a_pass_of_one_brightness_is_untouched():
+def test_a_mosaic_of_one_brightness_is_untouched():
     u = {"frames": _frames(30)}
     own = [W * v for v in np.linspace(0.63, 1.0, 30)]   # (drawn at 81% of white and over on gamma 2.2)
-    assert om.frame_whites(u, {"white": W}, own) == {}
     assert om.step_gains(u, {"white": W}, own) == {}
     assert (om.followed(np.array(own), W) == W).all()
-
-
-def test_a_dark_pass_of_one_brightness_is_untouched():
-    # (every frame a third of the pass's white, as 078RI SPKFORM001's: the white is over them all, and stays)
-    u = {"frames": _frames(30)}
-    own = [W * 0.35] * 30
-    assert om.frame_whites(u, {"white": W, "gamma": 3.0}, own) == {}
-    assert om.step_gains(u, {"white": W, "gamma": 3.0}, own) == {}
-    # (and with frames of sky among them, which have no top of their own)
+    # (every tile a third of the pass's white, as 078RI SPKFORM001's frames: the white is over them all, and stays)
+    assert om.step_gains(u, {"white": W, "gamma": 3.0}, [W * 0.35] * 30) == {}
+    # (and with tiles of sky among them, which have no top of their own)
     own = [W * 0.35] * 10 + [None] * 10 + [W * 0.35] * 10
-    assert om.frame_whites(u, {"white": W, "gamma": 3.0}, own) == {}
-    assert om.frame_whites(u, {"white": W, "gamma": 3.0}, [None] * 30) == {}
+    assert om.step_gains(u, {"white": W, "gamma": 3.0}, own) == {}
+    assert om.step_gains(u, {"white": W, "gamma": 3.0}, [None] * 30) == {}
+    assert om.may_follow({"white": W, "gamma": 2.2}, [W * 0.63, W]) is False
+    assert om.may_follow({"white": W, "gamma": 2.2}, [W * 0.5, W]) is True
 
 
 def test_a_dark_filter_is_no_dark_scene():
-    # (a methane band's frames a twentieth of the continuum's, turn about: each filter is one brightness)
+    # (a methane band's tiles a twentieth of the continuum's, turn about: each filter is one brightness)
     u = {"frames": _frames(24, filters=("CB3", "MT3"))}
     own = [W * (1.0 if k % 2 == 0 else 0.05) for k in range(24)]
-    assert om.frame_whites(u, {"white": W, "gamma": 1.5}, own) == {}
     assert om.step_gains(u, {"white": W, "gamma": 1.5}, own) == {}
-    # (and a scene that dims is followed by both bands, the dim band no further than the bright one)
+    # (and a scene that brightens is followed by both bands)
     own = [W * (1.0 if k % 2 == 0 else 0.05) * (0.1 if k < 12 else 1.0) for k in range(24)]
-    whites = om.frame_whites(u, {"white": W, "gamma": 1.5}, own)
-    assert "F0" in whites and "F1" in whites and "F22" not in whites and "F23" not in whites
-    assert abs(whites["F2"] / whites["F3"] - 1) < 0.02
     gains = om.step_gains(u, {"white": W, "gamma": 1.5}, own)
     assert gains[2] > 3 and 23 not in gains
 
@@ -109,12 +92,12 @@ def test_a_grey_mosaic_is_not_held_by_another_filter_s_tile():
     assert gains[3] > 3 and gains[10] > 3 and om.step_gains(u, {"white": W}, own)[2] > 3 and 10 not in om.step_gains(u, {"white": W}, own)
 
 
-def test_sky_frames_follow_their_neighbours():
+def test_a_tile_of_sky_is_brightened_with_the_picture():
     u = {"frames": _frames(len(IAPETUS))}
     own = [W * v for v in IAPETUS]
-    whites = om.frame_whites(u, {"white": W}, own)
+    gains = om.step_gains(u, {"white": W}, own)
     own[5] = None
-    assert abs(om.frame_whites(u, {"white": W}, own)["F5"] / whites["F5"] - 1) < 0.1
+    assert abs(om.step_gains(u, {"white": W}, own)[5] / gains[5] - 1) < 0.1
 
 
 def test_the_lift_keeps_the_sky():
@@ -127,16 +110,16 @@ def test_the_lift_keeps_the_sky():
     assert np.allclose(om.scene_lift(shown, 4.0, 0.0), 4.0 * shown)
 
 
-def test_dark_frames_get_a_white_of_their_own():
+def test_the_dark_start_of_a_mosaic_is_brightened_and_its_end_is_not():
     u = {"frames": _frames(len(IAPETUS))}
     own = [W * v for v in IAPETUS]
-    whites = om.frame_whites(u, {"white": W}, own)
-    assert "F0" in whites and "F18" not in whites
-    assert all(own[k] * (1 - 1e-6) <= whites.get(f"F{k}", W) <= W for k in range(len(own)))
     gains = om.step_gains(u, {"white": W}, own)
     assert gains[0] > 3 and len(u["frames"]) - 1 not in gains     # (the finished mosaic as it was)
-    assert all(g <= om.SCENE_MOST for g in gains.values())
+    assert all(1.0 < g <= om.SCENE_MOST for g in gains.values())
     assert all(gains.get(k, 1.0) >= gains.get(k + 1, 1.0) for k in range(len(own) - 1))
+    # (never past what the picture so far holds: its own top is not over the finished mosaic's white)
+    assert all(g * own[k] <= W * (1 + 1e-6) for k, g in gains.items())
+    assert om.step_gains({"frames": _frames(1)}, {"white": W}, [W * 0.1]) == {}
 
 
 def test_brightened_keeps_black_and_never_darkens():

@@ -1,18 +1,19 @@
 """
 A pass drawn far darker than its own pictures as stills, because one bright stretch of it sets the brightness of all of
-it (Sam 12-07: the Iapetus flyby 049IA ORSHIRES001's wide-angle pass, its dark terrain a near-black strip for 13 of 19
-frames while each frame's still is a well exposed surface; 12-02: "one very bright frame is all it takes").
+it (Sam 12-07: the Iapetus flyby 049IA ORSHIRES001's wide-angle pass, a mosaic as it builds, its dark terrain a
+near-black strip for 13 of 19 pictures while each frame's still is a well exposed surface; 12-02: "one very bright
+frame is all it takes").
 
-  scene_dark     the share of the sampled frames drawn far darker than their own still: a movie frame's lit median
-                 under DARK of its still's; a mosaic as it builds (its picture so far at that frame) with nothing in
-                 it over DARK_TOP of 255. Only frames whose still is itself well lit (lit median STILL_LIT or more) are
-                 counted, so a night side, a faint ring or a plume, dim as a still too, is never asked to be bright.
+  scene_dark     the share of the sampled frames drawn far darker than their own still: a mosaic as it builds (its
+                 picture so far at that frame) with nothing in it over DARK_TOP of 255; a movie frame's lit median
+                 under DARK of its still's. Only frames whose still is itself well lit (lit median STILL_LIT or more)
+                 are counted, so a night side, a faint ring or a plume, dim as a still too, is never asked to be
+                 bright.
   scene_bright   the other side (taste call 31: a night side as dim as its still): the share of the sampled movie
                  frames drawn over BRIGHT times their still's lit median, and at least BRIGHT_LEAST levels over it.
-  scene_step     no pumping: the largest step in brightness the scale itself puts between two frames in a row, as
-                 the ratio of their display levels (a movie's frame whites, a mosaic so far's gains, on the pass's
-                 gamma), a single frame's excursion (a flash on its own top) left out. 1.0 on a pass drawn on one
-                 scale.
+  scene_step     no pumping: the largest step in brightness a mosaic as it builds takes from one picture to the next,
+                 as the ratio of the display levels of the same ground (its gains, obs_mosaic.step_gains, on the
+                 pass's gamma). 1.0 on a mosaic shown on its one scale throughout.
 
 What is measured is kept by the collect hook at build time with the commit's own code (the stills as calibration draws
 them, the mosaic so far as so_far draws it); the checks read the movie's frames from the results folder.
@@ -138,39 +139,31 @@ def scene_bright(p, limit=0.25):
                   values={d[0]: [round(d[1]), round(d[2])] for d in over})
 
 
-@check("scene_step", kinds=("movie", "mosaic"), default=True, owner="movie brightness thread", worse_by=0.25,
-       about="brightness pumping: the scale stepping from one frame to the next")
+@check("scene_step", kinds=("mosaic",), default=True, owner="movie brightness thread", worse_by=0.25,
+       about="brightness pumping: a mosaic as it builds stepping in brightness from one picture to the next")
 def scene_step(p, limit=1.35):
     got = p.collected("scene_dark")
     if not got or got.get("scale") is None:
         return Result(None, limit, True, "nothing to judge")
-    levels = got["scale"]   # each frame's white (or 1 / gain) in order, the pass's white = 1; gamma
+    levels = got["scale"]   # 1 / the gain of the picture so far at each tile, in order; the finished mosaic's = 1
     gamma = got.get("gamma") if isinstance(got.get("gamma"), (int, float)) else 2.2
-    filters = got.get("filters") if got.get("kind") != "mosaic" else None
     worst, at = 1.0, None
-    # (a movie's frames of one filter among themselves, as the scale follows them: frame_whites)
-    for f in (dict.fromkeys(filters) if filters and len(filters) == len(levels) else [None]):
-        ks = [k for k in range(len(levels)) if f is None or filters[k] == f]
-        mine = [levels[k] for k in ks]
-        # (one frame on a white of its own between two that agree is a flash drawn on its own top, as bright on screen
-        # as its neighbours: not a step of the movie's brightness. The running median of three takes it out)
-        mine = [sorted(mine[max(0, j - 1):j + 2])[1] if 0 < j < len(mine) - 1 else mine[j] for j in range(len(mine))]
-        for j in range(1, len(mine)):
-            a, b = mine[j - 1], mine[j]
-            if not (a and b):
-                continue
-            step = math.exp(abs(math.log(a / b)) / gamma)
-            if step > worst:
-                worst, at = step, ks[j]
+    for j in range(1, len(levels)):
+        a, b = levels[j - 1], levels[j]
+        if not (a and b):
+            continue
+        step = math.exp(abs(math.log(a / b)) / gamma)
+        if step > worst:
+            worst, at = step, j
     return Result(round(worst, 3), limit, worst <= limit,
-                  "one scale for the pass" if at is None else
-                  f"largest step {worst:.2f}x in display level, into frame {at}", where=None if at is None else f"frame {at}")
+                  "one scale for the mosaic as it builds" if at is None else
+                  f"largest step {worst:.2f}x in display level, into picture {at}", where=None if at is None else f"frame {at}")
 
 
 @scene_dark.collect
 def _levels(ctx):
     """Each sampled frame's own still, measured, and for a mosaic its picture so far at that frame; the scale's
-    brightness through the pass. (measure v2)"""
+    gains as it builds. (measure v3)"""
     u, om = ctx.unit, ctx.om
     if u is None or u.get("kind") == "mosaic_movie" or not u.get("frames"):
         return None
@@ -182,7 +175,6 @@ def _levels(ctx):
     gap = u.get("repeat_gap", om.mosaic_benchmark.REPEAT_GAP)
     p = om.plan(u, ctx.cache)
     scale = p["display_scale"]
-    white = float(scale.get("white") or 0.0)
     out, errors = {}, []
     for j in _picks(len(frames)):
         row = {}
@@ -199,11 +191,9 @@ def _levels(ctx):
             except Exception as e:   # noqa: BLE001
                 errors.append(f"so far at {j}: {type(e).__name__}: {e}"[:200])
         out[f"frame{j:03d}.webp"] = row
+    levels = None
     if mosaic:
         gains = p.get("step_gain") or {}
-        levels = [1.0 / float(gains.get(str(k), 1.0)) for k in range(len(frames))]
-    else:
-        whites = scale.get("frame_white") or {}
-        levels = [float(whites.get(fr[1], white)) / white if white > 0 else 1.0 for fr in frames]
-    return {"kind": "mosaic" if mosaic else "movie", "frames": out, "scale": [round(v, 4) for v in levels],
-            "filters": [fr[2] for fr in frames], "gamma": scale.get("gamma"), **({"errors": errors} if errors else {})}
+        levels = [round(1.0 / float(gains.get(str(k), 1.0)), 4) for k in range(len(frames))]
+    return {"kind": "mosaic" if mosaic else "movie", "frames": out, "scale": levels, "gamma": scale.get("gamma"),
+            **({"errors": errors} if errors else {})}

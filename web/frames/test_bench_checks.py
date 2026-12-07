@@ -229,12 +229,12 @@ def test_scene_checks(tmp_path):
     # (049IA ORSHIRES001: stills well lit, the movie's frames a near-black strip on the pass's one white)
     dim, lit = disk(rgb=(30, 30, 30)), disk(rgb=(170, 170, 170))
     stills = {f"frame{j:03d}.webp": {"still": [150.0, 200.0]} for j in range(4)}
-    got = {"kind": "movie", "frames": stills, "scale": [1.0] * 4, "filters": ["CL1/CL2"] * 4, "gamma": 2.2}
+    got = {"kind": "movie", "frames": stills, "scale": None, "gamma": 2.2}
     frames = {f"frame{j:03d}.webp": dim for j in range(3)}
     frames["frame003.webp"] = lit
     r = judge(str(tmp_path / "a"), MOVIE, frames, {**MOVIE_META, "collected": {"scene_dark": got}})
     assert not r["scene_dark"]["ok"] and r["scene_dark"]["value"] == 0.75, r["scene_dark"]
-    assert r["scene_bright"]["ok"] and r["scene_step"]["ok"] and r["scene_step"]["value"] == 1.0, r
+    assert r["scene_bright"]["ok"] and "scene_step" not in r, r
     # (as bright as their stills: none dark; a night side, dim as a still too, is never asked to be bright)
     r = judge(str(tmp_path / "b"), MOVIE, {k: lit for k in frames}, {**MOVIE_META, "collected": {"scene_dark": got}})
     assert r["scene_dark"]["ok"] and r["scene_dark"]["value"] == 0.0, r["scene_dark"]
@@ -244,22 +244,20 @@ def test_scene_checks(tmp_path):
     # (... and lifted far over its still is the other defect, taste call 31)
     r = judge(str(tmp_path / "d"), MOVIE, {k: lit for k in frames}, {**MOVIE_META, "collected": {"scene_dark": night}})
     assert not r["scene_bright"]["ok"], r["scene_bright"]
-    # (pumping: the white halving from one frame to the next; one frame on its own top between two that agree is none;
-    # a filter's frames among themselves)
-    r = judge(str(tmp_path / "e"), MOVIE, frames, {**MOVIE_META, "collected": {"scene_dark": {**got, "scale": [1.0, 1.0, 0.3, 0.3]}}})
-    assert not r["scene_step"]["ok"] and r["scene_step"]["where"] == "frame 2", r["scene_step"]
-    r = judge(str(tmp_path / "f"), MOVIE, frames, {**MOVIE_META, "collected": {"scene_dark": {**got, "scale": [1.0, 0.3, 1.0, 1.0]}}})
-    assert r["scene_step"]["ok"], r["scene_step"]
-    two = {**got, "scale": [1.0, 0.3, 1.0, 0.3], "filters": ["CB3", "MT3", "CB3", "MT3"]}
-    r = judge(str(tmp_path / "g"), MOVIE, frames, {**MOVIE_META, "collected": {"scene_dark": two}})
-    assert r["scene_step"]["ok"], r["scene_step"]
     # (a mosaic as it builds: nothing in the picture so far over a dark grey)
     mos = {"kind": "mosaic", "frames": {"frame000.webp": {"still": [150.0, 200.0], "so_far": [25.0, 57.0]},
                                         "frame001.webp": {"still": [150.0, 200.0], "so_far": [70.0, 146.0]}}, "scale": [0.2, 1.0], "gamma": 1.5}
     item = {**MOVIE, "name": "mo"}
     meta = {"kind": "pass", "pass_kind": "mosaic", "mosaic": True, "reports": {}, "collected": {"scene_dark": mos}}
     r = judge(str(tmp_path / "h"), item, {"mosaic.webp": lit}, meta)
-    assert not r["scene_dark"]["ok"] and r["scene_dark"]["value"] == 0.5 and not r["scene_step"]["ok"], r
+    assert not r["scene_dark"]["ok"] and r["scene_dark"]["value"] == 0.5, r["scene_dark"]
+    # (pumping: its gain falling fivefold from one picture to the next, 2.9 times in display level on gamma 1.5)
+    assert not r["scene_step"]["ok"] and r["scene_step"]["where"] == "frame 1", r["scene_step"]
+    eased = {**mos, "scale": [0.6, 1.0]}
+    r = judge(str(tmp_path / "i"), item, {"mosaic.webp": lit}, {**meta, "collected": {"scene_dark": eased}})
+    assert not r["scene_step"]["ok"] and r["scene_step"]["value"] > 1.35, r["scene_step"]
+    r = judge(str(tmp_path / "j"), item, {"mosaic.webp": lit}, {**meta, "collected": {"scene_dark": {**mos, "scale": [0.7, 1.0]}}})
+    assert r["scene_step"]["ok"], r["scene_step"]
 
 
 def test_pointing_jitter_judged_on_pairs_both_sides_match(tmp_path):
