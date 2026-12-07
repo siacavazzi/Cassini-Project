@@ -122,6 +122,12 @@
   {"name": "lrmonitor197-movie", "kind": "pass", "frame": "N1757152455_1", "group": "hard", "watch": "Titan 2013 (197TI LRMONITOR002): 103 of 131 tiles drawn 3-5x their sky's black, haze crushed"},
   {"name": "tea181-movie", "kind": "pass", "frame": "N1740007676_1", "group": "hard", "watch": "Titan 2013 (181TI TEA002): 77 of 79 tiles drawn 3-7x their sky's black"},
   {"name": "mutualeve189-movie", "kind": "pass", "frame": "N1747230021_1", "group": "hard", "watch": "Mimas 2013 mutual event (189MI MUTUALEVE001): every tile 3-9x its sky's black"},
-  {"name": "spokemov183-movie", "kind": "pass", "frame": "W1741302783_1", "group": "hard", "watch": "ring spokes 2013 (183RI SPOKEMOV001): every tile 3-12x its sky's black, not by the whole-codes rule (watch, may stay known)"}
+  {"name": "spokemov183-movie", "kind": "pass", "frame": "W1741302783_1", "group": "hard", "watch": "ring spokes 2013 (183RI SPOKEMOV001): every tile 3-12x its sky's black, not by the whole-codes rule (watch, may stay known)"},
+  {"name": "mimas185-mosaic", "kind": "pass", "frame": "N1743593709_1", "group": "hard", "watch": "Mimas 2013 (185MI MIPLUME001): a small lit moon on black sky, blank under the 99th percentile rule (gray fog before, PR 678)"},
+  {"name": "hyperion025-movie", "kind": "pass", "frame": "N1530247610_1", "group": "hard", "mosaic_views": [3, 40, 69], "watch": "Hyperion 2006 (025HY GEOLOG004): its Mosaic view a small moon on black sky, blank before PR 678"},
+  {"name": "iapetus025-mosaic", "kind": "pass", "frame": "N1529732820_1", "group": "hard", "watch": "Iapetus 2006 (025IA HILLSPHEF001): star streaks only before PR 678, the moon now"},
+  {"name": "iapetusnav009-mosaic", "kind": "pass", "frame": "N1496459790_2", "group": "hard", "watch": "Iapetus 2005 nav frames (009SK OPNAV541): a small white highlight on the moon, kept a picture (PR 678 clip rule)"},
+  {"name": "mimas015-mosaic", "kind": "pass", "frame": "N1506716999_1", "group": "hard", "watch": "Mimas 2005 (015OT SATELLORB033): the camera saturated 65% of the moon; its last picture stays blank (PR 678 clip rule)"},
+  {"name": "helene027-movie", "kind": "pass", "frame": "N1534483492_1", "group": "hard", "mosaic_views": [14], "watch": "Helene 2006 (027HE GEOLOG001): Mosaic view a clipped white crescent on the pass's scale; stays blank (PR 678 clip rule)"}
  ]
 }
