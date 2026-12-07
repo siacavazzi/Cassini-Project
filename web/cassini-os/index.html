@@ -11339,7 +11339,7 @@ function targetLabel(k) {
     }
     const vc = await videoCodec(W, H), { Muxer, ArrayBufferTarget } = await import(MUXER);
     if (!vc) { setState(NO_CODEC, 0); return null; }
-    let space = null;
+    let space = null, viewEts = null;
     if (VW) {
       try { space = spaceView(VW); } catch (err) { setState(`The 3D view cannot be drawn here: ${err.message || err}`, 0); return null; }
     }
@@ -11492,7 +11492,7 @@ function targetLabel(k) {
       await venc.flush();
       if (failed) throw failed;
       venc.close();
-      if (space) { space.end(); space = null; }
+      if (space) { viewEts = space.ets; space.end(); space = null; }
       if (ac) await encodeSound(sound, ac, muxer);
       muxer.finalize();
     } catch (err) {
@@ -11504,7 +11504,8 @@ function targetLabel(k) {
       return null;
     }
     const blob = new Blob([lastHeld(target.buffer, lastHold / 1e6)], { type: "video/mp4" }), took = (performance.now() - t0) / 1000;
-    return { blob, took, audio: !!ac, made: { kinds, codec: vc.codec, audio: ac ? ac.codec : null, seconds: took, bytes: blob.size, frames: at, width: W, height: H, view: !!VW } };
+    return { blob, took, audio: !!ac, made: { kinds, codec: vc.codec, audio: ac ? ac.codec : null, seconds: took, bytes: blob.size, frames: at, width: W, height: H, view: !!VW,
+      ...(viewEts ? { views: viewEts.length, viewOff: viewEts.reduce((m, [a, b]) => Math.max(m, Math.abs(a - b)), 0), viewSpan: viewEts.length ? Math.max(...viewEts.map(v => v[1])) - Math.min(...viewEts.map(v => v[1])) : 0 } : {}) } };
   }
   // the soundtrack's AudioBuffer (soundtrack's, kept here instead of sent)
   async function soundOf(plan) {
@@ -11665,7 +11666,11 @@ function targetLabel(k) {
   function start(px) {
     const P = window.cassiniPerf, A = window.cassiniAway;
     if (typeof renderer === "undefined" || typeof state === "undefined" || !P) throw new Error("no 3D view on this page");
-    const was = { et: state.et, playing: state.playing, keep: A ? A.keepRunning : false, frame: P.frame };
+    const was = { et: state.et, playing: state.playing, keep: A ? A.keepRunning : false, frame: P.frame, coverage: coverage.slice() };
+    // the clock may go anywhere the mission's tracks reach while the film is made, not only where the page's pictures
+    // are built (Settings > Playback > Only years with pictures built narrows coverage): a film's picture outside them
+    // is still drawn at its own moment
+    if (typeof mission !== "undefined" && mission && mission.coverage) coverage = [Math.min(coverage[0], mission.coverage[0] + 1), Math.max(coverage[1], mission.coverage[1] - 1)];
     if (state.playing) setPlaying(false);
     // the page keeps drawing while the film is made, even behind another window (cassiniAway)
     if (A) { A.keepRunning = true; A.check(); }
@@ -11736,9 +11741,12 @@ function targetLabel(k) {
     }
     const V = {
       t: null,
+      ets: [],     // [the picture's moment, the moment drawn] for each view drawn (test_export_view.mjs)
       async at(t) {
         const et = etOf(t);
         setTime(et);
+        // a moment the view cannot reach is said, never drawn at another moment
+        if (Math.abs(state.et - et) > 1) throw new Error(`the 3D view has no data for ${new Date(t * 1000).toISOString().slice(0, 19)} UTC`);
         // the data of the moment (a year or month of tracks, pointing and pictures) before it is drawn
         for (let w = 0; typeof yearReady === "function" && !yearReady() && w < 600; w++) await sleep(50);
         updateBodies();
@@ -11746,6 +11754,7 @@ function targetLabel(k) {
         // 1 - e^(-dt/tau) of the way: a long dt is all of it)
         if (state.follow && typeof updateFollow === "function") updateFollow(1e4);
         V.t = t;
+        V.ets.push([et, state.et]);
         drawn = 0;
         const got = new Promise((ok, fail) => { want = { ok, fail }; });
         P.invalidate();
@@ -11763,6 +11772,7 @@ function targetLabel(k) {
         P.frame = was.frame;
         want = null;
         if (A) { A.keepRunning = was.keep; A.check(); }
+        coverage = was.coverage;
         setTime(was.et);
         if (was.playing) setPlaying(true);
         // the resolution automatic quality chose (perf.html applies it again on a resize)
@@ -16383,7 +16393,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"71b5797d48db";
+  const BUILD = /*BUILD*/"926941275dfd";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {

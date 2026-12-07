@@ -7,6 +7,7 @@
 // Run against a page served with its data and a frame server (a preview port on the Mac Mini, or a stand-in):
 //   node web/test_export_view.mjs http://127.0.0.1:8765/ 2005-02-17T03:00:00 2005-02-17T04:00:00 [N|W|NW] [film.mp4]
 // (the address may carry its own query, ?frames=...; SIZE=1024 for 1024 px a camera, VIEW=cassini for the free camera)
+// CHANNEL=chrome uses the installed Chrome (Playwright's own Chromium may encode VP9 rather than H.264).
 // VENDOR=<folder with three.min.js, OrbitControls.js, GLTFLoader.js, mp4-muxer.mjs> serves jsDelivr's files from there
 // (a machine that cannot reach jsDelivr).
 import { createRequire } from "node:module";
@@ -21,7 +22,7 @@ const [url, from, until, cams = "N", keep] = process.argv.slice(2);
 if (!url || !from || !until) { console.error("usage: node web/test_export_view.mjs URL FROM UNTIL [N|W|NW] [film.mp4]"); process.exit(2); }
 const fail = m => { console.error("FAIL: " + m); process.exitCode = 1; };
 
-const browser = await chromium.launch({ args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"] });
+const browser = await chromium.launch({ ...(process.env.CHANNEL ? { channel: process.env.CHANNEL } : {}), args: ["--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 if (process.env.VENDOR) {
   await page.route(/cdn\.jsdelivr\.net/, r => r.fulfill({ path: path.join(process.env.VENDOR, path.basename(new URL(r.request().url()).pathname)), contentType: "text/javascript" }));
@@ -68,7 +69,7 @@ try {
   if (made.width !== plan.width + pane || made.height !== plan.height) fail(`film ${made.width}x${made.height}, wanted ${plan.width + pane}x${plan.height}`);
   // every frame, decoded small (RGB, a quarter of the size)
   const w = made.width / 4, h = made.height / 4;
-  const raw = spawnSync("ffmpeg", ["-v", "error", "-i", film, "-vf", `scale=${w}:${h}`, "-vsync", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], { maxBuffer: 1 << 30 }).stdout;
+  const raw = spawnSync("ffmpeg", ["-v", "error", "-i", film, "-vf", `scale=${w}:${h}`, "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], { maxBuffer: 1 << 30 }).stdout;
   const n = raw.length / (w * h * 3), at = k => raw.subarray(k * w * h * 3, (k + 1) * w * h * 3);
   console.log(`${n} frames in the film`);
   // 2. the 3D pane: drawn, and moving
@@ -79,6 +80,10 @@ try {
   let moved = 0; for (let k = 1; k < n; k++) if (paneDiff(at(k - 1), at(k)) > 0.05) moved++;
   console.log(`3D pane: mean ${m0.toFixed(1)}, changes in ${moved} of ${n - 1} frames`);
   if (n > 2 && !moved) fail("the 3D pane never changes");
+  // each view drawn at its picture's own moment (not where the page's clock could go), and the moments move with the film
+  console.log(`3D view: ${made.views} views drawn, worst ${made.viewOff.toFixed(1)} s off their pictures' moments, spanning ${made.viewSpan.toFixed(0)} s`);
+  if (!(made.viewOff <= 1)) fail(`a 3D view was drawn ${made.viewOff.toFixed(0)} s away from its picture's moment`);
+  if (made.views > 1 && !(made.viewSpan > 0)) fail("every 3D view was drawn at the same moment");
   // 3. no repeated frame (as decoded: the encoder's noise aside, the same frame twice differs by nothing)
   for (let k = 1; k < n; k++) {
     const a = at(k - 1), b = at(k); let d = 0; for (let i = 0; i < a.length; i++) d = Math.max(d, Math.abs(a[i] - b[i]));
