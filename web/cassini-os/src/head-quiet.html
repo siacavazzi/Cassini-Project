@@ -1456,7 +1456,7 @@ function targetLabel(k) {
       craftMat = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
     }
     hudCam.position.copy(camera.position); hudCam.quaternion.copy(camera.quaternion);
-    hudCam.fov = camera.fov; hudCam.aspect = camera.aspect; hudCam.zoom = camera.zoom;
+    hudCam.fov = camera.fov; hudCam.aspect = camera.aspect; hudCam.zoom = camera.zoom; hudCam.view = camera.view;
     hudCam.near = camera.near * HUD_K; hudCam.far = camera.far * HUD_K;
     hudCam.updateProjectionMatrix();
     // the NASA model replaces the primitive one once it loads: copy whichever is in the group now
