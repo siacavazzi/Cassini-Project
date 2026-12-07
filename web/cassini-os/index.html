@@ -1767,6 +1767,7 @@ body.phone #about nav { flex-direction: row; border-right: 0; border-bottom: 1px
 #landcap[hidden] { display: none; }
 #landcap b { font-weight: normal; color: #fff; }
 #landcap .lcdate { color: var(--q-dim); margin-left: 8px; }
+body.idlehint #landcap { top: calc(env(safe-area-inset-top, 0px) + 44px); }   /* below the idle hint pill (#idlehint, +10px) */
 body.phone #landcap { top: calc(env(safe-area-inset-top, 0px) + 40px); font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { #landcap { transition: none; transform: translate(-50%, 0); } }
 
@@ -14690,7 +14691,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"fc298bb5efec";
+  const BUILD = /*BUILD*/"fbbd01bf4d4a";
   const FRAMES = (() => {                       // the frame server, chosen as the camera window chooses it
     const q = new URLSearchParams(location.search).get("frames");
     if (q) return q.replace(/\/$/, "");
