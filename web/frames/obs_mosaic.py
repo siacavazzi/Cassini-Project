@@ -8140,7 +8140,7 @@ def _onto_frame(colour, grey):
                           borderMode=cv2.BORDER_CONSTANT, borderValue=0)
 
 
-TINT_TOP = 0.88         # linear: the most a channel of a frame drawn in one set hue reaches over the frame's own grey (room left for S2's sharpening, which drew the 0.97 cap's warm limb red at 255 on m-janus10)
+TINT_TOP = 0.80         # linear: the most a channel of a frame drawn in one set hue reaches over the frame's own grey (room left for S2's sharpening, which drew the 0.97 cap's warm limb red at 255 on m-janus10)
 TINT_SET_MOVE = 10.0   # canvas px: a colour set whose bodies the movie moves further than this between its filters
 #                        (_per_body_planes) is tinted with one hue measured on the set as Full color registers it
 #                        (set_hue), not per pixel: its channels do not line up, and per pixel their misregistration came out
