@@ -1390,6 +1390,10 @@ body.phone .stufoot .galbtn { padding: 6px 10px; }
 #metabs button[aria-selected="true"] { color: #fff; border-bottom-color: var(--q-accent); }
 #metabs button i { font-style: normal; opacity: .7; margin-left: 5px; }
 #metabs .menote { margin: 0 0 0 auto; align-self: center; font-family: var(--ui); }
+#metabs #mealso { margin: 0 0 0 auto; align-self: center; padding: 2px 8px; border: 1px solid rgba(255, 190, 90, .45); border-radius: 9px; border-bottom-width: 1px;
+  color: #ffc36a; background: rgba(255, 170, 60, .08); font: 10px var(--hudf); letter-spacing: .04em; }
+#metabs #mealso:hover { background: rgba(255, 170, 60, .18); color: #ffd690; }
+#metabs #mealso b { font-weight: 600; margin-left: 7px; color: #fff; }
 #mestage { position: relative; min-height: 0; overflow: hidden; }
 #mecanvas { position: absolute; display: block; cursor: grab; touch-action: none; }
 #mestage .metag { position: absolute; left: 8px; top: 7px; right: 8px; z-index: 2; font: 9.5px/1.4 var(--hudf); letter-spacing: .04em; color: rgba(232,236,242,.78); text-shadow: 0 0 3px #000; pointer-events: none; }
@@ -10830,6 +10834,12 @@ function targetLabel(k) {
     $("exsum").textContent = "Counting pictures…";
     // another stretch than the one the Cameras were picked for (and not set by hand since): pick them for it
     if (X.auto && X.cams === X.auto.cams && (X.a !== X.auto.a || X.b !== X.auto.b)) { X.cams = null; segs(); }
+    // with one camera window closed its camera is off (cassiniFeeds.liveCams): the open one's frames alone are planned,
+    // never both cameras' first (the Cameras buttons still load the other)
+    if (!X.cams) {
+      const lc = window.cassiniFeeds && cassiniFeeds.liveCams ? cassiniFeeds.liveCams() : null;
+      if (lc) { X.cams = lc; X.auto = { cams: lc, a: X.a, b: X.b }; segs(); }
+    }
     timer = setTimeout(async () => {
       const key = params();
       try {
@@ -13659,7 +13669,7 @@ void main() {
   const ME = { a: null, b: null, frames: [], pictures: "movie", loading: false, error: "", drop: new Set(), targets: null, filters: null, edit: "",
     levels: new Map(), even: 0, ctr: null, mos: null, crop: null, crop2: null, nudge: new Map(), stab: null, fedit: new Map(), lv: { level: {}, even: {}, done: 0, total: null, ready: false, error: "" },
     sel: -1, anchor: -1, picked: new Set(), none: false, selOf: {}, showOut: !!opt("movieEdit.showOut", false), src: "movie", undo: [], playing: false, pending: null,
-    scope: "movie" };
+    scope: "movie", only: null };
   const EV = 2, NUDGE = 0.5, CROP = 0.05, EVEN = 30;   // as export.py's LEVEL_EV, NUDGE_MOST, CROP_LEAST, EVEN_MOST
   const STAB = 60;                                      // film_steady.SMOOTH_MOST
 
@@ -13798,6 +13808,14 @@ void main() {
   const WHOLE = [0, 0, 1, 1], boxStr = b => b.map(v => +v.toFixed(4)).join("_");
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const camsOf = () => (/^(N|W|NW)$/.test(EX.state.cams || "") ? EX.state.cams : "NW");
+  // A closed camera window turns its camera off (cassiniFeeds.liveCams): a stretch opened then lists, shows and makes
+  // only the open camera's frames (ME.only), and the editor offers to load the other camera's too (alsoLoad)
+  const CAMWORD = { N: "NAC", W: "WAC" };
+  const liveCam = () => (window.cassiniFeeds && cassiniFeeds.liveCams ? cassiniFeeds.liveCams() : null);
+  function alsoLoad() {
+    if (!ME.only) return;
+    ME.only = null; load();
+  }
   // Mosaics: the editor's choice (whole: a mosaic pass once, finished, and a mosaic movie a lap at a time; tiles: every
   // tile as it is taken), else as the windows have them (Settings > Movie > Mosaic movie frames for mosaic movies,
   // Settings > Playback > Complete mosaics only for mosaic passes); the plan's, the levels' and the film's (export.py mos=)
@@ -13925,8 +13943,9 @@ void main() {
   async function load() {
     const n = ++ask;
     ME.loading = true; ME.error = ""; ME.frames = []; ME.lv = { level: {}, even: {}, done: 0, total: null, ready: ME.lv.ready, error: "" }; render();
-    // every frame of the stretch, however many (list=1: the plan's cap is the film's, not the list's)
-    const q = new URLSearchParams({ from: isoOf(ME.a), until: isoOf(ME.b), cams: "NW", fps: opt("export.adaptive", true) ? "auto" : String(opt("export.fps", 12)),
+    // every frame of the stretch, however many (list=1: the plan's cap is the film's, not the list's), of the open
+    // camera alone while the other one's window is closed (ME.only)
+    const q = new URLSearchParams({ from: isoOf(ME.a), until: isoOf(ME.b), cams: ME.only || "NW", fps: opt("export.adaptive", true) ? "auto" : String(opt("export.fps", 12)),
       size: "512", sound: "0", caption: "0", pictures: ME.pictures, list: "1" });
     // how far the frame server is (progress=: /export/plan-progress/<key>.json, every half second; a server without
     // it answers 404 throughout, and the words fall back to the time so far)
@@ -14038,8 +14057,19 @@ void main() {
   function side() {
     const tg = count(e => e.target || "UNKNOWN"), fl = count(e => e.filters), cm = count(e => e.cam, ME.frames);
     const two = cm.length > 1;
-    $("metabs").hidden = !two;
-    if (two) {
+    // only the open camera loaded (its window open, the other's closed): its tab, and the offer to load the other's
+    const off = ME.only && (ME.only === "N" ? "W" : "N");
+    $("metabs").hidden = !two && !off;
+    if (off) {
+      const tab = document.createElement("button"); tab.setAttribute("role", "tab"); tab.dataset.v = ME.only; tab.setAttribute("aria-selected", "true");
+      tab.title = `The ${ME.only === "N" ? "narrow-angle" : "wide-angle"} camera's frames: only its window is open`;
+      tab.innerHTML = `${CAMWORD[ME.only]}<i></i>`; tab.lastChild.textContent = ME.frames.length.toLocaleString();
+      const also = document.createElement("button"); also.id = "mealso"; also.className = "camchip";
+      also.title = `The ${CAMWORD[off]} window is closed, so its frames were not loaded. Load them too, to make the movie from ${CAMWORD[off]} instead`;
+      also.innerHTML = `<span></span><b></b>`; also.firstChild.textContent = `${CAMWORD[off]} off`; also.lastChild.textContent = `Load ${CAMWORD[off]} too`;
+      also.addEventListener("click", alsoLoad);
+      $("metabs").replaceChildren(tab, also);
+    } else if (two) {
       $("metabs").replaceChildren(...["N", "W"].map(c => {
         const b = document.createElement("button"); b.setAttribute("role", "tab"); b.dataset.v = c;
         b.setAttribute("aria-selected", String(camsOf() === c));
@@ -14058,8 +14088,9 @@ void main() {
       if (two) b.addEventListener("click", () => camera(c));
       return b;
     }));
-    $("mecamnote").textContent = two ? "One camera per movie: NAC and WAC frames never go in one film. The tabs over the strip pick it too." : "";
-    $("mecamnote").hidden = !two;
+    $("mecamnote").textContent = off ? `Only ${CAMWORD[ME.only]} frames are loaded: the ${CAMWORD[off]} window is closed. Load ${CAMWORD[off]} too over the strip.`
+      : two ? "One camera per movie: NAC and WAC frames never go in one film. The tabs over the strip pick it too." : "";
+    $("mecamnote").hidden = !off && !two;
     chips($("metargets"), tg.map(([k, n]) => [k, name(k), n]), k => !ME.targets || ME.targets.has(k), k => toggleKeep("targets", tg.map(x => x[0]), k),
       k => change(() => { ME.targets = tg.length > 1 ? new Set([k]) : null; }));
     chips($("mefilters"), fl.map(([k, n]) => [k, k, n]), k => !ME.filters || ME.filters.has(k), k => toggleKeep("filters", fl.map(x => x[0]), k),
@@ -14075,7 +14106,9 @@ void main() {
   function render() {
     $("meempty").hidden = !(ME.a == null || ME.loading || ME.error || !ME.frames.length);
     $("meempty").textContent = ME.a == null ? "Highlight a stretch of the timeline (drag across it), then Edit on its bar." : ME.loading ? (listText() || "Listing the frames of this stretch…")
-      : ME.error || "No frames in this stretch.";
+      : ME.error || (ME.only ? `No ${CAMWORD[ME.only]} frames in this stretch. The ${CAMWORD[ME.only === "N" ? "W" : "N"]} window is closed, so its frames were not loaded.` : "No frames in this stretch.");
+    // (no frames of the open camera: the offer to load the other's, over the strip)
+    if (!ME.frames.length && !ME.loading && !ME.error && ME.only) side();
     $("mecard").querySelector(".meside").hidden = !ME.frames.length;
     const n = ME.frames.filter(kept).length, all = ME.frames.filter(ofCam).length;
     $("mesum").textContent = ME.frames.length ? `${n.toLocaleString()} of ${all.toLocaleString()} ${both() ? (camsOf() === "N" ? "NAC " : "WAC ") : ""}frames in the movie${!ME.showOut && all > n ? ` · ${(all - n).toLocaleString()} left out, hidden` : ""}` : "";
@@ -14772,7 +14805,12 @@ void main() {
     if (a == null || b == null || b - a < 1) { quit(); ME.a = ME.b = null; ME.frames = []; card.classList.remove("loading"); strip(); render(); return; }
     if (ME.a !== a || ME.b !== b || r) {
       quit(); stopPlay(); ME.a = a; ME.b = b; ME.undo = []; ME.sel = -1; ME.picked = new Set(); ME.none = false; ME.scope = "movie";
-      take(r || recalled(a, b) || ""); remember();
+      take(r || recalled(a, b) || "");
+      // (a link names its own camera; otherwise a closed camera window keeps its camera out, until Load ... too)
+      const lc = liveCam(), named = r && /(^|&)cams=/.test(r);
+      ME.only = lc && !named ? lc : null;
+      if (ME.only) EX.state.cams = ME.only;
+      remember();
       begin();
     } else { render(); levelsSoon(0); }
     setTimeout(paint);
@@ -14872,14 +14910,14 @@ void main() {
     const short = et => { const d = new Date(etToMs(et)).toISOString(); return `${d.slice(0, 10)} ${d.slice(11, 16)}`; };
     $("mlwhen").textContent = `${short(ME.a)} → ${short(ME.b)} UTC`;
     const n = L.plan ? ME.frames.length : (window.cassiniSegment ? cassiniSegment.frames(ME.a, ME.b) : null);
-    $("mlwhat").textContent = `${fmtDur(ME.b - ME.a)}${n ? ` · ${n.toLocaleString()} frame${n === 1 ? "" : "s"}` : ""}`;
+    $("mlwhat").textContent = `${fmtDur(ME.b - ME.a)}${n ? ` · ${n.toLocaleString()} frame${n === 1 ? "" : "s"}` : ""}${ME.only ? ` · ${CAMWORD[ME.only]} only (the ${CAMWORD[ME.only === "N" ? "W" : "N"]} window is closed)` : ""}`;
     const plan = $("mlplan"), mk = $("mlmake"), j = L.job;
     // (the public site's server makes nothing ahead, every picture is published; the pictures made ahead in this
     // browser are shown, there as anywhere)
     mk.hidden = PUB() && !(j && j.here);
     plan.className = !L.plan ? "on" : ME.error ? "warn" : "ok";
     const secs = t => { const v = (performance.now() - t) / 1000; return v < 2 ? "" : ` · ${fmtDur(v)}`; };
-    plan.textContent = !L.plan && listText() ? listText() + secs(L.planAt) : !L.plan ? `Listing ${L.expect ? `the ${L.expect.toLocaleString()} frames` : "the frames"}: ${PUB() ? "this computer" : "the frame server"} works out the picture each one shows${secs(L.planAt)}` : ME.error ? ME.error : ME.frames.length ? `${ME.frames.length.toLocaleString()} frame${ME.frames.length === 1 ? "" : "s"} listed${L.planTook >= 2 ? ` in ${fmtDur(L.planTook)}` : ""}` : "No frames in this stretch";
+    plan.textContent = !L.plan && listText() ? listText() + secs(L.planAt) : !L.plan ? `Listing ${L.expect ? `the ${L.expect.toLocaleString()} frames` : "the frames"}: ${PUB() ? "this computer" : "the frame server"} works out the picture each one shows${secs(L.planAt)}` : ME.error ? ME.error : ME.frames.length ? `${ME.frames.length.toLocaleString()} ${ME.only ? CAMWORD[ME.only] + " " : ""}frame${ME.frames.length === 1 ? "" : "s"} listed${L.planTook >= 2 ? ` in ${fmtDur(L.planTook)}` : ""}` : `No ${ME.only ? CAMWORD[ME.only] + " " : ""}frames in this stretch`;
     mk.className = !j ? "on" : BUSY.test(j.state) ? "on" : j.state === "done" ? "ok" : j.unsupported ? "" : "warn";
     mk.textContent = !j ? "Making the pictures ahead"
       : BUSY.test(j.state) ? jobText(j) + (j.state === "planning" || j.state === "queued" ? secs(L.makeAt || L.planAt) : "")
@@ -16223,7 +16261,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"2372bc5d1015";
+  const BUILD = /*BUILD*/"61b57fe5d352";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
