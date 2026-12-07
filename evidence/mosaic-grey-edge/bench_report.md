@@ -1,19 +1,19 @@
-# Image benchmark: 167aaa0c2dd3 against 5566d8b59235
+# Image benchmark: 3eb120a5b566 against 5566d8b59235
 
-**FAIL**. 134 items: 118 identical, 16 changed (16 outside the target), 0 not built.
+**NEEDS EYES**. 135 items: 118 identical, 17 changed (0 outside the target), 0 not built.
 
-- changed outside the target, unexplained: ringsFA-mosaic, earthsmiled-mosaic, ringmosaic04-mosaic, shadow-mosaic, photlit039-mosaic, jupiter-atmos-mosaic, phoebe-mosaic, rhea-mosaic, iapetus-mosaic, dione-mosaic, titan-cloud-mosaic, june2004-mosaic, mimas167-mosaic, titan059-mosaic, enceladus144-mosaic, npole0908-mosaicmovie
 
-Built in 91 min (base) and 87 min (candidate). Targets: none named.
+Built in 22 min (base) and 89 min (candidate). Targets: dione-mosaic, earthsmiled-mosaic, enceladus144-mosaic, iapetus-mosaic, june2004-mosaic, jupiter-atmos-mosaic, mimas167-mosaic, npole0908-mosaicmovie, phoebe-mosaic, photlit039-mosaic, rhea-mosaic, ringmosaic04-mosaic, ringsFA-mosaic, shadow-mosaic, storm143-mosaicmovie, titan-cloud-mosaic, titan059-mosaic.
 
 | item | group | status | pictures changed | moved >8 levels (worst) | largest change (levels) | worse by measure | note |
 |---|---|---|---|---|---|---|---|
-| ringsFA-mosaic | hard | changed | 2/2 | 1.81% | 111 |  |  |
-| earthsmiled-mosaic | hard | changed | 2/2 | 2.47% | 64 |  |  |
-| ringmosaic04-mosaic | hard | changed | 2/2 | 0.83% | 125 |  |  |
-| shadow-mosaic | hard | changed | 2/2 | 1.48% | 64 |  |  |
-| photlit039-mosaic | hard | changed | 2/2 | 3.35% | 68 |  |  |
-| jupiter-atmos-mosaic | hard | changed | 1/1 | 0.02% | 15 |  |  |
+| ringsFA-mosaic | target | changed | 2/2 | 1.81% | 111 |  | Colour mosaic over its gray base (over_grey): the colour no longer fades into a 1-3 px base sliver along the mosaic outer edge, and an overlap-measured base match may exceed 4x. Changes sit on the outer edge only. |
+| earthsmiled-mosaic | target | changed | 2/2 | 2.47% | 64 |  | Colour mosaic over its gray base (over_grey): the colour no longer fades into a 1-3 px base sliver along the mosaic outer edge, and an overlap-measured base match may exceed 4x. Changes sit on the outer edge only. |
+| ringmosaic04-mosaic | target | changed | 2/2 | 0.83% | 125 |  | Colour mosaic over its gray base (over_grey): the colour no longer fades into a 1-3 px base sliver along the mosaic outer edge, and an overlap-measured base match may exceed 4x. Changes sit on the outer edge only. |
+| storm143-mosaicmovie | target | changed | 1/1 | 10.61% | 149 |  | The defect this PR fixes: dark band, light fingers and notches along the storm movie edge gone. |
+| shadow-mosaic | target | changed | 2/2 | 1.48% | 64 |  | Colour mosaic over its gray base (over_grey): the colour no longer fades into a 1-3 px base sliver along the mosaic outer edge, and an overlap-measured base match may exceed 4x. Changes sit on the outer edge only. |
+| photlit039-mosaic | target | changed | 2/2 | 3.35% | 68 |  | Colour mosaic over its gray base (over_grey): the colour no longer fades into a 1-3 px base sliver along the mosaic outer edge, and an overlap-measured base match may exceed 4x. Changes sit on the outer edge only. |
+| jupiter-atmos-mosaic | target | changed | 1/1 | 0.02% | 15 |  | Colour mosaic over its gray base (over_grey): the colour no longer fades into a 1-3 px base sliver along the mosaic outer edge, and an overlap-measured base match may exceed 4x. Changes sit on the outer edge only. |
 | enceladus-spol-mosaic | hard | identical | 0/2 | 0.00% |  |  |  |
 | satellorb-centre | hard | identical | 0/1 | 0.00% |  |  |  |
 | daphnis09-movie | hard | identical | 0/70 | 0.00% |  |  |  |
@@ -29,40 +29,40 @@ Built in 91 min (base) and 87 min (candidate). Targets: none named.
 | masursky-still | plain | identical | 0/1 | 0.00% |  |  |  |
 | jupiter-portrait-composite | plain | identical | 0/1 | 0.00% |  |  |  |
 | approach-composite | plain | identical | 0/1 | 0.00% |  |  |  |
-| phoebe-mosaic | plain | changed | 2/2 | 0.03% | 17 |  |  |
+| phoebe-mosaic | target | changed | 2/2 | 0.03% | 17 |  | Colour mosaic over its gray base (over_grey): the colour no longer fades into a 1-3 px base sliver along the mosaic outer edge, and an overlap-measured base match may exceed 4x. Changes sit on the outer edge only. |
 | titan04-composite | plain | identical | 0/1 | 0.00% |  |  |  |
 | saturn05-movie | plain | identical | 0/54 | 0.00% |  |  |  |
 | rhea-glocol-composite | plain | identical | 0/1 | 0.00% |  |  |  |
 | hyperion-mosaic | plain | identical | 0/2 | 0.00% |  |  |  |
-| rhea-mosaic | plain | changed | 2/2 | 3.89% | 77 |  |  |
+| rhea-mosaic | target | changed | 2/2 | 3.89% | 77 |  | Colour mosaic over its gray base (over_grey): the colour no longer fades into a 1-3 px base sliver along the mosaic outer edge, and an overlap-measured base match may exceed 4x. Changes sit on the outer edge only. Known trade-off: the thin gray strip under the ring edge takes the matched tint (faint pink/green panels). |
 | titan-globmap-mosaic | plain | identical | 0/2 | 0.00% |  |  |  |
 | equinox-shadow-still | plain | identical | 0/1 | 0.00% |  |  |  |
 | kiviuq-still | plain | identical | 0/1 | 0.00% |  |  |  |
 | prometheus-still | plain | identical | 0/1 | 0.00% |  |  |  |
 | pan07-still | plain | identical | 0/1 | 0.00% |  |  |  |
-| iapetus-mosaic | plain | changed | 2/2 | 3.56% | 176 |  |  |
+| iapetus-mosaic | target | changed | 2/2 | 3.56% | 176 |  | Colour mosaic over its gray base (over_grey): the colour no longer fades into a 1-3 px base sliver along the mosaic outer edge, and an overlap-measured base match may exceed 4x. Changes sit on the outer edge only. |
 | iapetus-composite | plain | identical | 0/1 | 0.00% |  |  |  |
 | enceladus-composite | plain | identical | 0/1 | 0.00% |  |  |  |
 | mimas-mosaic | plain | identical | 0/2 | 0.00% |  |  |  |
 | storm-composite | plain | identical | 0/1 | 0.00% |  |  |  |
 | methone-movie | plain | identical | 0/30 | 0.00% |  |  |  |
 | hexagon-composite | plain | identical | 0/1 | 0.00% |  |  |  |
-| dione-mosaic | plain | changed | 2/2 | 4.50% | 110 |  |  |
+| dione-mosaic | target | changed | 2/2 | 4.50% | 110 |  | Colour mosaic over its gray base (over_grey): the colour no longer fades into a 1-3 px base sliver along the mosaic outer edge, and an overlap-measured base match may exceed 4x. Changes sit on the outer edge only. |
 | enceladus15-movie | plain | identical | 0/74 | 0.00% |  |  |  |
 | telesto-movie | plain | identical | 0/36 | 0.00% |  |  |  |
 | daphnis17-movie | plain | identical | 0/64 | 0.00% |  |  |  |
 | pan17-movie | plain | identical | 0/38 | 0.00% |  |  |  |
-| titan-cloud-mosaic | plain | changed | 2/2 | 3.97% | 121 |  |  |
+| titan-cloud-mosaic | target | changed | 2/2 | 3.97% | 121 |  | Colour mosaic over its gray base (over_grey): the colour no longer fades into a 1-3 px base sliver along the mosaic outer edge, and an overlap-measured base match may exceed 4x. Changes sit on the outer edge only. |
 | earth-fb-still | plain | identical | 0/1 | 0.00% |  |  |  |
 | enceladus15-composite | plain | identical | 0/1 | 0.00% |  |  |  |
 | titan17-composite | plain | identical | 0/1 | 0.00% |  |  |  |
 | tossup-ring-108ri | hard | identical | 0/62 | 0.00% |  |  |  |
 | titan127-movie | hard | identical | 0/108 | 0.00% |  |  |  |
-| june2004-mosaic | hard | changed | 2/2 | 9.30% | 77 |  |  |
+| june2004-mosaic | target | changed | 2/2 | 9.30% | 77 |  | Colour mosaic over its gray base (over_grey): the colour no longer fades into a 1-3 px base sliver along the mosaic outer edge, and an overlap-measured base match may exceed 4x. Changes sit on the outer edge only. |
 | saturn-limb-still | hard | identical | 0/1 | 0.00% |  |  |  |
 | enceladus-eye-composite | hard | identical | 0/1 | 0.00% |  |  |  |
 | impact293-movie | hard | identical | 0/24 | 0.00% |  |  |  |
-| mimas167-mosaic | hard | changed | 2/2 | 1.52% | 63 |  |  |
+| mimas167-mosaic | target | changed | 2/2 | 1.52% | 63 |  | Colour mosaic over its gray base (over_grey): the colour no longer fades into a 1-3 px base sliver along the mosaic outer edge, and an overlap-measured base match may exceed 4x. Changes sit on the outer edge only. |
 | titanwac17-haze | hard | identical | 0/1 | 0.00% |  |  |  |
 | saturn07-deck | hard | identical | 0/1 | 0.00% |  |  |  |
 | saturn07-deck2 | hard | identical | 0/1 | 0.00% |  |  |  |
@@ -89,8 +89,8 @@ Built in 91 min (base) and 87 min (candidate). Targets: none named.
 | titan16-methane-movie | hard | identical | 0/32 | 0.00% |  |  |  |
 | skathi11-veil-movie | hard | identical | 0/134 | 0.00% |  |  |  |
 | dione139-mosaic | hard | identical | 0/2 | 0.00% |  |  |  |
-| titan059-mosaic | hard | changed | 2/2 | 3.44% | 77 |  |  |
-| enceladus144-mosaic | hard | changed | 2/2 | 0.24% | 46 |  |  |
+| titan059-mosaic | target | changed | 2/2 | 3.44% | 77 |  | Colour mosaic over its gray base (over_grey): the colour no longer fades into a 1-3 px base sliver along the mosaic outer edge, and an overlap-measured base match may exceed 4x. Changes sit on the outer edge only. |
+| enceladus144-mosaic | target | changed | 2/2 | 0.24% | 46 |  | Colour mosaic over its gray base (over_grey): the colour no longer fades into a 1-3 px base sliver along the mosaic outer edge, and an overlap-measured base match may exceed 4x. Changes sit on the outer edge only. |
 | rx-saturn14-movie | hard | identical | 0/144 | 0.00% |  |  |  |
 | m-aegaeon15-pass2 | hard | identical | 0/4 | 0.00% |  |  |  |
 | m-himalia00-pass | hard | identical | 0/40 | 0.00% |  |  |  |
@@ -134,7 +134,7 @@ Built in 91 min (base) and 87 min (candidate). Targets: none named.
 | titanwac195-composite | hard | identical | 0/1 | 0.00% |  |  |  |
 | titanwac195-movie | hard | identical | 0/24 | 0.00% |  |  |  |
 | titanwac195-still | plain | identical | 0/1 | 0.00% |  |  |  |
-| npole0908-mosaicmovie | hard | changed | 1/1 | 10.17% | 102 |  |  |
+| npole0908-mosaicmovie | target | changed | 1/1 | 10.17% | 102 |  | Colour mosaic over its gray base (over_grey): the colour no longer fades into a 1-3 px base sliver along the mosaic outer edge, and an overlap-measured base match may exceed 4x. Changes sit on the outer edge only. |
 | encset293-movie | hard | identical | 0/48 | 0.00% |  |  |  |
 | daphnis257n1-movie | hard | identical | 0/34 | 0.00% |  |  |  |
 | fring039-movie | hard | identical | 0/144 | 0.00% |  |  |  |
