@@ -225,6 +225,42 @@ def test_full_own_black(tmp_path):
     assert r["ok"], r
 
 
+def test_pointing_jitter_judged_on_pairs_both_sides_match(tmp_path):
+    from bench_checks import Pictures
+    rng = np.random.default_rng(3)
+    yy, xx = np.mgrid[0:256, 0:256].astype(np.float32)
+
+    def frame(x, y, blank=False):
+        r = np.hypot(xx - x, yy - y)
+        g = np.clip((r < 30) * (150 + 60 * np.sin(xx / 4.0) * np.cos(yy / 5.0)) + rng.normal(0, 2, r.shape), 0, 255)
+        g = g * 0 if blank else g
+        return np.dstack([g, g, g, np.full_like(g, 255)]).astype(np.uint8)
+
+    def movie(folder, places, blank=()):
+        write(folder, {f"frame{i:03d}.webp": frame(x, y, i in blank) for i, (x, y) in enumerate(places)}, MOVIE_META)
+        return Pictures(folder, MOVIE, MOVIE_META)
+    n = 24
+    # (a) the movies it was made for still fail: SPICE's scatter, judged alone and against a steady other side
+    shaky = [(128.0 + rng.normal(0, 7), 128.0 + rng.normal(0, 7)) for _ in range(n)]
+    still = [(128.0, 128.0)] * n
+    bad, ok = movie(str(tmp_path / "shaky"), shaky), movie(str(tmp_path / "still"), still)
+    assert not bc.CHECKS["pointing_jitter"](bad).ok
+    assert not bc.CHECKS["pointing_jitter"](bad, other=ok).ok
+    assert bc.CHECKS["pointing_jitter"](ok, other=bad).ok
+    # (b) a view change one side matched (a jump of -8, 26 px between frames 6 and 7, steady after) and the other could
+    # not (its frame 7 too dim to match): not counted against the side that matched it
+    view = [(128.0, 128.0)] * 7 + [(120.0, 154.0)] * (n - 7)
+    matched = movie(str(tmp_path / "matched"), view)
+    unmatched = movie(str(tmp_path / "unmatched"), view, blank=(7,))
+    alone = bc.CHECKS["pointing_jitter"](matched)
+    paired = bc.CHECKS["pointing_jitter"](matched, other=unmatched)
+    assert paired.ok and paired.value < 1.0, paired.as_dict()
+    print("view change judged alone:", alone.detail, "| against a side that could not match it:", paired.detail)
+    # and the benchmark hands each side the other's pictures (check_row)
+    r = image_bench.check_row(MOVIE, str(tmp_path / "unmatched"), str(tmp_path / "matched"), MOVIE_META, MOVIE_META)
+    assert r["pointing_jitter"]["verdict"] in ("pass", "fixed"), r["pointing_jitter"]
+
+
 if __name__ == "__main__":
     import pathlib
     n = 0

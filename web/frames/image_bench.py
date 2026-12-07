@@ -1003,8 +1003,8 @@ def check_row(it, bd, cd, bm=None, cm=None):
     each side's pictures, then pass / fixed / known / REGRESSION / error."""
     bc = checks_module()
     out = {}
-    b = bc.judge(bd, it, bm) if bd else {}
-    c = bc.judge(cd, it, cm)
+    b = bc.judge(bd, it, bm, other=(cd, cm)) if bd else {}
+    c = bc.judge(cd, it, cm, other=(bd, bm) if bd else None)
     for name in sorted(set(b) | set(c)):
         out[name] = {"base": b.get(name), "cand": c.get(name), "verdict": bc.verdict(name, b.get(name), c.get(name))}
     return out

@@ -19,6 +19,10 @@ import json
 import os
 import sys
 import tempfile
+
+# (main's own drawing: the movie look's views can differ frame to frame, so its reuse counts are not main's)
+os.environ.setdefault("MOVIE_LOOK_VIEW", "main")
+os.environ.setdefault("MOVIE_LOOK_SHARP", "main")
 import threading
 import atexit
 import shutil
@@ -259,7 +263,7 @@ def files(kept):
                 data, rep = om.movie_webp(str(n), size, where, ahead=0, wait=True, centre=False)
                 assert data and rep.get("tint"), rep
     om.REDRAWN = 2
-    root = os.path.join(om.folder(u, where), om.MOVIE_DIR)
+    root = os.path.join(om.folder(u, where), om.MOVIE_DIR + om.look_tag(u))
     found = {}
     for path, _, names in os.walk(root):
         for name in names:

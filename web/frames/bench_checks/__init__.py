@@ -79,10 +79,11 @@ class Result:
 
 
 class Check:
-    def __init__(self, name, fn, kinds, default, owner, about, worse_by, judged_by_base=True):
+    def __init__(self, name, fn, kinds, default, owner, about, worse_by, judged_by_base=True, paired=False):
         self.name, self.fn, self.kinds, self.default = name, fn, tuple(kinds), default
         self.owner, self.about, self.worse_by = owner, about, worse_by
         self.judged_by_base = judged_by_base
+        self.paired = paired
         self.collector = None
 
     def collect(self, fn):
@@ -93,15 +94,18 @@ class Check:
         return self.fn(*a, **k)
 
 
-def check(name, kinds, default=False, owner="benchmark", about="", worse_by=0.25, judged_by_base=True):
+def check(name, kinds, default=False, owner="benchmark", about="", worse_by=0.25, judged_by_base=True, paired=False):
     """Register a check (see the module's notes). worse_by: when both sides fail, the candidate counts as a
     regression if its value is over the base's by this share of the limit (or of the base's value, the larger).
     judged_by_base False: what the check judges is chosen by something the change itself moves (full_banding judges the
-    frames whose Processed sky is black), so judging fewer of them is no regression in itself"""
+    frames whose Processed sky is black), so judging fewer of them is no regression in itself.
+    paired True: when both commits' pictures are judged, the check gets the other side's too (other=Pictures), so it can
+    judge each side on what both sides let it measure (pointing_jitter: only the frame pairs both sides match)"""
     def wrap(fn):
         if name in CHECKS:
             raise ValueError(f"two checks named {name}")
-        c = Check(name, fn, kinds, default, owner, about or (fn.__doc__ or "").strip().split("\n")[0], worse_by, judged_by_base)
+        c = Check(name, fn, kinds, default, owner, about or (fn.__doc__ or "").strip().split("\n")[0], worse_by, judged_by_base,
+                  paired)
         CHECKS[name] = c
         return c
     return wrap
@@ -241,13 +245,15 @@ class Pictures:
         return (self.meta.get("collected") or {}).get(check_name)
 
 
-def judge(folder, item, meta=None):
-    """{check: result dict} for one item's pictures."""
+def judge(folder, item, meta=None, other=None):
+    """{check: result dict} for one item's pictures. other: (folder, meta) of the same item built on the other commit,
+    handed to the paired checks (Check.paired) as other=Pictures."""
     p = Pictures(folder, item, meta)
+    q = Pictures(other[0], item, other[1]) if other and other[0] else None
     out = {}
     for c, params in checks_for(item, p.meta):
         try:
-            r = c.fn(p, **params)
+            r = c.fn(p, other=q, **params) if c.paired and q is not None else c.fn(p, **params)
             out[c.name] = r.as_dict() if r is not None else {"value": None, "ok": True, "detail": "nothing to judge"}
         except Exception as e:   # noqa: BLE001
             out[c.name] = {"value": None, "ok": False, "error": f"{type(e).__name__}: {e}"[:300], "detail": "the check broke"}

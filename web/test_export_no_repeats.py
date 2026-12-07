@@ -73,8 +73,8 @@ u = {"movie": True, "key": ("DAPHNIS", "ISS_257DA_DAPHNIS001_PIE", "N", 3),
 reports = {0: {"ids": ["a", "b", "c"]}, 1: {"ids": ["a", "b", "c"]}, 2: {"ids": ["a", "b", "c"], "tint": True, "held": "N0_1"},
            3: {"ids": ["d", "e", "f"]}, 4: {"held": "N3_1"}, 5: {"held": "N3_1"}}   # frame 6: not made yet
 for n, rep in reports.items():
-    os.makedirs(os.path.join(root, obs_mosaic.MOVIE_DIR, "1024"), exist_ok=True)
-    with open(os.path.join(root, obs_mosaic.MOVIE_DIR, "1024", f"{n}_0_1_c2_e8r3.json"), "w") as fh:
+    os.makedirs(os.path.join(root, obs_mosaic.MOVIE_DIR + obs_mosaic.look_tag(u), "1024"), exist_ok=True)
+    with open(os.path.join(root, obs_mosaic.MOVIE_DIR + obs_mosaic.look_tag(u), "1024", f"{n}_0_1_c2_e8r3.json"), "w") as fh:
         json.dump(dict(rep, movie=True, id=f"N{n}_1"), fh)
 saved = obs_mosaic.folder, obs_mosaic._plan_if_made
 obs_mosaic.folder, obs_mosaic._plan_if_made = (lambda v, cache: root), (lambda v, cache: {})
