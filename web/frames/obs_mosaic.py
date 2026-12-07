@@ -13925,6 +13925,11 @@ BODY_LEVEL = 48   # middle to its edge, counted on a 1024 px picture). Moons on 
                   # Iapetus: 9.6 to 23.5) are pictures; star fields, hot pixels and cosmic-ray hits (at most 4.8 above
                   # 2 levels), and the faint subjects the pass's shared scale crushes, plumes, the E ring, Titan's
                   # haze, Jupiter's night side (at most 8.5 at this level), keep showing their frame (12-07, Fable)
+BODY_WHITE = 250  # ... and drawn with detail: a body whose flat white (at least this level) reaches more than
+BODY_CLIP = 0.25  # this share of the way from its edge to its middle (white patch's width over the body's) is blown
+                  # out on the pass's scale, a shapeless white blob or crescent, and its frame shows it better. Mimas
+                  # 015OT (the camera saturated 65% of the moon) 0.37, Helene 027HE (frames brighter than the pass's
+                  # white) 0.41; Iapetus' nav frames 0.19, Mimas 185MI 0.08, Hyperion and Iapetus 025IA 0 (12-07)
 _blank = set()    # mosaics found blank (paths): asked again, they are blank again
 # beside a mosaic's path less its extension: an empty file saying it was found blank (is_blank). ".blank2" since the
 # body rule (2026-12-07): marks kept under the old rule (".blank") are not read, so those mosaics are measured again
@@ -13937,7 +13942,7 @@ def is_blank(path):
     one that made the pass, which kept an empty <name>.blank beside where the picture would be. Read-only (resolve.py):
     the server answers such a mosaic with its 404 (the window keeps its frame), so the public site knows that 404 is
     the answer, not a picture the pre-build missed. Callers look for the picture first: a picture at path wins over a
-    mark beside it. A change to the blank rule (blank, BLANK_LEVEL, BLANK_BODY, BODY_LEVEL) that finds more blank
+    mark beside it. A change to the blank rule (blank, BLANK_LEVEL, BLANK_BODY, BODY_LEVEL, BODY_WHITE, BODY_CLIP) that finds more blank
     needs a version bump (pictures kept would stay); one that finds less a new BLANK_MARK (marks kept would stay)."""
     return path in _blank or os.path.exists(path[:path.rindex(".")] + BLANK_MARK)
 
@@ -13949,7 +13954,8 @@ def blank(im):
     Not blank where a well-lit body is in it (BLANK_BODY, BODY_LEVEL): a small moon on black sky covers less than
     the 1% the percentile leaves out (Mimas 185MI MIPLUME001, Hyperion 025HY GEOLOG004, Iapetus 025IA HILLSPHEF001
     were kept as blank, 2026-12-07). Its width is counted on a 1024 px picture, so a full view (up to 2048) finds
-    the body its 512 and 1024 find."""
+    the body its 512 and 1024 find. Still blank where that body is blown out (BODY_WHITE, BODY_CLIP): its frame shows it
+    better (Mimas 015OT, Helene 027HE; Fable, 2026-12-07)."""
     a = np.asarray(im)
     covered = a[..., 3] > 0
     if not covered.any():
@@ -13958,7 +13964,11 @@ def blank(im):
     if float(np.percentile(lum[covered], 99)) > BLANK_LEVEL:
         return False
     body = ((lum >= BODY_LEVEL) & covered).astype(np.uint8)
-    return float(cv2.distanceTransform(body, cv2.DIST_L2, 3).max()) * OUT / max(a.shape[:2]) < BLANK_BODY
+    width = float(cv2.distanceTransform(body, cv2.DIST_L2, 3).max())
+    if width * OUT / max(a.shape[:2]) < BLANK_BODY:
+        return True
+    flat = ((lum >= BODY_WHITE) & covered).astype(np.uint8)
+    return bool(flat.any()) and float(cv2.distanceTransform(flat, cv2.DIST_L2, 3).max()) > BODY_CLIP * width
 
 
 def _make_mosaic(u, n, size, path, cache, slots, made, fmt="webp", out=OUT, post=None):
