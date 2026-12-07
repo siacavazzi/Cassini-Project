@@ -3389,17 +3389,16 @@ def undrawn_blacks(blacks, drawn, tops):
 # Mosaic movies and toss-ups keep the one scale.
 SCENE_ON = os.environ.get("CASSINI_FRAME_SCALE", "1") != "0"   # 0: every pass on one scale, as before
 SCENE_FOLLOW = float(os.environ.get("CASSINI_SCENE_FOLLOW", "0.75"))   # of the way (log) from the pass's white to the scene's
-SCENE_REF = os.environ.get("CASSINI_SCENE_REF", "scene")   # (trial) "white": a movie's frames followed against the pass's white itself
-SCENE_SMOOTH = int(os.environ.get("CASSINI_SCENE_SMOOTH", "4"))   # frames either side whose tops a frame's white is over, and the easing's reach (together EXPOSURE_SMOOTH's 8)
+SCENE_SMOOTH = 4       # frames either side whose tops a frame's white is over, and the easing's reach (together EXPOSURE_SMOOTH's 8)
 SCENE_DEADBAND = (0.8, 0.6)   # a scene's top as the pass's gamma draws it against its brightest scene's (= 1): the pass's white kept (0.8 and over) to followed (0.6)
 SCENE_MOST = 10.0      # the most a frame's white is under the pass's, and a mosaic so far is brightened (its tiles are 8 bit pictures on the pass's scale)
-FRAME_SKY_MOST = float(os.environ.get("CASSINI_SCENE_SKY", "0.4"))   # (own_tops) a frame with more than this share of sky has no top of its own ...
+FRAME_SKY_MOST = 0.4   # (own_tops) a frame with more than this share of sky has no top of its own ...
 FRAME_SKY_LEVEL = 2.0  # ... sky: at most this many times the pass's toe (the height of its sky's grain) over its black. Not a
                        # share of the pass's white: under 2% of it was most of Iapetus' dark terrain in 049IA ORSHIRES001,
                        # the very frames the pass's white crushes
 FRAME_TOP_PCT = 99.9   # (own_tops) a frame's top at least this percentile of it (the pass's own percentile, shared_scale's)
 STRETCH_GAP = 5.0      # (frame_whites) a pause this many times a movie's usual step starts a new stretch
-STEP_SMOOTH = int(os.environ.get("CASSINI_STEP_SMOOTH", "2"))   # (step_gains) SCENE_SMOOTH for a mosaic so far: it dims this many frames ahead of a brighter tile
+STEP_SMOOTH = 2        # (step_gains) SCENE_SMOOTH for a mosaic so far: it dims this many frames ahead of a brighter tile
 STEP_TAG = "-xw"       # (layout) in the name of a mosaic so far that is brightened: its gain in hundredths after it
 
 
@@ -3660,13 +3659,10 @@ def frame_whites(u, scale, own=None):
                 tracks.setdefault(f, []).append((ks, scene_track([own[q] for q in near], hard=[hard[q] for q in near])))
     if not tracks:
         return {}
-    # (each filter's brightest scene keeps the pass's white. SCENE_REF "white", a trial: the pass's brightest scene is
-    # itself followed down from the pass's white, the filters keeping their places under it)
-    tops = {f: min(max(float(t.max()) for _, t in got), white) for f, got in tracks.items()}
-    best = max(tops.values())
     out = {}
     for f, got in tracks.items():
-        ref = white * tops[f] / best if SCENE_REF == "white" else tops[f]
+        # (each filter's brightest scene, over all its stretches, keeps the pass's white)
+        ref = min(max(float(t.max()) for _, t in got), white)
         for ks, track in got:
             for k, w in zip(ks, followed(track, white, gamma, ref)):
                 w = max(float(w), white / SCENE_MOST)
