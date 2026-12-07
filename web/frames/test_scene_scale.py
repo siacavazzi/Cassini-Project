@@ -52,7 +52,7 @@ def test_so_far_never_falls():
 
 def test_a_pass_of_one_brightness_is_untouched():
     u = {"frames": _frames(30)}
-    own = [W * v for v in np.linspace(0.85, 1.0, 30)]
+    own = [W * v for v in np.linspace(0.63, 1.0, 30)]   # (drawn at 81% of white and over on gamma 2.2)
     assert om.frame_whites(u, {"white": W}, own) == {}
     assert om.step_gains(u, {"white": W}, own) == {}
     assert (om.followed(np.array(own), W) == W).all()

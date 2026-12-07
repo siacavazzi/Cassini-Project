@@ -3374,7 +3374,8 @@ def undrawn_blacks(blacks, drawn, tops):
 # no brighter than its still), at least
 # the pass's own measure on that frame. Only the white moves: the pass's black, sky track and gamma are as they were
 # (the image bench of 12-03: a frame's own black crushed the F ring's glow), and a frame whose top is within
-# SCENE_DEADBAND of the pass's white keeps the pass's white to the bit, so a pass of one brightness is not touched.
+# SCENE_DEADBAND of the pass's white (as drawn) keeps the pass's white to the bit, so a pass of one brightness is not
+# touched.
 #   a movie's frames (each shown alone): drawn on their white (frame_whites, tile_scale through frame_scale)
 #   a mosaic as it builds (so_far's picture at each tile): its tiles meet, so they stay on the pass's one scale, and the
 #   whole picture so far is brightened to the top of what is in it so far, eased ahead of a brighter tile coming
@@ -3383,7 +3384,7 @@ def undrawn_blacks(blacks, drawn, tops):
 SCENE_ON = os.environ.get("CASSINI_FRAME_SCALE", "1") != "0"   # 0: every pass on one scale, as before
 SCENE_FOLLOW = float(os.environ.get("CASSINI_SCENE_FOLLOW", "0.75"))   # of the way (log) from the pass's white to the scene's
 SCENE_SMOOTH = int(os.environ.get("CASSINI_SCENE_SMOOTH", "4"))   # frames either side whose tops a frame's white is over, and the easing's reach (together EXPOSURE_SMOOTH's 8)
-SCENE_DEADBAND = (0.2, 0.4)   # a scene's top this far under the pass's white: from the pass's white (0.2) to following (0.4)
+SCENE_DEADBAND = (0.8, 0.6)   # a scene's top as the pass's white and gamma draw it (white = 1): from the pass's white (0.8 and over) to following (0.6)
 SCENE_MOST = 10.0      # the most a mosaic so far is brightened (its tiles are 8 bit pictures on the pass's scale)
 FRAME_SKY_MOST = float(os.environ.get("CASSINI_SCENE_SKY", "0.4"))   # (own_tops) a frame with more than this share of sky keeps the pass's white ...
 FRAME_SKY_LEVEL = 2.0  # ... sky: at most this many times the pass's toe (the height of its sky's grain) over its black. Not a
@@ -3477,13 +3478,15 @@ def scene_track(tops, half=SCENE_SMOOTH, so_far=False):
     return np.exp(np.maximum(eased, L))
 
 
-def followed(track, white):
+def followed(track, white, gamma=2.2):
     """(pure) The white each frame is drawn on, from the scene's (scene_track) and the pass's: SCENE_FOLLOW of the way
-    in log from the pass's to the scene's, never over the pass's, eased in across SCENE_DEADBAND (a scene within 20% of
-    the pass's white keeps it to the bit)."""
+    in log from the pass's to the scene's, never over the pass's, eased in across SCENE_DEADBAND: a scene whose top the
+    pass's white and gamma draw at 80% of white or over is well exposed as it is and keeps the pass's white to the bit;
+    one drawn at 60% or under is followed."""
     t = np.minimum(np.asarray(track, float), white)
     mine = white * (t / white) ** SCENE_FOLLOW
-    e = np.clip((1 - SCENE_DEADBAND[0] - t / white) / (SCENE_DEADBAND[1] - SCENE_DEADBAND[0]), 0.0, 1.0)
+    shown = (t / white) ** (1.0 / (float(gamma) if isinstance(gamma, (int, float)) and gamma > 0 else 2.2))
+    e = np.clip((SCENE_DEADBAND[0] - shown) / (SCENE_DEADBAND[0] - SCENE_DEADBAND[1]), 0.0, 1.0)
     e = e * e * (3 - 2 * e)
     return white + e * (mine - white)
 
@@ -3556,7 +3559,8 @@ def frame_whites(u, scale, own=None):
     if white <= 0 or not frames:
         return {}
     own = own_tops(u, scale) if own is None else own
-    if not any(w is not None and w < (1 - SCENE_DEADBAND[0]) * white for w in own):
+    gamma = scale.get("gamma", 2.2)
+    if not any(w is not None and w < white for w in own):
         return {}
     steps = np.diff([fr[3] for fr in frames])
     usual = float(np.median(steps)) if len(steps) else 0.0
@@ -3572,7 +3576,7 @@ def frame_whites(u, scale, own=None):
         if not known:
             continue
         tops = [own[min(known, key=lambda q: abs(q - k))] for k in ks]
-        for k, mine in zip(ks, followed(scene_track(tops), white)):
+        for k, mine in zip(ks, followed(scene_track(tops), white, gamma)):
             if abs(mine / white - 1) > 1e-4:
                 out[frames[k][1]] = round(float(mine), 7)
     return out
@@ -3589,12 +3593,12 @@ def step_gains(u, scale, own=None):
         return {}
     own = own_tops(u, scale) if own is None else own
     known = [k for k in range(len(frames)) if own[k] is not None]
-    if not known or not any(own[k] < (1 - SCENE_DEADBAND[0]) * white for k in known):
+    if not known or not any(own[k] < white for k in known):
         return {}
     track = scene_track([own[min(known, key=lambda q: abs(q - k))] for k in range(len(frames))], STEP_SMOOTH, so_far=True)
     end = float(track[-1])
     out = {}
-    for k, mine in enumerate(followed(track, end)):
+    for k, mine in enumerate(followed(track, end, scale.get("gamma", 2.2))):
         g = round(min(end / float(mine), SCENE_MOST) * 100) / 100
         if g > 1.0:
             out[k] = g
