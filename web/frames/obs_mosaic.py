@@ -8067,6 +8067,29 @@ def tint_hue(drawn, gamma):
 _set_hues = {}   # set ids -> set_hue's answer
 
 
+SET_HUE_REACH = 3   # filter cycles either side: a set Full color cannot register takes the hue of the nearest one that it
+#                     can (set_hue_near), so a pass does not flicker between colour and grey frames (m-janus10)
+
+
+def set_hue_near(u, js):
+    """set_hue of the colour set of frames js (one a filter), or of the nearest set made of each filter's frames that
+    many cycles earlier or later (0, -1, +1, ... SET_HUE_REACH) that registers; None when none does."""
+    frames = u["frames"]
+    if not js:
+        return None
+    by = {}
+    for j, fr in enumerate(frames):
+        by.setdefault(fr[2], []).append(j)
+    pos = [(by[frames[j][2]], by[frames[j][2]].index(j)) for j in js]
+    for c in [0] + [d for k in range(1, SET_HUE_REACH + 1) for d in (-k, k)]:
+        if not all(0 <= i + c < len(lst) for lst, i in pos):
+            continue
+        got = set_hue(u, [frames[lst[i + c]][1] for lst, i in pos])
+        if got is not None:
+            return got
+    return None
+
+
 def set_hue(u, ids):
     """The one colour (R, G, B each over their mean, as drawn) of a colour set's lit pixels, measured on the set drawn as
     Full color draws it (color_image.load_aligned: its channels registered on the pictures, every body on its own),
@@ -11926,7 +11949,7 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
             if tint and moved and set_moves(moved) > TINT_SET_MOVE:
                 # (a set whose bodies moved apart between its filters, past TINT_SET_MOVE: one hue, measured on the set
                 # registered as Full color registers it (set_hue); grey when that registration fails)
-                drawn_hue = set_hue(u, [newest[f].get("id") for f in used])
+                drawn_hue = set_hue_near(u, [got[f] for f in used if f in got])
                 greyed = drawn_hue is None
                 rep["set_hue"] = "grey" if greyed else [round(float(v), 3) for v in drawn_hue]
                 one_hue = None if greyed else tint_hue(drawn_hue, gamma)

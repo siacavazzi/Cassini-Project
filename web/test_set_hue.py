@@ -58,6 +58,17 @@ try:
     assert om.set_hue(u, ["N1_1", "N2_1", "N3_1"]) is None
     om._set_hues.clear()
     assert om.set_hue(u, ["N1_1", "N2_1"]) is None   # (not three channels)
+    # set_hue_near: a set that does not register takes the nearest one's hue (no colour/grey flicker), grey only
+    # when no set within SET_HUE_REACH cycles registers
+    uu = {"frames": [[f"nac_data/N{j}_1.png", f"N{j}_1", "RED GRN BL1".split()[j % 3]] for j in range(12)]}
+    color_image.load_aligned = lambda paths, **k: (([chan(160), chan(150), chan(140)], disk, None, {"aligned": ["ref", "not aligned", "m"]})
+                                                   if "N3_1" in paths[0] else ([chan(170), chan(150), chan(130)], disk, None, {"aligned": ["ref", "m", "m"]}))
+    om._set_hues.clear()
+    near = om.set_hue_near(uu, [3, 4, 5])
+    assert near is not None and np.allclose(near, np.array([170, 150, 130]) / 150, atol=1e-3), near
+    color_image.load_aligned = lambda paths, **k: ([chan(160), chan(150), chan(140)], disk, None, {"aligned": ["ref", "not aligned", "m"]})
+    om._set_hues.clear()
+    assert om.set_hue_near(uu, [3, 4, 5]) is None
 finally:
     color_image.load_aligned = real
 
