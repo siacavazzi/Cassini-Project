@@ -310,6 +310,12 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
     $("exsum").textContent = "Counting pictures…";
     // another stretch than the one the Cameras were picked for (and not set by hand since): pick them for it
     if (X.auto && X.cams === X.auto.cams && (X.a !== X.auto.a || X.b !== X.auto.b)) { X.cams = null; segs(); }
+    // with one camera window closed its camera is off (cassiniFeeds.liveCams): the open one's frames alone are planned,
+    // never both cameras' first (the Cameras buttons still load the other)
+    if (!X.cams) {
+      const lc = window.cassiniFeeds && cassiniFeeds.liveCams ? cassiniFeeds.liveCams() : null;
+      if (lc) { X.cams = lc; X.auto = { cams: lc, a: X.a, b: X.b }; segs(); }
+    }
     timer = setTimeout(async () => {
       const key = params();
       try {

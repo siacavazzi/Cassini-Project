@@ -1419,6 +1419,10 @@ body.phone .stufoot .galbtn { padding: 6px 10px; }
 #metabs button[aria-selected="true"] { color: #fff; border-bottom-color: var(--q-accent); }
 #metabs button i { font-style: normal; opacity: .7; margin-left: 5px; }
 #metabs .menote { margin: 0 0 0 auto; align-self: center; font-family: var(--ui); }
+#metabs #mealso { margin: 0 0 0 auto; align-self: center; padding: 2px 8px; border: 1px solid rgba(255, 190, 90, .45); border-radius: 9px; border-bottom-width: 1px;
+  color: #ffc36a; background: rgba(255, 170, 60, .08); font: 10px var(--hudf); letter-spacing: .04em; }
+#metabs #mealso:hover { background: rgba(255, 170, 60, .18); color: #ffd690; }
+#metabs #mealso b { font-weight: 600; margin-left: 7px; color: #fff; }
 #mestage { position: relative; min-height: 0; overflow: hidden; }
 #mecanvas { position: absolute; display: block; cursor: grab; touch-action: none; }
 #mestage .metag { position: absolute; left: 8px; top: 7px; right: 8px; z-index: 2; font: 9.5px/1.4 var(--hudf); letter-spacing: .04em; color: rgba(232,236,242,.78); text-shadow: 0 0 3px #000; pointer-events: none; }
@@ -11053,6 +11057,12 @@ function targetLabel(k) {
     $("exsum").textContent = "Counting pictures…";
     // another stretch than the one the Cameras were picked for (and not set by hand since): pick them for it
     if (X.auto && X.cams === X.auto.cams && (X.a !== X.auto.a || X.b !== X.auto.b)) { X.cams = null; segs(); }
+    // with one camera window closed its camera is off (cassiniFeeds.liveCams): the open one's frames alone are planned,
+    // never both cameras' first (the Cameras buttons still load the other)
+    if (!X.cams) {
+      const lc = window.cassiniFeeds && cassiniFeeds.liveCams ? cassiniFeeds.liveCams() : null;
+      if (lc) { X.cams = lc; X.auto = { cams: lc, a: X.a, b: X.b }; segs(); }
+    }
     timer = setTimeout(async () => {
       const key = params();
       try {
@@ -13882,7 +13892,7 @@ void main() {
   const ME = { a: null, b: null, frames: [], pictures: "movie", loading: false, error: "", drop: new Set(), targets: null, filters: null, edit: "",
     levels: new Map(), even: 0, ctr: null, mos: null, crop: null, crop2: null, nudge: new Map(), stab: null, fedit: new Map(), lv: { level: {}, even: {}, done: 0, total: null, ready: false, error: "" },
     sel: -1, anchor: -1, picked: new Set(), none: false, selOf: {}, showOut: !!opt("movieEdit.showOut", false), src: "movie", undo: [], playing: false, pending: null,
-    scope: "movie" };
+    scope: "movie", only: null };
   const EV = 2, NUDGE = 0.5, CROP = 0.05, EVEN = 30;   // as export.py's LEVEL_EV, NUDGE_MOST, CROP_LEAST, EVEN_MOST
   const STAB = 60;                                      // film_steady.SMOOTH_MOST
 
@@ -14021,6 +14031,14 @@ void main() {
   const WHOLE = [0, 0, 1, 1], boxStr = b => b.map(v => +v.toFixed(4)).join("_");
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const camsOf = () => (/^(N|W|NW)$/.test(EX.state.cams || "") ? EX.state.cams : "NW");
+  // A closed camera window turns its camera off (cassiniFeeds.liveCams): a stretch opened then lists, shows and makes
+  // only the open camera's frames (ME.only), and the editor offers to load the other camera's too (alsoLoad)
+  const CAMWORD = { N: "NAC", W: "WAC" };
+  const liveCam = () => (window.cassiniFeeds && cassiniFeeds.liveCams ? cassiniFeeds.liveCams() : null);
+  function alsoLoad() {
+    if (!ME.only) return;
+    ME.only = null; load();
+  }
   // Mosaics: the editor's choice (whole: a mosaic pass once, finished, and a mosaic movie a lap at a time; tiles: every
   // tile as it is taken), else as the windows have them (Settings > Movie > Mosaic movie frames for mosaic movies,
   // Settings > Playback > Complete mosaics only for mosaic passes); the plan's, the levels' and the film's (export.py mos=)
@@ -14148,8 +14166,9 @@ void main() {
   async function load() {
     const n = ++ask;
     ME.loading = true; ME.error = ""; ME.frames = []; ME.lv = { level: {}, even: {}, done: 0, total: null, ready: ME.lv.ready, error: "" }; render();
-    // every frame of the stretch, however many (list=1: the plan's cap is the film's, not the list's)
-    const q = new URLSearchParams({ from: isoOf(ME.a), until: isoOf(ME.b), cams: "NW", fps: opt("export.adaptive", true) ? "auto" : String(opt("export.fps", 12)),
+    // every frame of the stretch, however many (list=1: the plan's cap is the film's, not the list's), of the open
+    // camera alone while the other one's window is closed (ME.only)
+    const q = new URLSearchParams({ from: isoOf(ME.a), until: isoOf(ME.b), cams: ME.only || "NW", fps: opt("export.adaptive", true) ? "auto" : String(opt("export.fps", 12)),
       size: "512", sound: "0", caption: "0", pictures: ME.pictures, list: "1" });
     // how far the frame server is (progress=: /export/plan-progress/<key>.json, every half second; a server without
     // it answers 404 throughout, and the words fall back to the time so far)
@@ -14261,8 +14280,19 @@ void main() {
   function side() {
     const tg = count(e => e.target || "UNKNOWN"), fl = count(e => e.filters), cm = count(e => e.cam, ME.frames);
     const two = cm.length > 1;
-    $("metabs").hidden = !two;
-    if (two) {
+    // only the open camera loaded (its window open, the other's closed): its tab, and the offer to load the other's
+    const off = ME.only && (ME.only === "N" ? "W" : "N");
+    $("metabs").hidden = !two && !off;
+    if (off) {
+      const tab = document.createElement("button"); tab.setAttribute("role", "tab"); tab.dataset.v = ME.only; tab.setAttribute("aria-selected", "true");
+      tab.title = `The ${ME.only === "N" ? "narrow-angle" : "wide-angle"} camera's frames: only its window is open`;
+      tab.innerHTML = `${CAMWORD[ME.only]}<i></i>`; tab.lastChild.textContent = ME.frames.length.toLocaleString();
+      const also = document.createElement("button"); also.id = "mealso"; also.className = "camchip";
+      also.title = `The ${CAMWORD[off]} window is closed, so its frames were not loaded. Load them too, to make the movie from ${CAMWORD[off]} instead`;
+      also.innerHTML = `<span></span><b></b>`; also.firstChild.textContent = `${CAMWORD[off]} off`; also.lastChild.textContent = `Load ${CAMWORD[off]} too`;
+      also.addEventListener("click", alsoLoad);
+      $("metabs").replaceChildren(tab, also);
+    } else if (two) {
       $("metabs").replaceChildren(...["N", "W"].map(c => {
         const b = document.createElement("button"); b.setAttribute("role", "tab"); b.dataset.v = c;
         b.setAttribute("aria-selected", String(camsOf() === c));
@@ -14281,8 +14311,9 @@ void main() {
       if (two) b.addEventListener("click", () => camera(c));
       return b;
     }));
-    $("mecamnote").textContent = two ? "One camera per movie: NAC and WAC frames never go in one film. The tabs over the strip pick it too." : "";
-    $("mecamnote").hidden = !two;
+    $("mecamnote").textContent = off ? `Only ${CAMWORD[ME.only]} frames are loaded: the ${CAMWORD[off]} window is closed. Load ${CAMWORD[off]} too over the strip.`
+      : two ? "One camera per movie: NAC and WAC frames never go in one film. The tabs over the strip pick it too." : "";
+    $("mecamnote").hidden = !off && !two;
     chips($("metargets"), tg.map(([k, n]) => [k, name(k), n]), k => !ME.targets || ME.targets.has(k), k => toggleKeep("targets", tg.map(x => x[0]), k),
       k => change(() => { ME.targets = tg.length > 1 ? new Set([k]) : null; }));
     chips($("mefilters"), fl.map(([k, n]) => [k, k, n]), k => !ME.filters || ME.filters.has(k), k => toggleKeep("filters", fl.map(x => x[0]), k),
@@ -14298,7 +14329,9 @@ void main() {
   function render() {
     $("meempty").hidden = !(ME.a == null || ME.loading || ME.error || !ME.frames.length);
     $("meempty").textContent = ME.a == null ? "Highlight a stretch of the timeline (drag across it), then Edit on its bar." : ME.loading ? (listText() || "Listing the frames of this stretch…")
-      : ME.error || "No frames in this stretch.";
+      : ME.error || (ME.only ? `No ${CAMWORD[ME.only]} frames in this stretch. The ${CAMWORD[ME.only === "N" ? "W" : "N"]} window is closed, so its frames were not loaded.` : "No frames in this stretch.");
+    // (no frames of the open camera: the offer to load the other's, over the strip)
+    if (!ME.frames.length && !ME.loading && !ME.error && ME.only) side();
     $("mecard").querySelector(".meside").hidden = !ME.frames.length;
     const n = ME.frames.filter(kept).length, all = ME.frames.filter(ofCam).length;
     $("mesum").textContent = ME.frames.length ? `${n.toLocaleString()} of ${all.toLocaleString()} ${both() ? (camsOf() === "N" ? "NAC " : "WAC ") : ""}frames in the movie${!ME.showOut && all > n ? ` · ${(all - n).toLocaleString()} left out, hidden` : ""}` : "";
@@ -14995,7 +15028,12 @@ void main() {
     if (a == null || b == null || b - a < 1) { quit(); ME.a = ME.b = null; ME.frames = []; card.classList.remove("loading"); strip(); render(); return; }
     if (ME.a !== a || ME.b !== b || r) {
       quit(); stopPlay(); ME.a = a; ME.b = b; ME.undo = []; ME.sel = -1; ME.picked = new Set(); ME.none = false; ME.scope = "movie";
-      take(r || recalled(a, b) || ""); remember();
+      take(r || recalled(a, b) || "");
+      // (a link names its own camera; otherwise a closed camera window keeps its camera out, until Load ... too)
+      const lc = liveCam(), named = r && /(^|&)cams=/.test(r);
+      ME.only = lc && !named ? lc : null;
+      if (ME.only) EX.state.cams = ME.only;
+      remember();
       begin();
     } else { render(); levelsSoon(0); }
     setTimeout(paint);
@@ -15095,14 +15133,14 @@ void main() {
     const short = et => { const d = new Date(etToMs(et)).toISOString(); return `${d.slice(0, 10)} ${d.slice(11, 16)}`; };
     $("mlwhen").textContent = `${short(ME.a)} → ${short(ME.b)} UTC`;
     const n = L.plan ? ME.frames.length : (window.cassiniSegment ? cassiniSegment.frames(ME.a, ME.b) : null);
-    $("mlwhat").textContent = `${fmtDur(ME.b - ME.a)}${n ? ` · ${n.toLocaleString()} frame${n === 1 ? "" : "s"}` : ""}`;
+    $("mlwhat").textContent = `${fmtDur(ME.b - ME.a)}${n ? ` · ${n.toLocaleString()} frame${n === 1 ? "" : "s"}` : ""}${ME.only ? ` · ${CAMWORD[ME.only]} only (the ${CAMWORD[ME.only === "N" ? "W" : "N"]} window is closed)` : ""}`;
     const plan = $("mlplan"), mk = $("mlmake"), j = L.job;
     // (the public site's server makes nothing ahead, every picture is published; the pictures made ahead in this
     // browser are shown, there as anywhere)
     mk.hidden = PUB() && !(j && j.here);
     plan.className = !L.plan ? "on" : ME.error ? "warn" : "ok";
     const secs = t => { const v = (performance.now() - t) / 1000; return v < 2 ? "" : ` · ${fmtDur(v)}`; };
-    plan.textContent = !L.plan && listText() ? listText() + secs(L.planAt) : !L.plan ? `Listing ${L.expect ? `the ${L.expect.toLocaleString()} frames` : "the frames"}: ${PUB() ? "this computer" : "the frame server"} works out the picture each one shows${secs(L.planAt)}` : ME.error ? ME.error : ME.frames.length ? `${ME.frames.length.toLocaleString()} frame${ME.frames.length === 1 ? "" : "s"} listed${L.planTook >= 2 ? ` in ${fmtDur(L.planTook)}` : ""}` : "No frames in this stretch";
+    plan.textContent = !L.plan && listText() ? listText() + secs(L.planAt) : !L.plan ? `Listing ${L.expect ? `the ${L.expect.toLocaleString()} frames` : "the frames"}: ${PUB() ? "this computer" : "the frame server"} works out the picture each one shows${secs(L.planAt)}` : ME.error ? ME.error : ME.frames.length ? `${ME.frames.length.toLocaleString()} ${ME.only ? CAMWORD[ME.only] + " " : ""}frame${ME.frames.length === 1 ? "" : "s"} listed${L.planTook >= 2 ? ` in ${fmtDur(L.planTook)}` : ""}` : `No ${ME.only ? CAMWORD[ME.only] + " " : ""}frames in this stretch`;
     mk.className = !j ? "on" : BUSY.test(j.state) ? "on" : j.state === "done" ? "ok" : j.unsupported ? "" : "warn";
     mk.textContent = !j ? "Making the pictures ahead"
       : BUSY.test(j.state) ? jobText(j) + (j.state === "planning" || j.state === "queued" ? secs(L.makeAt || L.planAt) : "")
@@ -16500,7 +16538,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"baf2122d0c38";
+  const BUILD = /*BUILD*/"b21c1ce9d3f1";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
@@ -19139,14 +19177,29 @@ function buildUi() {
   if (window.studyMoments) window.studyMoments(picks);
 }
 // ---------- follow the camera: the view swings gently to look along Cassini's camera boresight ----------
+// Calm by design (Sam 2026-12-07, "jumpy, snaps you to certain orientations even if it's paused"):
+// - paused, the view never turns by itself; it turns only toward a moment the user moved the clock to
+// - turns start slowly and settle (the turning speed eases too), so a new target or a timeline jump is a swing, not a jerk
+// - a user's own orbit is kept: the follow camera lets go while they drag, and takes over again only after the clock
+//   has played on for FOLLOW_RESUME seconds, easing from the user's view (no jump back); zooming never lets go
+// - the roll eases too: near Saturn's pole the "up" of the view no longer flips
+// - letting go and taking over blend the aim (and the small side offset) in and out, so neither is a snap
 const FOLLOW_TAU = 1.2;            // seconds of screen time to close ~63% of the gap
-let followHoldUntil = 0;           // the user's own orbiting wins for a moment
-controls.addEventListener("start", () => { followHoldUntil = Infinity; });
-controls.addEventListener("end", () => { followHoldUntil = performance.now() + 2500; });
+const FOLLOW_SPEED_TAU = 0.4;      // how fast the turning speed itself catches up: the swing starts gently
+const FOLLOW_RESUME = 4;           // seconds of playback after a user's orbit before the follow camera takes over again
+const FOLLOW_BLEND_IN = 0.8, FOLLOW_BLEND_OUT = 0.25;   // seconds to hand the aim to the follow camera and back
+let followInteracting = false;     // a pointer or touch is on the view (the orbit controls' start/end)
+let followUserHold = false, followResumeLeft = 0;
+// followW: how much of the aim is the follow camera's (0 = the orbit controls' look at Cassini, 1 = along the boresight);
+// followSettling: the view still has to reach the boresight once (follow just turned on, or the pointing just arrived),
+// which it does even paused, so a paused link with view=follow opens on what the camera saw
+let followSpeed = 0, followW = 0, followPlaced = false, followWasPlaying = true, followSettling = true, followOn = false;
+controls.addEventListener("start", () => { followInteracting = true; });
+controls.addEventListener("end", () => { followInteracting = false; });
 function setFollow(on) {
   state.follow = on && !!att;
   $("followcam").setAttribute("aria-pressed", String(state.follow));
-  sBore.set(0, 0, 0);
+  if (state.follow) { sBore.set(0, 0, 0); followSpeed = 0; followW = 0; followUserHold = false; followPlaced = false; followSettling = true; }
   if (state.follow && state.focus !== "CASSINI") setFocus("CASSINI", 6e-5);
 }
 // ---------- spins: Cassini's long rolls for the fields-and-particles instruments, not for pictures ----------
@@ -19190,6 +19243,8 @@ function spinAt(et) {
 }
 const qFollow = new Float64Array(4), vFollow = new THREE.Vector3(), sBore = new THREE.Vector3(), upFollow = new THREE.Vector3();
 let followLive = false, followHeld = false, followEasing = false;
+const followPlacedDir = new THREE.Vector3(), followPauseAim = new THREE.Vector3(), followUp = new THREE.Vector3(0, 1, 0);
+const fUpWant = new THREE.Vector3(), fRight = new THREE.Vector3(), fM = new THREE.Matrix4(), fQ = new THREE.Quaternion(), fEye = new THREE.Vector3();
 // other parts of the page (the Grand Finale ending) can hold the follow camera still too, and reuse its easing
 window.cassiniFollow = { hold: false, spinAt, held: () => followHeld, easeDir };
 // turn the unit vector `from` toward `to` about the shortest axis, closing 1 - e^(-dt/tau) of the angle; returns the angle left
@@ -19203,33 +19258,88 @@ function easeDir(from, to, dt, tau) {
   }
   return from.angleTo(to);
 }
+// turn `from` toward `to` like easeDir, but with a turning speed that itself eases up from rest (followSpeed), so a
+// swing starts gently instead of at its fastest; returns the angle left
+function swingDir(from, to, dt, tau) {
+  const ang = from.angleTo(to);
+  followSpeed += (ang / tau - followSpeed) * (1 - Math.exp(-dt / FOLLOW_SPEED_TAU));
+  const step = Math.min(ang, Math.max(0, followSpeed) * dt);
+  if (step > 1e-9) {
+    const axis = new THREE.Vector3().crossVectors(from, to);
+    if (axis.lengthSq() < 1e-12) axis.set(0, 1, 0).cross(from);
+    if (axis.lengthSq() < 1e-12) axis.set(1, 0, 0);
+    from.applyAxisAngle(axis.normalize(), step).normalize();
+  }
+  return from.angleTo(to);
+}
 function updateFollow(dt) {
   followLive = false;
-  if (!state.follow || !state.pointed || state.focus !== "CASSINI" || performance.now() < followHoldUntil) return;
+  const on = state.follow && state.pointed && state.focus === "CASSINI";
+  if (on !== followOn) { followOn = on; if (on) followSettling = true; }
+  // turned off: the aim eases back to the orbit controls' (at once when the view went to another body)
+  if (!on) { followPlaced = false; followW = state.focus === "CASSINI" ? Math.max(0, followW - dt / FOLLOW_BLEND_OUT) : 0; return; }
+  // the user turned the view (dragging, or the orbit controls' glide after it): their view wins. Zooming only changes
+  // the distance, which the follow camera keeps, so it does not count
+  if (followPlaced && followInteracting && camera.position.lengthSq() > 0 &&
+      vA.copy(camera.position).normalize().angleTo(followPlacedDir) > 2e-4) { followUserHold = true; followResumeLeft = FOLLOW_RESUME; }
+  followPlaced = false;
+  if (followUserHold) {
+    // the clock has to play on (not paused, not waiting for data, nobody dragging) before the follow camera comes back
+    if (state.playing && !state.dragging && !followInteracting && yearReady()) followResumeLeft -= dt;
+    if (followResumeLeft > 0) { followW = Math.max(0, followW - dt / FOLLOW_BLEND_OUT); return; }
+    // take over from exactly where the user left the view: looking through Cassini from where the camera is
+    followUserHold = false; followSpeed = 0;
+    sBore.copy(camera.position).negate().normalize();
+  }
   // always the boresight of the camera that took the latest picture, even through long quiet stretches
   const { i } = imagingState(state.et);
   const c = CAM_TO_BODY[i >= 0 && catalog.cam[order[i]] === "W" ? "W" : "N"];
   qmul([c[0], -c[1], -c[2], -c[3]], qBody, qFollow, 0);
   toScene(q2rows(qFollow)[2], vFollow);
-  if (sBore.lengthSq() < 0.5) sBore.copy(camera.position).negate().normalize();
+  if (sBore.lengthSq() < 0.5) { sBore.copy(camera.position).negate().normalize(); followUp.copy(camera.up); }
+  // paused, the view does not turn by itself: only toward a new aim the user moved the clock to
+  if (state.playing !== followWasPlaying) { followWasPlaying = state.playing; if (!state.playing) followPauseAim.copy(vFollow); }
+  const still = !state.playing && !followSettling && vFollow.angleTo(followPauseAim) < 1e-4;
   // through a spin the view holds where it was looking; afterwards it eases back to the boresight over the setting's time
   const held = window.cassiniFollow.hold || (followOpt("view.spinHold", true) && !!spinAt(state.et));
   if (followHeld && !held) followEasing = true;
   followHeld = held;
-  if (!held) {
-    const left = easeDir(sBore, vFollow, dt, followEasing ? Math.max(FOLLOW_TAU, followOpt("view.spinEase", 4) / 3) : FOLLOW_TAU);
+  if (held || still) followSpeed = 0;
+  else {
+    const left = swingDir(sBore, vFollow, dt, followEasing ? Math.max(FOLLOW_TAU, followOpt("view.spinEase", 4) / 3) : FOLLOW_TAU);
     if (left < 0.01) followEasing = false;
+    if (left < 0.01 && followW >= 1) followSettling = false;
   }
-  // sit just behind the spacecraft and a little off to the side, so it stays in view beside the target
-  upFollow.set(0, 1, 0).addScaledVector(sBore, -sBore.y);
-  if (upFollow.lengthSq() < 1e-6) upFollow.set(1, 0, 0); upFollow.normalize();
-  const right = new THREE.Vector3().crossVectors(sBore, upFollow), d = camera.position.length();
-  camera.position.copy(sBore).negate().addScaledVector(upFollow, 0.05).addScaledVector(right, 0.1).normalize().multiplyScalar(d);
+  // the view's up: Saturn's north as seen along the boresight, eased, and only as strongly as it is defined (looking
+  // near the pole it is not, and the old up is kept, carried round with the view, instead of flipping)
+  followUp.addScaledVector(sBore, -followUp.dot(sBore));
+  if (followUp.lengthSq() < 1e-8) followUp.set(1, 0, 0).addScaledVector(sBore, -sBore.x);
+  followUp.normalize();
+  fUpWant.set(0, 1, 0).addScaledVector(sBore, -sBore.y);
+  const defined = fUpWant.lengthSq();   // sin² of the angle from the pole
+  if (defined > 1e-6 && !held && !still) {
+    fUpWant.normalize();
+    followUp.lerp(fUpWant, (1 - Math.exp(-dt / FOLLOW_TAU)) * Math.min(1, defined * 4)).normalize();
+  }
+  upFollow.copy(followUp);
+  // sit just behind the spacecraft and a little off to the side, so it stays in view beside the target; the offset
+  // comes in with the follow camera's share of the aim, so taking over from a user's view does not jump
+  if (!still) followW = Math.min(1, followW + dt / FOLLOW_BLEND_IN);
+  const w = followW * followW * (3 - 2 * followW);
+  fRight.crossVectors(sBore, upFollow);
+  const d = camera.position.length();
+  camera.position.copy(sBore).negate().addScaledVector(upFollow, 0.05 * w).addScaledVector(fRight, 0.1 * w).normalize().multiplyScalar(d);
+  followPlacedDir.copy(camera.position).normalize();
+  followPlaced = true;
   followLive = true;
 }
-// after the orbit controls have aimed at Cassini, look along the boresight instead
+// after the orbit controls have aimed at Cassini, look along the boresight instead (blended while handing over)
 function aimFollow() {
-  if (followLive) camera.lookAt(camera.position.clone().addScaledVector(sBore, 1e3));
+  if (followW <= 0) return;
+  const w = followW * followW * (3 - 2 * followW);
+  fM.lookAt(camera.position, fEye.copy(camera.position).addScaledVector(sBore, 1e3), upFollow);
+  fQ.setFromRotationMatrix(fM);
+  if (w >= 1) camera.quaternion.copy(fQ); else camera.quaternion.slerp(fQ, w);
 }
 // a duration as "40 min" or "2 h 40 min"
 function fmtSpan(sec) { const m = Math.round(sec / 60), h = Math.floor(m / 60); return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ""}` : `${Math.max(1, m)} min`; }
