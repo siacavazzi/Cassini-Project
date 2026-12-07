@@ -982,7 +982,9 @@ body.phone .camwin:not(.full) .body { padding: 4px; gap: 4px; }
    the full view (Sam, 2026-12-07: the raw frames hung out of the docked window, under the notes and the drawer) */
 body.phone .camwin:not(.full, .bodywin) .body > :not(.well, .ambtag) { display: none !important; }
 body.phone .camwin:not(.full) :is(.info, .capline, .chans, .filmstrip) { display: none !important; }
-body.phone .camwin:not(.full) .well:not(.has-frame, .kept) { height: 44px; font-size: 9px; }
+body.phone .camwin:not(.full) .well:not(.has-frame, .kept) { height: 44px; font-size: 9px; aspect-ratio: auto !important; }   /* (as wide as its window: a square 44 px box cut its words off) */
+body.phone .camwin:not(.full) .well.toofast::before { box-sizing: border-box; max-width: calc(100% - 10px); width: max-content; padding: 3px 8px; font-size: 10px; white-space: normal; text-align: center; }
+body.phone.phone-land .camwin:not(.full) .shottag { left: 4px; right: 3px; font-size: 7.2px; letter-spacing: 0; }
 /* a docked window with no picture (held sideways, or a world's window): its one line fits beside the camera's name.
    "Next picture" and its time are left out, the name of what comes next and Go to it stay */
 body.phone .camwin:not(.full) .well:not(.has-frame, .kept) .wellmsg:not(:has(.idlecard)) { position: absolute; inset: 0; display: flex; align-items: center; box-sizing: border-box; padding: 0 6px 0 36px; font-size: 0; text-align: left; white-space: nowrap; overflow: hidden; }
@@ -1813,9 +1815,9 @@ body.phone #mmore[aria-expanded="true"] { background: rgba(138,182,255,.2); bord
 body.phone #moments:not(.mopen) #mbar .mx { display: none; }
 body.phone :is(#msort, #mtypes) button { height: 30px; line-height: 30px; padding: 0 10px; font-size: 13px; }
 body.phone #mbar .mpot { font-size: 13px; }
-body.phone #mbar .mrow { grid-template-columns: 40px minmax(0, 1fr); }
+body.phone #mbar .mrow { grid-template-columns: 54px minmax(0, 1fr); }
 body.phone #mbar .mrow.mone { grid-template-columns: minmax(0, 1fr); }
-body.phone #mbar .mrow.mlenrow { grid-template-columns: 40px minmax(0, 1fr) 48px; }
+body.phone #mbar .mrow.mlenrow { grid-template-columns: 54px minmax(0, 1fr) 48px; }
 
 .orbitdg { display: block; width: 100%; height: 100%; overflow: visible; }
 .orbitdg text { font: 500 5.2px var(--ui, -apple-system, sans-serif); fill: rgba(232,236,242,.62); letter-spacing: .02em; text-transform: none; }
@@ -16725,9 +16727,9 @@ void main() {
   const D = d => S ? S.define(d) : d.value;
   const pref = {
     on: D({ key: "interface.dock", section: "Interface", label: "Dock", type: "toggle", value: true,
-      hint: "A strip of apps at the edge of the screen: Cassini and each body (click to fly there), Moments, Highlights, Gallery, Studio, Ambient mode and Settings. Minimized windows shrink into it." }),
+      hint: "A strip of apps at the edge of the screen: Cassini and each body (click to fly there), Moments, Highlights, Gallery, Studio, Ambient mode and Settings. Minimized windows shrink into it. On a phone it is the tab bar, always there." }),
     side: D({ key: "interface.dockPosition", section: "Interface", label: "Dock position", type: "choice", value: "bottom",
-      options: [["bottom", "Bottom"], ["left", "Left"], ["right", "Right"]], hint: "On a phone the dock always sits under the replay controls." }),
+      options: [["bottom", "Bottom"], ["left", "Left"], ["right", "Right"]], hint: "On a phone the dock is the tab bar along the bottom edge, and is always there." }),
     size: D({ key: "interface.dockSize", section: "Interface", label: "Dock icon size", type: "range", value: 40, min: 28, max: 72, step: 2, unit: "px" }),
     mag: D({ key: "interface.dockMagnify", section: "Interface", label: "Dock magnification", type: "range", value: 40, min: 0, max: 100, step: 5, unit: "%",
       hint: "How much the icons under the pointer grow. 0 keeps them still." })
@@ -17037,7 +17039,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"dd851bdf4184";
+  const BUILD = /*BUILD*/"6f6bf945bdd6";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {

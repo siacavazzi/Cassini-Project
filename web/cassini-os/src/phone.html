@@ -62,7 +62,9 @@ body.phone .camwin:not(.full) .body { padding: 4px; gap: 4px; }
    the full view (Sam, 2026-12-07: the raw frames hung out of the docked window, under the notes and the drawer) */
 body.phone .camwin:not(.full, .bodywin) .body > :not(.well, .ambtag) { display: none !important; }
 body.phone .camwin:not(.full) :is(.info, .capline, .chans, .filmstrip) { display: none !important; }
-body.phone .camwin:not(.full) .well:not(.has-frame, .kept) { height: 44px; font-size: 9px; }
+body.phone .camwin:not(.full) .well:not(.has-frame, .kept) { height: 44px; font-size: 9px; aspect-ratio: auto !important; }   /* (as wide as its window: a square 44 px box cut its words off) */
+body.phone .camwin:not(.full) .well.toofast::before { box-sizing: border-box; max-width: calc(100% - 10px); width: max-content; padding: 3px 8px; font-size: 10px; white-space: normal; text-align: center; }
+body.phone.phone-land .camwin:not(.full) .shottag { left: 4px; right: 3px; font-size: 7.2px; letter-spacing: 0; }
 /* a docked window with no picture (held sideways, or a world's window): its one line fits beside the camera's name.
    "Next picture" and its time are left out, the name of what comes next and Go to it stay */
 body.phone .camwin:not(.full) .well:not(.has-frame, .kept) .wellmsg:not(:has(.idlecard)) { position: absolute; inset: 0; display: flex; align-items: center; box-sizing: border-box; padding: 0 6px 0 36px; font-size: 0; text-align: left; white-space: nowrap; overflow: hidden; }
