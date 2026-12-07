@@ -659,6 +659,12 @@ body.warp-only .speedtool > svg { display: none; }
 
 /* resting: the interface fades away until the pointer moves */
 body.idle :is(#menubar, .win) { opacity: 0; pointer-events: none; }
+/* the line that says how to bring the interface back, the first few times it fades (wake() in the chrome script) */
+#idlehint { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 10px); transform: translateX(-50%); z-index: 1001; pointer-events: none;
+  padding: 4px 12px; border-radius: 11px; background: rgba(14,15,18,.62); color: var(--q-dim, #aaa); font: 12px/1.4 var(--ui); white-space: nowrap;
+  opacity: 0; transition: opacity .6s ease; }
+body.idle.idlehint #idlehint { opacity: 1; transition-delay: 1s; }
+body.phone #idlehint { display: none; }
 body.idle .lbl:not(.focus):not(.cassini) { opacity: .35; }
 /* ...except the camera feed: while a frame is showing, the picture stays and only its frame fades
    (named by id: the rule above counts as an id selector, so a class-only rule here would lose to it) */
@@ -678,6 +684,12 @@ body.idle.pinned #app .camwin { opacity: 1; pointer-events: auto; }
 .win.shaded > .grip, .win.full > .grip, body.idle .grip { display: none; }
 /* the NAC window's width sets where the WAC window starts, so a bigger NAC window never covers it */
 #wacard { left: calc(max(14px, env(safe-area-inset-left, 0px)) + var(--nacw, clamp(300px, 32vw, 480px)) + 10px); }
+/* the first screen (first-visitor review, 2026-12): on a desktop the wide-angle window sits at the top right, so the
+   middle of the view, where Cassini is, stays clear, and Moments opens to its left (--wacroom, set by the chrome
+   script from the wide-angle window's width; just the margin when that window is away or was moved by hand). A body's
+   view keeps the right side for the body's own panel, so there the wide-angle window stays beside the narrow-angle one */
+body:not(.phone):not(.bodymode) #wacard { left: auto; right: max(14px, env(safe-area-inset-right, 0px)); }
+body:not(.phone):not(.bodymode) #moments { right: var(--wacroom, max(14px, env(safe-area-inset-right, 0px))); }
 /* full view: a picture window fills the screen under the menu bar, its picture as big as it fits (never stretched) */
 .fullbtn { all: unset; position: absolute; right: 7px; top: 3px; width: 14px; height: 14px; display: grid; place-items: center; border-radius: 3px; color: var(--q-dim); cursor: default; }
 .fullbtn:hover { color: #fff; background: rgba(255,255,255,.12); }
@@ -687,6 +699,8 @@ body.idle.pinned #app .camwin { opacity: 1; pointer-events: auto; }
 .win.full { position: fixed; inset: calc(env(safe-area-inset-top, 0px) + 30px) max(8px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 8px) max(8px, env(safe-area-inset-left, 0px)) !important;
   width: auto !important; height: auto !important; transform: none !important; z-index: 1500 !important; background: rgba(8,9,11,.9); }
 .win.full > .body { flex: 1; min-height: 0; }
+/* a menu opened from the menu bar comes out over a window in full view, not behind it */
+#menubar:has(.menu.open) { z-index: 1600; }
 .camwin.full .body { grid-template-rows: minmax(0, 1fr) auto auto; }
 .win.full .well, .win.full .well.has-frame { height: auto !important; aspect-ratio: auto !important; min-height: 0; }
 .camwin.full .chans { grid-template-columns: repeat(var(--n, 3), minmax(0, 140px)) minmax(0, 1fr); }
@@ -1104,8 +1118,19 @@ body.phone #reelcard:not(.full) { width: calc(100% - 16px) !important; left: 8px
 .hlthumb i { position: absolute; inset: auto 0 0 0; height: 2px; background: var(--q-accent, #8ab6ff); transform-origin: left; transform: scaleX(var(--p, 0)); }
 .hlt { font-size: 12px; color: var(--q-text, #ddd); line-height: 1.25; }
 .hlm { font: 10px/1.3 var(--hudf, monospace); color: var(--q-dim, #888); }
-.hlw { font-size: 10.5px; line-height: 1.3; color: var(--q-dim, #999); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hlw { font-size: 10.5px; line-height: 1.3; color: var(--q-dim, #999); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 #hlmenu li button.on::before { content: "▶"; font-size: 8px; }
+/* what is playing, under the menu bar while a highlight plays and the window is put away (desktop; a phone has its own layout) */
+#hlbar { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 30px); left: 50%; transform: translateX(-50%); z-index: 990; max-width: calc(100% - 40px);
+  display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 12px; border-radius: 14px; border: 1px solid var(--q-line, #555);
+  background: rgba(14,15,18,.72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font: 12px/1.4 var(--ui); color: var(--q-text, #ddd); white-space: nowrap; transition: opacity .7s ease; }
+#hlbar[hidden] { display: none; }
+#hlbar .hbk { font: 10px/1 var(--hudf, monospace); color: var(--q-dim, #888); letter-spacing: .06em; text-transform: uppercase; }
+#hlbar .hbt { font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+#hlbar button { all: unset; padding: 2px 9px; border-radius: 10px; border: 1px solid var(--q-line, #555); color: var(--q-dim, #aaa); font-size: 11px; cursor: default; }
+#hlbar button:hover { color: #fff; border-color: var(--q-accent, #8ab6ff); background: rgba(138,182,255,.12); }
+body.idle #hlbar { opacity: .75; } body.idle #hlbar button { opacity: 0; pointer-events: none; }
+body.phone #hlbar, body.hasfull #hlbar { display: none; }
 @media (max-width: 600px) {
   #hlcard, #hlcard.zoomed { width: calc(100% - 12px); left: 6px !important; transform: none; top: calc(env(safe-area-inset-top, 0px) + 36px) !important; max-height: calc(100dvh - 60px); }
   #hllist { grid-template-columns: 1fr; }
@@ -1864,8 +1889,10 @@ body.idle .lbl.site:not(.focus) { opacity: .3; }
 .cs-root .cs-black { position: absolute; inset: 0; background: #000; opacity: 0; }
 .cs-root .cs-caps { position: absolute; left: 50%; bottom: 15vh; transform: translateX(-50%); width: min(640px, calc(100vw - 32px)); display: grid; }
 .cs-root .cs-cap { grid-area: 1 / 1; align-self: end; text-align: center; color: var(--q-text); font: 300 19px/1.5 -apple-system, "Helvetica Neue", var(--ui);
-  letter-spacing: .01em; text-shadow: 0 1px 12px rgba(0,0,0,.9), 0 0 2px rgba(0,0,0,.8); opacity: 0; text-wrap: balance; }
-.cs-root .cs-cap b { display: block; margin-bottom: 8px; font-weight: normal; font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; color: var(--q-dim); }
+  letter-spacing: .01em; text-shadow: 0 1px 12px rgba(0,0,0,.9), 0 0 2px rgba(0,0,0,.8); opacity: 0; text-wrap: balance;
+  /* a soft dark pool under the words, so they read over pale Saturn too (first-visitor review, 2026-12); it fades with them */
+  padding: 16px 30px; margin: -16px -30px; background: radial-gradient(closest-side, rgba(0,0,0,.5), rgba(0,0,0,.32) 55%, rgba(0,0,0,0)); }
+.cs-root .cs-cap b { display: block; margin-bottom: 8px; font-weight: 500; font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; color: rgba(232,236,242,.82); }
 .cs-root .cs-cap.big { font-size: 26px; }
 .cs-root .cs-cap ul { list-style: none; margin: 0; padding: 0; }
 .cs-root .cs-cap li { margin: 3px 0; }
@@ -2286,6 +2313,7 @@ body.ambient.phone .amb-where { font-size: 18px; }
   <div class="hlhead"><button id="hlplay">▶ Play all</button><span id="hlsum"></span><span id="hlnow"></span></div>
   <ul id="hllist"></ul>
 </section>
+  <div id="hlbar" hidden role="status"><span class="hbk"></span><span class="hbt"></span><button id="hlbarlist" title="Show the highlights (H)">All highlights</button><button id="hlbarstop">Stop</button></div>
 
   <section class="win" id="excard" aria-label="Export Movie" hidden>
   <div class="titlebar"><span class="lights"><button class="close" aria-label="Close">×</button><button class="min" aria-label="Minimize">–</button><button class="zoom" aria-label="Zoom">+</button></span>Export Movie</div>
@@ -2806,7 +2834,9 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
   // Interface (the chrome script reads interface.autohide, interface.idleDelay and interface.hud)
   D({ key: "interface.autohide", section: "Interface", label: "Hide interface when idle", type: "toggle", value: true,
       hint: "Menus and windows fade out when the pointer rests, so the view has the screen to itself." });
-  D({ key: "interface.idleDelay", section: "Interface", label: "Fade after", type: "range", value: 3.5, min: 1, max: 30, step: 0.5, unit: "s",
+  // (10 s since the first-visitor review, 2026-12: 3.5 s emptied the screen while a newcomer was still reading it; a
+  // value saved at the old default follows the new one)
+  D({ key: "interface.idleDelay", section: "Interface", label: "Fade after", type: "range", value: 10, was: [3.5], min: 1, max: 60, step: 0.5, unit: "s",
       hint: "How long the pointer has to rest before the interface fades." });
   D({ key: "interface.hud", section: "Interface", label: "Neon HUD", type: "toggle", value: true,
       hint: "Orbits, Cassini's trail and the camera cone drawn with a glow." });
@@ -6188,6 +6218,12 @@ function targetLabel(k) {
   front($("dock"));
   window.cassiniWM = { wire, front, minimize, restore, zoom, full, sized, syncMenu: () => syncMenu() };
   // the WAC window starts where the NAC window ends, however wide that is
+  // Moments opens to the left of the wide-angle window while that window is in its own place at the top right
+  const wacRoom = () => { const w = $("wacard"), r = w.getBoundingClientRect(), mine = !w.hidden && r.width && !w.style.left && !w.classList.contains("full");
+    $("app").style.setProperty("--wacroom", mine ? `${Math.round(innerWidth - r.left + 10)}px` : "max(14px, env(safe-area-inset-right, 0px))"); };
+  new ResizeObserver(wacRoom).observe($("wacard"));
+  new MutationObserver(wacRoom).observe($("wacard"), { attributes: true, attributeFilter: ["hidden", "style", "class"] });
+  addEventListener("resize", wacRoom);
   new ResizeObserver(() => { const n = $("imgcard"); if (n.offsetWidth && (n.style.width || n.querySelector(".well.has-frame"))) $("app").style.setProperty("--nacw", n.offsetWidth + "px"); }).observe($("imgcard"));
 
   // layout is the viewer's own: where windows sit and which are tucked away is remembered on this device
@@ -6199,6 +6235,9 @@ function targetLabel(k) {
   }
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(LAYOUT)); } catch (e) {}
+  // a first visit (nothing saved yet) starts with Moments in the dock, so the first screen is the view, the two camera
+  // windows and the timeline; Moments is one click away there and in the Window menu (a phone has its own layout)
+  if (!saved && !document.body.classList.contains("phone")) saved = { moments: { min: true } };
   saved = saved || {};
   for (const [id, s] of Object.entries(saved)) {
     const w = $(id); if (!w || !s) continue;
@@ -6222,9 +6261,24 @@ function targetLabel(k) {
   const pinned = () => editing() || (typeof state !== "undefined" && !state.playing);
   window.cassiniPin = { pinned, editing };
   let autoHide = true, idleTimer = 0;
+  // nor while the welcome or a tour hint is up: a newcomer is reading the screen they point at
+  const reading = () => !!document.querySelector("#welcome:not([hidden]), #tourhint:not([hidden])");
+  // the first few times it fades, one quiet line says how to bring it back (idlehint, counted on this device)
+  const HINTS = "cassini-os-idlehint", hintsLeft = () => { try { return 3 - (+localStorage.getItem(HINTS) || 0); } catch (e) { return 0; } };
+  const idleHint = document.createElement("div"); idleHint.id = "idlehint"; idleHint.setAttribute("aria-hidden", "true");
+  idleHint.textContent = "Move the pointer to bring back the controls";
+  document.body.appendChild(idleHint);
   function wake() {
-    document.body.classList.remove("idle"); clearTimeout(idleTimer);
-    if (autoHide) idleTimer = setTimeout(() => { if (!document.querySelector(".menu.open, .win:hover") && !editing()) document.body.classList.add("idle"); else wake(); }, S.get("interface.idleDelay") * 1000);
+    if (document.body.classList.contains("idle")) document.body.classList.remove("idle", "idlehint");
+    clearTimeout(idleTimer);
+    if (autoHide) idleTimer = setTimeout(() => {
+      if (document.querySelector(".menu.open, .win:hover") || editing() || reading()) return wake();
+      document.body.classList.add("idle");
+      // (not over a cutscene, which has the screen to itself)
+      const film = ["cassiniFinale", "cassiniLaunch", "cassiniSOI", "cassiniHuygensRelease", "cassiniHuygensLanding"].some(k => window[k] && window[k].running);
+      const n = film ? 0 : hintsLeft();
+      if (n > 0) { document.body.classList.add("idlehint"); try { localStorage.setItem(HINTS, String(4 - n)); } catch (e) {} }
+    }, S.get("interface.idleDelay") * 1000);
   }
   // the menu bar's play/pause: the same as the dock's (and Space), whatever is open; it follows the dock's button
   const gplay = $("gplay");
@@ -9980,12 +10034,15 @@ function targetLabel(k) {
   const CAMS = { N: "imgcard", W: "wacard" };
   // H: the reel. list: the highlights; i: the one playing (-1: none); auto: Play all is moving through them;
   // tucked: camera windows put away while a highlight that has no pictures from them plays
-  const H = { list: [], i: -1, auto: false, tucked: [], left: Infinity, jumping: false };
+  // one: a single highlight was picked from the list, and the reel stops after it instead of moving on
+  const H = { list: [], i: -1, auto: false, one: false, tucked: [], left: Infinity, jumping: false };
+  // lengths past two days read as days ("34 days", not "826 h 9 min")
+  const fmtLen = sec => sec >= 48 * 3600 ? `${Math.round(sec / 86400)} days` : fmtSpan(sec);
   const fmtDate = s => { const d = new Date(s + "Z"); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
   function meta(e) {
-    if (e.kind === "milestone") return `Probe camera (ESA/NASA/JPL/UA) · ${fmtSpan(e.end_et - e.et)}`;
+    if (e.kind === "milestone") return `Probe camera (ESA/NASA/JPL/UA) · ${fmtLen(e.end_et - e.et)}`;
     const cams = Object.keys(e.cams).map(c => c === "N" ? "NAC" : "WAC").join(" + ");
-    return `${fmtInt(e.frames)} pictures · ${cams}${e.rgb_sets ? " · color" : ""} · ${fmtSpan(e.end_et - e.et)}`;
+    return `${fmtInt(e.frames)} pictures · ${cams}${e.rgb_sets ? " · color" : ""} · ${fmtLen(e.end_et - e.et)}`;
   }
 
   // ---- thumbnails: one small picture each, made by the frame server through the pipeline (/frames/thumb.webp: the
@@ -10026,12 +10083,25 @@ function targetLabel(k) {
     $("hlplay").textContent = H.auto ? "❚❚ Stop" : "▶ Play all";
     const e = H.list[H.i];
     $("hlnow").textContent = e ? `${H.i + 1} / ${H.list.length} · ${e.label}` : "";
+    // the line under the menu bar: while a highlight plays and its window is out of the way
+    const bar = $("hlbar"), on = !!e && (H.auto || H.one);
+    bar.hidden = !on || !card.hidden;
+    if (on) { bar.querySelector(".hbk").textContent = `Highlight ${H.i + 1} of ${H.list.length}`; bar.querySelector(".hbt").textContent = e.label; }
   }
   function untuck() { H.tucked.forEach(w => { if (w.hidden) window.cassiniWM.restore(w); }); H.tucked = []; }
-  async function play(i, auto) {
+  // auto: Play all, moving on through the list; one: only this highlight (picked from the list or the menu)
+  async function play(i, auto, one) {
     const e = H.list[i];
     if (!e) return stop();
-    H.i = i; H.auto = !!auto; H.jumping = true; mark();
+    H.i = i; H.auto = !!auto && !one; H.one = !!one; H.jumping = true;
+    // a landing moment's caption (landing-caption.html, where the page has it) gives the top of the screen to the highlight
+    if (window.cassiniLandingCaption) window.cassiniLandingCaption.hide();
+    // the window steps aside so the camera windows show the highlight (into the dock on a desktop; a phone closes it)
+    if (!card.hidden && !card.dataset.min) {
+      if (document.body.classList.contains("phone")) card.hidden = true;
+      else if (window.cassiniWM) window.cassiniWM.minimize(card).then(mark);
+    }
+    mark();
     if (window.cassiniReel) window.cassiniReel.close();
     if (window.cassiniMovie && window.cassiniMovie.on) window.cassiniMovie.stop();
     // a highlight is Cassini's moment: a body's view (its timeline, camera windows and skip-the-gaps clock) gives way to the mission
@@ -10045,12 +10115,10 @@ function targetLabel(k) {
       else if (!w.hidden && e.kind !== "milestone" && !(window.cassiniPin && cassiniPin.editing())) { w.hidden = true; H.tucked.push(w); }
     }
     if (window.cassiniWM) window.cassiniWM.syncMenu();
-    // a phone has no room for the list while a highlight plays
-    if (document.body.classList.contains("phone") && auto) card.hidden = true;
     await jump(e);
     H.left = e.end_et + 60; H.jumping = false;
   }
-  function stop() { H.auto = false; untuck(); mark(); }
+  function stop() { H.auto = false; H.one = false; untuck(); mark(); }
   // opening a body's view stops Play all, which would otherwise move on to the next highlight and leave the body's view
   document.addEventListener("cassini:bodymode", e => { if (e.detail.name && H.auto) stop(); });
   function next() { if (H.i + 1 < H.list.length) play(H.i + 1, true); else { stop(); H.i = -1; mark(); } }
@@ -10061,8 +10129,8 @@ function targetLabel(k) {
       const p = Math.max(0, Math.min(1, (state.et - e.et) / Math.max(1, e.end_et - e.et)));
       const bar = list.children[H.i] && list.children[H.i].querySelector("i");
       if (bar) bar.style.setProperty("--p", p.toFixed(3));
-      if (H.auto && !H.jumping) {
-        if (state.et > H.left) next();
+      if ((H.auto || H.one) && !H.jumping) {
+        if (state.et > H.left) H.one ? stop() : next();
         else if (state.et < e.et - 3 * 3600 || state.et > H.left + 3600) stop();
       }
     }
@@ -10080,7 +10148,7 @@ function targetLabel(k) {
       li.querySelector(".hlw").textContent = e.why;
       li.querySelector("img").alt = e.label;
       li.querySelector("button").title = e.why + (e.source ? ` (${e.source})` : "");
-      li.querySelector("button").addEventListener("click", () => play(i, true));
+      li.querySelector("button").addEventListener("click", () => play(i, false, true));
       list.appendChild(li);
     });
     $("hlsum").textContent = `${H.list.length} moments`;
@@ -10089,15 +10157,19 @@ function targetLabel(k) {
         + H.list.map((e, i) => `<li><button data-n="${i}">${i + 1}. ${e.label.replace(/</g, "&lt;")}</button></li>`).join("");
       $("hlshow").addEventListener("click", open);
       $("hlall").addEventListener("click", () => { open(); play(0, true); });
-      menu.querySelectorAll("button[data-n]").forEach(b => b.addEventListener("click", () => play(+b.dataset.n, true)));
+      menu.querySelectorAll("button[data-n]").forEach(b => b.addEventListener("click", () => play(+b.dataset.n, false, true)));
     }
   }
   function open() {
     if (!H.list.length) return;
     card.hidden = false; delete card.dataset.min; window.cassiniWM.front(card); window.cassiniWM.syncMenu();
-    loadThumbs();
+    loadThumbs(); mark();
   }
-  function close() { card.hidden = true; }
+  function close() { card.hidden = true; mark(); }
+  $("hlbarlist").addEventListener("click", e => { e.stopPropagation(); if (card.dataset.min) window.cassiniWM.restore(card).then(mark); else open(); mark(); });
+  $("hlbarstop").addEventListener("click", e => { e.stopPropagation(); stop(); H.i = -1; mark(); });
+  // the dock's tile brings the window back by the window manager: the line under the menu bar gives way to it
+  new MutationObserver(() => mark()).observe(card, { attributes: true, attributeFilter: ["hidden"] });
   window.cassiniHighlights = { open, close, play, stop, get state() { return H; } };
 
   // after the viewer's own script has run (this one comes first in the page), so its jump, state and formats exist
@@ -15194,6 +15266,53 @@ void main() {
   const fmtDur = s => s < 90 ? `${Math.max(1, Math.round(s))} s` : s < 5400 ? `${Math.round(s / 60)} min` : s < 2 * 86400 ? `${+(s / 3600).toFixed(1)} h` : `${Math.round(s / 86400)} days`;
   // an observation's name without the instrument and the mission phase around it: ISS_028RI_HIPHWAC001_PRIME -> 028RI HIPHWAC001
   const obsName = o => o.replace(/^ISS_/, "").replace(/_(PRIME|PIE|VIMS|UVIS|CIRS|RADAR|INMS|RSS|MAG|SCI)$/, "").replace(/_/g, " ");
+  // what a session was for, in plain words (first-visitor review, 2026-12: "126SA GLOBDYN004" says nothing to a
+  // newcomer). The camera team's names are an orbit, a target and an activity code (ISS_126SA_GLOBDYN004_PRIME); the
+  // activity's usual words are read here, first match wins, and the code itself stays in the row's tooltip
+  const ACTIVITY = [
+    [/^(SATELLOR|SATSYSTEM|OUTERSATS|NAMEORBIT|ARCORBIT|ASTROM)/, "Tracking moon orbits"],
+    [/^MUTUAL/, "Moons passing each other"],
+    [/^STORM/, "Storm watch"],
+    [/^(CLOUD|FTRACK|FEATR|WIND|ZONAL)|CLD$/, "Cloud and wind tracking"],
+    [/LGTNG/, "Looking for lightning"],
+    [/HZ$|HAZE/, "Haze"],
+    [/^(FIR|MIR)/, "Ride-along with the infrared team"],
+    [/^(EUV|FUV)/, "Ride-along with the ultraviolet team"],
+    [/^AUR/, "Aurora watch"],
+    [/^(NPOL|SPOL|POLR|POLAR|NHEM|SHEM)/, "Polar views"],
+    [/^PROP/, "Ring propellers"],
+    [/(SPOKE|^SPK)/, "Ring spokes"],
+    [/(SHADOW|SHAD$|^EQX)/, "Shadows and equinox"],
+    [/(PLUME|^PLM)/, "Plume watch"],
+    [/^(F(MOVIE|MONITOR|RING|NTH|RSTR)|HIRESFRNG)/, "F ring watch"],
+    [/^REGMAP/, "Regional map"],
+    [/MAP/, "Mapping"],
+    [/^(GLOB|COMPGLBL|FULLDISK|DISK)/, "Whole-globe view"],
+    [/(RING|RNG)/, "Rings"],
+    [/^(HIPH|HP|PHOTLIT)/, "Backlit view"],
+    [/^(LOPHASE|ZEROPHASE|LOPH)/, "Sunlit view"],
+    [/(PHOTOM|^PHOT|PHASE|LONPHA)/, "Brightness measurements"],
+    [/(^COL|COL$|COLOR)/, "Color pictures"],
+    [/MOV/, "Movie"],
+    [/(MONITOR|^MON)/, "Regular check-in"],
+    [/^APP/, "Approach"],
+    [/^DEP/, "Departure"],
+    [/^(GEOLOG|HIRES|HRES)/, "Close-up"],
+    [/^MEDRES/, "Medium-range look"],
+    [/(LIMB|LMB)/, "Edge-on view of the limb"],
+    [/^NIGHT/, "Night side"],
+    [/^IMPACT/, "Watching for impacts"],
+    [/^ICYATM/, "Looking for a thin atmosphere"],
+    [/^RET/, "Follow-up look"],
+    [/CH4/, "Methane-filter pictures"],
+    [/^\dX\d/, "Mosaic"],
+    [/^(IAPETUS|RHEA|ENCEL|MIMAS|TETHYS|DIONE|HYPERION|PHOEBE|TITAN|JANUS|EPIMETH)/, "Targeted look"],
+  ];
+  const sessionWhat = o => {
+    const m = /^[A-Z]+_[0-9A-Z]{3}[A-Z]{2}_([A-Z0-9]+?)\d*_/.exec(o + "_");
+    const hit = m && ACTIVITY.find(([re]) => re.test(m[1]));
+    return hit ? hit[1] : "Imaging session";
+  };
 
   // ---- data: the bodies Cassini photographed, and one body's days and sessions ----
   let indexJob = null;
@@ -15305,7 +15424,7 @@ void main() {
       const y = dateOf(s[1]).getUTCFullYear();
       if (y !== year) { year = y; out.push(`<li class="yr">${y}</li>`); }
       const cams = [s[3] ? `${fmt(s[3])} NAC` : "", s[4] ? `${fmt(s[4])} WAC` : ""].filter(Boolean).join(" · ");
-      out.push(`<li data-i="${i}"><button title="${s[0]}"><span class="d">${fmtDate(s[1])}</span><span class="o">${obsName(s[0])}</span><span class="n">${cams} · ${fmtDur(s[2] - s[1])}</span>`
+      out.push(`<li data-i="${i}"><button title="${obsName(s[0])} (the camera team's name for it)"><span class="d">${fmtDate(s[1])}</span><span class="o">${sessionWhat(s[0])}</span><span class="n">${cams} · ${fmtDur(s[2] - s[1])}</span>`
         + `<span class="c">${s[5] ? `${s[5]}<i style="background:#cc3a2e"></i><i style="background:#3e9b33"></i><i style="background:#2f63cc"></i>` : ""}</span></button></li>`);
     });
     ul.innerHTML = out.join("");
@@ -15559,7 +15678,14 @@ void main() {
     b.innerHTML = `${t.key === "movie" ? "Potential movies" : t.label}<small></small>`;
     b.addEventListener("click", () => {
       if (t.key === "movie") { V.movies = !V.movies; if (V.movies) loadCandidates(); }
-      else if (V.off.has(t.key)) V.off.delete(t.key); else V.off.add(t.key);
+      else {
+        // with every type shown, a chip picks its type alone (first-visitor review, 2026-12: clicking "Milestones" used
+        // to hide the milestones); then each chip adds or takes away its type, and the last one shown brings them all back
+        const kinds = TYPES.filter(x => x.key !== "movie").map(x => x.key), shown = kinds.filter(k => !V.off.has(k));
+        if (shown.length === kinds.length) kinds.forEach(k => { if (k !== t.key) V.off.add(k); });
+        else if (shown.length === 1 && shown[0] === t.key) V.off.clear();
+        else if (V.off.has(t.key)) V.off.delete(t.key); else V.off.add(t.key);
+      }
       save(); render();
     });
     $("mtypes").appendChild(b);
@@ -15645,7 +15771,7 @@ void main() {
       : e.kind === "observation" ? `${fmtInt(e.frames)} pictures${e.rgb_sets ? ` · ${e.rgb_sets} in color` : ""} · ${fmtSpan(e.end_et - e.et)}`
       : [cams[e.cam], e.steps ? `${fmtInt(e.steps)} steps` : "", `${fmtInt(e.frames)} pictures`, e.color ? "color" : "", x.len ? fmtSpan(x.len) : ""].filter(Boolean).join(" · ");
     const n = Math.min(5, Math.max(1, Math.round(x.score / 20)));
-    const right = x.score ? `<span class="sc" title="Photo score ${Math.round(x.score)}">${"★".repeat(n) + "·".repeat(5 - n)}</span>`
+    const right = x.score ? `<span class="sc" title="How good its pictures are, one to five stars (photo score ${Math.round(x.score)})">${"★".repeat(n) + "·".repeat(5 - n)}</span>`
       : `<span class="ty">${x.potential && x.type !== "movie" ? "potential" : ""}</span>`;
     li.innerHTML = `<button><span class="d">${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}${V.sort !== "date" || !mission ? `<i>${d.getUTCFullYear()}</i>` : ""}</span><span class="t"></span>${right}<span class="s"></span></button>`;
     li.querySelector(".t").textContent = x.title; li.querySelector(".s").textContent = s;
@@ -16223,7 +16349,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"2372bc5d1015";
+  const BUILD = /*BUILD*/"90c37d8e70c1";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
