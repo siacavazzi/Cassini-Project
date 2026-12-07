@@ -119,6 +119,53 @@ body.phone.phone-land #bodymenu { left: auto !important; width: min(380px, 46vw)
   const fmtDur = s => s < 90 ? `${Math.max(1, Math.round(s))} s` : s < 5400 ? `${Math.round(s / 60)} min` : s < 2 * 86400 ? `${+(s / 3600).toFixed(1)} h` : `${Math.round(s / 86400)} days`;
   // an observation's name without the instrument and the mission phase around it: ISS_028RI_HIPHWAC001_PRIME -> 028RI HIPHWAC001
   const obsName = o => o.replace(/^ISS_/, "").replace(/_(PRIME|PIE|VIMS|UVIS|CIRS|RADAR|INMS|RSS|MAG|SCI)$/, "").replace(/_/g, " ");
+  // what a session was for, in plain words (first-visitor review, 2026-12: "126SA GLOBDYN004" says nothing to a
+  // newcomer). The camera team's names are an orbit, a target and an activity code (ISS_126SA_GLOBDYN004_PRIME); the
+  // activity's usual words are read here, first match wins, and the code itself stays in the row's tooltip
+  const ACTIVITY = [
+    [/^(SATELLOR|SATSYSTEM|OUTERSATS|NAMEORBIT|ARCORBIT|ASTROM)/, "Tracking moon orbits"],
+    [/^MUTUAL/, "Moons passing each other"],
+    [/^STORM/, "Storm watch"],
+    [/^(CLOUD|FTRACK|FEATR|WIND|ZONAL)|CLD$/, "Cloud and wind tracking"],
+    [/LGTNG/, "Looking for lightning"],
+    [/HZ$|HAZE/, "Haze"],
+    [/^(FIR|MIR)/, "Ride-along with the infrared team"],
+    [/^(EUV|FUV)/, "Ride-along with the ultraviolet team"],
+    [/^AUR/, "Aurora watch"],
+    [/^(NPOL|SPOL|POLR|POLAR|NHEM|SHEM)/, "Polar views"],
+    [/^PROP/, "Ring propellers"],
+    [/(SPOKE|^SPK)/, "Ring spokes"],
+    [/(SHADOW|SHAD$|^EQX)/, "Shadows and equinox"],
+    [/(PLUME|^PLM)/, "Plume watch"],
+    [/^(F(MOVIE|MONITOR|RING|NTH|RSTR)|HIRESFRNG)/, "F ring watch"],
+    [/^REGMAP/, "Regional map"],
+    [/MAP/, "Mapping"],
+    [/^(GLOB|COMPGLBL|FULLDISK|DISK)/, "Whole-globe view"],
+    [/(RING|RNG)/, "Rings"],
+    [/^(HIPH|HP|PHOTLIT)/, "Backlit view"],
+    [/^(LOPHASE|ZEROPHASE|LOPH)/, "Sunlit view"],
+    [/(PHOTOM|^PHOT|PHASE|LONPHA)/, "Brightness measurements"],
+    [/(^COL|COL$|COLOR)/, "Color pictures"],
+    [/MOV/, "Movie"],
+    [/(MONITOR|^MON)/, "Regular check-in"],
+    [/^APP/, "Approach"],
+    [/^DEP/, "Departure"],
+    [/^(GEOLOG|HIRES|HRES)/, "Close-up"],
+    [/^MEDRES/, "Medium-range look"],
+    [/(LIMB|LMB)/, "Edge-on view of the limb"],
+    [/^NIGHT/, "Night side"],
+    [/^IMPACT/, "Watching for impacts"],
+    [/^ICYATM/, "Looking for a thin atmosphere"],
+    [/^RET/, "Follow-up look"],
+    [/CH4/, "Methane-filter pictures"],
+    [/^\dX\d/, "Mosaic"],
+    [/^(IAPETUS|RHEA|ENCEL|MIMAS|TETHYS|DIONE|HYPERION|PHOEBE|TITAN|JANUS|EPIMETH)/, "Targeted look"],
+  ];
+  const sessionWhat = o => {
+    const m = /^[A-Z]+_[0-9A-Z]{3}[A-Z]{2}_([A-Z0-9]+?)\d*_/.exec(o + "_");
+    const hit = m && ACTIVITY.find(([re]) => re.test(m[1]));
+    return hit ? hit[1] : "Imaging session";
+  };
 
   // ---- data: the bodies Cassini photographed, and one body's days and sessions ----
   let indexJob = null;
@@ -230,7 +277,7 @@ body.phone.phone-land #bodymenu { left: auto !important; width: min(380px, 46vw)
       const y = dateOf(s[1]).getUTCFullYear();
       if (y !== year) { year = y; out.push(`<li class="yr">${y}</li>`); }
       const cams = [s[3] ? `${fmt(s[3])} NAC` : "", s[4] ? `${fmt(s[4])} WAC` : ""].filter(Boolean).join(" · ");
-      out.push(`<li data-i="${i}"><button title="${s[0]}"><span class="d">${fmtDate(s[1])}</span><span class="o">${obsName(s[0])}</span><span class="n">${cams} · ${fmtDur(s[2] - s[1])}</span>`
+      out.push(`<li data-i="${i}"><button title="${obsName(s[0])} (the camera team's name for it)"><span class="d">${fmtDate(s[1])}</span><span class="o">${sessionWhat(s[0])}</span><span class="n">${cams} · ${fmtDur(s[2] - s[1])}</span>`
         + `<span class="c">${s[5] ? `${s[5]}<i style="background:#cc3a2e"></i><i style="background:#3e9b33"></i><i style="background:#2f63cc"></i>` : ""}</span></button></li>`);
     });
     ul.innerHTML = out.join("");

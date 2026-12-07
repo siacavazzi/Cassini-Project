@@ -33,8 +33,10 @@
 .cs-root .cs-black { position: absolute; inset: 0; background: #000; opacity: 0; }
 .cs-root .cs-caps { position: absolute; left: 50%; bottom: 15vh; transform: translateX(-50%); width: min(640px, calc(100vw - 32px)); display: grid; }
 .cs-root .cs-cap { grid-area: 1 / 1; align-self: end; text-align: center; color: var(--q-text); font: 300 19px/1.5 -apple-system, "Helvetica Neue", var(--ui);
-  letter-spacing: .01em; text-shadow: 0 1px 12px rgba(0,0,0,.9), 0 0 2px rgba(0,0,0,.8); opacity: 0; text-wrap: balance; }
-.cs-root .cs-cap b { display: block; margin-bottom: 8px; font-weight: normal; font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; color: var(--q-dim); }
+  letter-spacing: .01em; text-shadow: 0 1px 12px rgba(0,0,0,.9), 0 0 2px rgba(0,0,0,.8); opacity: 0; text-wrap: balance;
+  /* a soft dark pool under the words, so they read over pale Saturn too (first-visitor review, 2026-12); it fades with them */
+  padding: 16px 30px; margin: -16px -30px; background: radial-gradient(closest-side, rgba(0,0,0,.5), rgba(0,0,0,.32) 55%, rgba(0,0,0,0)); }
+.cs-root .cs-cap b { display: block; margin-bottom: 8px; font-weight: 500; font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase; color: rgba(232,236,242,.82); }
 .cs-root .cs-cap.big { font-size: 26px; }
 .cs-root .cs-cap ul { list-style: none; margin: 0; padding: 0; }
 .cs-root .cs-cap li { margin: 3px 0; }
