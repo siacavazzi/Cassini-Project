@@ -22,7 +22,9 @@ async function open(br, path, seed, keepLast, slices, wait = 700) {
   }, [KEY, seed, keepLast]);
   await page.goto(`${base}/${path}`);
   await page.waitForFunction(() => document.getElementById("loading").hidden && typeof state !== "undefined", null, { timeout: 240000 });
-  await page.waitForTimeout(wait);
+  // wait: milliseconds, or a mission time to play past (the clock waits on pictures, so playback can run well behind speed)
+  if (typeof wait === "string") { await page.waitForFunction(t => state.et > utcToEt(t), wait, { timeout: 300000, polling: 500 }); await page.waitForTimeout(1500); }
+  else await page.waitForTimeout(wait);
   const r = await page.evaluate(() => ({
     caption: (() => { const c = document.getElementById("landcap"); return c && !c.hidden && c.classList.contains("on") ? c.textContent : ""; })(),
     wacFull: document.getElementById("wacard").classList.contains("full"), movie: !!(window.cassiniMovie && cassiniMovie.on),
@@ -112,7 +114,7 @@ async function open(br, path, seed, keepLast, slices, wait = 700) {
     check(`${m.label}: the wide-angle window opens in full view`, r.wacFull);
   }
   // ...and leaves it once the mosaic is done (fullUntil)
-  const sl = await open(br, `?welcome=0`, { "playback.start": shadow.t, "~defaults": { "playback.start": "random" } }, null, null, 1500 + 1000 * (Date.parse(shadow.fullUntil + "Z") - Date.parse(shadow.t + "Z")) / 1000 / shadow.speed + 3000);
+  const sl = await open(br, `?welcome=0`, { "playback.start": shadow.t, "~defaults": { "playback.start": "random" } }, null, null, shadow.fullUntil);
   check(`${shadow.label}: back to its own size once the mosaic is done`, !sl.wacFull, sl.t);
   // the hexagon plays in movie mode, and its address says so
   const hx = await open(br, "?welcome=0", { "playback.start": hex.t, "~defaults": { "playback.start": "random" } }, null, null, 1500);
