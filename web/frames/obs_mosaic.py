@@ -3493,6 +3493,8 @@ def scene_track(tops, half=SCENE_SMOOTH, so_far=False, hard=None):
     if n == 0:
         return L
     H = L if hard is None else np.minimum(np.log(np.asarray(hard, float)), L)
+    if so_far:
+        H = np.maximum.accumulate(H)   # (a mosaic's bright tile stays in its picture)
     h = EXPOSURE_FLASH // 2
     pad = np.concatenate([np.repeat(L[:1], h), L, np.repeat(L[-1:], h)])
     steady = np.array([np.median(pad[k:k + EXPOSURE_FLASH]) for k in range(n)]) if n >= EXPOSURE_FLASH else L.copy()

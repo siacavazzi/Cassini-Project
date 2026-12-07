@@ -58,6 +58,9 @@ def test_a_frame_whose_still_alone_is_dark_plays_as_its_neighbours():
 
 
 def test_so_far_never_falls():
+    for seed in range(50):
+        tops = np.exp(np.random.default_rng(seed).normal(0, 1.0, 25))
+        assert (np.diff(om.scene_track(tops, 2, so_far=True)) >= -1e-12).all()
     tops = [1.0, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
     assert np.allclose(om.scene_track(tops, so_far=True)[2:], om.scene_track(tops, so_far=True)[2])
     assert om.scene_track(tops)[-1] < 0.2
