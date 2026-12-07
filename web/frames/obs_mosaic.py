@@ -13926,10 +13926,11 @@ BODY_LEVEL = 48   # middle to its edge, counted on a 1024 px picture). Moons on 
                   # 2 levels), and the faint subjects the pass's shared scale crushes, plumes, the E ring, Titan's
                   # haze, Jupiter's night side (at most 8.5 at this level), keep showing their frame (12-07, Fable)
 BODY_WHITE = 250  # ... and drawn with detail: a body whose flat white (at least this level) reaches more than
-BODY_CLIP = 0.25  # this share of the way from its edge to its middle (white patch's width over the body's) is blown
-                  # out on the pass's scale, a shapeless white blob or crescent, and its frame shows it better. Mimas
-                  # 015OT (the camera saturated 65% of the moon) 0.37, Helene 027HE (frames brighter than the pass's
-                  # white) 0.41; Iapetus' nav frames 0.19, Mimas 185MI 0.08, Hyperion and Iapetus 025IA 0 (12-07)
+BODY_CLIP = 0.15  # this share of the way from its edge to its middle (white patch's width over the body's) is blown
+                  # out on the pass's scale, a white blob, crescent or cap with no surface in it, and its frame shows
+                  # it better. Mimas 015OT (the camera saturated 65% of the moon) 0.37, Helene 027HE (frames brighter
+                  # than the pass's white) 0.41, Iapetus' nav frames (a flat white cap) 0.17 to 0.19; Mimas 185MI
+                  # 0.08, Hyperion and Iapetus 025IA 0 (12-07, two blind Fable looks)
 _blank = set()    # mosaics found blank (paths): asked again, they are blank again
 # beside a mosaic's path less its extension: an empty file saying it was found blank (is_blank). ".blank2" since the
 # body rule (2026-12-07): marks kept under the old rule (".blank") are not read, so those mosaics are measured again
@@ -13955,7 +13956,7 @@ def blank(im):
     the 1% the percentile leaves out (Mimas 185MI MIPLUME001, Hyperion 025HY GEOLOG004, Iapetus 025IA HILLSPHEF001
     were kept as blank, 2026-12-07). Its width is counted on a 1024 px picture, so a full view (up to 2048) finds
     the body its 512 and 1024 find. Still blank where that body is blown out (BODY_WHITE, BODY_CLIP): its frame shows it
-    better (Mimas 015OT, Helene 027HE; Fable, 2026-12-07)."""
+    better (Mimas 015OT, Helene 027HE, Iapetus 009SK nav; Fable, 2026-12-07)."""
     a = np.asarray(im)
     covered = a[..., 3] > 0
     if not covered.any():
