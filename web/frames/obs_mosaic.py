@@ -13919,9 +13919,16 @@ def _mosaic_at(u, n, size, cache, slots=None, fmt="webp", out=OUT, made=None):
     return _make_mosaic(u, n, size, path, cache, slots, made, fmt, out)
 
 
-BLANK_LEVEL = 2   # a mosaic whose 99th percentile over its tiles is at most this many levels holds nothing yet
+BLANK_LEVEL = 2   # a mosaic whose 99th percentile over its tiles is at most this many levels holds nothing yet ...
+BLANK_BODY = 6.0  # ... unless a lit patch at least this wide (px from its middle to its edge, on an OUT-sized picture)
+                  # is in it: a small body on black sky (153EN's Enceladus crescent 12, Mimas 19 to 26, Iapetus 12 to
+                  # 26, a Titan crescent 6.4), not a star field, a hot pixel or a cosmic-ray hit (at most 4.8 over the
+                  # 732 blank-marked pictures of the v174 cache, 2026-12-07)
 _blank = set()    # mosaics found blank (paths): asked again, they are blank again
-BLANK_MARK = ".blank"   # beside a mosaic's path less its extension: an empty file saying it was found blank (is_blank)
+# beside a mosaic's path less its extension: an empty file saying it was found blank (is_blank). ".blank2" since the
+# body rule and the size-free measure (2026-12-07): marks kept under the old rule (".blank") are not read, so those
+# mosaics are measured again by the next build (pictures kept are untouched: the new rule only finds fewer blank)
+BLANK_MARK = ".blank2"
 
 
 def is_blank(path):
@@ -13929,17 +13936,31 @@ def is_blank(path):
     one that made the pass, which kept an empty <name>.blank beside where the picture would be. Read-only (resolve.py):
     the server answers such a mosaic with its 404 (the window keeps its frame), so the public site knows that 404 is
     the answer, not a picture the pre-build missed. Callers look for the picture first: a picture at path wins over a
-    mark beside it. A change to the blank rule (blank, BLANK_LEVEL) needs a version bump, since its marks are kept."""
+    mark beside it. A change to the blank rule (blank, BLANK_LEVEL, BLANK_BODY) that finds more blank needs a version
+    bump (pictures kept would stay); one that finds less needs a new BLANK_MARK name (marks kept would stay)."""
     return path in _blank or os.path.exists(path[:path.rindex(".")] + BLANK_MARK)
 
 
 def blank(im):
     """Whether a mosaic picture (RGBA) shows nothing above black over the tiles placed: a pass's first tiles of
     sky at its own noise level (Saturn's Shadow's outer E ring), drawn black. The window keeps showing its frame
-    (the single picture, processed on its own scale) until a tile with something in it is placed."""
+    (the single picture, processed on its own scale) until a tile with something in it is placed.
+    Not blank where a lit patch BLANK_BODY wide is in it: a small body on black sky covers less than the 1% the
+    percentile leaves out (153EN PLMMPMR001's crescent and plume, 243EN PLMHPMR001's Enceladus: whole passes and laps
+    kept as blank, 2026-12-07). Measured on the picture brought down to OUT, so the full view (up to 2048) gets the
+    answer its 512 and 1024 get (005RF FMOVIEA001 and 182OT HATROTA015 were pictures at 512/1024, blank at full)."""
     a = np.asarray(im)
+    if max(a.shape[:2]) > OUT:
+        k = OUT / max(a.shape[:2])
+        a = cv2.resize(a, (max(1, round(a.shape[1] * k)), max(1, round(a.shape[0] * k))), interpolation=cv2.INTER_AREA)
     covered = a[..., 3] > 0
-    return not covered.any() or float(np.percentile(a[..., :3].max(axis=2)[covered], 99)) <= BLANK_LEVEL
+    if not covered.any():
+        return True
+    lum = a[..., :3].max(axis=2)
+    if float(np.percentile(lum[covered], 99)) > BLANK_LEVEL:
+        return False
+    lit = ((lum > BLANK_LEVEL) & covered).astype(np.uint8)
+    return float(cv2.distanceTransform(lit, cv2.DIST_L2, 3).max()) < BLANK_BODY
 
 
 def _make_mosaic(u, n, size, path, cache, slots, made, fmt="webp", out=OUT, post=None):
