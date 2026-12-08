@@ -1041,7 +1041,8 @@ onmessage = async e => {
       if (o.blob) return r.blob;
       const url = URL.createObjectURL(r.blob), out = new Image();
       urls.push(url);
-      if (urls.length > 8) URL.revokeObjectURL(urls.shift());
+      // (kept for the pictures drawn ahead too: each camera window holds up to 12, head-quiet.html predrawn)
+      if (urls.length > 32) URL.revokeObjectURL(urls.shift());
       await new Promise((res, rej) => { out.onload = res; out.onerror = rej; out.src = url; });
       out.dataset.steadyLocal = `${r.moves.map(m => m.join(",")).join(" ")} ×${r.gain}`;
       return out;
