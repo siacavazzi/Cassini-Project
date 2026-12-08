@@ -3351,6 +3351,29 @@ def undrawn_blacks(blacks, drawn, tops):
     return {f: max(v, least) if f not in drawn and tops.get(f, np.inf) <= least else v for f, v in blacks.items()}
 
 
+def _lost_out(iof, lbl, valid=None):
+    """(pass_scale) A frame's quarter size picture (I/F, float32) with the pixels it lost in downlink (valid: the merge's
+    own mask, else the label's, label.valid_mask) set to the median of the rest. Calibrated, a lost pixel is a zero DN
+    less the bias and dark: below the sky (-5e-5 I/F in Jupiter 2000's satellite search, 8 to 20% of every frame), and
+    the pass's black went to it, 2e-5 under a sky of empty space, so on gamma 3 over a faint pass's white that sky drew
+    a flat mid gray (Sam 12-08: SATSRCHA000's mosaics a light-gray slab). The tiles leave those pixels out (their
+    alpha); the scale now does too. A frame that lost nothing is as before."""
+    q = iof[::4, ::4].astype(np.float32)
+    try:
+        if valid is None:
+            valid = lbl.valid_mask()
+        valid = np.asarray(valid, bool)
+    except Exception:   # noqa: BLE001  (no label mask: the picture as it is)
+        return q
+    if valid.shape != iof.shape[:2] or valid.all():
+        return q
+    v = valid[::4, ::4]
+    if not v.any():
+        return q
+    q[~v] = np.median(q[v])
+    return q
+
+
 def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_levels=None):
     """The display scale of every tile of the pass (calibration.shared_scale over its frames merged in I/F, as
     mosaic_benchmark.display_scale): {"blacks": {filter: I/F}, "white": I/F, "gamma"}. Where the body fills
@@ -3388,7 +3411,8 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
             else:
                 lbl, iof, _ = stacking.load_hdr(fr[0], gap)
             # (only the quarter size picture kept, the frame's size and its exposure: pass_scale's long exposures)
-            got = None if iof is None else (iof[::4, ::4].astype(np.float32), iof.shape, _exposure(lbl))
+            got = None if iof is None else (_lost_out(iof, lbl, whole[3] if whole is not None and not note.get("differ")
+                                                      and len(whole) > 3 else None), iof.shape, _exposure(lbl))
             if got is not None:
                 # (the share of the frame the camera saturated, for the Saturn look's headroom: saturn_clipped)
                 clip = whole[4] if whole is not None and not note.get("differ") and len(whole) > 4 else None
