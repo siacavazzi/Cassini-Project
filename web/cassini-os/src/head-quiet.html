@@ -2381,7 +2381,7 @@ function targetLabel(k) {
       const w = nextViews.get(key);
       if (!w || !w.here || predrawn.get(key)?.tag === optsTag()) return;
       predrawn.delete(key);
-      predrawn.set(key, { tag: optsTag(), p: window.cassiniSteadyLocal.apply(FRAMES, catalog.id[w.k], img, hereOpts(w)).catch(() => null) });
+      predrawn.set(key, { tag: optsTag(), p: window.cassiniSteadyLocal.apply(FRAMES, w.id || catalog.id[w.k], img, hereOpts(w)).catch(() => null) });
       if (predrawn.size > PREDRAWN_KEPT) predrawn.delete(predrawn.keys().next().value);
     }
     const drawn = (v, p) => { drawingKey = v.key; return p.finally(() => { if (drawingKey === v.key) drawingKey = null; }); };
@@ -2766,19 +2766,23 @@ function targetLabel(k) {
       // a pass played as a movie: the frame steadied by the server (SPICE-centered on the pass's one scale and view,
       // its color set drawn together), unless the server could not make that frame
       if (full && playsMovie(k) && !movieFailed.has(catalog.id[k]) && !passCold(k)) {
+        // (the picture of the pass's frame k plays as: itself, or for a repeat exposure the pass leaves out, the
+        // frame it is stacked into, playsFrom)
+        const id = playsFrom(k);
         // stabilized on this computer (steady-local.html): the server's frame at SPICE's places, at the 1024 px it is
         // drawn at, moved here; the key names the smoothing, so a new one is a new picture (the request is the same)
-        const here = hereWant(k);
-        if (here) return { key: P(movieUrl(catalog.id[k], 1024, 0, 0, 0, 0) + (here.raw ? "&detail=0" : "")) + `#here=s${here.steady}e${here.exposure}t${here.trail}c${S.get("cameras.composites") ? 1 : 0}${here.eye ? "y" : ""}`, set: -1, k, movie: true, here };
-        return { key: movieUrl(catalog.id[k], sz), set: -1, k, movie: true };
+        const here = hereWant(k, id), pending = listOut(k);
+        if (here) return { key: P(movieUrl(id, 1024, 0, 0, 0, 0) + (here.raw ? "&detail=0" : "")) + `#here=s${here.steady}e${here.exposure}t${here.trail}c${S.get("cameras.composites") ? 1 : 0}${here.eye ? "y" : ""}`, set: -1, k, id, movie: true, here, listPending: pending };
+        return { key: movieUrl(id, sz), set: -1, k, id, movie: true, listPending: listOut(k) };
       }
       // a mosaic movie (a raster repeated over the same places): its rolling mosaic, every place's newest tile
       if (full && playsRolling(k) && !movieFailed.has(catalog.id[k]) && !passCold(k)) {
         // its older tiles faded on this computer (steady-local.html): the time-lapse picture the server has, at the
         // 1024 px it is made at, dimmed here; the server's faded picture when the page cannot
-        const fh = window.cassiniFadeLocal ? window.cassiniFadeLocal.want(FRAMES, catalog.id[k]) : null;
-        if (fh) return { key: rollingUrl(catalog.id[k], 1024, 0) + `#fade=${fh.fade}p${fh.persist}l${fh.laps}`, set: -1, k, movie: true, rolling: true, fadeHere: fh, server: rollingUrl(catalog.id[k], sz) };
-        return { key: rollingUrl(catalog.id[k], sz), set: -1, k, movie: true, rolling: true };
+        const id = playsFrom(k);
+        const fh = window.cassiniFadeLocal ? window.cassiniFadeLocal.want(FRAMES, id) : null;
+        if (fh) return { key: rollingUrl(id, 1024, 0) + `#fade=${fh.fade}p${fh.persist}l${fh.laps}`, set: -1, k, id, movie: true, rolling: true, fadeHere: fh, server: rollingUrl(id, sz) };
+        return { key: rollingUrl(id, sz), set: -1, k, id, movie: true, rolling: true, listPending: listOut(k) };
       }
       const si = catalog.setOf[k], s = si >= 0 ? catalog.sets[si] : null;
       if (s && (!full || S.get("cameras.composites"))) {
@@ -2902,12 +2906,12 @@ function targetLabel(k) {
         // stabilized on this computer: the frame moved to its place first (a worker), then shown as any picture
         // (prep first: months that came in since the last frame drew leave a catalog not yet worked through)
         const show = pic => { if (want && !hold && !v.warm && v.cat === catalog && fits(v)) { prep(); display(v, pic); } };   // no want: the camera went idle (or was held) while this loaded
-        if (v.here && !v.warm) drawn(v, ((predrawn.get(v.key)?.tag === optsTag() && predrawn.get(v.key).p) || window.cassiniSteadyLocal.apply(FRAMES, catalog.id[v.k], im, hereOpts(v)))
+        if (v.here && !v.warm) drawn(v, ((predrawn.get(v.key)?.tag === optsTag() && predrawn.get(v.key).p) || window.cassiniSteadyLocal.apply(FRAMES, v.id || catalog.id[v.k], im, hereOpts(v)))
           .then(pic => smooth(v, pic || im), () => smooth(v, im)).then(show)).then(pump);
         else if (v.fadeHere && !v.warm) {
           // faded here, or the server's faded picture when this pass's table is not here
           const server = () => new Promise(res => { const s = new Image(); s.crossOrigin = "anonymous"; s.onload = () => { smooth(v, s).then(show).then(res); }; s.onerror = res; s.src = v.server; });
-          drawn(v, window.cassiniFadeLocal.apply(FRAMES, catalog.id[v.k], im, v.fadeHere).then(pic => (pic ? smooth(v, pic).then(show) : server()), server)).then(pump);
+          drawn(v, window.cassiniFadeLocal.apply(FRAMES, v.id || catalog.id[v.k], im, v.fadeHere).then(pic => (pic ? smooth(v, pic).then(show) : server()), server)).then(pump);
         }
         else if (v.warm) { noteAhead(v.key, im); show(im); pump(); }
         else smooth(v, im).then(show).then(pump);
@@ -2934,13 +2938,35 @@ function targetLabel(k) {
           // the whole pass plays its frames as they are for a while, so the clock never waits on a pass being
           // worked out (the server answers 503), and its steady frame is asked for again, paused or playing; any
           // other answer (SPICE could not place the frame) shows that frame as it is from then on
-          const o = passOf(v.k), c0 = catalog, id = catalog.id[v.k];
-          // (public: nothing is worked out on demand, so a frame not published shows as it is from now on, asked once)
-          if (PUB) { movieFailed.add(id); if (want && want.key === v.key) want = { key: shownFrameUrl(v.k), set: -1, k: v.k }; pump(); return; }
+          const o = passOf(v.k), c0 = catalog, id = catalog.id[v.k], k0 = v.k;
+          // (public: nothing is worked out on demand, so a frame not published shows as it is at once, asked once;
+          // but a frame asked under its own id before its pass's frame list was in may be one the pass leaves out,
+          // which plays the frame before's picture, playsFrom: it is never marked failed, and is asked again so)
+          if (PUB) {
+            if (want && want.key === v.key) want = { key: shownFrameUrl(v.k), set: -1, k: v.k };
+            if ((v.id || id) !== id) movieFailed.add(id);
+            else passFrames(k0).then(info => {
+              if (catalog !== c0) return;
+              if (info && playsFrom(k0) !== id) { if (lastK >= 0 && passOf(lastK) === o) update(true); }
+              else movieFailed.add(id);
+            });
+            pump();
+            return;
+          }
           coldAt.set(o, performance.now());
           fetch(v.key, { priority: "low" }).then(r => [r.status, r.statusText], () => [503, ""]).then(([status, why]) => {
             if (catalog !== c0) return;
-            if (status !== 503 && status !== 200) { movieFailed.add(id); return; }
+            // (a frame asked for under its own id before its pass's frame list was in: one the pass leaves out plays
+            // the frame before's picture, playsFrom, asked for now; any other frame shows as it is from now on)
+            if (status !== 503 && status !== 200) {
+              if ((v.id || id) !== id) { movieFailed.add(id); return; }
+              passFrames(k0).then(info => {
+                if (catalog !== c0) return;
+                if (info && playsFrom(k0) !== id) { coldAt.delete(o); if (lastK >= 0 && passOf(lastK) === o) update(true); }
+                else movieFailed.add(id);
+              });
+              return;
+            }
             // how far the server is (its 503 says "... 12 of 36 frames"): on the window's tag while the frame stands in
             const got = status === 503 && /(\d+) of (\d+) frames/.exec(why || "");
             if (got) {
@@ -2979,7 +3005,8 @@ function targetLabel(k) {
       if (shownKey !== want.key) {
         if (want.set >= 0 && !lane.comp) request("comp", want);
         // the frame itself; for a composite, as the stand-in unless this frame is already up
-        if (!lane.frame && drawingKey !== plain.key && !missing.has(plain.key) && (want.set < 0 || !(shown && shown.k === want.k))) request("frame", plain);
+        // (a movie frame whose pass's frame list is on its way waits for it, playsFrom: the list's answer asks again)
+        if (!lane.frame && drawingKey !== plain.key && !missing.has(plain.key) && !plain.listPending && (want.set < 0 || !(shown && shown.k === want.k))) request("frame", plain);
       }
       // look ahead while a lane is free: the next frames, and the next composite, so they are made before the
       // clock gets there. Each is asked for once, and only one composite per window is ever being made
@@ -2990,6 +3017,8 @@ function targetLabel(k) {
         // it is the window's picture waited a fetch from R2 each, and a mosaic movie fell behind, 8.0 against 9.5 min/s
         // at 10 min/s, 2026-12-08)
         if (warmed.has(key) || warming.has(key) || key.includes("/color.webp") || (!PUB && key.includes("mode=rolling"))) continue;
+        // (a movie frame whose pass's frame list is not in yet: it may be one the pass leaves out, playsFrom)
+        if (nextViews.get(key) && nextViews.get(key).listPending) continue;
         const p = new Image(); p.crossOrigin = "anonymous"; p.fetchPriority = "low";
         p.onload = () => { warming.delete(key); warmed.add(key); noteAhead(key, p); predraw(key, p); };
         p.onerror = () => { warming.delete(key); warmed.add(key); };
@@ -3093,8 +3122,15 @@ function targetLabel(k) {
     // frames come from /frames/movie
     // (public: and a frame the pass's steady table places, once that table is here: a frame SPICE could not place has no
     // movie picture, prebuild.make_pass; until the table says, the frame as it is, cassiniSteadyLocal.placed)
-    const playsMovie = k => S.get("movies.steady") && playsAs(k) === "movie"
-      && (!PUB || !window.cassiniSteadyLocal || window.cassiniSteadyLocal.placed(FRAMES, catalog.id[k]) === true);
+    // (public: as far as the pass's colour table places the frame the movie shows for k, playsFrom: a repeat exposure
+    // the pass leaves out has no movie picture of its own, and its table no place, so asking about its own id put up
+    // the plain frame or colour set between two movie frames; until the pass's list is here (listOut) it waits)
+    const playsMovie = k => {
+      if (!S.get("movies.steady") || playsAs(k) !== "movie") return false;
+      if (!PUB || !window.cassiniSteadyLocal) return true;
+      const p = window.cassiniSteadyLocal.placed(FRAMES, playsFrom(k));
+      return p === true || (p === false && listOut(k));
+    };
     const movieUrl = (id, sz, steady, exposure, color, trail) => PUB ? publicMovieUrl(id, sz, exposure, color) : `${FRAMES}/frames/movie/${id}.webp?size=${sz || size()}&color=${(color ?? (S.get("cameras.composites") ? 1 : 0))}${window.cassiniMovieStyle({ center: centreOn(), steady, exposure, trail })}${window.cassiniLook()}${window.cassiniHdr ? window.cassiniHdr(sz || size()) : ""}`;
     // public: only the movie frames the pre-build makes (prebuild.make_pass, make_planes, make_evened): centred, no
     // trail and no stabilization from the server (the page does both, steady-local.html), a colour frame at 128, 512 or
@@ -3107,7 +3143,7 @@ function targetLabel(k) {
       return P(`${FRAMES}/frames/movie/${id}.webp?size=${z}&color=${col}${even ? "&exposure=8" : ""}`);
     };
     // what this computer works out for frame k's movie picture ({steady, exposure}: steady-local.html), null when the server draws it
-    const hereWant = k => window.cassiniSteadyLocal ? window.cassiniSteadyLocal.want(FRAMES, catalog.id[k], { center: centreOn() !== false, color: !!S.get("cameras.composites") }) : null;
+    const hereWant = (k, id) => window.cassiniSteadyLocal ? window.cassiniSteadyLocal.want(FRAMES, id || catalog.id[k], { center: centreOn() !== false, color: !!S.get("cameras.composites") }) : null;
     const movieFailed = new Set();    // frames the server did not steady: they show as they are
     // passes the server is still working out (a movie request failed): their frames show as they are, with the
     // steadying note, and the steady frame is asked for again every COLD_RETRY ms
@@ -3584,6 +3620,38 @@ function targetLabel(k) {
       const busy = !!finishing, label = busy ? "Finishing mosaic…" : `Finish mosaic · ${obsRep ? obsRep.of : ""} tiles`;
       if (finishB.classList.contains("busy") !== busy) finishB.classList.toggle("busy", busy);
       if (finishB.textContent !== label) finishB.textContent = label;
+    }
+    // the frame whose picture frame k plays as in its pass's movie or mosaic movie: itself, or, for a frame the pass
+    // leaves out of its frames (a repeat exposure, which the pipeline stacks into the pass's frame before it:
+    // obs_mosaic.units, _pictures), the pass's newest frame at its time, as the frame server answers it (unit_of). The
+    // public site keeps a pass's pictures under its own frames only, so a left-out frame's own address was a 404 and
+    // the window put the plain frame up between two movie frames, every other frame of a pass taking pairs
+    // (2010-12-20 142EN PLMHPHR001, 2017-04-27 271EN PLUME001). Until the pass's frame list is in (asked for here,
+    // once a pass) the frame itself; a pass's first frame is always one of its own.
+    // passes whose frame list was asked for: true while it is out, false once answered
+    const listAsked = new Map();
+    // (passList: frame k's pass's list when it is in, else null, and the list is asked for, once a pass; listOut:
+    // the list is still on its way, so the window waits for it rather than ask a frame's picture that may not be)
+    const listOut = k => !passList(k) && listAsked.get(`${cam}|${passOf(k)}`) === true;
+    function passList(k) {
+      const o = `${cam}|${passOf(k)}`, t = unix(k);
+      // (a repeat follows its frame within REPEAT_GAP, so one may come after the pass's last frame of its own)
+      const info = (passInfos.get(o) || []).find(i => t >= i.frames[0][1] - 1 && t <= i.frames[i.frames.length - 1][1] + REPEAT_GAP + 1);
+      if (!info && !listAsked.has(o)) {
+        listAsked.set(o, true);
+        const c0 = catalog;
+        passFrames(k).then(i => { listAsked.set(o, false); if (catalog === c0 && lastK >= 0 && passOf(lastK) === passOf(k)) update(true); });
+      }
+      return info || null;
+    }
+    function playsFrom(k) {
+      const id = catalog.id[k], t = unix(k), info = passList(k);
+      if (!info) return id;
+      if (!info.ids) info.ids = new Set(info.frames.map(f => f[0]));
+      if (info.ids.has(id)) return id;
+      let got = id;
+      for (const f of info.frames) { if (f[1] <= t + 1) got = f[0]; else break; }
+      return got;
     }
     // the pass's frames ([id, seconds since 1970, filter], time order), as the filmstrip has them
     function passFrames(k) {
@@ -4063,8 +4131,8 @@ function targetLabel(k) {
           fetch(P(`${FRAMES}/frames/mosaic/${catalog.id[q]}.webp?warm=1${window.cassiniLook()}${window.cassiniMovieStyle({ center: centreOn() })}`), { priority: "low", signal: sig }).then(r => r.ok ? r.json() : null).then(a => {
             // (pass_movie: this pass itself is a movie; a one-frame pass in a movie observation is not, and the build
             // stores its frame as a processed frame only)
-            if (a && a.movie && a.pass_movie !== false) { moviePasses.add(o); chipText(); }
-            if (a && a.kind === "mosaic_movie") { lapPasses.add(o); chipText(); }
+            if (a && a.movie && a.pass_movie !== false) { moviePasses.add(o); chipText(); passList(q); }
+            if (a && a.kind === "mosaic_movie") { lapPasses.add(o); chipText(); passList(q); }
             if (a && a.tossup) { tossPasses.add(o); chipText(); }
             if (a && a.lap_ends) { a.lap_ends.forEach(id => lapEnds.add(id)); lapKnown.add(`${cam}|${o}`); }
             if (a && a.mosaic_steps) { a.mosaic_steps.forEach(id => mosaicSteps.add(id)); stepsKnown.add(`${cam}|${o}`); }
@@ -4115,6 +4183,7 @@ function targetLabel(k) {
     allFeeds.add(update);
     update.cam = cam;
     update.playsAs = playsAs;
+    update.playsFrom = playsFrom;
     update.kind = () => kind;
     return update;
   }
@@ -4190,6 +4259,10 @@ function targetLabel(k) {
   // window plays as a movie: one frame of a run of frames that play as one picture (movieSame).
   function complete(k, body) {
     if (!completeAlone(k, body)) return false;
+    // a frame its pass leaves out of its movie (a repeat exposure, stacked into the frame before it: playsFrom) plays
+    // that frame's picture again, so it is never a step of its own
+    for (const f of allFeeds)
+      if (f.cam === catalog.cam[k] && f.playsFrom && ["movie", "mosaic_movie"].includes(f.playsAs(k)) && f.playsFrom(k) !== catalog.id[k]) return false;
     // a frame of a run that plays as one picture (movieSame; rollingSame, at the window's mosaic movie style): only
     // the run's first frame that is a picture of its own
     const cam = catalog.cam[k], as = how => [...allFeeds].some(f => f.cam === cam && f.playsAs && f.playsAs(k) === how);
