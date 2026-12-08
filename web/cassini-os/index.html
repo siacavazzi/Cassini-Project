@@ -7457,13 +7457,15 @@ function targetLabel(k) {
     // drawn here, each frame was drawn 4 to 10 times and the window fell 5 frames behind (10 min/s held to 2.2 min/s
     // on staging, 2026-12-08)
     let drawingKey = null;
-    const predrawn = new Map();   // key -> promise of its drawn picture (null: shown as it loaded)
+    const predrawn = new Map();   // key -> {tag, p}: tag = centring/colour it was drawn with, p = promise of the picture (null: shown as it loaded)
     const PREDRAWN_KEPT = 12;
+    const optsTag = () => `${centreOn() !== false}|${!!S.get("cameras.composites")}`;   // a picture drawn ahead is used only if these still match
     const hereOpts = v => ({ center: centreOn() !== false, color: !!S.get("cameras.composites"), planeUrl: id => movieUrl(id, 1024, 0, 0, 0, 0), ...v.here });
     function predraw(key, img) {
       const w = nextViews.get(key);
-      if (!w || !w.here || predrawn.has(key)) return;
-      predrawn.set(key, window.cassiniSteadyLocal.apply(FRAMES, catalog.id[w.k], img, hereOpts(w)).catch(() => null));
+      if (!w || !w.here || predrawn.get(key)?.tag === optsTag()) return;
+      predrawn.delete(key);
+      predrawn.set(key, { tag: optsTag(), p: window.cassiniSteadyLocal.apply(FRAMES, catalog.id[w.k], img, hereOpts(w)).catch(() => null) });
       if (predrawn.size > PREDRAWN_KEPT) predrawn.delete(predrawn.keys().next().value);
     }
     const drawn = (v, p) => { drawingKey = v.key; return p.finally(() => { if (drawingKey === v.key) drawingKey = null; }); };
@@ -7984,7 +7986,7 @@ function targetLabel(k) {
         // stabilized on this computer: the frame moved to its place first (a worker), then shown as any picture
         // (prep first: months that came in since the last frame drew leave a catalog not yet worked through)
         const show = pic => { if (want && !hold && !v.warm && v.cat === catalog && fits(v)) { prep(); display(v, pic); } };   // no want: the camera went idle (or was held) while this loaded
-        if (v.here && !v.warm) drawn(v, (predrawn.get(v.key) || window.cassiniSteadyLocal.apply(FRAMES, catalog.id[v.k], im, hereOpts(v)))
+        if (v.here && !v.warm) drawn(v, ((predrawn.get(v.key)?.tag === optsTag() && predrawn.get(v.key).p) || window.cassiniSteadyLocal.apply(FRAMES, catalog.id[v.k], im, hereOpts(v)))
           .then(pic => smooth(v, pic || im), () => smooth(v, im)).then(show)).then(pump);
         else if (v.fadeHere && !v.warm) {
           // faded here, or the server's faded picture when this pass's table is not here
@@ -16730,7 +16732,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"01144ec22484";
+  const BUILD = /*BUILD*/"27dc3868ba4a";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
