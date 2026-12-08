@@ -1661,8 +1661,11 @@ function targetLabel(k) {
   // a frame of a colour set whose every channel is taken by et (a camera window's Color pictures only)
   // (not a set the server drew gray, its report's grey or a single filter left: known once its composite has been
   // asked for, howMade, so such a set is shown once at most and skipped from then on)
+  // (kept by the set's first frame id, not its index: months loaded later renumber catalog.sets)
   const greySets = new Set();
-  const colourAt = (k, et) => { const si = catalog.setOf ? catalog.setOf[k] : -1; return si >= 0 && catalog.sets[si].ready <= et && !greySets.has(si); };
+  const setKey = si => catalog.id[catalog.sets[si].use[0]];
+  const greySet = si => si >= 0 && greySets.has(setKey(si));
+  const colourAt = (k, et) => { const si = catalog.setOf ? catalog.setOf[k] : -1; return si >= 0 && catalog.sets[si].ready <= et && !greySet(si); };
   const colourFilter = k => {
     const a = catalog.f1[k], b = catalog.f2[k];
     if (/^(P\d|IRP)/.test(a) || /^IRP/.test(b)) return null;
@@ -3441,8 +3444,8 @@ function targetLabel(k) {
           left && kept === 2 && catalog.sets[w.set].use.length > 2 ? "TWO-FILTER COLOR · A FILTER COULD NOT BE CALIBRATED" : "";
         if (tag && shownKey === w.key) card.querySelector(".kindtag").textContent = tag;
         // (Color pictures only: a set drawn gray is skipped from now on, and the window moves off it at once)
-        if (tag.startsWith("BLACK AND WHITE") && !greySets.has(w.set)) {
-          greySets.add(w.set);
+        if (tag.startsWith("BLACK AND WHITE") && !greySet(w.set)) {
+          greySets.add(setKey(w.set));
           if (colourOnly() && shownKey === w.key) { shownKey = null; lastK = -2; update(true); }
         }
         if (catalog.setOf[lastK] === w.set) field("colour").textContent = field("colour").title = colourText(catalog.sets[w.set], w.set);
@@ -4343,8 +4346,10 @@ function targetLabel(k) {
   function colourStep(k) {
     const cam = catalog.cam[k];
     if (![...allFeeds].some(f => f.cam === cam && f.colourOnly && f.colourOnly())) return false;
+    // (a set drawn gray is no stop either: the window keeps the colour picture before it, which a stop there would
+    // show a second time)
     const si = catalog.setOf ? catalog.setOf[k] : -1;
-    return !(si >= 0 && catalog.et[k] === catalog.sets[si].ready);
+    return !(si >= 0 && catalog.et[k] === catalog.sets[si].ready && !greySet(si));
   }
   // how many frames the furthest-behind camera window's picture is behind the clock (update.behind, below)
   // cams ("N", "W"): only that camera's windows
