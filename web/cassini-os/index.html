@@ -4274,6 +4274,9 @@ onmessage = async e => {
       if (o.color && (e.table.server || []).includes(e.n)) return null;
       if (exposure && !(e.table.exposure && e.table.exposure.local)) return null;
       const tr = set ? 0 : Math.min(trail, e.table.trail_most);
+      // a movie brightened to its scene (obs_mosaic.picture_lift, the table's "lifted"): its frames' pictures come with
+      // their own gain, and a trail is older pictures at the newest's gain: the server draws it
+      if (tr && e.table.lifted) return null;
       if (!steady && !exposure && !tr && !set) return null;
       // a filled pass ends in its detail filter: anything but a move is done on its frames drawn without it, and
       // the filter here (on the GPU; a computer without one leaves the pass to the server)
@@ -14669,7 +14672,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"bf9834898c8a";
+  const BUILD = /*BUILD*/"04ba2cbf550b";
   const FRAMES = (() => {                       // the frame server, chosen as the camera window chooses it
     const q = new URLSearchParams(location.search).get("frames");
     if (q) return q.replace(/\/$/, "");

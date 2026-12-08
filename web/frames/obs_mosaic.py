@@ -3928,6 +3928,25 @@ def drawn_gain(lift, paths, gamma, beside=()):
     return round(max(1.0, min(lift, most, lin(MOVIE_MID) / lin(mid))) * 100) / 100
 
 
+def picture_lift(u, cache, p, mine, tile_of=None):
+    """The gain of a scene-led movie's picture drawn from frames mine (a colour set's, or the one frame shown): the
+    least of their plan gains (frame_gains), held to their tiles as drawn and eased with the run it is in (drawn_gain).
+    1.0 in a pass that is not scene-led. movie_frame draws by it and the steady table (which pictures the page can
+    make from the frames' own pictures) reads it: one rule."""
+    if not ((p.get("frame_gain") or p.get("frame_led")) and frame_scaled(u)):
+        return 1.0
+    frames, sc = u["frames"], p["display_scale"]
+    tile_of = tile_of or (lambda j: tile(u, j, cache, sc))
+    lift = min((p.get("frame_gain") or {}).get(str(j), 1.0) for j in mine)
+    # (as its tiles are drawn: never brightened past a picture's middle, and a picture all highlights eased down)
+    pics = lambda js: [_pic(u, cache, sc, raw_t) for raw_t in (tile_of(j) for j in js) if raw_t]
+    # (and the pictures either side of it, of its filters: the run it is eased with, drawn_gain's beside)
+    took = {frames[j][2] for j in mine}
+    beside = ((pics([j]) for j in range(min(mine) - 1, -1, -1) if frames[j][2] in took),
+              (pics([j]) for j in range(max(mine) + 1, len(frames)) if frames[j][2] in took))
+    return drawn_gain(lift, pics(mine), sc.get("gamma", 2.2), beside)
+
+
 def movie_led(rel, gamma=2.2):
     """(pure) Whether a movie's scene changes: some frame's own top (a share of its filter's brightest in the pass, None
     for a frame of sky) is drawn by the pass's gamma under SCENE_DEADBAND's upper end, where following begins. Such a
@@ -10746,10 +10765,6 @@ def _steady_table(u, n, cache, centre=True, colour=False):
         warm_movie(u, n, 6, cache, steady=True)
         return {"working": True}
     p = plan(u, cache)
-    if (p.get("frame_gain") or p.get("frame_led")) and frame_scaled(u):
-        # (a movie led by its scene: each picture's gain comes from its tiles as drawn, drawn_gain, with its own
-        # roll-off; the server draws it, as it does a view following the frame)
-        return {"local": False}
     chain = steady_chain(u, cache, p)
     radius = RADIUS.get(u["key"][0], 0) / (u["z"] * IFOV[u["key"][2]])
     fp = movie_footprint(u, cache, p)
@@ -10774,6 +10789,12 @@ def _steady_table(u, n, cache, centre=True, colour=False):
     not_shown = lambda j: unfit(u["frames"], j, tile_of) or j in u.get("aside_view", ())
     # (colour on: the frames a pass playing its grey filter shows another frame of that filter for, step_frame)
     step, tint, server = {}, [], []
+    # a movie led by its scene (frame_gains): each frame's own picture (the page's planes, drawn alone) already has its
+    # gain, picture_lift, so the page moves, evens and mixes those as any pass's; its brightness chain is the flashes
+    # alone and its roll 0 (exposure_chain, exposure_roll), which the page's evening takes as they come. "lifted":
+    # some picture's gain is not 1, and a trail, older pictures under the newest at the newest's gain, is the server's
+    led = bool((p.get("frame_gain") or p.get("frame_led")) and frame_scaled(u))
+    lifts = {m: picture_lift(u, cache, p, [m]) for m in ns} if led else {}
     others = other_bodies(u, names=True) if colour and p.get("colour") else {}
     for m in ns if colour else ():
         s, got, tinted = shown_of(u, p, m, not_shown, tile_of)
@@ -10784,6 +10805,10 @@ def _steady_table(u, n, cache, centre=True, colour=False):
         elif tinted:
             tint.append(m)   # (a frame drawn in its set's colour, set_shown: the server draws it, steady-local.html want)
         elif got and _set_drawn_apart(u, list(got.values()), others, OUT / max(rect[2], rect[3])):
+            server.append(m)
+        elif got and led and len({picture_lift(u, cache, p, list(got.values())), *(lifts[j] if j in lifts else picture_lift(u, cache, p, [j]) for j in got.values())}) > 1:
+            # (a scene-led movie's set whose frames, each drawn alone, are not all brightened as the set is, by the
+            # least of theirs: the page's mix of those frames' own pictures is not the server's picture)
             server.append(m)
         elif got and derotates(u) and all(_sky_views(u).knows(tile_of(j).get("id")) for j in got.values()):
             # (a giant planet's set SPICE can follow, its channels redrawn as at one time: derotated, the server's; a set
@@ -10798,6 +10823,7 @@ def _steady_table(u, n, cache, centre=True, colour=False):
             "ids": [fr[1] for fr in u["frames"]], "n": ns, "exposure": exposure,
             "partial": [m for m in ns if not_shown(m)], "over": [m for m in ns if over_exposed(tiles[m])], "step": step, "tint": tint,
             "aside": sorted(u.get("aside_view", ())),
+            "lifted": any(v != 1.0 for v in lifts.values()),
             "server": server, "sets": _colour_recipes(u, p, cache, ns, tiles) if colour and p.get("colour") else None,
             "eye": _eye_recipes(u, p, ns, tiles) if colour and p.get("colour") else None,
             "filters": [fr[2] for fr in u["frames"]], "trail_most": TRAIL,
@@ -12561,17 +12587,8 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
 
     # the picture brightened to its scene (frame_gains): one gain for every tile of it, a colour set's the least of
     # its frames' (held with the set), a frame shown alone or tinted its own
-    lift, sc = 1.0, p["display_scale"]
-    if (p.get("frame_gain") or p.get("frame_led")) and frame_scaled(u):
-        mine = list(got.values()) if got and not tint else [s]
-        lift = min((p.get("frame_gain") or {}).get(str(j), 1.0) for j in mine)
-        # (as its tiles are drawn: never brightened past a picture's middle, and a picture all highlights eased down)
-        pics = lambda js: [_pic(u, cache, sc, raw_t) for raw_t in (tile_of(j) for j in js) if raw_t]
-        # (and the pictures either side of it, of its filters: the run it is eased with, drawn_gain's beside)
-        took = {frames[j][2] for j in mine}
-        beside = ((pics([j]) for j in range(min(mine) - 1, -1, -1) if frames[j][2] in took),
-                  (pics([j]) for j in range(max(mine) + 1, len(frames)) if frames[j][2] in took))
-        lift = drawn_gain(lift, pics(mine), gamma, beside)
+    sc = p["display_scale"]
+    lift = picture_lift(u, cache, p, list(got.values()) if got and not tint else [s], tile_of)
     lift_toe = sc["toe"] / sc["white"] if lift > 1.0 and sc.get("sky_tops") and sc.get("toe") and sc.get("white") else 0.0
 
     def at(q):
