@@ -12635,8 +12635,9 @@ ROLLING_RUNS_KEEP = 64
 
 def _runs_path(u, cache, laps, fade):
     fade = fade_style(*fade)
-    # (r2: runs join pictures made the same, _same_pictures, 12-01; a pass's older runs file is worked out again)
-    return os.path.join(folder(u, cache), f"rolling-runs-{LAP_RULE}-r2-l{laps}-f{fade[0]}p{fade[1]}.json")
+    # (r2: runs join pictures made the same, _same_pictures, 12-01; r3: a colour pass's first lap builds place by place,
+    # colour_opening, 12-08; a pass's older runs file is worked out again)
+    return os.path.join(folder(u, cache), f"rolling-runs-{LAP_RULE}-r3-l{laps}-f{fade[0]}p{fade[1]}.json")
 
 
 def keep_rolling_runs(u, cache, laps=1, fade=(0, 0)):
@@ -13435,11 +13436,23 @@ def colour_start(u, colour, report=None):
     where, lap = slots(u), lap_of(u)
     # (looked for over its first two laps: a slot the second lap does not complete either is not waited for, and the
     # pass's later tiles are not made for it)
+    return colour_opening(u, colour, report)[1]
+
+
+def colour_opening(u, colour, report=None):
+    """(the first frame by which one place of a colour mosaic movie's first lap has a whole colour set, colour_start):
+    between the two the first lap's places come in one by one as their sets complete (rolling_layout). (0, 0) for a
+    pass that is not in colour, or whose first lap's slots never complete."""
+    if not colour or len(colour) < 2 or not u["frames"]:
+        return 0, 0
+    where, lap = slots(u), lap_of(u)
+    # (looked for over its first two laps: a slot the second lap does not complete either is not waited for, and the
+    # pass's later tiles are not made for it)
     upto = max(j for j in range(len(lap)) if lap[j] <= 2)
     best, first = _whole_sets(u, upto, colour, report)
     lap1 = {where[j] for j, fr in enumerate(u["frames"]) if lap[j] == 1 and where[j] is not None and fr[2] in colour}
     need = [first[slot] for slot in lap1 if slot in first]
-    return max(need) if need else 0
+    return (min(need), max(need)) if need else (0, 0)
 
 
 CLIP_UNDER = 0.05   # of a frame: (clipped_under) a mosaic movie's tile the camera saturated over this much, and OVER_STEP
@@ -13509,12 +13522,19 @@ def rolling_layout(u, n, cache, laps=1, made_only=False, skipped=None, fade=(0, 
                 return None
             t = kept[j] = tile(u, j, cache, p["display_scale"])
         return t
-    # a colour pass opens on its first whole colour picture (colour_start): the frames before it show it
-    n = max(n, colour_start(u, p["colour"], report)) if p["colour"] else n
+    # a colour pass opens in colour on its first place's whole colour set (colour_opening): the frames before it show
+    # that place, and until every place of its first lap has a whole set (colour_start) only the places whose set is
+    # whole are drawn, each coming in as its set completes, so the first lap builds place by place in colour. (Opening
+    # on the first lap's finished mosaic showed it from the pass's first frame: the 2000 Jupiter portrait, C23JU
+    # PORTRAIT, played one picture for 256 of its 269 frames, its first lap there all at once; Sam 12-08)
+    first, whole = colour_opening(u, p["colour"], report) if p["colour"] else (0, 0)
+    building = n < whole
+    n = max(n, first)
     # a colour pass's colour filters at a place show the copies of its newest whole set (set_laps): a lap's first
     # colour copy waits for the others, so the three filters at a place, and which place lies over which, are the
     # same lap's
     held = set_laps(u, n, p["colour"], report)
+    built = {slot for slot, _ in held} if building else None
     # ... and each place's set lies over or under another's as a whole, by the frame that completed it, so where two
     # places overlap all three filters show the same place (by frame alone, a set taken a filter at a time across the
     # places, every place's RED then every place's GRN, could lay one place's RED over the other's and its GRN under)
@@ -13534,6 +13554,8 @@ def rolling_layout(u, n, cache, laps=1, made_only=False, skipped=None, fade=(0, 
             continue
         if key in held and j > held[key]:
             continue
+        if built is not None and where[j] not in built:
+            continue   # (a place of the first lap whose colour set is not whole yet: not in the picture yet)
         t = report(j)
         if t is None:
             if skipped is not None:
