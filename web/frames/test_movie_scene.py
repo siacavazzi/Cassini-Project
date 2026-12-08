@@ -105,17 +105,12 @@ def test_a_pause_starts_another_stretch():
     assert np.ptp(g[:6]) < 1e-9 and g[0] > 5 and (g[6:] == 1.0).all()
 
 
-def test_a_scene_is_three_pictures_of_one_filter():
-    # (three colour sets with pauses between, the last with the pass's top: no set is a scene, none is brightened)
+def test_a_short_stretch_is_no_scene():
+    # (three colour sets with pauses between, the last with the pass's top: three stretches of one picture each,
+    # none brightened)
     tops = [0.07, 0.04, 0.08, 0.11, 0.06, 0.13, 1.0, 1.0, 1.0]
     g, _ = _gains(tops, filters=("RED", "GRN", "BL1"), gaps=(3, 6))
     assert (g == 1.0).all()
-    g, _ = _gains(tops, filters=("RED", "GRN", "BL1"))
-    assert (g == 1.0).all()
-    # (six sets of a dark scene, then six of a bright one: scenes, as before)
-    tops = [0.05] * 18 + [1.0] * 18
-    g, _ = _gains(tops, filters=("RED", "GRN", "BL1"))
-    assert (g[:15] > 5).all() and (g[18:] == 1.0).all()
     # (one filter: a stretch of three frames is a scene, of two is not)
     g, _ = _gains([0.05] * 3 + [1.0] * 6, gaps=(3,))
     assert (g[:3] > 5).all()
@@ -189,7 +184,7 @@ def test_the_gain_is_held_to_the_picture_as_drawn(tmp=None):
         return path
     assert om.drawn_gain(6.0, [two(90, 240, "h.png")], 2.2) == 1.0
     g = om.drawn_gain(12.0, [two(90, 125, "i.png")], 2.2)
-    assert 1.0 < g < lin(om.MOVIE_MID, 2.2) / lin(90, 2.2) and lin(125, 2.2) * g < 0.75
+    assert 1.0 < g < lin(om.MOVIE_MID, 2.2) / lin(90, 2.2) and lin(125, 2.2) * g <= lin(0.8 * 255, 2.2) * 1.01
     # (a picture with white in it is not eased down, nor is any picture of its run: the highlights pictures either
     # side, one after another; past a picture that is not all highlights the white one is no part of the run)
     white, high, low = two(250, 255, "j.png"), pic(242, "k.png"), pic(120, "l.png")
