@@ -1,0 +1,157 @@
+# Image benchmark: 8fd5ad219950 against 5145dd6ce07a
+
+**FAIL**. 134 items: 0 identical, 2 changed (0 outside the target), 132 not built.
+
+- 132 items not built on both commits: ringsFA-mosaic, earthsmiled-mosaic, ringmosaic04-mosaic, shadow-mosaic, photlit039-mosaic, jupiter-atmos-mosaic, enceladus-spol-mosaic, satellorb-centre, daphnis09-movie, ringclose124-movie, gring-still, plume279-movie, plume-bloom-still, approach-movie, ringmovie04-movie, telesto-composite, moon99-composite, venus99-still, masursky-still, jupiter-portrait-composite, approach-composite, phoebe-mosaic, titan04-composite, saturn05-movie, rhea-glocol-composite, hyperion-mosaic, rhea-mosaic, titan-globmap-mosaic, equinox-shadow-still, kiviuq-still, prometheus-still, pan07-still, iapetus-mosaic, iapetus-composite, enceladus-composite, mimas-mosaic, storm-composite, methone-movie, hexagon-composite, dione-mosaic, enceladus15-movie, telesto-movie, pan17-movie, titan-cloud-mosaic, earth-fb-still, enceladus15-composite, titan17-composite, tossup-ring-108ri, titan127-movie, june2004-mosaic, saturn-limb-still, enceladus-eye-composite, impact293-movie, mimas167-mosaic, titanwac17-haze, saturn07-deck, saturn07-deck2, titan08-mt1, rings08-bright, mimas04-movie, aurstare289-movie, jupiter-tint-movie, wind170-movie, albiorix129-movie, aurora101-movie, approach04-movie, saturn07-fullblack-movie, saturn08w-fullblack-movie, saturn13-fullblack-movie, saturn08-fullblack-movie, pan09-banding-movie, storm13-night-composite, night-washout-composite, night-dark-composite, storm13-night-movie, himalia00-movie, titan16-methane-movie, skathi11-veil-movie, dione139-mosaic, titan059-mosaic, enceladus144-mosaic, rx-saturn14-movie, m-aegaeon15-pass2, m-himalia00-pass, m-mundilfari07-pass, m-pallene17-pass, rx-saturn09-movie, rx-sun02-cruise, ry-methone12-movie, rz-enceladus13-movie, m-janus10-pass, rz-saturn12-movie, rz-saturn09-movie3, m-pallene06-still, m-calypso05-still, m-polydeuces12-still, m-siarnaq10-still, m-telesto06-still, rz-iapetus11-still, aurstare13-movie, m-io00-pass, adj-m-io00-pass-yr, adj-m-jupiter01-pass2-obs, rz-saturn06-movie, ry-saturn16-movie2, ry-dione17-movie, adj-rz-enceladus06-movie-yr, adj-ry-saturn04-mosaic-obs, rz-saturn09-movie2, rz-saturn17-movie3, rx-saturn05-movie, rz-saturn08-movie, regmap195-titan-movie, compsit003-rings-movie, featrak191-movie, lrmonitor197-movie, tea181-movie, mutualeve189-movie, spokemov183-movie, titancloud199-movie, fring274-movie, titanwac195-composite, titanwac195-movie, titanwac195-still, npole0908-mosaicmovie, encset293-movie, daphnis257n1-movie, fring039-movie, fring183-movie, titancloud264-movie, hexagon199-movie, featrak191w-movie
+
+Built in 95 min (base) and 2 min (candidate). Targets: daphnis17-movie, saturn16-uv2-movie.
+
+| item | group | status | pictures changed | moved >8 levels (worst) | largest change (levels) | worse by measure | note |
+|---|---|---|---|---|---|---|---|
+| ringsFA-mosaic | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| earthsmiled-mosaic | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| ringmosaic04-mosaic | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| shadow-mosaic | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| photlit039-mosaic | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| jupiter-atmos-mosaic | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| enceladus-spol-mosaic | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| satellorb-centre | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| daphnis09-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| ringclose124-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| gring-still | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| plume279-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| plume-bloom-still | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| approach-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| ringmovie04-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| telesto-composite | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| moon99-composite | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| venus99-still | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| masursky-still | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| jupiter-portrait-composite | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| approach-composite | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| phoebe-mosaic | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| titan04-composite | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| saturn05-movie | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| rhea-glocol-composite | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| hyperion-mosaic | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| rhea-mosaic | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| titan-globmap-mosaic | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| equinox-shadow-still | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| kiviuq-still | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| prometheus-still | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| pan07-still | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| iapetus-mosaic | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| iapetus-composite | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| enceladus-composite | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| mimas-mosaic | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| storm-composite | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| methone-movie | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| hexagon-composite | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| dione-mosaic | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| enceladus15-movie | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| telesto-movie | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| daphnis17-movie | target | changed | 64/64 | 82.04% | 239 |  |  |
+| pan17-movie | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| titan-cloud-mosaic | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| earth-fb-still | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| enceladus15-composite | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| titan17-composite | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| tossup-ring-108ri | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| titan127-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| june2004-mosaic | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| saturn-limb-still | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| enceladus-eye-composite | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| impact293-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| mimas167-mosaic | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| titanwac17-haze | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| saturn07-deck | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| saturn07-deck2 | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| titan08-mt1 | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| rings08-bright | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| mimas04-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| aurstare289-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| jupiter-tint-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| wind170-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| albiorix129-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| aurora101-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| approach04-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| saturn07-fullblack-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| saturn08w-fullblack-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| saturn13-fullblack-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| saturn08-fullblack-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| pan09-banding-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| storm13-night-composite | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| night-washout-composite | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| night-dark-composite | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| storm13-night-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| himalia00-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| saturn16-uv2-movie | target | changed | 52/52 | 0.00% |  |  |  |
+| titan16-methane-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| skathi11-veil-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| dione139-mosaic | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| titan059-mosaic | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| enceladus144-mosaic | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| rx-saturn14-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| m-aegaeon15-pass2 | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| m-himalia00-pass | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| m-mundilfari07-pass | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| m-pallene17-pass | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| rx-saturn09-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| rx-sun02-cruise | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| ry-methone12-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| rz-enceladus13-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| m-janus10-pass | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| rz-saturn12-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| rz-saturn09-movie3 | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| m-pallene06-still | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| m-calypso05-still | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| m-polydeuces12-still | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| m-siarnaq10-still | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| m-telesto06-still | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| rz-iapetus11-still | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| aurstare13-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| m-io00-pass | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| adj-m-io00-pass-yr | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| adj-m-jupiter01-pass2-obs | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| rz-saturn06-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| ry-saturn16-movie2 | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| ry-dione17-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| adj-rz-enceladus06-movie-yr | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| adj-ry-saturn04-mosaic-obs | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| rz-saturn09-movie2 | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| rz-saturn17-movie3 | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| rx-saturn05-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| rz-saturn08-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| regmap195-titan-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| compsit003-rings-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| featrak191-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| lrmonitor197-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| tea181-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| mutualeve189-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| spokemov183-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| titancloud199-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| fring274-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| titanwac195-composite | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| titanwac195-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| titanwac195-still | plain | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| npole0908-mosaicmovie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| encset293-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| daphnis257n1-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| fring039-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| fring183-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| titancloud264-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| hexagon199-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+| featrak191w-movie | hard | not built (candidate: not built) | 0/0 | 0.00% |  |  |  |
+
+Sheets: `sheets/<item>.jpg` (base | candidate | difference x4, with 1:1 crops of the place that changed most).
+
+## Checks
+
+1 regressions, 1 fixed, 2 known (failing on the base too), 0 errors. A known failure is a defect already on the base; it does not fail this run, and a fix should turn it into fixed.
+
+| item | check | verdict | base | candidate | what |
+|---|---|---|---|---|---|
+| daphnis17-movie | full_own_black | known | 7.57 | 7.57 (limit 3.0) | worst tile black 7.6x its sky's (tile 3); 6 of 32 tiles over 3.0x |
+| daphnis17-movie | pointing_jitter | REGRESSION | 0.0 | 4.2191 (limit 3.0) | frame-to-frame jump past the movie's own motion: p90 4.2 px, largest 22.4 px (24 pairs) |
+| saturn16-uv2-movie | full_banding | fixed | 1.325 | 0.633 (limit 1.0) | Full sky banding up to 0.63 levels where Processed has black sky (0 of 16 frames over 1.0) |
+| saturn16-uv2-movie | sets_played_grey | known | 7.0 | 7.0 (limit 0) | 7 colour sets of 2+ colour filters; 0 of 52 frames shown in colour |

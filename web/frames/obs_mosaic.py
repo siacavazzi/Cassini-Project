@@ -1770,7 +1770,8 @@ def folder(u, cache):
               + (POLARIZED if _polarized_pass(u) else "")
               + (REPOINTED if _repointed(u) else "")
               + (ALTERNATING if u.get("alternating") else "")
-              + (SATURN_TAG if saturn_look(u) and calibration.look() == "balanced" else ""))
+              + (SATURN_TAG if saturn_look(u) and calibration.look() == "balanced" else "")
+              + (FRAME_SCALE if frame_scaled(u) else ""))
     return os.path.join(cache, f"{VERSIONS[calibration.style()]}{calibration.variant()}-q{QUALITY}", "_".join(map(str, u["key"])) + suffix)
 
 
@@ -2166,6 +2167,12 @@ def plan(u, cache):
         scale = pass_scale(sorted(picks, key=frames.index), u, colour or [max(count, key=count.get)],
                            bool(colour and len(colour) == 3 and colour[1] == "GRN" and colour[2] in reel.TRUE_BLUES),
                            lit_levels=levels)
+        if frame_scaled(u) and not scale.get("filled"):
+            # (a movie pass's frames that its one white crushes get whites of their own; the pass's scale, measured on
+            # the same frames as ever, is left as it is)
+            whites = frame_whites(u, scale)
+            if whites:
+                scale["frame_white"] = whites
         # the rotation from the camera's frame to north up: the angle between where the geometry cache puts
         # the body and where processed_frame does, from the first tile placed well off the body's centre
         angle, ref = 0.0, None
@@ -3351,6 +3358,185 @@ def undrawn_blacks(blacks, drawn, tops):
     return {f: max(v, least) if f not in drawn and tops.get(f, np.inf) <= least else v for f, v in blacks.items()}
 
 
+# ---------- a movie's brightness range frame by frame (Sam, 12-02) ----------
+# A movie pass is drawn on one display scale (pass_scale): one bright frame (a limb glint, a close approach, a long
+# exposure) sets the white of every frame, and a dim frame comes out grey and flat. A movie pass's frame whose own white
+# (the top its own still draws to, calibration.load_linear) sits well under the pass's is drawn on its own white
+# instead, smoothed through time so the movie does not flicker (frame_whites). Only the white: every frame keeps the
+# pass's black, its sky track and gentle blacks (the image bench of 12-03: a frame's own black crushed the F ring's
+# glow), and a frame's white stays inside the pass's range. Mosaics, mosaic movies and toss-ups keep the one scale:
+# their tiles meet, and a scale of their own shows as a seam.
+FRAME_SCALE = "_fw7"   # the folder suffix (after the others) of a movie pass whose frames have whites of their own: its
+                       # plan, tiles, chains and pictures are made again under it, never mixed with the one-scale ones
+FRAME_SCALE_ON = os.environ.get("CASSINI_FRAME_SCALE", "1") != "0"   # 0: every movie on one scale, as before
+FRAME_DEADBAND = (0.2, 0.4)   # a frame's own white this far under the pass's: from the pass's white (0.2) to its own (0.4)
+FRAME_NARROW = 0.5     # a frame's white never under this share of the pass's (the bench of 12-03: frames clipped 50-60%)
+FRAME_SKY_MOST = 0.4   # (frame_whites) a frame with more than this share of sky keeps the pass's white ...
+FRAME_SKY_LEVEL = 0.02  # ... sky: at most this share of the pass's white over its black (its grain, faint glow)
+FRAME_TOP_PCT = 99.5   # (frame_whites) a frame's top at least this percentile of it (no more than 0.5% of it over white)
+STRETCH_GAP = 5.0      # (frame_whites) a pause this many times a movie's usual step starts a new stretch
+
+
+def frame_scaled(u):
+    """Whether pass u's frames may each have a white of their own (frame_whites): a movie pass (kind "movie", or a
+    movie that is no mosaic) in the balanced look; never a mosaic, a mosaic movie or a toss-up (a toss-up's mosaic is
+    drawn from the same tiles), nor a filled pass (its frames' own tops, a band at a time, put a colour set's brightest
+    band over white: Titan 125TI clipped 4.4% against 0.4%; plan decides that one)."""
+    return bool(FRAME_SCALE_ON and (u.get("kind") == "movie" or (u.get("movie") and not u.get("mosaic")))
+                and u.get("kind") != "mosaic_movie" and not u.get("mosaic") and not u.get("tossup")
+                and calibration.look() == "balanced")
+
+
+def still_top(lbl, iof, share=0.0):
+    """The top (I/F) one frame's own still draws to: calibration.load_linear's level plus its white, read off its
+    normalized picture, (iof - level) / white, at two of its pixels (nothing of its rule written again here); None where
+    the still draws none. share: the share of the frame the camera saturated (load_linear's floor and glow)."""
+    try:
+        got = calibration.load_linear([lbl], [None], [iof], floor=calibration.saturated_floor(share),
+                                      glow=calibration.saturated_glow(share))
+    except Exception:   # noqa: BLE001  (a frame the still cannot draw keeps the pass's white)
+        return None
+    if got is None:
+        return None
+    a = np.asarray(iof, np.float64).ravel()
+    c = np.asarray(got[0][0], np.float64).ravel()
+    if a.shape != c.shape:
+        return None
+    ok = np.isfinite(a) & np.isfinite(c)
+    if ok.sum() < 2:
+        return None
+    hi, lo = int(np.argmax(np.where(ok, a, -np.inf))), int(np.argmin(np.where(ok, a, np.inf)))
+    if not a[hi] > a[lo] or not c[hi] > c[lo]:
+        return None
+    white = (a[hi] - a[lo]) / (c[hi] - c[lo])
+    return float(a[hi] - c[hi] * white + white) if white > 0 else None
+
+
+def _smoothed(values, smooth):
+    """A frame quantity through a stretch of a movie, as exposure_gains smooths brightness (_evened_targets without its
+    rolling scale): a change lasting under EXPOSURE_FLASH frames taken out by a running median, then a line through the
+    frames round each, Gaussian weighted over smooth frames (_gaussian_line)."""
+    L = np.asarray(values, float)
+    if len(L) < EXPOSURE_FLASH:
+        return np.full(len(L), float(np.median(L))) if len(L) else L
+    h = EXPOSURE_FLASH // 2
+    pad = np.concatenate([np.repeat(L[:1], h), L, np.repeat(L[-1:], h)])
+    steady = np.array([np.median(pad[k:k + EXPOSURE_FLASH]) for k in range(len(L))])
+    return _gaussian_line(steady, smooth) if smooth > 0 else steady
+
+
+def frame_whites(u, scale, smooth=None):
+    """{frame id: white (I/F over the pass's black for its filter)} of a movie pass whose frames have whites of their
+    own (frame_scaled): each frame read as pass_scale reads it (merged in I/F, handed on to its tile), its own still's
+    top (still_top), at least the DISK_WHITE percentile of the body's disk on it as the pass's white is; over the pass's
+    black for its filter; at each frame the highest of the last cycle of the pass's filters (a colour set's bands on one
+    white, so its colour holds), smoothed in log through each stretch (_smoothed); then kept inside the pass's range,
+    never under FRAME_NARROW of the pass's white, and eased from the pass's white to its own across FRAME_DEADBAND, so
+    a frame the pass's range does not crush keeps it. A frame with no top of its own takes its stretch's nearest. Only
+    frames whose white differs from the pass's are listed. The pass's scale itself is never changed by it."""
+    smooth = EXPOSURE_SMOOTH if smooth is None else smooth
+    frames, cam = u["frames"], u["key"][2]
+    blacks, white = scale.get("blacks") or {}, float(scale.get("white") or 0.0)
+    if white <= 0 or not frames:
+        return {}
+    gap = u.get("repeat_gap", mosaic_benchmark.REPEAT_GAP)
+    mode = calibration.mode()
+    km = RADIUS.get(u["key"][0]) or SPECKS.get(u["key"][0], 0)
+    stacking.handing(tuple(u["key"]))
+
+    def read(fr):
+        with calibration.in_mode(mode):
+            whole, note = None, {}
+            if stacking.hand_room():
+                try:
+                    whole = stacking.load_hdr(fr[0], gap, valid=True, clipped=True, note=note)
+                except Exception:   # noqa: BLE001
+                    whole = None
+            if whole is not None and not note.get("differ"):
+                lbl, iof = whole[0], whole[1]
+                clip = whole[4] if len(whole) > 4 else None
+            else:
+                lbl, iof, _ = stacking.load_hdr(fr[0], gap)
+                clip = None
+            top = None
+            if iof is not None and fr[2] in blacks and float(np.mean(iof[::4, ::4] <= blacks[fr[2]] + FRAME_SKY_LEVEL * white)) > FRAME_SKY_MOST:
+                top = math.inf   # (kept on the pass's white, below)
+            elif iof is not None and fr[2] in blacks:
+                # (a frame mostly sky at the pass's black, a Full-black or F ring movie's, keeps the pass's white: a
+                # narrower white lifts its sky's grain off black, the bench of 12-03's full_black and full_banding)
+                top = still_top(lbl, iof, float(np.mean(clip)) if clip is not None else 0.0)
+                if top is not None:
+                    # (never under the frame's own FRAME_TOP_PCT percentile: a still's white is on its lit pixels and a
+                    # frame lit all over, a ring close-up, went over it in a third of its picture, the bench of 12-03:
+                    # rz-saturn17-movie3's bright-filter frames 34% at white)
+                    top = max(top, float(np.percentile(iof[::4, ::4], FRAME_TOP_PCT)))
+                if top is not None and fr[7] and km > 0:
+                    q = iof[::4, ::4].astype(np.float32)
+                    disk = _disk_pixels(q, iof.shape, fr[5], fr[6], km / (fr[7] * IFOV[cam]))
+                    if disk.size >= DISK_LEAST:
+                        top = max(top, float(np.percentile(disk, DISK_WHITE)))
+            if whole is not None:
+                stacking.hand_on(fr[0], gap, whole)   # (the tile's own from here on)
+        return None if top is None else top if top == math.inf else top - blacks[fr[2]]
+    with concurrent.futures.ThreadPoolExecutor(MOVIE_WORKERS) as pool:
+        own = list(pool.map(read, frames))
+    if not any(w is not None and 0 < w < math.inf for w in own):
+        return {}
+    if scale.get("sat_white") and scale.get("headroom"):
+        # (the Saturn look's headroom on a frame's white as on the pass's)
+        own = [None if w is None or w == math.inf else w * scale["headroom"] for w in own]
+    if _ring(u):
+        # (and a ring movie's (pass_scale's RING_HEADROOM): its frames' own tops without it put the brightest ringlets
+        # over white, the bench of 12-03: rz-saturn17-movie3 drawn near white, clipped 0% -> 3.4%)
+        own = [None if w is None or w == math.inf else w * RING_HEADROOM for w in own]
+    steps = np.diff([fr[3] for fr in frames])
+    usual = float(np.median(steps)) if len(steps) else 0.0
+    stretch, stretches = 0, []
+    for k in range(len(frames)):
+        if k and usual > 0 and steps[k - 1] > STRETCH_GAP * usual:
+            stretch += 1
+        stretches.append(stretch)
+    cycle = max(1, len({fr[2] for fr in frames}))
+    out = {}
+    for s in dict.fromkeys(stretches):
+        ks = [k for k in range(len(frames)) if stretches[k] == s]
+        known = [k for k in ks if own[k] is not None and 0 < own[k] < math.inf]
+        if not known:
+            continue
+        ws = [own[k] for k in known]
+        top = [max(ws[max(0, i - cycle + 1):i + 1]) for i in range(len(ws))]
+        smoothed = dict(zip(known, np.exp(_smoothed(np.log(top), smooth))))
+        for k in ks:
+            if own[k] == math.inf:
+                continue   # (mostly sky: the pass's white)
+            w = float(smoothed[k] if k in smoothed else smoothed[min(known, key=lambda q: abs(q - k))])
+            if own[k] is not None and own[k] > 0:
+                # (never under the frame's own top: the running median takes a lone bright frame's white down to its
+                # neighbours', and that frame clipped (the bench of 12-03: adj-rz-enceladus06's disk 0.03% -> 37%))
+                w = max(w, own[k])
+            narrowed = min(white, max(w, FRAME_NARROW * white))
+            t = min(max((1 - FRAME_DEADBAND[0] - w / white) / (FRAME_DEADBAND[1] - FRAME_DEADBAND[0]), 0.0), 1.0)
+            t = t * t * (3 - 2 * t)
+            mine = white + t * (narrowed - white)
+            if abs(mine / white - 1) > 1e-4:
+                out[frames[k][1]] = round(mine, 7)
+    return out
+
+
+def frame_scale(scale, fid):
+    """The display scale frame fid is drawn on: the pass's, with its own white where frame_whites gave it one (the
+    pass's black, sky track and the rest as they are; the long exposures' white, which a frame's own white stands for,
+    left out); the pass's scale itself, untouched, for every other frame."""
+    white = ((scale or {}).get("frame_white") or {}).get(fid)
+    if not white:
+        return scale
+    out = {k: v for k, v in scale.items() if k not in ("frame_white", "long")}
+    if scale.get("sat_white") and scale.get("headroom"):
+        out["sat_white"] = white / scale["headroom"]
+    out["white"] = white
+    return out
+
+
 def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_levels=None):
     """The display scale of every tile of the pass (calibration.shared_scale over its frames merged in I/F, as
     mosaic_benchmark.display_scale): {"blacks": {filter: I/F}, "white": I/F, "gamma"}. Where the body fills
@@ -3794,7 +3980,11 @@ def _tile_made(u, n, cache, scale, base):
         with (calibration.hdr_capture() if HDR_ON else contextlib.nullcontext(None)) as sink:
             body = on_disk(u, u["frames"][n])
             sky_tile = mosaic_sky_tile(u, scale, disk, u["frames"][n])
-            drawn = tile_scale(scale, f, bool(u.get("movie") or disk or sky_tile is not None), seen, disk, body, exposure, t,
+            # (a frame with a white of its own, frame_whites: drawn on it, kept in its report for one_white)
+            own = frame_scale(scale, fid)
+            if own is not scale:
+                seen["frame_white"] = own["white"]
+            drawn = tile_scale(own, f, bool(u.get("movie") or disk or sky_tile is not None), seen, disk, body, exposure, t,
                                not _ring(u), u["key"][0] in SPECKS, u["key"][2] == "N",
                                mosaic_sky_most(scale) if sky_tile else None, sky_tile)
             if u.get("movie"):
@@ -3887,7 +4077,10 @@ def _tile_made(u, n, cache, scale, base):
             _keep_made(base + ".png", crop)
             _keep_tile_map(sink, image, side, crop, base)
             if not rep.get("blown"):
-                _register(u, n, out, crop, cache, scale)
+                # (registered on the picture as the pass's white draws it: a frame's own white must not move the
+                # stabilization, the bench of 12-03: daphnis17's pointing_jitter 0 -> 4.2 px)
+                _register(u, n, out, crop if own is scale else _shade_rgb(crop, own["white"] / scale["white"],
+                                                                          scale.get("gamma", 2.2)), cache, scale)
             out["outline"] = _corners(out, crop[..., 3])
             if out.get("lost", 0.0) > MOVIE_LOST:
                 out["lost_inside"] = lost_inside(crop[..., 3])
@@ -10109,6 +10302,14 @@ def one_white(tiles, scale):
     (2017-03-04) alternates short and long exposures through each filter, and its sets took a 2 s RED frame (long
     white 0.086 I/F) with 0.1-0.18 s GRN and BL1 frames (pass white 0.31): RED drawn 3.6 times as bright, the rings
     pink. scale None: only whether they are mixed (a gain of 1 per long tile)."""
+    if any(t.get("frame_white") for t in tiles):
+        # a movie whose frames have whites of their own (frame_whites): the set's tiles put on the highest of them
+        # (gains at most 1), so its bands keep their balance; scale None: whether they differ
+        if scale is None:
+            return {id(t): 1.0 for t in tiles} if len({t.get("frame_white") for t in tiles}) > 1 else {}
+        ws = [t.get("frame_white") or scale.get("white") for t in tiles]
+        top = max(ws)
+        return {id(t): w / top for t, w in zip(tiles, ws) if top and abs(w / top - 1) > 1e-4}
     long = [t for t in tiles if t.get("white")]
     if not long or len(long) == len(tiles):
         return {}
