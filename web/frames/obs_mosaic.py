@@ -3935,7 +3935,7 @@ def frame_whites(u, scale, own=None, note=None):
     times higher as the pass's white sits over the pass's brightest top (a white set over every frame's top, by a
     glint or by junk, is followed down too). The shares of all filters make one track through each stretch of the
     movie (movie_track; a pause STRETCH_GAP times the movie's usual step starts another; a frame with no top of its
-    own, a frame of sky, takes the nearest frame's), followed as far as MOVIE_FOLLOW (movie_followed), at most
+    own, a frame of sky, takes the brighter of its neighbours'), followed as far as MOVIE_FOLLOW (movie_followed), at most
     MOVIE_MOST under the pass's white. Only frames whose white differs from the pass's are listed. The pass's scale
     itself is never changed. note: a dict given here gets "rel" and "track" (each frame's share and the track's)."""
     frames = u["frames"]
@@ -3970,7 +3970,14 @@ def frame_whites(u, scale, own=None, note=None):
         known = [k for k in ks if rel[k] is not None]
         if not known:
             continue
-        near = [min(known, key=lambda q: abs(q - k)) for k in ks]
+        # (a frame with no top of its own goes with the brighter of the frames with one either side of it, so a run of
+        # them goes one way: by the nearest, the six alike frames of sky between 121SA NALGTNG002's two scenes were
+        # split down the middle, three left as they were and three brightened five times)
+        def beside(k):
+            sides = [q for q in (max((q for q in known if q < k), default=None),
+                                 min((q for q in known if q > k), default=None)) if q is not None]
+            return max(sides, key=lambda q: rel[q])
+        near = [k if rel[k] is not None else beside(k) for k in ks]
         track = movie_track([rel[q] for q in near], hard=[must[q] for q in near])
         for k, t, share in zip(ks, track, movie_followed(track, gamma)):
             tracks[k] = float(t)

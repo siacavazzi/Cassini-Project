@@ -93,6 +93,10 @@ def test_a_frame_of_sky_goes_with_its_neighbours():
     tops = [0.05, 0.05, None, 0.05, 0.05, 0.05] + [1.0] * 6
     g, _ = _gains(tops)
     assert g[2] == g[1] > 5
+    # (a run of them between two scenes goes one way, with the brighter: none of it is brightened)
+    tops = [1.0] * 6 + [None] * 6 + [0.05] * 6
+    g, _ = _gains(tops)
+    assert (g[:12] == 1.0).all() and g[14] > 5
 
 
 def test_a_pause_starts_another_stretch():
