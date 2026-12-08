@@ -3608,9 +3608,9 @@ def own_tops(u, scale, note=None, hand=True, lit=None):
                     still = still_white(lbl, iof, blacks[fr[2]], gamma, float(np.mean(clip)) if clip is not None else 0.0)
                 if note is not None:
                     seen[fr[1]] = (sky, least - blacks[fr[2]], still)
-                if lit and ((mostly and 1.0 - sky >= lit and least > blacks[fr[2]] + FRAME_SKY_LEVEL * toe)
-                            or (sky is None and still is None)):
-                    # (and in a pass with no dark sky, where every frame is scene, a frame its still draws nothing of)
+                if lit and mostly and 1.0 - sky >= lit and least > blacks[fr[2]] + FRAME_SKY_LEVEL * toe:
+                    # (not a frame its still draws nothing of in a pass with no dark sky: 289SA AURSTARE001's night
+                    # side, all grain on a white of a hundred-thousandth, was taken for a changing scene)
                     top = (least, least)
                 if still is not None:
                     hard = least
