@@ -1,15 +1,17 @@
-# Image benchmark: e1143b72a761 against 72b4deeb9352
+# Image benchmark: 5048c44ab320 against 72b4deeb9352
 
-**NEEDS EYES**. 2 items: 0 identical, 2 changed (0 outside the target), 0 not built.
+**NEEDS EYES**. 4 items: 2 identical, 2 changed (0 outside the target), 0 not built.
 
 - target items with a measure worse (look at them): ringmovie04-movie
 
-Built in 2 min (base) and 2 min (candidate). Targets: ringmovie04-movie, saturn08-fullblack-movie.
+Built in 3 min (base) and 3 min (candidate). Targets: ringmovie04-movie, saturn08-fullblack-movie.
 
 | item | group | status | pictures changed | moved >8 levels (worst) | largest change (levels) | worse by measure | note |
 |---|---|---|---|---|---|---|---|
 | ringmovie04-movie | target | changed | 44/44 | 0.00% |  | frame000.webp: lit area's centre moved 285 px |  |
 | saturn08-fullblack-movie | target | changed | 84/84 | 0.91% | 247 |  |  |
+| mimas015-mosaic | hard | identical | 0/0 | 0.00% |  |  |  |
+| helene027-movie | hard | identical | 0/29 | 0.00% |  |  |  |
 
 Sheets: `sheets/<item>.jpg` (base | candidate | difference x4, with 1:1 crops of the place that changed most).
 
