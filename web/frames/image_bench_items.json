@@ -1,147 +1,1093 @@
 {
  "_about": "The image regression benchmark's pictures (web/frames/image_bench.py, docs/image-benchmark.md). Each item is one frame id: a still is that frame processed alone, a composite the camera window's filter set holding it, a pass the pass it is in (a mosaic's finished picture, a mosaic movie's last rolling picture, a movie's every frame, and for a toss-up pass playing as a movie its Mosaic view at the frames mosaic_views lists, 1 the first), all made by the pre-build's own makers. group: hard = a case an earlier change fixed or broke, plain = a picture that must not change unless a change means to. Changing this list changes every cached base result (they are keyed by its hash). checks: the item's defect checks beyond its kind's defaults (bench_checks/, docs/image-benchmark.md), {name: parameters} or {name: false} to drop a default one. colors: draw the item in another colour style (eye = Natural color (emulated)).",
  "items": [
-  {"name": "ringsFA-mosaic", "kind": "pass", "frame": "W1865195196_7", "group": "hard", "watch": "outer ring steps (#457), green and pink tiles and the white block (#456)", "checks": {"gray_colour": {}}},
-  {"name": "earthsmiled-mosaic", "kind": "pass", "frame": "W1752967209_1", "group": "hard", "watch": "ring seams, ring colour registration, lime patch by the limb (#403)", "checks": {"gray_colour": {}}},
-  {"name": "ringmosaic04-mosaic", "kind": "pass", "frame": "W1477671380_1", "group": "hard", "watch": "ring steps at every seam (#449 ring epoch redraw)", "checks": {"gray_colour": {}, "clipped_white": {"max": 0.01}}},
-  {"name": "storm143-mosaicmovie", "kind": "pass", "frame": "W1673488921_1", "group": "hard", "watch": "Saturn storm map 2011-01-12 (143SA REGMAP003 WAC, an MT3 base under MT3/CB2/MT2): the edge does not fade dark into the methane base, no light fingers or notches (#676)"},
-  {"name": "shadow-mosaic", "kind": "pass", "frame": "W1537023863_1", "group": "hard", "watch": "In Saturn's Shadow (PIA08329): rings, disk, E ring", "checks": {"gray_colour": {}}},
-  {"name": "photlit039-mosaic", "kind": "pass", "frame": "W1550696891_1", "group": "hard", "watch": "black square on the disk (#396-#402 saturated fill)", "checks": {"gray_colour": {}}},
-  {"name": "jupiter-atmos-mosaic", "kind": "pass", "frame": "N1357045948_2", "group": "hard", "watch": "gray ghost panel by the terminator (#455 undrawn blacks)", "checks": {"gray_colour": {}}},
-  {"name": "enceladus-spol-mosaic", "kind": "pass", "frame": "N1858933183_1", "group": "hard", "watch": "the crescent must stay gray, not white (#456 edge test)", "checks": {"clipped_white": {"max": 0.005}}},
-  {"name": "satellorb-centre", "kind": "still", "frame": "N1455663489_1", "group": "hard", "watch": "centred on Saturn, not on a 1 px Enceladus (#450)"},
-  {"name": "daphnis09-movie", "kind": "pass", "frame": "N1627449306_1", "group": "hard", "watch": "A ring must not go black (#400 speck veil)"},
-  {"name": "ringclose124-movie", "kind": "pass", "frame": "N1641890798_1", "group": "hard", "watch": "ring close-up not drawn as glow (#401)", "checks": {"gray_colour": {}}},
-  {"name": "gring-still", "kind": "still", "frame": "N1572059544_1", "group": "hard", "watch": "G ring frame keeps its glow rule (#401)"},
-  {"name": "plume279-movie", "kind": "pass", "frame": "N1876470940_1", "group": "hard", "watch": "backlit Enceladus plume movie: the moon, not the plume, holds still (steady7 outline check, phase_correlate without the half-pixel bias)"},
-  {"name": "plume-bloom-still", "kind": "still", "frame": "N1831473782_1", "group": "hard", "watch": "CCD column bloom and Saturnshine night side"},
-  {"name": "approach-movie", "kind": "pass", "frame": "N1455700978_1", "group": "hard", "watch": "approach movie exposure from frame to frame (#445 evened frames)", "checks": {"gray_colour": {}}},
-  {"name": "ringmovie04-movie", "kind": "pass", "frame": "N1477691357_1", "group": "hard", "watch": "ring movie brightness (#402 movie headroom)"},
-  {"name": "telesto-composite", "kind": "composite", "frame": "N1831467690_1", "group": "hard", "watch": "Telesto colour frame: no white crescent or ghost (sampler pre-existing defect)"},
-  {"name": "moon99-composite", "kind": "composite", "frame": "W1313634417_1", "group": "plain", "watch": "Earth's Moon in colour, 1999 flyby"},
-  {"name": "venus99-still", "kind": "still", "frame": "N1308947228_1", "group": "plain", "watch": "Venus flyby flat field frame"},
-  {"name": "masursky-still", "kind": "still", "frame": "N1327293041_1", "group": "plain", "watch": "asteroid Masursky, a few pixels"},
-  {"name": "jupiter-portrait-composite", "kind": "composite", "frame": "N1356755399_1", "group": "plain", "watch": "Jupiter in natural colour"},
-  {"name": "approach-composite", "kind": "composite", "frame": "N1455630732_1", "group": "plain", "watch": "Saturn on approach in colour"},
-  {"name": "phoebe-mosaic", "kind": "pass", "frame": "N1465677502_2", "group": "plain", "watch": "Phoebe close pass, no green or purple fringes (#396-#403)"},
-  {"name": "titan04-composite", "kind": "composite", "frame": "W1481651010_2", "group": "plain", "watch": "Titan's haze limb in colour"},
-  {"name": "saturn05-movie", "kind": "pass", "frame": "W1486379273_1", "group": "plain", "watch": "Saturn 3x3 movie, WAC; no doubled Saturn (odd_frame: frame014 drew a channel 102 px off before #525)", "checks": {"gray_colour": {}}},
-  {"name": "rhea-glocol-composite", "kind": "composite", "frame": "N1499996986_6", "group": "plain", "watch": "Rhea in colour"},
-  {"name": "hyperion-mosaic", "kind": "pass", "frame": "N1506391196_2", "group": "plain", "watch": "Hyperion close flyby", "checks": {"gray_colour": {}}},
-  {"name": "rhea-mosaic", "kind": "pass", "frame": "N1511726777_2", "group": "plain", "watch": "Rhea regional map, colour registration (Rhea REGCOL +22,-18 px)"},
-  {"name": "titan-globmap-mosaic", "kind": "pass", "frame": "N1536367860_1", "group": "plain", "watch": "Titan global map, a filled pass (detail filter)", "checks": {"gray_colour": {}}},
-  {"name": "equinox-shadow-still", "kind": "still", "frame": "N1628666718_1", "group": "plain", "watch": "rings at equinox, very dim"},
-  {"name": "kiviuq-still", "kind": "still", "frame": "N1557228457_1", "group": "plain", "watch": "outer irregular moon, a dot"},
-  {"name": "prometheus-still", "kind": "still", "frame": "N1557124771_1", "group": "plain", "watch": "Prometheus and the F ring"},
-  {"name": "pan07-still", "kind": "still", "frame": "N1558590310_1", "group": "plain", "watch": "Pan in the Encke gap, a speck"},
-  {"name": "iapetus-mosaic", "kind": "pass", "frame": "N1568157369_2", "group": "plain", "watch": "Iapetus close flyby, dark material not black holes (#407)"},
-  {"name": "iapetus-composite", "kind": "composite", "frame": "N1568131481_2", "group": "plain", "watch": "Iapetus in colour"},
-  {"name": "enceladus-composite", "kind": "composite", "frame": "N1602286223_2", "group": "plain", "watch": "Enceladus in colour"},
-  {"name": "mimas-mosaic", "kind": "pass", "frame": "N1644782658_1", "group": "plain", "watch": "Mimas, small mosaic"},
-  {"name": "storm-composite", "kind": "composite", "frame": "N1677429213_1", "group": "plain", "watch": "Saturn's 2011 storm in colour"},
-  {"name": "methone-movie", "kind": "pass", "frame": "N1716193864_1", "group": "plain", "watch": "Methone, egg-shaped small moon"},
-  {"name": "hexagon-composite", "kind": "composite", "frame": "N1732691523_1", "group": "plain", "watch": "north polar vortex in colour"},
-  {"name": "dione-mosaic", "kind": "pass", "frame": "N1820404446_1", "group": "plain", "watch": "Dione regional map"},
-  {"name": "enceladus15-movie", "kind": "pass", "frame": "N1820439208_1", "group": "plain", "watch": "Enceladus movie"},
-  {"name": "telesto-movie", "kind": "pass", "frame": "N1831466328_1", "group": "plain", "watch": "Telesto close movie"},
-  {"name": "daphnis17-movie", "kind": "pass", "frame": "N1863267115_1", "group": "plain", "watch": "Daphnis in the Keeler gap, ring waves; no repeated frames (#577) and no frames jumping between two places (odd_frame)"},
-  {"name": "pan17-movie", "kind": "pass", "frame": "N1867599811_1", "group": "plain", "watch": "Pan close flyby"},
-  {"name": "titan-cloud-mosaic", "kind": "pass", "frame": "N1883839650_1", "group": "plain", "watch": "Titan clouds near the end of the mission", "checks": {"gray_colour": {}}},
-  {"name": "earth-fb-still", "kind": "still", "frame": "N1870757502_1", "group": "plain", "watch": "Earth seen from Saturn, a dot"},
-  {"name": "enceladus15-composite", "kind": "composite", "frame": "N1820444140_1", "group": "plain", "watch": "Enceladus in colour, 2015"},
-  {"name": "titan17-composite", "kind": "composite", "frame": "N1883848034_1", "group": "plain", "watch": "Titan two-filter colour (approximate colour)"},
-  {"name": "tossup-ring-108ri", "kind": "pass", "frame": "N1617917527_1", "group": "hard", "watch": "a toss-up ring pass playing as a movie (108RI MNRNGSHAD005): its Mosaic view on the way and finished, the ring registration on every tile (#503)", "mosaic_views": [12, 18, 24, 29]},
-  {"name": "titan127-movie", "kind": "pass", "frame": "N1646512613_1", "group": "hard", "watch": "Titan cloud watch 127TI CLOUD001 (2010-03-05) plays in colour, not black and white (#475 pair colour)", "checks": {"gray_colour": {"max_gray": 0.2}}},
-  {"name": "june2004-mosaic", "kind": "pass", "frame": "N1466207340_1", "group": "hard", "watch": "Saturn 2004-06-17 2X2PLRNC015 (polarized BL2/GRN/CB1) in colour, not gray (#483)", "checks": {"gray_colour": {}}},
-  {"name": "saturn-limb-still", "kind": "still", "frame": "N1469611288_1", "group": "hard", "watch": "Saturn's limb on black sky: no black gap and grainy halo past it (#574 sky smoothing lift)", "checks": {"limb_halo": {}}},
-  {"name": "enceladus-eye-composite", "kind": "composite", "frame": "N1602286223_2", "colors": "eye", "group": "hard", "watch": "Enceladus IR3/GRN/UV3 in Natural color (emulated): near gray, not orange (#570 eye colours)", "checks": {"body_tint": {}}},
-  {"name": "impact293-movie", "kind": "pass", "frame": "N1884113057_1", "group": "hard", "watch": "293SA IMPACTOBS001 (2017) colour movie: its MT3 frame (7) drawn gray between colour frames, no set drawn for it (odd_frame 18.4 on main 16b3f6c4; known defect, 11-19 spot check)"},
-  {"name": "mimas167-mosaic", "kind": "pass", "frame": "N1717571087_1", "group": "hard", "watch": "colour fringes on every crater: the GRN and UV3 frames of a pointing drawn 1.4 to 3.7 degrees turned from the clear frame (SPICE's twist the wrong way round), which colour registration only moved"},
-  {"name": "titanwac17-haze", "kind": "still", "frame": "W1878376655_1", "group": "hard", "watch": "Titan's haze and its scattered-light halo fade into the sky, no hard rim on black (gentler blacks, Sam 11-19)"},
-  {"name": "saturn07-deck", "kind": "composite", "frame": "N1565100696_1", "group": "hard", "watch": "low-contrast cloud deck close-up shows its cloud structure, not a plain peach square (regression 11-20)"},
-  {"name": "saturn07-deck2", "kind": "composite", "frame": "N1565242114_1", "group": "hard", "watch": "low-contrast cloud deck close-up shows its cloud structure, not a plain peach square (regression 11-20)"},
-  {"name": "titan08-mt1", "kind": "still", "frame": "N1578275934_1", "group": "hard", "watch": "Titan MT1 close-up shows its haze and clouds, not a white square; compression blocks not pushed (regression 11-20)"},
-  {"name": "rings08-bright", "kind": "still", "frame": "N1585900002_1", "group": "hard", "watch": "B ring close-up not washed out to white; Cassini division strip keeps its ringlets (regression 11-20)"},
-  {"name": "mimas04-movie", "kind": "pass", "frame": "N1466584338_1", "group": "hard", "watch": "Mimas 2004 (000OT TIMIIA001) colour movie: its glare-lit sky not magenta, the set's channels raised by one share of their sky"},
-  {"name": "aurstare289-movie", "kind": "pass", "frame": "N1881961534_1", "group": "hard", "watch": "289SA AURSTARE001 N (2017) aurora stare: opened on a white frame of the lit limb 6,500 px away (the stare before it, cut by ZOOM) and ended on one 2,700 px off; no white flash (_lone_ends)"},
-  {"name": "jupiter-tint-movie", "kind": "pass", "frame": "W1353347546_1", "group": "hard", "watch": "C23JU 6ATM2X2B037 W_10 (2000) Jupiter 80 px across a WAC movie, every frame tinted from its colour set: blown white, gray and yellow frame to frame (the tint's brightness matched on the sky's noise); one steady colour (tinted_frame)"},
-  {"name": "wind170-movie", "kind": "pass", "frame": "N1724399336_1", "group": "hard", "watch": "170SA WIND5HR005 N_1 (2012): last cycle's MT2 lost 254 lines and jumped back two cycles (85 px), then its MT3 played near black; no hop, no dark last frame (_shown_of)"},
-  {"name": "albiorix129-movie", "kind": "pass", "frame": "N1650145965_1", "group": "hard", "watch": "129OT OUTERSATS002 Albiorix (2010), a moon its frames never show: stabilization matched its square's noise and the stars hopped 15 to 45 px frame to frame; stars steady (_shift_onto, steady9)"},
-  {"name": "aurora101-movie", "kind": "pass", "frame": "W1611761388_1", "group": "hard", "watch": "101SA AURORA003 W (2009) colour movie: its unfit MT3 frame (28) held one 22 minutes back and Saturn jumped to that frame's size and place for one frame (odd_frame 88); held to its own moment (_shown_of)"},
-  {"name": "approach04-movie", "kind": "pass", "frame": "N1460416300_1", "group": "hard", "watch": "C44SA APPRMOVM001 (2004 approach) colour movie: two clear _2 frames (45, 46) drawn as a clipped white sliver of Saturn between colour frames (odd_frame 44)"},
-  {"name": "saturn07-fullblack-movie", "kind": "pass", "frame": "N1551253524_1", "group": "hard", "watch": "spot 11-20: Full keeps the black sky Processed has"},
-  {"name": "saturn08w-fullblack-movie", "kind": "pass", "frame": "W1602057697_1", "group": "hard", "watch": "spot 11-20: Full keeps the black sky Processed has"},
-  {"name": "saturn13-fullblack-movie", "kind": "pass", "frame": "N1741151683_1", "group": "hard", "watch": "spot 11-20: Full keeps the black sky Processed has"},
-  {"name": "saturn08-fullblack-movie", "kind": "pass", "frame": "N1601603945_1", "group": "hard", "watch": "spot 11-20: Full keeps the black sky Processed has"},
-  {"name": "pan09-banding-movie", "kind": "pass", "frame": "N1622390734_1", "group": "hard", "watch": "spot 11-20: no sky banding at Full where Processed's sky is black"},
-  {"name": "storm13-night-composite", "kind": "composite", "frame": "W1756377010_1", "group": "hard", "watch": "2013 storm crescent (196SA STORMW014, no sky): Saturn's night side dim ringshine, not lifted to a third of white (taste call 31)"},
-  {"name": "night-washout-composite", "kind": "composite", "frame": "W1729024337_1", "group": "hard", "watch": "Saturn crescent with no sky: the night side was drawn washed-out gray; dim ringshine kept (taste call 31)"},
-  {"name": "night-dark-composite", "kind": "composite", "frame": "W1738173795_1", "group": "hard", "watch": "Saturn night side already near black: keeps its faint glow and stars, never crushed (taste call 31 guard)"},
-  {"name": "storm13-night-movie", "kind": "pass", "frame": "W1756377010_1", "group": "hard", "watch": "the 2013 storm crescent's pass as a movie: its night side as dim as the still's (taste call 31)"},
-  {"name": "himalia00-movie", "kind": "pass", "frame": "N1355863292_2", "group": "hard", "watch": "Himalia 2000 (Jupiter flyby): a small moon SPICE places several px off; its stabilization square must find the moon (STEADY_SEEN_PAD 24), not fall back to the stars (pointing_jitter 1.3 on main, 9.9 with an 8 px pad)"},
-  {"name": "saturn16-uv2-movie", "kind": "pass", "frame": "N1835156927_1", "group": "hard", "watch": "Saturn 2016 ring movie playing its gray filter: its UV2 frame (29) played its own dark look between clear frames (odd_frame 21); takes the gray frame (held band, HOLD_REACH)"},
-  {"name": "titan16-methane-movie", "kind": "pass", "frame": "N1855129601_1", "group": "hard", "watch": "Titan 2016 movie playing CB3: its MT3 and UV1 frames played their own dark haze (odd_frame 9.7); take the CB3 frame (held band, HOLD_REACH)"},
-  {"name": "skathi11-veil-movie", "kind": "pass", "frame": "N1680197448_1", "group": "hard", "watch": "Skathi 2011 speck movie: a 460 s full-resolution frame among 220 s summed ones every few dozen frames, a gray veil flash (odd_frame 57); held (veiled_frame)"},
-  {"name": "dione139-mosaic", "kind": "pass", "frame": "N1665974059_1", "group": "hard", "watch": "Dione 2010 colour map (139DI REGMAP001): no brightness step across the moon between tile rows, no green band"},
-  {"name": "titan059-mosaic", "kind": "pass", "frame": "N1582413047_1", "group": "hard", "watch": "Titan 2008 CB3/MT1 map (059TI GLOBMAP001): tiles of one brightness and tint"},
-  {"name": "enceladus144-mosaic", "kind": "pass", "frame": "N1675140861_1", "group": "hard", "watch": "Enceladus 2011 plume map (144EN PLMHPHR002): no gray squares under the plume, the jets over black sky"},
-  {"name": "rx-saturn14-movie", "kind": "pass", "frame": "N1792225807_1", "group": "hard", "watch": "Saturn 2014 ring colour scan (209RI RDCOLSCNM001): unfit UV2/UV1 frames 34-35 must not hold the blurred UV3 frame 33 (it played three times); spot 11-22 regression"},
-  {"name": "m-aegaeon15-pass2", "kind": "pass", "frame": "W1829223369_1", "group": "hard", "watch": "spot 11-22 flash/jump: small moons/Jupiter 11-20: AEGAEON movie AEGAEON_ISS_228AG_AEGAEON001_PIE_W_0_r53 (4)"},
-  {"name": "m-himalia00-pass", "kind": "pass", "frame": "N1355863292_2", "group": "hard", "watch": "spot 11-22 flash/jump: small moons/Jupiter 11-20: HIMALIA movie HIMALIA_VIMS_C23HI_HIMA1X1001_PRIME_N_0 (20)"},
-  {"name": "m-mundilfari07-pass", "kind": "pass", "frame": "N1557225940_1", "group": "hard", "watch": "spot 11-22 flash/jump: small moons/Jupiter 11-20: MUNDILFARI movie MUNDILFARI_ISS_044OT_OUTERSATS127_PRIME_N_0_c1 (11)"},
-  {"name": "m-pallene17-pass", "kind": "pass", "frame": "N1862704239_1", "group": "hard", "watch": "spot 11-22 flash/jump: small moons/Jupiter 11-20: PALLENE movie PALLENE_ISS_256RI_ARCORBIT001_PRIME_N_0_r32.5 (15)"},
-  {"name": "rx-saturn09-movie", "kind": "pass", "frame": "N1628567068_1", "group": "hard", "watch": "spot 11-22 flash/jump: rand-movie: SATURN_ISS_116RI_SHADBNDLE001_PRIME_N_0_r44_g9 (54 frames, 2009-222T0)"},
-  {"name": "rx-sun02-cruise", "kind": "pass", "frame": "N1405400916_1", "group": "hard", "watch": "spot 11-22 flash/jump: odd-cruise: SUN_ISS_C33IC_SCATLIGHT001_PRIME_N_1_g9 (11 frames, 2002-196T0)"},
-  {"name": "ry-methone12-movie", "kind": "pass", "frame": "N1733983737_1", "group": "hard", "watch": "spot 11-22 flash/jump: target-movie: METHONE_ISS_176RI_ARCORBIT001_PRIME_N_0_r64.5 (47 frames, 2012-347T0)"},
-  {"name": "rz-enceladus13-movie", "kind": "pass", "frame": "N1746102589_1", "group": "hard", "watch": "spot 11-22 flash/jump: movie ENCELADUS_ISS_188EN_PLMMPMR001_PIE_N_0_r65 (62 fr)"},
-  {"name": "m-janus10-pass", "kind": "pass", "frame": "N1648397319_1", "group": "hard", "watch": "spot 11-22 lifted gray sky / colour after #609: small moons/Jupiter 11-20: JANUS movie JANUS_ISS_128JA_MUTUALEVE004_PRIME_N_0_r5"},
-  {"name": "rz-saturn12-movie", "kind": "pass", "frame": "N1733625714_1", "group": "hard", "watch": "spot 11-22 lifted gray sky / colour after #609: spot 11-20 movie SATURN_ISS_176SA_AURSTARE002_UVIS_N_0_r100 (49 fr) | KNOWN FAIL"},
-  {"name": "rz-saturn09-movie3", "kind": "pass", "frame": "N1633636904_1", "group": "hard", "watch": "spot 11-22 lifted gray sky / colour after #609: spot 11-20 movie SATURN_ISS_119SU_SWAURPTG007_CAPS_N_0_r100 (97 fr) | KNOWN FAIL"},
-  {"name": "m-pallene06-still", "kind": "still", "frame": "N1523883045_1", "group": "hard", "watch": "spot 11-22 lifted gray sky / colour after #609: small moons/Jupiter 11-20: PALLENE still ISSNA (CL1,CL2) | KNOWN FAILURE"},
-  {"name": "m-calypso05-still", "kind": "still", "frame": "N1511290086_1", "group": "hard", "watch": "spot 11-22 lifted gray sky / colour after #609: small moons/Jupiter 11-20: CALYPSO still ISSNA (CL1,CL2) | KNOWN FAILURE"},
-  {"name": "m-polydeuces12-still", "kind": "still", "frame": "N1726540043_1", "group": "hard", "watch": "spot 11-22 lifted gray sky / colour after #609: small moons/Jupiter 11-20: POLYDEUCES still ISSNA (CL1,CL2) | KNOWN FAILURE"},
-  {"name": "m-siarnaq10-still", "kind": "still", "frame": "N1671700783_1", "group": "hard", "watch": "spot 11-22 lifted gray sky / colour after #609: small moons/Jupiter 11-20: SIARNAQ still ISSNA (BL1,CL2) | KNOWN FAILURE"},
-  {"name": "m-telesto06-still", "kind": "still", "frame": "W1524686058_1", "group": "hard", "watch": "spot 11-22 lifted gray sky / colour after #609: small moons/Jupiter 11-20: TELESTO still ISSWA (CL1,CL2) | KNOWN FAILURE"},
-  {"name": "rz-iapetus11-still", "kind": "still", "frame": "N1686229427_1", "group": "hard", "watch": "spot 11-22 lifted gray sky / colour after #609: spot 11-20 still ISSNA (CL1,CL2) IAPETUS | KNOWN FAILURE"},
-  {"name": "aurstare13-movie", "kind": "pass", "frame": "N1740330477_1", "group": "hard", "watch": "182SA AURSTARE001 night side: drawn near white on 7d4edf16"},
-  {"name": "m-io00-pass", "kind": "pass", "frame": "N1356924114_2", "group": "hard", "watch": "spot 11-23 hold regression: small moons/Jupiter 11-20: IO movie IO_VIMS_C23IO_IOECL001_PRIME_N_0_r26.5 (88)"},
-  {"name": "adj-m-io00-pass-yr", "kind": "pass", "frame": "N1357078639_3", "group": "hard", "watch": "spot 11-23 hold regression: same target/kind other year as m-io00-pass: IO_ISS_C23IO_IOECLPSC_PRIME_N_0_r72_c1 2001-001T2"},
-  {"name": "adj-m-jupiter01-pass2-obs", "kind": "pass", "frame": "N1356899720_4", "group": "hard", "watch": "spot 11-23 hold regression: same observation as m-jupiter01-pass2: JUPITER_CIRS_C23JU_FEATURE004_PRIME_N_0_g3"},
-  {"name": "rz-saturn06-movie", "kind": "pass", "frame": "N1536743096_1", "group": "hard", "watch": "spot 11-23 hold regression: spot 11-20 movie SATURN_ISS_028RI_HIPHASA001_PRIME_N_0_r57_g8 (14 fr)"},
-  {"name": "ry-saturn16-movie2", "kind": "pass", "frame": "N1835156927_1", "group": "hard", "watch": "spot 11-23 hold regression: spot 11-20 ring-movie: SATURN_ISS_232RI_RINGCAL001_PRIME_N_0 (52 frames, 2016-057T0)"},
-  {"name": "ry-dione17-movie", "kind": "pass", "frame": "N1874248538_1", "group": "hard", "watch": "spot 11-23 hold regression: spot 11-20 target-movie: DIONE_ISS_275DI_HIPHASE001_VIMS_N_0_r84_c1 (15 frames, 2017-143T1)"},
-  {"name": "adj-rz-enceladus06-movie-yr", "kind": "pass", "frame": "W1584043691_2", "group": "hard", "watch": "spot 11-23 hold regression: same target/kind other year as rz-enceladus06-movie: ENCELADUS_ISS_061EN_FP3HOTSPT001_CIRS_W_1_r75 2008-072T1"},
-  {"name": "adj-ry-saturn04-mosaic-obs", "kind": "pass", "frame": "N1472136099_1", "group": "hard", "watch": "spot 11-23 hold regression: same observation as ry-saturn04-mosaic: SATURN_ISS_000SA_AURORAA011_UVIS_N_0"},
-  {"name": "rz-saturn09-movie2", "kind": "pass", "frame": "W1611761388_1", "group": "hard", "watch": "spot 11-23 hold regression: spot 11-20 movie SATURN_ISS_101SA_AURORA003_UVIS_W_0_g3 (42 fr)"},
-  {"name": "rz-saturn17-movie3", "kind": "pass", "frame": "N1877993177_1", "group": "hard", "watch": "spot 11-23 hold regression: spot 11-20 movie SATURN_ISS_282RI_HRESCOLBC001_PRIME_N_0_g3 (14 fr)"},
-  {"name": "rx-saturn05-movie", "kind": "pass", "frame": "W1486551174_1", "group": "hard", "watch": "spot 11-23 hold regression: spot 11-20 rand-movie: SATURN_ISS_003SA_3X3MOVIEA003_PRIME_W_0 (27 frames, 2005-039T1)"},
-  {"name": "rz-saturn08-movie", "kind": "pass", "frame": "W1600444766_1", "group": "hard", "watch": "spot 11-23 hold regression: spot 11-20 movie SATURN_IOSIC_085RI_VCASLSLP001_SI_W_0_g9 (22 fr)"},
-  {"name": "regmap195-titan-movie", "kind": "pass", "frame": "N1753528994_1", "group": "hard", "watch": "Titan T-93 NAC (195TI REGMAP001 N 1): stretched 3.4x its still from its 1st percentile, grain, specks and line bands up (Titan thread, Sam 12-01); no harsher than the still"},
-  {"name": "compsit003-rings-movie", "kind": "pass", "frame": "W1755029119_1", "group": "hard", "watch": "Saturn 2013-08-12 (196SA COMPSIT003): the rings crushed to black in Full while Color kept them (Sam 12-01); tile own black 0.040 over a sky of 0.003"},
-  {"name": "featrak191-movie", "kind": "pass", "frame": "W1749054357_1", "group": "hard", "watch": "Saturn 2013 feature track (191SA FEATRAK001 W): 178 of 216 tiles drawn 3-22x their sky's black"},
-  {"name": "lrmonitor197-movie", "kind": "pass", "frame": "N1757152455_1", "group": "hard", "watch": "Titan 2013 (197TI LRMONITOR002): 103 of 131 tiles drawn 3-5x their sky's black, haze crushed"},
-  {"name": "tea181-movie", "kind": "pass", "frame": "N1740007676_1", "group": "hard", "watch": "Titan 2013 (181TI TEA002): 77 of 79 tiles drawn 3-7x their sky's black"},
-  {"name": "mutualeve189-movie", "kind": "pass", "frame": "N1747230021_1", "group": "hard", "watch": "Mimas 2013 mutual event (189MI MUTUALEVE001): every tile 3-9x its sky's black"},
-  {"name": "spokemov183-movie", "kind": "pass", "frame": "W1741302783_1", "group": "hard", "watch": "ring spokes 2013 (183RI SPOKEMOV001): every tile 3-12x its sky's black, not by the whole-codes rule (watch, may stay known)"},
-  {"name": "halo024F-mosaicmovie", "kind": "pass", "frame": "N1526345266_3", "group": "hard", "watch": "2006 halo search (024SA HALOSRCHF001, 16 laps): fifth place's GRN loses 3-5% every lap after the first; it stayed frozen on lap 1 (stuck mosaic movies, _overdue)"},
-  {"name": "halo024C-mosaicmovie", "kind": "pass", "frame": "N1526103044_1", "group": "hard", "watch": "2006 halo search (024SA HALOSRCHC001, 13 laps): a place frozen 9 laps behind by lossy copies (stuck mosaic movies, _overdue)"},
-  {"name": "rpx048-mosaicmovie", "kind": "pass", "frame": "W1563846943_1", "group": "hard", "watch": "ring plane crossing 2007 (048RI RPX10PH001): empty, unplaced and lossy copies; places held up to 5 laps (empty holds are kept)"},
-  {"name": "titan-s09-mosaicmovie", "kind": "pass", "frame": "N1491009791_2", "group": "hard", "watch": "Titan 2005 (S09 DOY 091 trigger, UV3): place 1 lost 3-12% for six laps and stayed on lap 2 (stuck mosaic movies, _overdue)"},
-  {"name": "halo024D-mosaicmovie", "kind": "pass", "frame": "N1526189445_1", "group": "hard", "watch": "2006 halo search (024SA HALOSRCHD001, NAC): one lossy copy late in the pass held its place past a lap (stuck mosaic movies, _overdue: from frame 44 of 50)"},
-  {"name": "featrak238-mosaicmovie", "kind": "pass", "frame": "W1847807283_1", "group": "hard", "watch": "Saturn 2016 (238SA FEATRAK001, WAC colour): two lossy copies late in the pass held a place past a lap (stuck mosaic movies, _overdue: from frame 91 of 111)"},
-  {"name": "featmap238-mosaicmovie", "kind": "pass", "frame": "W1847697566_1", "group": "hard", "watch": "Saturn 2016 (238SA FEATMAP001, WAC methane/continuum): lossy copies held places past a lap (stuck mosaic movies, _overdue: from frame 49 of 62)"},
-  {"name": "approach00A-mosaicmovie", "kind": "pass", "frame": "N1475239000_1", "group": "hard", "watch": "Saturn approach 2004 (00ASA 2X2MOVIEA009, NAC, 415 frames): lossy copies at the end held a place past a lap (stuck mosaic movies, _overdue: from frame 399)"},
-  {"name": "npoledyn095-mosaicmovie", "kind": "pass", "frame": "N1606769509_4", "group": "hard", "watch": "Saturn north pole 2008 (095SA NPOLEDYN001 N_0, 9 frames): lossy copies held a place past a lap (stuck mosaic movies, _overdue: from frame 6)"},
-  {"name": "mimas185-mosaic", "kind": "pass", "frame": "N1743593709_1", "group": "hard", "watch": "Mimas 2013 (185MI MIPLUME001): a small lit moon on black sky, blank under the 99th percentile rule (gray fog before, PR 678)"},
-  {"name": "hyperion025-movie", "kind": "pass", "frame": "N1530247610_1", "group": "hard", "mosaic_views": [3, 40, 69], "watch": "Hyperion 2006 (025HY GEOLOG004): its Mosaic view a small moon on black sky, blank before PR 678"},
-  {"name": "iapetus025-mosaic", "kind": "pass", "frame": "N1529732820_1", "group": "hard", "watch": "Iapetus 2006 (025IA HILLSPHEF001): star streaks only before PR 678, the moon now"},
-  {"name": "iapetusnav009-mosaic", "kind": "pass", "frame": "N1496459790_2", "group": "hard", "watch": "Iapetus 2005 nav frames (009SK OPNAV541): a small white highlight on the moon, a flat white cap, stays blank (PR 678 clip rule)"},
-  {"name": "mimas015-mosaic", "kind": "pass", "frame": "N1506716999_1", "group": "hard", "watch": "Mimas 2005 (015OT SATELLORB033): the camera saturated 65% of the moon; its last picture stays blank (PR 678 clip rule)"},
-  {"name": "helene027-movie", "kind": "pass", "frame": "N1534483492_1", "group": "hard", "mosaic_views": [14], "watch": "Helene 2006 (027HE GEOLOG001): Mosaic view a clipped white crescent on the pass's scale; stays blank (PR 678 clip rule)"},
-  {"name": "iapetus049-wac-mosaic", "kind": "pass", "frame": "W1568126188_1", "group": "hard", "watch": "Iapetus 2007 flyby (049IA ORSHIRES001 W_2, 19 tiles): the mosaic as it builds drew the dark terrain a near-black strip for 13 tiles on the finished mosaic's white (the ice of its last tiles); brightened as it builds, the finished mosaic the same picture (scene_dark, scene_step)"},
-  {"name": "ringlit115-mosaic", "kind": "pass", "frame": "W1627391393_1", "group": "hard", "watch": "ring mosaic 2009 (115RI EQLBN001 W_1, 7 tiles): its first tiles, the dim rings, drawn dark until the bright ones came; the dark sky and the finished mosaic as they were (scene_dark, scene_step)"},
-  {"name": "ringshadow112-movie", "kind": "pass", "frame": "W1623172901_1", "group": "plain", "watch": "ring shadow colour movie 2009 (112RI MNRNGSHAD008 W_0, three colour sets 25 minutes apart): the sets as bright as one another (a white of its own for the middle set drew it a third brighter than its neighbours on the same rings, 12-07)"},
-  {"name": "saturn027-movie", "kind": "pass", "frame": "W1534433859_1", "group": "plain", "watch": "Saturn feature track 2006 (027SA FTRACK008 W_0, 9 frames): the same ground as bright from one colour set to the next, the frames where the stabilization puts them (a frame on a white of its own landed 25 px off, 12-07)"},
-  {"name": "aurora071-movie", "kind": "pass", "frame": "W1591602258_1", "group": "plain", "watch": "Saturn aurora movie 2008 (071SA AURMOV002 W_0, 8 frames): long exposures the lit limb saturated, flat grey frames; none lifted (scene_bright)"}
+  {
+   "name": "ringsFA-mosaic",
+   "kind": "pass",
+   "frame": "W1865195196_7",
+   "group": "hard",
+   "watch": "outer ring steps (#457), green and pink tiles and the white block (#456)",
+   "checks": {
+    "gray_colour": {}
+   }
+  },
+  {
+   "name": "earthsmiled-mosaic",
+   "kind": "pass",
+   "frame": "W1752967209_1",
+   "group": "hard",
+   "watch": "ring seams, ring colour registration, lime patch by the limb (#403)",
+   "checks": {
+    "gray_colour": {}
+   }
+  },
+  {
+   "name": "ringmosaic04-mosaic",
+   "kind": "pass",
+   "frame": "W1477671380_1",
+   "group": "hard",
+   "watch": "ring steps at every seam (#449 ring epoch redraw)",
+   "checks": {
+    "gray_colour": {},
+    "clipped_white": {
+     "max": 0.01
+    }
+   }
+  },
+  {
+   "name": "storm143-mosaicmovie",
+   "kind": "pass",
+   "frame": "W1673488921_1",
+   "group": "hard",
+   "watch": "Saturn storm map 2011-01-12 (143SA REGMAP003 WAC, an MT3 base under MT3/CB2/MT2): the edge does not fade dark into the methane base, no light fingers or notches (#676)"
+  },
+  {
+   "name": "shadow-mosaic",
+   "kind": "pass",
+   "frame": "W1537023863_1",
+   "group": "hard",
+   "watch": "In Saturn's Shadow (PIA08329): rings, disk, E ring",
+   "checks": {
+    "gray_colour": {}
+   }
+  },
+  {
+   "name": "photlit039-mosaic",
+   "kind": "pass",
+   "frame": "W1550696891_1",
+   "group": "hard",
+   "watch": "black square on the disk (#396-#402 saturated fill)",
+   "checks": {
+    "gray_colour": {}
+   }
+  },
+  {
+   "name": "jupiter-atmos-mosaic",
+   "kind": "pass",
+   "frame": "N1357045948_2",
+   "group": "hard",
+   "watch": "gray ghost panel by the terminator (#455 undrawn blacks)",
+   "checks": {
+    "gray_colour": {}
+   }
+  },
+  {
+   "name": "enceladus-spol-mosaic",
+   "kind": "pass",
+   "frame": "N1858933183_1",
+   "group": "hard",
+   "watch": "the crescent must stay gray, not white (#456 edge test)",
+   "checks": {
+    "clipped_white": {
+     "max": 0.005
+    }
+   }
+  },
+  {
+   "name": "satellorb-centre",
+   "kind": "still",
+   "frame": "N1455663489_1",
+   "group": "hard",
+   "watch": "centred on Saturn, not on a 1 px Enceladus (#450)"
+  },
+  {
+   "name": "daphnis09-movie",
+   "kind": "pass",
+   "frame": "N1627449306_1",
+   "group": "hard",
+   "watch": "A ring must not go black (#400 speck veil)"
+  },
+  {
+   "name": "ringclose124-movie",
+   "kind": "pass",
+   "frame": "N1641890798_1",
+   "group": "hard",
+   "watch": "ring close-up not drawn as glow (#401)",
+   "checks": {
+    "gray_colour": {}
+   }
+  },
+  {
+   "name": "gring-still",
+   "kind": "still",
+   "frame": "N1572059544_1",
+   "group": "hard",
+   "watch": "G ring frame keeps its glow rule (#401)"
+  },
+  {
+   "name": "plume279-movie",
+   "kind": "pass",
+   "frame": "N1876470940_1",
+   "group": "hard",
+   "watch": "backlit Enceladus plume movie: the moon, not the plume, holds still (steady7 outline check, phase_correlate without the half-pixel bias)"
+  },
+  {
+   "name": "plume-bloom-still",
+   "kind": "still",
+   "frame": "N1831473782_1",
+   "group": "hard",
+   "watch": "CCD column bloom and Saturnshine night side"
+  },
+  {
+   "name": "approach-movie",
+   "kind": "pass",
+   "frame": "N1455700978_1",
+   "group": "hard",
+   "watch": "approach movie exposure from frame to frame (#445 evened frames)",
+   "checks": {
+    "gray_colour": {}
+   }
+  },
+  {
+   "name": "ringmovie04-movie",
+   "kind": "pass",
+   "frame": "N1477691357_1",
+   "group": "hard",
+   "watch": "ring movie brightness (#402 movie headroom)"
+  },
+  {
+   "name": "telesto-composite",
+   "kind": "composite",
+   "frame": "N1831467690_1",
+   "group": "hard",
+   "watch": "Telesto colour frame: no white crescent or ghost (sampler pre-existing defect)"
+  },
+  {
+   "name": "moon99-composite",
+   "kind": "composite",
+   "frame": "W1313634417_1",
+   "group": "plain",
+   "watch": "Earth's Moon in colour, 1999 flyby"
+  },
+  {
+   "name": "venus99-still",
+   "kind": "still",
+   "frame": "N1308947228_1",
+   "group": "plain",
+   "watch": "Venus flyby flat field frame"
+  },
+  {
+   "name": "masursky-still",
+   "kind": "still",
+   "frame": "N1327293041_1",
+   "group": "plain",
+   "watch": "asteroid Masursky, a few pixels"
+  },
+  {
+   "name": "jupiter-portrait-composite",
+   "kind": "composite",
+   "frame": "N1356755399_1",
+   "group": "plain",
+   "watch": "Jupiter in natural colour"
+  },
+  {
+   "name": "approach-composite",
+   "kind": "composite",
+   "frame": "N1455630732_1",
+   "group": "plain",
+   "watch": "Saturn on approach in colour"
+  },
+  {
+   "name": "phoebe-mosaic",
+   "kind": "pass",
+   "frame": "N1465677502_2",
+   "group": "plain",
+   "watch": "Phoebe close pass, no green or purple fringes (#396-#403)"
+  },
+  {
+   "name": "titan04-composite",
+   "kind": "composite",
+   "frame": "W1481651010_2",
+   "group": "plain",
+   "watch": "Titan's haze limb in colour"
+  },
+  {
+   "name": "saturn05-movie",
+   "kind": "pass",
+   "frame": "W1486379273_1",
+   "group": "plain",
+   "watch": "Saturn 3x3 movie, WAC; no doubled Saturn (odd_frame: frame014 drew a channel 102 px off before #525)",
+   "checks": {
+    "gray_colour": {}
+   }
+  },
+  {
+   "name": "rhea-glocol-composite",
+   "kind": "composite",
+   "frame": "N1499996986_6",
+   "group": "plain",
+   "watch": "Rhea in colour"
+  },
+  {
+   "name": "hyperion-mosaic",
+   "kind": "pass",
+   "frame": "N1506391196_2",
+   "group": "plain",
+   "watch": "Hyperion close flyby",
+   "checks": {
+    "gray_colour": {}
+   }
+  },
+  {
+   "name": "rhea-mosaic",
+   "kind": "pass",
+   "frame": "N1511726777_2",
+   "group": "plain",
+   "watch": "Rhea regional map, colour registration (Rhea REGCOL +22,-18 px)"
+  },
+  {
+   "name": "titan-globmap-mosaic",
+   "kind": "pass",
+   "frame": "N1536367860_1",
+   "group": "plain",
+   "watch": "Titan global map, a filled pass (detail filter)",
+   "checks": {
+    "gray_colour": {}
+   }
+  },
+  {
+   "name": "equinox-shadow-still",
+   "kind": "still",
+   "frame": "N1628666718_1",
+   "group": "plain",
+   "watch": "rings at equinox, very dim"
+  },
+  {
+   "name": "kiviuq-still",
+   "kind": "still",
+   "frame": "N1557228457_1",
+   "group": "plain",
+   "watch": "outer irregular moon, a dot"
+  },
+  {
+   "name": "prometheus-still",
+   "kind": "still",
+   "frame": "N1557124771_1",
+   "group": "plain",
+   "watch": "Prometheus and the F ring"
+  },
+  {
+   "name": "pan07-still",
+   "kind": "still",
+   "frame": "N1558590310_1",
+   "group": "plain",
+   "watch": "Pan in the Encke gap, a speck"
+  },
+  {
+   "name": "iapetus-mosaic",
+   "kind": "pass",
+   "frame": "N1568157369_2",
+   "group": "plain",
+   "watch": "Iapetus close flyby, dark material not black holes (#407)"
+  },
+  {
+   "name": "iapetus-composite",
+   "kind": "composite",
+   "frame": "N1568131481_2",
+   "group": "plain",
+   "watch": "Iapetus in colour"
+  },
+  {
+   "name": "enceladus-composite",
+   "kind": "composite",
+   "frame": "N1602286223_2",
+   "group": "plain",
+   "watch": "Enceladus in colour"
+  },
+  {
+   "name": "mimas-mosaic",
+   "kind": "pass",
+   "frame": "N1644782658_1",
+   "group": "plain",
+   "watch": "Mimas, small mosaic"
+  },
+  {
+   "name": "storm-composite",
+   "kind": "composite",
+   "frame": "N1677429213_1",
+   "group": "plain",
+   "watch": "Saturn's 2011 storm in colour"
+  },
+  {
+   "name": "methone-movie",
+   "kind": "pass",
+   "frame": "N1716193864_1",
+   "group": "plain",
+   "watch": "Methone, egg-shaped small moon"
+  },
+  {
+   "name": "hexagon-composite",
+   "kind": "composite",
+   "frame": "N1732691523_1",
+   "group": "plain",
+   "watch": "north polar vortex in colour"
+  },
+  {
+   "name": "dione-mosaic",
+   "kind": "pass",
+   "frame": "N1820404446_1",
+   "group": "plain",
+   "watch": "Dione regional map"
+  },
+  {
+   "name": "enceladus15-movie",
+   "kind": "pass",
+   "frame": "N1820439208_1",
+   "group": "plain",
+   "watch": "Enceladus movie"
+  },
+  {
+   "name": "telesto-movie",
+   "kind": "pass",
+   "frame": "N1831466328_1",
+   "group": "plain",
+   "watch": "Telesto close movie"
+  },
+  {
+   "name": "daphnis17-movie",
+   "kind": "pass",
+   "frame": "N1863267115_1",
+   "group": "plain",
+   "watch": "Daphnis in the Keeler gap, ring waves; no repeated frames (#577) and no frames jumping between two places (odd_frame)"
+  },
+  {
+   "name": "pan17-movie",
+   "kind": "pass",
+   "frame": "N1867599811_1",
+   "group": "plain",
+   "watch": "Pan close flyby"
+  },
+  {
+   "name": "titan-cloud-mosaic",
+   "kind": "pass",
+   "frame": "N1883839650_1",
+   "group": "plain",
+   "watch": "Titan clouds near the end of the mission",
+   "checks": {
+    "gray_colour": {}
+   }
+  },
+  {
+   "name": "earth-fb-still",
+   "kind": "still",
+   "frame": "N1870757502_1",
+   "group": "plain",
+   "watch": "Earth seen from Saturn, a dot"
+  },
+  {
+   "name": "enceladus15-composite",
+   "kind": "composite",
+   "frame": "N1820444140_1",
+   "group": "plain",
+   "watch": "Enceladus in colour, 2015"
+  },
+  {
+   "name": "titan17-composite",
+   "kind": "composite",
+   "frame": "N1883848034_1",
+   "group": "plain",
+   "watch": "Titan two-filter colour (approximate colour)"
+  },
+  {
+   "name": "tossup-ring-108ri",
+   "kind": "pass",
+   "frame": "N1617917527_1",
+   "group": "hard",
+   "watch": "a toss-up ring pass playing as a movie (108RI MNRNGSHAD005): its Mosaic view on the way and finished, the ring registration on every tile (#503)",
+   "mosaic_views": [
+    12,
+    18,
+    24,
+    29
+   ]
+  },
+  {
+   "name": "titan127-movie",
+   "kind": "pass",
+   "frame": "N1646512613_1",
+   "group": "hard",
+   "watch": "Titan cloud watch 127TI CLOUD001 (2010-03-05) plays in colour, not black and white (#475 pair colour)",
+   "checks": {
+    "gray_colour": {
+     "max_gray": 0.2
+    }
+   }
+  },
+  {
+   "name": "june2004-mosaic",
+   "kind": "pass",
+   "frame": "N1466207340_1",
+   "group": "hard",
+   "watch": "Saturn 2004-06-17 2X2PLRNC015 (polarized BL2/GRN/CB1) in colour, not gray (#483)",
+   "checks": {
+    "gray_colour": {}
+   }
+  },
+  {
+   "name": "saturn-limb-still",
+   "kind": "still",
+   "frame": "N1469611288_1",
+   "group": "hard",
+   "watch": "Saturn's limb on black sky: no black gap and grainy halo past it (#574 sky smoothing lift)",
+   "checks": {
+    "limb_halo": {}
+   }
+  },
+  {
+   "name": "enceladus-eye-composite",
+   "kind": "composite",
+   "frame": "N1602286223_2",
+   "colors": "eye",
+   "group": "hard",
+   "watch": "Enceladus IR3/GRN/UV3 in Natural color (emulated): near gray, not orange (#570 eye colours)",
+   "checks": {
+    "body_tint": {}
+   }
+  },
+  {
+   "name": "impact293-movie",
+   "kind": "pass",
+   "frame": "N1884113057_1",
+   "group": "hard",
+   "watch": "293SA IMPACTOBS001 (2017) colour movie: its MT3 frame (7) drawn gray between colour frames, no set drawn for it (odd_frame 18.4 on main 16b3f6c4; known defect, 11-19 spot check)"
+  },
+  {
+   "name": "mimas167-mosaic",
+   "kind": "pass",
+   "frame": "N1717571087_1",
+   "group": "hard",
+   "watch": "colour fringes on every crater: the GRN and UV3 frames of a pointing drawn 1.4 to 3.7 degrees turned from the clear frame (SPICE's twist the wrong way round), which colour registration only moved"
+  },
+  {
+   "name": "titanwac17-haze",
+   "kind": "still",
+   "frame": "W1878376655_1",
+   "group": "hard",
+   "watch": "Titan's haze and its scattered-light halo fade into the sky, no hard rim on black (gentler blacks, Sam 11-19)"
+  },
+  {
+   "name": "saturn07-deck",
+   "kind": "composite",
+   "frame": "N1565100696_1",
+   "group": "hard",
+   "watch": "low-contrast cloud deck close-up shows its cloud structure, not a plain peach square (regression 11-20)"
+  },
+  {
+   "name": "saturn07-deck2",
+   "kind": "composite",
+   "frame": "N1565242114_1",
+   "group": "hard",
+   "watch": "low-contrast cloud deck close-up shows its cloud structure, not a plain peach square (regression 11-20)"
+  },
+  {
+   "name": "titan08-mt1",
+   "kind": "still",
+   "frame": "N1578275934_1",
+   "group": "hard",
+   "watch": "Titan MT1 close-up shows its haze and clouds, not a white square; compression blocks not pushed (regression 11-20)"
+  },
+  {
+   "name": "rings08-bright",
+   "kind": "still",
+   "frame": "N1585900002_1",
+   "group": "hard",
+   "watch": "B ring close-up not washed out to white; Cassini division strip keeps its ringlets (regression 11-20)"
+  },
+  {
+   "name": "mimas04-movie",
+   "kind": "pass",
+   "frame": "N1466584338_1",
+   "group": "hard",
+   "watch": "Mimas 2004 (000OT TIMIIA001) colour movie: its glare-lit sky not magenta, the set's channels raised by one share of their sky"
+  },
+  {
+   "name": "aurstare289-movie",
+   "kind": "pass",
+   "frame": "N1881961534_1",
+   "group": "hard",
+   "watch": "289SA AURSTARE001 N (2017) aurora stare: opened on a white frame of the lit limb 6,500 px away (the stare before it, cut by ZOOM) and ended on one 2,700 px off; no white flash (_lone_ends)"
+  },
+  {
+   "name": "jupiter-tint-movie",
+   "kind": "pass",
+   "frame": "W1353347546_1",
+   "group": "hard",
+   "watch": "C23JU 6ATM2X2B037 W_10 (2000) Jupiter 80 px across a WAC movie, every frame tinted from its colour set: blown white, gray and yellow frame to frame (the tint's brightness matched on the sky's noise); one steady colour (tinted_frame)"
+  },
+  {
+   "name": "wind170-movie",
+   "kind": "pass",
+   "frame": "N1724399336_1",
+   "group": "hard",
+   "watch": "170SA WIND5HR005 N_1 (2012): last cycle's MT2 lost 254 lines and jumped back two cycles (85 px), then its MT3 played near black; no hop, no dark last frame (_shown_of)"
+  },
+  {
+   "name": "albiorix129-movie",
+   "kind": "pass",
+   "frame": "N1650145965_1",
+   "group": "hard",
+   "watch": "129OT OUTERSATS002 Albiorix (2010), a moon its frames never show: stabilization matched its square's noise and the stars hopped 15 to 45 px frame to frame; stars steady (_shift_onto, steady9)"
+  },
+  {
+   "name": "aurora101-movie",
+   "kind": "pass",
+   "frame": "W1611761388_1",
+   "group": "hard",
+   "watch": "101SA AURORA003 W (2009) colour movie: its unfit MT3 frame (28) held one 22 minutes back and Saturn jumped to that frame's size and place for one frame (odd_frame 88); held to its own moment (_shown_of)"
+  },
+  {
+   "name": "approach04-movie",
+   "kind": "pass",
+   "frame": "N1460416300_1",
+   "group": "hard",
+   "watch": "C44SA APPRMOVM001 (2004 approach) colour movie: two clear _2 frames (45, 46) drawn as a clipped white sliver of Saturn between colour frames (odd_frame 44)"
+  },
+  {
+   "name": "saturn07-fullblack-movie",
+   "kind": "pass",
+   "frame": "N1551253524_1",
+   "group": "hard",
+   "watch": "spot 11-20: Full keeps the black sky Processed has"
+  },
+  {
+   "name": "saturn08w-fullblack-movie",
+   "kind": "pass",
+   "frame": "W1602057697_1",
+   "group": "hard",
+   "watch": "spot 11-20: Full keeps the black sky Processed has"
+  },
+  {
+   "name": "saturn13-fullblack-movie",
+   "kind": "pass",
+   "frame": "N1741151683_1",
+   "group": "hard",
+   "watch": "spot 11-20: Full keeps the black sky Processed has"
+  },
+  {
+   "name": "saturn08-fullblack-movie",
+   "kind": "pass",
+   "frame": "N1601603945_1",
+   "group": "hard",
+   "watch": "spot 11-20: Full keeps the black sky Processed has"
+  },
+  {
+   "name": "pan09-banding-movie",
+   "kind": "pass",
+   "frame": "N1622390734_1",
+   "group": "hard",
+   "watch": "spot 11-20: no sky banding at Full where Processed's sky is black"
+  },
+  {
+   "name": "storm13-night-composite",
+   "kind": "composite",
+   "frame": "W1756377010_1",
+   "group": "hard",
+   "watch": "2013 storm crescent (196SA STORMW014, no sky): Saturn's night side dim ringshine, not lifted to a third of white (taste call 31)"
+  },
+  {
+   "name": "night-washout-composite",
+   "kind": "composite",
+   "frame": "W1729024337_1",
+   "group": "hard",
+   "watch": "Saturn crescent with no sky: the night side was drawn washed-out gray; dim ringshine kept (taste call 31)"
+  },
+  {
+   "name": "night-dark-composite",
+   "kind": "composite",
+   "frame": "W1738173795_1",
+   "group": "hard",
+   "watch": "Saturn night side already near black: keeps its faint glow and stars, never crushed (taste call 31 guard)"
+  },
+  {
+   "name": "storm13-night-movie",
+   "kind": "pass",
+   "frame": "W1756377010_1",
+   "group": "hard",
+   "watch": "the 2013 storm crescent's pass as a movie: its night side as dim as the still's (taste call 31)"
+  },
+  {
+   "name": "himalia00-movie",
+   "kind": "pass",
+   "frame": "N1355863292_2",
+   "group": "hard",
+   "watch": "Himalia 2000 (Jupiter flyby): a small moon SPICE places several px off; its stabilization square must find the moon (STEADY_SEEN_PAD 24), not fall back to the stars (pointing_jitter 1.3 on main, 9.9 with an 8 px pad)"
+  },
+  {
+   "name": "saturn16-uv2-movie",
+   "kind": "pass",
+   "frame": "N1835156927_1",
+   "group": "hard",
+   "watch": "Saturn 2016 ring movie playing its gray filter: its UV2 frame (29) played its own dark look between clear frames (odd_frame 21); takes the gray frame (held band, HOLD_REACH)"
+  },
+  {
+   "name": "titan16-methane-movie",
+   "kind": "pass",
+   "frame": "N1855129601_1",
+   "group": "hard",
+   "watch": "Titan 2016 movie playing CB3: its MT3 and UV1 frames played their own dark haze (odd_frame 9.7); take the CB3 frame (held band, HOLD_REACH)"
+  },
+  {
+   "name": "skathi11-veil-movie",
+   "kind": "pass",
+   "frame": "N1680197448_1",
+   "group": "hard",
+   "watch": "Skathi 2011 speck movie: a 460 s full-resolution frame among 220 s summed ones every few dozen frames, a gray veil flash (odd_frame 57); held (veiled_frame)"
+  },
+  {
+   "name": "dione139-mosaic",
+   "kind": "pass",
+   "frame": "N1665974059_1",
+   "group": "hard",
+   "watch": "Dione 2010 colour map (139DI REGMAP001): no brightness step across the moon between tile rows, no green band"
+  },
+  {
+   "name": "titan059-mosaic",
+   "kind": "pass",
+   "frame": "N1582413047_1",
+   "group": "hard",
+   "watch": "Titan 2008 CB3/MT1 map (059TI GLOBMAP001): tiles of one brightness and tint"
+  },
+  {
+   "name": "enceladus144-mosaic",
+   "kind": "pass",
+   "frame": "N1675140861_1",
+   "group": "hard",
+   "watch": "Enceladus 2011 plume map (144EN PLMHPHR002): no gray squares under the plume, the jets over black sky"
+  },
+  {
+   "name": "rx-saturn14-movie",
+   "kind": "pass",
+   "frame": "N1792225807_1",
+   "group": "hard",
+   "watch": "Saturn 2014 ring colour scan (209RI RDCOLSCNM001): unfit UV2/UV1 frames 34-35 must not hold the blurred UV3 frame 33 (it played three times); spot 11-22 regression"
+  },
+  {
+   "name": "m-aegaeon15-pass2",
+   "kind": "pass",
+   "frame": "W1829223369_1",
+   "group": "hard",
+   "watch": "spot 11-22 flash/jump: small moons/Jupiter 11-20: AEGAEON movie AEGAEON_ISS_228AG_AEGAEON001_PIE_W_0_r53 (4)"
+  },
+  {
+   "name": "m-himalia00-pass",
+   "kind": "pass",
+   "frame": "N1355863292_2",
+   "group": "hard",
+   "watch": "spot 11-22 flash/jump: small moons/Jupiter 11-20: HIMALIA movie HIMALIA_VIMS_C23HI_HIMA1X1001_PRIME_N_0 (20)"
+  },
+  {
+   "name": "m-mundilfari07-pass",
+   "kind": "pass",
+   "frame": "N1557225940_1",
+   "group": "hard",
+   "watch": "spot 11-22 flash/jump: small moons/Jupiter 11-20: MUNDILFARI movie MUNDILFARI_ISS_044OT_OUTERSATS127_PRIME_N_0_c1 (11)"
+  },
+  {
+   "name": "m-pallene17-pass",
+   "kind": "pass",
+   "frame": "N1862704239_1",
+   "group": "hard",
+   "watch": "spot 11-22 flash/jump: small moons/Jupiter 11-20: PALLENE movie PALLENE_ISS_256RI_ARCORBIT001_PRIME_N_0_r32.5 (15)"
+  },
+  {
+   "name": "rx-saturn09-movie",
+   "kind": "pass",
+   "frame": "N1628567068_1",
+   "group": "hard",
+   "watch": "spot 11-22 flash/jump: rand-movie: SATURN_ISS_116RI_SHADBNDLE001_PRIME_N_0_r44_g9 (54 frames, 2009-222T0)"
+  },
+  {
+   "name": "rx-sun02-cruise",
+   "kind": "pass",
+   "frame": "N1405400916_1",
+   "group": "hard",
+   "watch": "spot 11-22 flash/jump: odd-cruise: SUN_ISS_C33IC_SCATLIGHT001_PRIME_N_1_g9 (11 frames, 2002-196T0)"
+  },
+  {
+   "name": "ry-methone12-movie",
+   "kind": "pass",
+   "frame": "N1733983737_1",
+   "group": "hard",
+   "watch": "spot 11-22 flash/jump: target-movie: METHONE_ISS_176RI_ARCORBIT001_PRIME_N_0_r64.5 (47 frames, 2012-347T0)"
+  },
+  {
+   "name": "rz-enceladus13-movie",
+   "kind": "pass",
+   "frame": "N1746102589_1",
+   "group": "hard",
+   "watch": "spot 11-22 flash/jump: movie ENCELADUS_ISS_188EN_PLMMPMR001_PIE_N_0_r65 (62 fr)"
+  },
+  {
+   "name": "m-janus10-pass",
+   "kind": "pass",
+   "frame": "N1648397319_1",
+   "group": "hard",
+   "watch": "spot 11-22 lifted gray sky / colour after #609: small moons/Jupiter 11-20: JANUS movie JANUS_ISS_128JA_MUTUALEVE004_PRIME_N_0_r5"
+  },
+  {
+   "name": "rz-saturn12-movie",
+   "kind": "pass",
+   "frame": "N1733625714_1",
+   "group": "hard",
+   "watch": "spot 11-22 lifted gray sky / colour after #609: spot 11-20 movie SATURN_ISS_176SA_AURSTARE002_UVIS_N_0_r100 (49 fr) | KNOWN FAIL"
+  },
+  {
+   "name": "rz-saturn09-movie3",
+   "kind": "pass",
+   "frame": "N1633636904_1",
+   "group": "hard",
+   "watch": "spot 11-22 lifted gray sky / colour after #609: spot 11-20 movie SATURN_ISS_119SU_SWAURPTG007_CAPS_N_0_r100 (97 fr) | KNOWN FAIL"
+  },
+  {
+   "name": "m-pallene06-still",
+   "kind": "still",
+   "frame": "N1523883045_1",
+   "group": "hard",
+   "watch": "spot 11-22 lifted gray sky / colour after #609: small moons/Jupiter 11-20: PALLENE still ISSNA (CL1,CL2) | KNOWN FAILURE"
+  },
+  {
+   "name": "m-calypso05-still",
+   "kind": "still",
+   "frame": "N1511290086_1",
+   "group": "hard",
+   "watch": "spot 11-22 lifted gray sky / colour after #609: small moons/Jupiter 11-20: CALYPSO still ISSNA (CL1,CL2) | KNOWN FAILURE"
+  },
+  {
+   "name": "m-polydeuces12-still",
+   "kind": "still",
+   "frame": "N1726540043_1",
+   "group": "hard",
+   "watch": "spot 11-22 lifted gray sky / colour after #609: small moons/Jupiter 11-20: POLYDEUCES still ISSNA (CL1,CL2) | KNOWN FAILURE"
+  },
+  {
+   "name": "m-siarnaq10-still",
+   "kind": "still",
+   "frame": "N1671700783_1",
+   "group": "hard",
+   "watch": "spot 11-22 lifted gray sky / colour after #609: small moons/Jupiter 11-20: SIARNAQ still ISSNA (BL1,CL2) | KNOWN FAILURE"
+  },
+  {
+   "name": "m-telesto06-still",
+   "kind": "still",
+   "frame": "W1524686058_1",
+   "group": "hard",
+   "watch": "spot 11-22 lifted gray sky / colour after #609: small moons/Jupiter 11-20: TELESTO still ISSWA (CL1,CL2) | KNOWN FAILURE"
+  },
+  {
+   "name": "rz-iapetus11-still",
+   "kind": "still",
+   "frame": "N1686229427_1",
+   "group": "hard",
+   "watch": "spot 11-22 lifted gray sky / colour after #609: spot 11-20 still ISSNA (CL1,CL2) IAPETUS | KNOWN FAILURE"
+  },
+  {
+   "name": "aurstare13-movie",
+   "kind": "pass",
+   "frame": "N1740330477_1",
+   "group": "hard",
+   "watch": "182SA AURSTARE001 night side: drawn near white on 7d4edf16"
+  },
+  {
+   "name": "m-io00-pass",
+   "kind": "pass",
+   "frame": "N1356924114_2",
+   "group": "hard",
+   "watch": "spot 11-23 hold regression: small moons/Jupiter 11-20: IO movie IO_VIMS_C23IO_IOECL001_PRIME_N_0_r26.5 (88)"
+  },
+  {
+   "name": "adj-m-io00-pass-yr",
+   "kind": "pass",
+   "frame": "N1357078639_3",
+   "group": "hard",
+   "watch": "spot 11-23 hold regression: same target/kind other year as m-io00-pass: IO_ISS_C23IO_IOECLPSC_PRIME_N_0_r72_c1 2001-001T2"
+  },
+  {
+   "name": "adj-m-jupiter01-pass2-obs",
+   "kind": "pass",
+   "frame": "N1356899720_4",
+   "group": "hard",
+   "watch": "spot 11-23 hold regression: same observation as m-jupiter01-pass2: JUPITER_CIRS_C23JU_FEATURE004_PRIME_N_0_g3"
+  },
+  {
+   "name": "rz-saturn06-movie",
+   "kind": "pass",
+   "frame": "N1536743096_1",
+   "group": "hard",
+   "watch": "spot 11-23 hold regression: spot 11-20 movie SATURN_ISS_028RI_HIPHASA001_PRIME_N_0_r57_g8 (14 fr)"
+  },
+  {
+   "name": "ry-saturn16-movie2",
+   "kind": "pass",
+   "frame": "N1835156927_1",
+   "group": "hard",
+   "watch": "spot 11-23 hold regression: spot 11-20 ring-movie: SATURN_ISS_232RI_RINGCAL001_PRIME_N_0 (52 frames, 2016-057T0)"
+  },
+  {
+   "name": "ry-dione17-movie",
+   "kind": "pass",
+   "frame": "N1874248538_1",
+   "group": "hard",
+   "watch": "spot 11-23 hold regression: spot 11-20 target-movie: DIONE_ISS_275DI_HIPHASE001_VIMS_N_0_r84_c1 (15 frames, 2017-143T1)"
+  },
+  {
+   "name": "adj-rz-enceladus06-movie-yr",
+   "kind": "pass",
+   "frame": "W1584043691_2",
+   "group": "hard",
+   "watch": "spot 11-23 hold regression: same target/kind other year as rz-enceladus06-movie: ENCELADUS_ISS_061EN_FP3HOTSPT001_CIRS_W_1_r75 2008-072T1"
+  },
+  {
+   "name": "adj-ry-saturn04-mosaic-obs",
+   "kind": "pass",
+   "frame": "N1472136099_1",
+   "group": "hard",
+   "watch": "spot 11-23 hold regression: same observation as ry-saturn04-mosaic: SATURN_ISS_000SA_AURORAA011_UVIS_N_0"
+  },
+  {
+   "name": "rz-saturn09-movie2",
+   "kind": "pass",
+   "frame": "W1611761388_1",
+   "group": "hard",
+   "watch": "spot 11-23 hold regression: spot 11-20 movie SATURN_ISS_101SA_AURORA003_UVIS_W_0_g3 (42 fr)"
+  },
+  {
+   "name": "rz-saturn17-movie3",
+   "kind": "pass",
+   "frame": "N1877993177_1",
+   "group": "hard",
+   "watch": "spot 11-23 hold regression: spot 11-20 movie SATURN_ISS_282RI_HRESCOLBC001_PRIME_N_0_g3 (14 fr)"
+  },
+  {
+   "name": "rx-saturn05-movie",
+   "kind": "pass",
+   "frame": "W1486551174_1",
+   "group": "hard",
+   "watch": "spot 11-23 hold regression: spot 11-20 rand-movie: SATURN_ISS_003SA_3X3MOVIEA003_PRIME_W_0 (27 frames, 2005-039T1)"
+  },
+  {
+   "name": "rz-saturn08-movie",
+   "kind": "pass",
+   "frame": "W1600444766_1",
+   "group": "hard",
+   "watch": "spot 11-23 hold regression: spot 11-20 movie SATURN_IOSIC_085RI_VCASLSLP001_SI_W_0_g9 (22 fr)"
+  },
+  {
+   "name": "regmap195-titan-movie",
+   "kind": "pass",
+   "frame": "N1753528994_1",
+   "group": "hard",
+   "watch": "Titan T-93 NAC (195TI REGMAP001 N 1): stretched 3.4x its still from its 1st percentile, grain, specks and line bands up (Titan thread, Sam 12-01); no harsher than the still"
+  },
+  {
+   "name": "compsit003-rings-movie",
+   "kind": "pass",
+   "frame": "W1755029119_1",
+   "group": "hard",
+   "watch": "Saturn 2013-08-12 (196SA COMPSIT003): the rings crushed to black in Full while Color kept them (Sam 12-01); tile own black 0.040 over a sky of 0.003"
+  },
+  {
+   "name": "featrak191-movie",
+   "kind": "pass",
+   "frame": "W1749054357_1",
+   "group": "hard",
+   "watch": "Saturn 2013 feature track (191SA FEATRAK001 W): 178 of 216 tiles drawn 3-22x their sky's black"
+  },
+  {
+   "name": "lrmonitor197-movie",
+   "kind": "pass",
+   "frame": "N1757152455_1",
+   "group": "hard",
+   "watch": "Titan 2013 (197TI LRMONITOR002): 103 of 131 tiles drawn 3-5x their sky's black, haze crushed"
+  },
+  {
+   "name": "tea181-movie",
+   "kind": "pass",
+   "frame": "N1740007676_1",
+   "group": "hard",
+   "watch": "Titan 2013 (181TI TEA002): 77 of 79 tiles drawn 3-7x their sky's black"
+  },
+  {
+   "name": "mutualeve189-movie",
+   "kind": "pass",
+   "frame": "N1747230021_1",
+   "group": "hard",
+   "watch": "Mimas 2013 mutual event (189MI MUTUALEVE001): every tile 3-9x its sky's black"
+  },
+  {
+   "name": "spokemov183-movie",
+   "kind": "pass",
+   "frame": "W1741302783_1",
+   "group": "hard",
+   "watch": "ring spokes 2013 (183RI SPOKEMOV001): every tile 3-12x its sky's black, not by the whole-codes rule (watch, may stay known)"
+  },
+  {
+   "name": "halo024F-mosaicmovie",
+   "kind": "pass",
+   "frame": "N1526345266_3",
+   "group": "hard",
+   "watch": "2006 halo search (024SA HALOSRCHF001, 16 laps): fifth place's GRN loses 3-5% every lap after the first; it stayed frozen on lap 1 (stuck mosaic movies, _overdue)"
+  },
+  {
+   "name": "halo024C-mosaicmovie",
+   "kind": "pass",
+   "frame": "N1526103044_1",
+   "group": "hard",
+   "watch": "2006 halo search (024SA HALOSRCHC001, 13 laps): a place frozen 9 laps behind by lossy copies (stuck mosaic movies, _overdue)"
+  },
+  {
+   "name": "rpx048-mosaicmovie",
+   "kind": "pass",
+   "frame": "W1563846943_1",
+   "group": "hard",
+   "watch": "ring plane crossing 2007 (048RI RPX10PH001): empty, unplaced and lossy copies; places held up to 5 laps (empty holds are kept)"
+  },
+  {
+   "name": "titan-s09-mosaicmovie",
+   "kind": "pass",
+   "frame": "N1491009791_2",
+   "group": "hard",
+   "watch": "Titan 2005 (S09 DOY 091 trigger, UV3): place 1 lost 3-12% for six laps and stayed on lap 2 (stuck mosaic movies, _overdue)"
+  },
+  {
+   "name": "halo024D-mosaicmovie",
+   "kind": "pass",
+   "frame": "N1526189445_1",
+   "group": "hard",
+   "watch": "2006 halo search (024SA HALOSRCHD001, NAC): one lossy copy late in the pass held its place past a lap (stuck mosaic movies, _overdue: from frame 44 of 50)"
+  },
+  {
+   "name": "featrak238-mosaicmovie",
+   "kind": "pass",
+   "frame": "W1847807283_1",
+   "group": "hard",
+   "watch": "Saturn 2016 (238SA FEATRAK001, WAC colour): two lossy copies late in the pass held a place past a lap (stuck mosaic movies, _overdue: from frame 91 of 111)"
+  },
+  {
+   "name": "featmap238-mosaicmovie",
+   "kind": "pass",
+   "frame": "W1847697566_1",
+   "group": "hard",
+   "watch": "Saturn 2016 (238SA FEATMAP001, WAC methane/continuum): lossy copies held places past a lap (stuck mosaic movies, _overdue: from frame 49 of 62)"
+  },
+  {
+   "name": "approach00A-mosaicmovie",
+   "kind": "pass",
+   "frame": "N1475239000_1",
+   "group": "hard",
+   "watch": "Saturn approach 2004 (00ASA 2X2MOVIEA009, NAC, 415 frames): lossy copies at the end held a place past a lap (stuck mosaic movies, _overdue: from frame 399)"
+  },
+  {
+   "name": "npoledyn095-mosaicmovie",
+   "kind": "pass",
+   "frame": "N1606769509_4",
+   "group": "hard",
+   "watch": "Saturn north pole 2008 (095SA NPOLEDYN001 N_0, 9 frames): lossy copies held a place past a lap (stuck mosaic movies, _overdue: from frame 6)"
+  },
+  {
+   "name": "mimas185-mosaic",
+   "kind": "pass",
+   "frame": "N1743593709_1",
+   "group": "hard",
+   "watch": "Mimas 2013 (185MI MIPLUME001): a small lit moon on black sky, blank under the 99th percentile rule (gray fog before, PR 678)"
+  },
+  {
+   "name": "hyperion025-movie",
+   "kind": "pass",
+   "frame": "N1530247610_1",
+   "group": "hard",
+   "mosaic_views": [
+    3,
+    40,
+    69
+   ],
+   "watch": "Hyperion 2006 (025HY GEOLOG004): its Mosaic view a small moon on black sky, blank before PR 678"
+  },
+  {
+   "name": "iapetus025-mosaic",
+   "kind": "pass",
+   "frame": "N1529732820_1",
+   "group": "hard",
+   "watch": "Iapetus 2006 (025IA HILLSPHEF001): star streaks only before PR 678, the moon now"
+  },
+  {
+   "name": "iapetusnav009-mosaic",
+   "kind": "pass",
+   "frame": "N1496459790_2",
+   "group": "hard",
+   "watch": "Iapetus 2005 nav frames (009SK OPNAV541): a small white highlight on the moon, a flat white cap, stays blank (PR 678 clip rule)"
+  },
+  {
+   "name": "mimas015-mosaic",
+   "kind": "pass",
+   "frame": "N1506716999_1",
+   "group": "hard",
+   "watch": "Mimas 2005 (015OT SATELLORB033): the camera saturated 65% of the moon; its last picture stays blank (PR 678 clip rule)"
+  },
+  {
+   "name": "helene027-movie",
+   "kind": "pass",
+   "frame": "N1534483492_1",
+   "group": "hard",
+   "mosaic_views": [
+    14
+   ],
+   "watch": "Helene 2006 (027HE GEOLOG001): Mosaic view a clipped white crescent on the pass's scale; stays blank (PR 678 clip rule)"
+  },
+  {
+   "name": "iapetus049-wac-mosaic",
+   "kind": "pass",
+   "frame": "W1568126188_1",
+   "group": "hard",
+   "watch": "Iapetus 2007 flyby (049IA ORSHIRES001 W_2, 19 tiles): the mosaic as it builds drew the dark terrain a near-black strip for 13 tiles on the finished mosaic's white (the ice of its last tiles); brightened as it builds, the finished mosaic the same picture (scene_dark, scene_step)"
+  },
+  {
+   "name": "ringlit115-mosaic",
+   "kind": "pass",
+   "frame": "W1627391393_1",
+   "group": "hard",
+   "watch": "ring mosaic 2009 (115RI EQLBN001 W_1, 7 tiles): its first tiles, the dim rings, drawn dark until the bright ones came; the dark sky and the finished mosaic as they were (scene_dark, scene_step)"
+  },
+  {
+   "name": "ringshadow112-movie",
+   "kind": "pass",
+   "frame": "W1623172901_1",
+   "group": "plain",
+   "watch": "ring shadow colour movie 2009 (112RI MNRNGSHAD008 W_0, three colour sets 25 minutes apart): the sets as bright as one another (a white of its own for the middle set drew it a third brighter than its neighbours on the same rings, 12-07)"
+  },
+  {
+   "name": "saturn027-movie",
+   "kind": "pass",
+   "frame": "W1534433859_1",
+   "group": "plain",
+   "watch": "Saturn feature track 2006 (027SA FTRACK008 W_0, 9 frames): the same ground as bright from one colour set to the next, the frames where the stabilization puts them (a frame on a white of its own landed 25 px off, 12-07)"
+  },
+  {
+   "name": "aurora071-movie",
+   "kind": "pass",
+   "frame": "W1591602258_1",
+   "group": "plain",
+   "watch": "Saturn aurora movie 2008 (071SA AURMOV002 W_0, 8 frames): long exposures the lit limb saturated, flat grey frames; none lifted (scene_bright)"
+  },
+  {
+   "name": "ringlimb109-movie",
+   "kind": "pass",
+   "frame": "N1619788700_5",
+   "group": "target",
+   "watch": "rings beside Saturn's lit limb 2009 (109RI MNRNGSHAD014, a toss-up playing as a movie): the rings drawn at a hundredth of the pass's white, a dark grey; brightened to their scene, the limb frames as they were (frame_gains)"
+  },
+  {
+   "name": "rhea120-movie",
+   "kind": "pass",
+   "frame": "N1636403143_1",
+   "group": "target",
+   "watch": "Rhea, the rings, then Saturn 2009 (120RH MUTUALEVE005): the evening drew Rhea 3 times brighter, clipped, ahead of Saturn and then Saturn at a third; the moon steady, Saturn eased to the usual bright level (movie_led, drawn_gain)"
+  },
+  {
+   "name": "stare050-movie",
+   "kind": "pass",
+   "frame": "N1569438744_1",
+   "group": "target",
+   "watch": "Saturn stare to the terminator 2007 (050SA STRMOVIC001): a dull grey from the start on the evening's rolling scale; bright cloud deck fading into shadow"
+  }
  ]
 }

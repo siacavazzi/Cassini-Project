@@ -131,6 +131,32 @@ def test_the_tag_names_the_gains():
     assert om.movie_tag({"frame_led": True}).startswith(om.MOVIE_TAG)
 
 
+def test_the_gain_is_held_to_the_picture_as_drawn(tmp=None):
+    import tempfile
+    from PIL import Image
+    d = tempfile.mkdtemp()
+
+    def pic(level, name):
+        a = np.zeros((64, 64, 4), np.uint8)
+        a[..., 3] = 255
+        a[8:56, 8:56, :3] = level
+        path = os.path.join(d, name)
+        Image.fromarray(a).save(path)
+        return path
+    lin = lambda x, g: (x / 255.0) ** g
+    # (a dark picture takes the plan's gain; one the plan took for darker than it is drawn stops at MOVIE_MID)
+    assert om.drawn_gain(4.0, [pic(40, "a.png")], 3.0) == 4.0
+    g = om.drawn_gain(12.0, [pic(120, "b.png")], 3.0)
+    assert 1.0 < g < 12.0 and abs(lin(120, 3.0) * g - lin(om.MOVIE_MID, 3.0)) < 0.02
+    # (a picture at the middle or over is not brightened; one all highlights is eased down, never under MOVIE_HIGH)
+    assert om.drawn_gain(5.0, [pic(int(om.MOVIE_MID), "c.png")], 3.0) == 1.0
+    g = om.drawn_gain(1.0, [pic(245, "d.png")], 3.0)
+    assert g < 1.0 and lin(245, 3.0) * g >= lin(om.MOVIE_HIGH[0], 3.0) * 0.98
+    # (a colour set: by its brightest tile; no tile made: the plan's gain)
+    assert om.drawn_gain(12.0, [pic(40, "e.png"), pic(120, "f.png")], 3.0) == om.drawn_gain(12.0, [pic(120, "g.png")], 3.0)
+    assert om.drawn_gain(3.0, [os.path.join(d, "none.png")], 3.0) == 3.0
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_") and callable(fn):
