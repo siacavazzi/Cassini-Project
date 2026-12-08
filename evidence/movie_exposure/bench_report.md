@@ -1,4 +1,4 @@
-# Image benchmark: cc11d1ad7f1a against 1f30fcd6986a
+# Image benchmark: 8f5e170483a5 against 1f30fcd6986a
 
 **NEEDS EYES**. 31 items: 0 identical, 31 changed (28 outside the target), 0 not built.
 
@@ -8,43 +8,43 @@ Built in 59 min (base) and 38 min (candidate). Targets: rhea120-movie, ringlimb1
 
 | item | group | status | pictures changed | moved >8 levels (worst) | largest change (levels) | worse by measure | note |
 |---|---|---|---|---|---|---|---|
-| daphnis09-movie | hard | changed | 73/140 | 0.00% | 9 |  | scene-led: the evening takes flashes alone; largest change 9 levels, no visible change (Fable) |
-| plume279-movie | hard | changed | 320/576 | 1.83% | 151 | frame098.webp: clipped 0.07% -> 0.32%; frame118.webp: lit area's centre moved 10 px | scene-led: moon and plume brighter, the plume easier to see, sky black with no lifted grain (Fable: better) |
-| enceladus15-movie | plain | changed | 37/74 | 0.27% | 25 |  | scene-led: crescent marginally dimmer, same detail, nothing clipped (Fable: neutral) |
-| daphnis17-movie | plain | changed | 46/64 | 86.17% | 54 | evened004.webp: detail 0.0522 -> 0.064 (+23%) | scene-led: eased down slightly, the bright wave edge less blown, colour unchanged (Fable: better) |
-| impact293-movie | hard | changed | 12/24 | 59.50% | 34 | evened000.webp: clipped 0.28% -> 0.89% | scene-led: faint uniform difference on a noisy field (Fable: neutral) |
-| aurora101-movie | hard | changed | 15/84 | 0.28% | 15 |  | scene-led: practically identical, 15 levels at most (Fable: neutral) |
-| approach04-movie | hard | changed | 23/140 | 1.43% | 16 |  | scene-led: rings lifted from dim grey to a natural bright grey, sky black (Fable: better) |
+| daphnis09-movie | hard | changed | 76/140 | 0.07% | 14 |  | scene-led: a barely visible dimming of the ring band, gap and sky identical (Fable: same) |
+| plume279-movie | hard | changed | 320/576 | 1.83% | 151 | frame098.webp: clipped 0.07% -> 0.32%; frame118.webp: lit area's centre moved 10 px | scene-led: moon and near plume brighter, the plume a little clearer with no extra grain; the lit disc close to white with less shading (Fable: mixed; needs eyes) |
+| enceladus15-movie | plain | changed | 37/74 | 0.27% | 25 |  | scene-led: crescent marginally brighter at most, detail intact (Fable: same) |
+| daphnis17-movie | plain | changed | 46/64 | 99.15% | 115 | evened001.webp: 0.77% of the base's light now black; evened001.webp: lit share 97.3% -> 95.3%; evened004.webp: detail 0.0522 -> 0.0606 (+16%) | scene-led: a ring sheet near white eased to light gray, the wave edge and banding clearer, no crushed blacks or tint; a little flat (Fable: better) |
+| impact293-movie | hard | changed | 12/24 | 59.50% | 34 | evened000.webp: clipped 0.28% -> 0.89% | scene-led: the grainy field looks the same, grain not stronger (Fable: same) |
+| aurora101-movie | hard | changed | 15/84 | 0.28% | 15 |  | scene-led: no visible difference, 15 levels at most (Fable: same) |
+| approach04-movie | hard | changed | 23/140 | 1.43% | 16 |  | scene-led: no visible difference, a trace on Saturn and the rings (Fable: same) |
 | saturn08w-fullblack-movie | hard | changed | 16/32 | 0.00% |  |  | scene-led: pictures renamed, no level moved over 8 |
-| saturn08-fullblack-movie | hard | changed | 41/84 | 0.45% | 16 | evened024.webp: lit share 39.6% -> 37.5% | scene-led: F ring strands marginally brighter, blacks black (Fable: neutral) |
-| saturn16-uv2-movie | hard | changed | 75/104 | 0.17% | 16 |  | scene-led: no visible change (Fable: neutral) |
-| skathi11-veil-movie | hard | changed | 142/268 | 0.00% | 9 |  | scene-led: star field unchanged, 10 levels at most (Fable: neutral) |
-| rx-saturn14-movie | hard | changed | 63/144 | 99.96% | 91 |  | scene-led: rings moderately brighter, banding detail kept, no clipping or colour shift (Fable: better) |
+| saturn08-fullblack-movie | hard | changed | 41/84 | 0.45% | 16 | evened024.webp: lit share 39.6% -> 37.5% | scene-led: bright ring strands a trace brighter, haze not lifted (Fable: same) |
+| saturn16-uv2-movie | hard | changed | 104/104 | 73.76% | 35 |  | scene-led: bright rings eased slightly and evenly, banding a touch clearer, darks hold; its odd-frame check now passes (Fable: better) |
+| skathi11-veil-movie | hard | changed | 142/268 | 0.00% | 9 |  | scene-led: star field unchanged, sky black (Fable: same) |
+| rx-saturn14-movie | hard | changed | 81/144 | 99.96% | 93 |  | scene-led: without the evening's dimming (0.52 of its light on this stretch) the right half goes from gray-beige to a pale warm cream, bands all visible, nothing clipped, flatter (Fable: mixed; needs eyes) |
 | m-aegaeon15-pass2 | hard | changed | 4/8 | 0.00% |  |  | scene-led: pictures renamed, no level moved over 8 |
-| ry-methone12-movie | hard | changed | 76/94 | 0.31% | 111 | frame006.webp: clipped 0.00% -> 0.50%; frame008.webp: lit area's centre moved 10 px; frame022.webp: 0.33% of the base's light now black; frame035.webp: detail 2.5113 -> 2.9453 (+17%) | scene-led: noisy star field, same grain and line artefacts in both, stars a touch brighter (Fable: neutral) |
-| rz-enceladus13-movie | hard | changed | 62/124 | 0.00% |  |  | scene-led: a flat white slab the camera saturated in both; only its edge line differs (Fable: neutral) |
-| rz-saturn09-movie3 | hard | changed | 116/194 | 0.38% | 32 |  | scene-led: streak and star trails a little clearer, faint stray-light haze at left lifted slightly too (Fable: mixed) |
-| m-io00-pass | hard | changed | 157/176 | 1.27% | 133 | evened034.webp: clipped 0.04% -> 0.54%; evened053.webp: lit area's centre moved 9 px | scene-led: dim smeared blob slightly dimmer, odd in both (Fable: neutral) |
-| adj-m-jupiter01-pass2-obs | hard | changed | 52/198 | 53.89% | 65 | evened008.webp: clipped 4.10% -> 4.89% | scene-led: brighter and cleaner overall, pale zones at lower left near cream-white and slightly pinker (Fable: mixed; needs eyes) |
-| rz-saturn06-movie | hard | changed | 21/28 | 37.86% | 40 |  | scene-led: lit rings very slightly brighter, shadow and sky unchanged (Fable: neutral) |
-| ry-saturn16-movie2 | hard | changed | 75/104 | 0.17% | 16 |  | scene-led: no visible change (Fable: neutral) |
-| adj-rz-enceladus06-movie-yr | hard | changed | 4/8 | 0.00% |  |  | scene-led: sunlit disc clipped by the camera in both, a thin grey rim added at the limb (Fable: neutral) |
-| rz-saturn09-movie2 | hard | changed | 15/84 | 0.28% | 15 |  | scene-led: practically identical (Fable: neutral) |
-| rz-saturn08-movie | hard | changed | 34/44 | 38.00% | 26 |  | scene-led: rings slightly brighter, no clipping (Fable: neutral) |
-| featrak191-movie | hard | changed | 379/432 | 71.94% | 37 | evened000.webp: clipped 0.00% -> 0.52%; evened131.webp: detail 0.0666 -> 0.077 (+16%) | scene-led: a very small uniform brightness change over Saturn, colour and detail the same (Fable: neutral) |
-| lrmonitor197-movie | hard | changed | 105/262 | 1.37% | 20 | evened049.webp: detail 0.0539 -> 0.0661 (+23%) | scene-led: Titan essentially unchanged apart from a faint difference along the limb (Fable: neutral) |
-| ringshadow112-movie | plain | changed | 6/18 | 0.01% | 12 |  | scene-led: rings brighter and more natural instead of murky brown, nothing clipped; a slight cool tint at the right end of the lower ring (Fable: better; needs eyes for the tint) |
-| saturn027-movie | plain | changed | 4/18 | 2.65% | 16 |  | scene-led: dim atmosphere frame brightened, more cloud texture, no clipping, some grain up with it (Fable: better) |
-| aurora071-movie | plain | changed | 8/16 | 0.00% |  |  | scene-led: long exposures the camera saturated, flat white in both; without the evening's dimming the dark specks read larger (Fable: worse; needs eyes) |
+| ry-methone12-movie | hard | changed | 76/94 | 0.31% | 111 | frame006.webp: clipped 0.00% -> 0.50%; frame008.webp: lit area's centre moved 10 px; frame022.webp: 0.33% of the base's light now black; frame035.webp: detail 2.5113 -> 2.9453 (+17%) | scene-led: stars and streaks fractionally brighter, grain not lifted (Fable: same) |
+| rz-enceladus13-movie | hard | changed | 62/124 | 0.00% |  |  | scene-led: pictures renamed, no level moved over 8 |
+| rz-saturn09-movie3 | hard | changed | 116/194 | 0.38% | 32 |  | scene-led: the bright ring streak a trace brighter, trails and glow unchanged (Fable: same) |
+| m-io00-pass | hard | changed | 157/176 | 1.27% | 133 | evened034.webp: clipped 0.04% -> 0.54%; evened053.webp: lit area's centre moved 9 px | scene-led: Io no longer a blown white disc with wide glare, surface tone shows; the disc reads faintly pink-lavender (Fable: better) |
+| adj-m-jupiter01-pass2-obs | hard | changed | 52/198 | 53.89% | 65 | evened008.webp: clipped 4.10% -> 4.89% | scene-led, no frame brightened: without the evening's 2% dimming the frames are 3 levels brighter (lit middle 160 to 163), so the pale zone at lower left, already clipped on the base, clips a little more (Fable: worse; needs eyes) |
+| rz-saturn06-movie | hard | changed | 21/28 | 37.86% | 40 |  | scene-led: lit rings very slightly brighter, detail unchanged (Fable: same) |
+| ry-saturn16-movie2 | hard | changed | 104/104 | 73.76% | 35 |  | scene-led: bright rings eased slightly and evenly, banding a touch clearer; its odd-frame check now passes (Fable: better) |
+| adj-rz-enceladus06-movie-yr | hard | changed | 4/8 | 0.00% |  |  | scene-led: pictures renamed, no level moved over 8 |
+| rz-saturn09-movie2 | hard | changed | 15/84 | 0.28% | 15 |  | scene-led: no visible difference (Fable: same) |
+| rz-saturn08-movie | hard | changed | 35/44 | 27.19% | 17 |  | scene-led: a barely visible even dimming of the lit rings (Fable: same) |
+| featrak191-movie | hard | changed | 384/432 | 78.12% | 85 | evened000.webp: clipped 0.00% -> 0.52%; evened072.webp: detail 0.0844 -> 0.0972 (+15%) | scene-led: globe slightly dimmer, the near-blown peach band above the rings now shows cloud structure; its odd-frame check now passes (Fable: better) |
+| lrmonitor197-movie | hard | changed | 105/262 | 1.37% | 20 | evened049.webp: detail 0.0539 -> 0.0661 (+23%) | scene-led: Titan unchanged apart from a trace along the right limb (Fable: same) |
+| ringshadow112-movie | plain | changed | 6/18 | 0.01% | 12 |  | scene-led, no frame brightened: no visible difference, the three sets as bright as one another (Fable: same) |
+| saturn027-movie | plain | changed | 4/18 | 2.65% | 16 |  | scene-led: no visible difference beyond a trace on the lit side (Fable: same) |
+| aurora071-movie | plain | changed | 8/16 | 0.00% |  |  | scene-led: pictures renamed, no level moved over 8 |
 | ringlimb109-movie | target | changed | 40/74 | 99.95% | 133 | evened000.webp: detail 0.0749 -> 0.1032 (+38%); evened005.webp: lit area's centre moved 13 px |  |
 | rhea120-movie | target | changed | 25/40 | 13.02% | 99 |  |  |
-| stare050-movie | target | changed | 60/72 | 100.01% | 103 | frame000.webp: detail 0.0534 -> 0.1049 (+96%); frame030.webp: lit area's centre moved 46 px |  |
+| stare050-movie | target | changed | 66/72 | 100.00% | 103 | frame000.webp: detail 0.0534 -> 0.1027 (+92%); frame030.webp: lit area's centre moved 46 px |  |
 
 Sheets: `sheets/<item>.jpg` (base | candidate | difference x4, with 1:1 crops of the place that changed most).
 
 ## Checks
 
-0 regressions, 1 fixed, 57 known (failing on the base too), 0 errors. A known failure is a defect already on the base; it does not fail this run, and a fix should turn it into fixed.
+0 regressions, 4 fixed, 54 known (failing on the base too), 0 errors. A known failure is a defect already on the base; it does not fail this run, and a fix should turn it into fixed.
 
 | item | check | verdict | base | candidate | what |
 |---|---|---|---|---|---|
@@ -58,8 +58,8 @@ Sheets: `sheets/<item>.jpg` (base | candidate | difference x4, with 1:1 crops of
 | saturn08w-fullblack-movie | full_black | known | 22.01 | 22.01 (limit 20.0) | black sky lost at Full: up to 22 points (56% of frame002.webp black at Processed, 34% at Full; 2 of 16 frames over 20) |
 | saturn08w-fullblack-movie | full_own_black | known | 3.55 | 3.55 (limit 3.0) | worst tile black 3.6x its sky's (tile 6); 2 of 16 tiles over 3.0x |
 | saturn08-fullblack-movie | full_black | known | 21.43 | 21.43 (limit 20.0) | black sky lost at Full: up to 21 points (74% of frame025.webp black at Processed, 52% at Full; 2 of 16 frames over 20) |
-| saturn16-uv2-movie | full_banding | known | 1.237 | 1.198 (limit 1.0) | Full sky banding up to 1.20 levels where Processed has black sky (3 of 16 frames over 1.0) |
-| saturn16-uv2-movie | odd_frame | known | 4.3147 | 4.0444 (limit 4.0) | worst 4.0 at frame019.webp (1 of 32 frames over 4.0) |
+| saturn16-uv2-movie | full_banding | known | 1.237 | 1.065 (limit 1.0) | Full sky banding up to 1.06 levels where Processed has black sky (1 of 16 frames over 1.0) |
+| saturn16-uv2-movie | odd_frame | fixed | 4.3147 | 2.5669 (limit 4.0) | worst 2.6 at frame019.webp (0 of 32 frames over 4.0) |
 | saturn16-uv2-movie | sets_played_grey | known | 7.0 | 7.0 (limit 0) | 7 colour sets of 2+ colour filters; 0 of 52 frames shown in colour |
 | skathi11-veil-movie | odd_frame | known | 5.8797 | 5.8978 (limit 4.0) | worst 5.9 at frame084.webp (1 of 97 frames over 4.0) |
 | skathi11-veil-movie | pointing_jitter | known | 15.9916 | 15.9916 (limit 3.0) | frame-to-frame jump past the movie's own motion: p90 16.0 px, largest 35.2 px (109 pairs) |
@@ -79,19 +79,19 @@ Sheets: `sheets/<item>.jpg` (base | candidate | difference x4, with 1:1 crops of
 | adj-m-jupiter01-pass2-obs | odd_frame | known | 29.2555 | 29.2555 (limit 4.0) | worst 29.3 at frame066.webp (2 of 10 frames over 4.0) |
 | adj-m-jupiter01-pass2-obs | pointing_jitter | known | 3.3181 | 3.3181 (limit 3.0) | frame-to-frame jump past the movie's own motion: p90 3.3 px, largest 6.4 px (92 pairs) |
 | rz-saturn06-movie | full_black | known | 23.48 | 23.48 (limit 20.0) | black sky lost at Full: up to 23 points (58% of frame008.webp black at Processed, 34% at Full; 6 of 14 frames over 20) |
-| ry-saturn16-movie2 | full_banding | known | 1.237 | 1.198 (limit 1.0) | Full sky banding up to 1.20 levels where Processed has black sky (3 of 16 frames over 1.0) |
-| ry-saturn16-movie2 | odd_frame | known | 4.3147 | 4.0444 (limit 4.0) | worst 4.0 at frame019.webp (1 of 32 frames over 4.0) |
+| ry-saturn16-movie2 | full_banding | known | 1.237 | 1.065 (limit 1.0) | Full sky banding up to 1.06 levels where Processed has black sky (1 of 16 frames over 1.0) |
+| ry-saturn16-movie2 | odd_frame | fixed | 4.3147 | 2.5669 (limit 4.0) | worst 2.6 at frame019.webp (0 of 32 frames over 4.0) |
 | ry-saturn16-movie2 | sets_played_grey | known | 7.0 | 7.0 (limit 0) | 7 colour sets of 2+ colour filters; 0 of 52 frames shown in colour |
 | adj-rz-enceladus06-movie-yr | full_own_black | known | 11.03 | 11.03 (limit 3.0) | worst tile black 11.0x its sky's (tile 1); 1 of 4 tiles over 3.0x |
 | rz-saturn09-movie2 | full_own_black | known | 9.39 | 9.39 (limit 3.0) | worst tile black 9.4x its sky's (tile 16); 9 of 42 tiles over 3.0x |
 | rz-saturn09-movie2 | odd_frame | known | 10.5207 | 10.5207 (limit 4.0) | worst 10.5 at frame008.webp (2 of 6 frames over 4.0) |
 | rz-saturn08-movie | full_banding | known | 2.111 | 2.111 (limit 1.0) | Full sky banding up to 2.11 levels where Processed has black sky (2 of 10 frames over 1.0) |
 | rz-saturn08-movie | full_own_black | known | 12.9 | 12.9 (limit 3.0) | worst tile black 12.9x its sky's (tile 7); 13 of 22 tiles over 3.0x |
-| rz-saturn08-movie | odd_frame | known | 5.3338 | 4.9389 (limit 4.0) | worst 4.9 at frame001.webp (2 of 18 frames over 4.0) |
-| featrak191-movie | full_banding | known | 3.984 | 3.671 (limit 1.0) | Full sky banding up to 3.67 levels where Processed has black sky (1 of 14 frames over 1.0) |
+| rz-saturn08-movie | odd_frame | known | 5.3338 | 5.1132 (limit 4.0) | worst 5.1 at frame001.webp (2 of 18 frames over 4.0) |
+| featrak191-movie | full_banding | known | 3.984 | 3.389 (limit 1.0) | Full sky banding up to 3.39 levels where Processed has black sky (1 of 14 frames over 1.0) |
 | featrak191-movie | full_own_black | known | 18.77 | 18.77 (limit 3.0) | worst tile black 18.8x its sky's (tile 71); 76 of 216 tiles over 3.0x |
-| featrak191-movie | odd_frame | known | 4.7074 | 4.4295 (limit 4.0) | worst 4.4 at frame012.webp (4 of 70 frames over 4.0) |
-| featrak191-movie | pointing_jitter | known | 62.3635 | 62.3297 (limit 3.0) | frame-to-frame jump past the movie's own motion: p90 62.3 px, largest 202.8 px (199 pairs) |
+| featrak191-movie | odd_frame | fixed | 4.7074 | 3.9617 (limit 4.0) | worst 4.0 at frame012.webp (0 of 70 frames over 4.0) |
+| featrak191-movie | pointing_jitter | known | 62.3635 | 62.2679 (limit 3.0) | frame-to-frame jump past the movie's own motion: p90 62.3 px, largest 202.8 px (199 pairs) |
 | featrak191-movie | view_hops | known | 10.0 | 10.0 (limit 1) | 4 views of 3+ frames; the camera comes back to a view it left 10 times in 13 moves between them |
 | lrmonitor197-movie | full_own_black | known | 4.77 | 4.77 (limit 3.0) | worst tile black 4.8x its sky's (tile 9); 91 of 131 tiles over 3.0x |
 | lrmonitor197-movie | odd_frame | known | 9.4568 | 9.4568 (limit 4.0) | worst 9.5 at frame116.webp (5 of 50 frames over 4.0) |
