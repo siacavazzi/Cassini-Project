@@ -3819,6 +3819,59 @@ def movie_followed(rel, gamma=2.2):
     return 1.0 + e * (mine - 1.0)
 
 
+MOVIE_MID = 190.0    # (drawn_gain) of 255: no frame is brightened past where the middle of its lit pixels is drawn this bright
+MOVIE_HIGH = (200.0, 0.25)   # ... and a scene-led movie's frame whose middle is drawn over the first keeps this share of what is over
+_drawn = {}
+
+
+def drawn_levels(path):
+    """(drawn_gain) A tile's picture as drawn: (the middle of its lit pixels, its 99.5th percentile), of 255, on its
+    brightest channel where it has picture; lit as calibration.lit_median's (over a fifth of the 99th percentile).
+    None for a picture not made or with nothing lit. Kept in memory by the file's identity."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    key = (path, st.st_mtime_ns, st.st_size)
+    if key not in _drawn:
+        if len(_drawn) > 4096:
+            _drawn.clear()
+        try:
+            a = np.asarray(Image.open(path).convert("RGBA"))
+        except Exception:   # noqa: BLE001
+            return None
+        v = a[..., :3].max(axis=2)[a[..., 3] > 0]
+        got = None
+        if v.size >= 100:
+            top = float(np.percentile(v, 99))
+            lit = v[v > 0.2 * top]
+            if lit.size >= 100 and top > 0:
+                got = (float(np.median(lit)), float(np.percentile(v, 99.5)))
+        _drawn[key] = got
+    return _drawn[key]
+
+
+def drawn_gain(lift, paths, gamma):
+    """A scene-led movie picture's gain (movie_frame) from the plan's (frame_gains, 1 and over) and its tiles as they
+    are drawn (drawn_levels; the brightest of a colour set's): the plan's gain is worked out on the frames' light
+    against the pass's white, but a tile is drawn by more than a white and a gamma (its sky's floor, its detail, a
+    colour's balance), and a frame the plan took for a fiftieth of white was drawn at a tenth (106RI PHOTDARK002's
+    last rings, brightened 12 times to cream). So the gain is at most what puts the middle of the picture's lit
+    pixels at MOVIE_MID; and a picture whose middle is already drawn over MOVIE_HIGH, all highlights (Saturn filling
+    the frame on a white set by its own limb: 120RH MUTUALEVE005's at 240 of 255), is eased down to keep a quarter of
+    what is over, which the evening's rolling scale did by the stretch's middle before. To 1/100."""
+    if isinstance(gamma, str) or not gamma:
+        return lift
+    seen = [v for v in (drawn_levels(q) for q in paths) if v]
+    if not seen:
+        return lift
+    mid = max(v[0] for v in seen)
+    lin = lambda x: float(calibration.decode(np.array([min(max(x, 1.0), 255.0) / 255]), gamma)[0])
+    if mid > MOVIE_HIGH[0]:
+        return round(min(1.0, lin(MOVIE_HIGH[0] + (mid - MOVIE_HIGH[0]) * MOVIE_HIGH[1]) / lin(mid)) * 100) / 100
+    return round(max(1.0, min(lift, lin(MOVIE_MID) / lin(mid))) * 100) / 100
+
+
 def movie_led(rel, gamma=2.2):
     """(pure) Whether a movie's scene changes: some frame's own top (a share of its filter's brightest in the pass, None
     for a frame of sky) is drawn by the pass's gamma under SCENE_DEADBAND's upper end, where following begins. Such a
@@ -12438,8 +12491,11 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
     # the picture brightened to its scene (frame_gains): one gain for every tile of it, a colour set's the least of
     # its frames' (held with the set), a frame shown alone or tinted its own
     lift, sc = 1.0, p["display_scale"]
-    if p.get("frame_gain") and frame_scaled(u):
-        lift = min(p["frame_gain"].get(str(j), 1.0) for j in (got.values() if got and not tint else [s]))
+    if (p.get("frame_gain") or p.get("frame_led")) and frame_scaled(u):
+        mine = list(got.values()) if got and not tint else [s]
+        lift = min((p.get("frame_gain") or {}).get(str(j), 1.0) for j in mine)
+        # (as its tiles are drawn: never brightened past a picture's middle, and a picture all highlights eased down)
+        lift = drawn_gain(lift, [_pic(u, cache, sc, raw_t) for raw_t in (tile_of(j) for j in mine) if raw_t], gamma)
     lift_toe = sc["toe"] / sc["white"] if lift > 1.0 and sc.get("sky_tops") and sc.get("toe") and sc.get("white") else 0.0
 
     def at(q):
@@ -12447,8 +12503,10 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
             q = dict(q, offset=places[q["n"]])
         if lift > 1.0:
             q = dict(q, lift=lift, lift_toe=lift_toe, gamma=q.get("gamma", gamma))
-        if gain != 1.0:
-            q = dict(q, gain=round(q.get("gain", 1.0) * gain, 3), gamma=q.get("gamma", gamma))
+        # (a picture eased down, lift under 1: with its exposure gain, which leaves what the camera clipped white)
+        both = gain * (lift if lift < 1.0 else 1.0)
+        if both != 1.0:
+            q = dict(q, gain=round(q.get("gain", 1.0) * both, 3), gamma=q.get("gamma", gamma))
         return q
     spice, raw = t["offset"], t
     t = at(t)
@@ -12470,7 +12528,7 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
         rep["stabilized"] = {"smooth": steady, "shift": [round(t["offset"][0] - spice[0], 2), round(t["offset"][1] - spice[1], 2)]}
     if exposure:
         rep["exposure"] = {"smooth": exposure, "gain": gain}
-    if lift > 1.0:
+    if lift != 1.0:
         rep["scene_gain"] = lift
     radius = RADIUS.get(u["key"][0], 0) / (u["z"] * IFOV[u["key"][2]])
     seen = pass_seen(u) if centre and not track else None
