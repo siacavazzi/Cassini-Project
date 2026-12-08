@@ -4528,7 +4528,8 @@ onmessage = async e => {
       if (o.blob) return r.blob;
       const url = URL.createObjectURL(r.blob), out = new Image();
       urls.push(url);
-      if (urls.length > 8) URL.revokeObjectURL(urls.shift());
+      // (kept for the pictures drawn ahead too: each camera window holds up to 12, head-quiet.html predrawn)
+      if (urls.length > 32) URL.revokeObjectURL(urls.shift());
       await new Promise((res, rej) => { out.onload = res; out.onerror = rej; out.src = url; });
       out.dataset.steadyLocal = `${r.moves.map(m => m.join(",")).join(" ")} ×${r.gain}`;
       return out;
@@ -7448,6 +7449,26 @@ function targetLabel(k) {
     // what kind of picture is up (a color composite, a mosaic, both), for how long it stays (importance)
     let kind = { color: false, mosaic: false };
     const failed = new Set();   // composites the server could not make: those sets show their frames instead
+    // a picture worked out on this computer (steadied, faded) is drawn once: while the frame wanted now is being drawn
+    // (drawingKey) the window does not ask for it again, and a look-ahead frame is drawn as soon as it loads, by the
+    // workers the window's own frame leaves idle (predrawn, its picture's promise kept for when the clock gets there).
+    // The lane is free again the moment the frame loads, so every pump while it was drawing (the clock's every
+    // frame, a pass's table coming in) asked for the same frame again: in a filled pass, whose detail filter is
+    // drawn here, each frame was drawn 4 to 10 times and the window fell 5 frames behind (10 min/s held to 2.2 min/s
+    // on staging, 2026-12-08)
+    let drawingKey = null;
+    const predrawn = new Map();   // key -> {tag, p}: tag = centring/colour it was drawn with, p = promise of the picture (null: shown as it loaded)
+    const PREDRAWN_KEPT = 12;
+    const optsTag = () => `${centreOn() !== false}|${!!S.get("cameras.composites")}`;   // a picture drawn ahead is used only if these still match
+    const hereOpts = v => ({ center: centreOn() !== false, color: !!S.get("cameras.composites"), planeUrl: id => movieUrl(id, 1024, 0, 0, 0, 0), ...v.here });
+    function predraw(key, img) {
+      const w = nextViews.get(key);
+      if (!w || !w.here || predrawn.get(key)?.tag === optsTag()) return;
+      predrawn.delete(key);
+      predrawn.set(key, { tag: optsTag(), p: window.cassiniSteadyLocal.apply(FRAMES, w.id || catalog.id[w.k], img, hereOpts(w)).catch(() => null) });
+      if (predrawn.size > PREDRAWN_KEPT) predrawn.delete(predrawn.keys().next().value);
+    }
+    const drawn = (v, p) => { drawingKey = v.key; return p.finally(() => { if (drawingKey === v.key) drawingKey = null; }); };
     const missing = new Set();  // frames the server does not have
     // full view always asks for the full resolution picture ("full"), playing or not; every other window for the
     // picture's true resolution (1024, the cameras' full frame), or 512 when it is shown that small (cassiniWM.sized)
@@ -7969,12 +7990,12 @@ function targetLabel(k) {
         // stabilized on this computer: the frame moved to its place first (a worker), then shown as any picture
         // (prep first: months that came in since the last frame drew leave a catalog not yet worked through)
         const show = pic => { if (want && !hold && !v.warm && v.cat === catalog && fits(v)) { prep(); display(v, pic); } };   // no want: the camera went idle (or was held) while this loaded
-        if (v.here && !v.warm) window.cassiniSteadyLocal.apply(FRAMES, v.id || catalog.id[v.k], im, { center: centreOn() !== false, color: !!S.get("cameras.composites"), planeUrl: id => movieUrl(id, 1024, 0, 0, 0, 0), ...v.here })
-          .then(pic => smooth(v, pic || im), () => smooth(v, im)).then(show).then(pump);
+        if (v.here && !v.warm) drawn(v, ((predrawn.get(v.key)?.tag === optsTag() && predrawn.get(v.key).p) || window.cassiniSteadyLocal.apply(FRAMES, v.id || catalog.id[v.k], im, hereOpts(v)))
+          .then(pic => smooth(v, pic || im), () => smooth(v, im)).then(show)).then(pump);
         else if (v.fadeHere && !v.warm) {
           // faded here, or the server's faded picture when this pass's table is not here
           const server = () => new Promise(res => { const s = new Image(); s.crossOrigin = "anonymous"; s.onload = () => { smooth(v, s).then(show).then(res); }; s.onerror = res; s.src = v.server; });
-          window.cassiniFadeLocal.apply(FRAMES, v.id || catalog.id[v.k], im, v.fadeHere).then(pic => (pic ? smooth(v, pic).then(show) : server()), server).then(pump);
+          drawn(v, window.cassiniFadeLocal.apply(FRAMES, v.id || catalog.id[v.k], im, v.fadeHere).then(pic => (pic ? smooth(v, pic).then(show) : server()), server)).then(pump);
         }
         else if (v.warm) { noteAhead(v.key, im); show(im); pump(); }
         else smooth(v, im).then(show).then(pump);
@@ -8069,18 +8090,21 @@ function targetLabel(k) {
         if (want.set >= 0 && !lane.comp) request("comp", want);
         // the frame itself; for a composite, as the stand-in unless this frame is already up
         // (a movie frame whose pass's frame list is on its way waits for it, playsFrom: the list's answer asks again)
-        if (!lane.frame && !missing.has(plain.key) && !plain.listPending && (want.set < 0 || !(shown && shown.k === want.k))) request("frame", plain);
+        if (!lane.frame && drawingKey !== plain.key && !missing.has(plain.key) && !plain.listPending && (want.set < 0 || !(shown && shown.k === want.k))) request("frame", plain);
       }
       // look ahead while a lane is free: the next frames, and the next composite, so they are made before the
       // clock gets there. Each is asked for once, and only one composite per window is ever being made
       for (const key of next) {
         if (warming.size >= 3) break;
-        // (a mosaic movie's next pictures are made ahead by the frame server, in order: obs_mosaic.rolling_ahead)
-        if (warmed.has(key) || warming.has(key) || key.includes("/color.webp") || key.includes("mode=rolling")) continue;
+        // (a mosaic movie's next pictures are made ahead by the frame server, in order: obs_mosaic.rolling_ahead; on the
+        // public site every one is published already, so they are looked ahead to like any frame: one asked only once
+        // it is the window's picture waited a fetch from R2 each, and a mosaic movie fell behind, 8.0 against 9.5 min/s
+        // at 10 min/s, 2026-12-08)
+        if (warmed.has(key) || warming.has(key) || key.includes("/color.webp") || (!PUB && key.includes("mode=rolling"))) continue;
         // (a movie frame whose pass's frame list is not in yet: it may be one the pass leaves out, playsFrom)
         if (nextViews.get(key) && nextViews.get(key).listPending) continue;
         const p = new Image(); p.crossOrigin = "anonymous"; p.fetchPriority = "low";
-        p.onload = () => { warming.delete(key); warmed.add(key); noteAhead(key, p); };
+        p.onload = () => { warming.delete(key); warmed.add(key); noteAhead(key, p); predraw(key, p); };
         p.onerror = () => { warming.delete(key); warmed.add(key); };
         warming.set(key, p);
         p.src = key;
@@ -16781,7 +16805,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"62122667134b";
+  const BUILD = /*BUILD*/"2cc417bb8697";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
