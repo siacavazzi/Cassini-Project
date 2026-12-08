@@ -2452,6 +2452,18 @@ def _shade(part, t):
     if lift and lift > 1.0:
         # (a movie frame brightened to its scene, frame_gains: before its exposure gain, which evens the movie as drawn)
         part = brightened(part, lift, t.get("gamma", 2.2), t.get("lift_toe", 0.0))
+    elif lift and lift < 1.0 and not isinstance(t.get("gamma", 2.2), str):
+        # (a picture all highlights eased down, drawn_gain: the camera's clipped pixels, drawn at EASED_WHITE and up,
+        # stay white; not from CLIP_FROM as an exposure gain's: the picture's own highlights sit there)
+        key = ("eased", lift, t.get("gamma", 2.2))
+        lut = _luts.get(key)
+        if lut is None:
+            v = np.arange(256, dtype=np.float64) / 255
+            lin = calibration.encode(np.clip(calibration.decode(v, key[2]) * lift, 0, 1), key[2])
+            w = np.clip((v * 255 - EASED_WHITE) / (255 - EASED_WHITE), 0, 1)
+            lut = _luts[key] = ((lin + w * w * (3 - 2 * w) * (v - lin)) * 255 + 0.5).astype(np.uint8)
+        part = part.copy()
+        part[..., :3] = lut[part[..., :3]]
     g = t.get("gain")
     if not g or g == 1.0:
         return part
@@ -3819,8 +3831,9 @@ def movie_followed(rel, gamma=2.2):
     return 1.0 + e * (mine - 1.0)
 
 
-MOVIE_MID = 190.0    # (drawn_gain) of 255: no frame is brightened past where the middle of its lit pixels is drawn this bright
-MOVIE_HIGH = (200.0, 0.25)   # ... and a scene-led movie's frame whose middle is drawn over the first keeps this share of what is over
+MOVIE_MID = 185.0    # (drawn_gain) of 255: no frame is brightened past where the middle of its lit pixels is drawn this bright
+EASED_WHITE = 252     # (_shade) a picture eased down keeps what is drawn this bright and up white
+MOVIE_HIGH = (185.0, 0.25)   # ... and a scene-led movie's frame whose middle is drawn over the first keeps this share of what is over
 _drawn = {}
 
 
@@ -12501,12 +12514,10 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
     def at(q):
         if places and q.get("n") in places:
             q = dict(q, offset=places[q["n"]])
-        if lift > 1.0:
+        if lift != 1.0:
             q = dict(q, lift=lift, lift_toe=lift_toe, gamma=q.get("gamma", gamma))
-        # (a picture eased down, lift under 1: with its exposure gain, which leaves what the camera clipped white)
-        both = gain * (lift if lift < 1.0 else 1.0)
-        if both != 1.0:
-            q = dict(q, gain=round(q.get("gain", 1.0) * both, 3), gamma=q.get("gamma", gamma))
+        if gain != 1.0:
+            q = dict(q, gain=round(q.get("gain", 1.0) * gain, 3), gamma=q.get("gamma", gamma))
         return q
     spice, raw = t["offset"], t
     t = at(t)
