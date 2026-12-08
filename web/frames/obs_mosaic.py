@@ -300,7 +300,7 @@ SPIN = {"SATURN": (60268, 10.66), "JUPITER": (71492, 9.925), "EARTH": (6378, 23.
 QUALITY = 95         # WebP quality of every picture sent; its folders carry it (frame_server.QUALITY)
 
 _units = {}           # (target, obs, cam) -> [unit dicts]
-_lock = threading.Lock()
+_lock = threading.RLock()   # re-entrant: folder() (sky_turned, view_turn) takes it and is itself called under it
 _unit_locks = {}
 _warming = set()
 _background = threading.Semaphore(1)   # background work (passes made ahead) runs one at a time, so it never
