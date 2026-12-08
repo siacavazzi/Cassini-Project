@@ -3740,6 +3740,7 @@ MOVIE_MOST = float(os.environ.get("CASSINI_MOVIE_MOST", "30"))   # the most a fr
 MOVIE_STEPS = 3.0      # ... and at most this many times as drawn (its tiles are 8 bit pictures on the pass's gamma: 27
                        # times on gamma 3, 5.2 times on a filled pass's 1.5)
 MOVIE_LIT = 0.01   # (own_tops) of a movie frame that is mostly sky: with this much of it over the sky it has a top of its own
+MOVIE_CUT = 2.0    # (movie_track) a frame whose top is this many times the one before, or as much under: another scene
 MOVIE_TAG = "_xw"      # (_movie_name) in the names of a brightened movie's pictures and brightness chains, with its gains' hash
 STRETCH_GAP = 5.0      # (frame_whites) a pause this many times a movie's usual step starts a new stretch
 
@@ -3778,11 +3779,30 @@ def movie_track(tops, hard=None, half=None):
     pad = np.concatenate([np.repeat(L[:1], h), L, np.repeat(L[-1:], h)])
     steady = np.array([np.median(pad[k:k + EXPOSURE_FLASH]) for k in range(n)]) if n >= EXPOSURE_FLASH else L.copy()
     half = max(1, int(MOVIE_SMOOTH if half is None else half))
-    highest = np.array([steady[max(0, k - half):k + half + 1].max() for k in range(n)])
-    i = np.arange(n)
-    d = i[None, :] - i[:, None]
-    w = np.where(np.abs(d) <= half, np.exp(-0.5 * (d / (half / 2.0)) ** 2), 0.0)
-    eased = (w @ highest) / w.sum(axis=1)
+    # the scenes: a top MOVIE_CUT times its neighbour's or more is another scene (a planet's limb coming into the frame),
+    # not eased into: the easing held the frames before it at its level (120RH MUTUALEVE005's first five, Rhea and the
+    # rings alone, kept at Saturn's white a frame before Saturn came in). A scene under EXPOSURE_FLASH frames long is
+    # none of its own: it goes with the brighter of its neighbours
+    runs = [[0]]
+    for k in range(1, n):
+        if abs(steady[k] - steady[k - 1]) > math.log(MOVIE_CUT):
+            runs.append([])
+        runs[-1].append(k)
+    while len(runs) > 1 and min(len(r) for r in runs) < EXPOSURE_FLASH:
+        j = min(range(len(runs)), key=lambda q: len(runs[q]))
+        near = [q for q in (j - 1, j + 1) if 0 <= q < len(runs)]
+        to = max(near, key=lambda q: max(steady[runs[q]]))
+        runs[min(j, to)] = runs[min(j, to)] + runs[max(j, to)]
+        del runs[max(j, to)]
+    eased = np.empty(n)
+    for r in runs:
+        mine = steady[r]
+        m = len(r)
+        highest = np.array([mine[max(0, k - half):k + half + 1].max() for k in range(m)])
+        i = np.arange(m)
+        d = i[None, :] - i[:, None]
+        w = np.where(np.abs(d) <= half, np.exp(-0.5 * (d / (half / 2.0)) ** 2), 0.0)
+        eased[r] = (w @ highest) / w.sum(axis=1)
     return np.exp(np.maximum(eased, np.maximum(H, np.minimum(steady, L))))
 
 
