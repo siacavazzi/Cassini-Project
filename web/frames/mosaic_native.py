@@ -158,16 +158,21 @@ def _drawing():
     return "-" + name if name else ""
 
 
+def _pass_name(u):
+    """The folder of pass u's native pictures: its key, and om.NORTH_SKY after it for a pass that shows no
+    body turned a quarter or more toward north (om.sky_turned), so only those are made again"""
+    return "_".join(map(str, u["key"])) + (om.NORTH_SKY if om.sky_turned(u) else "")
+
+
 def _seams_path(u, made, cache):
-    return os.path.join(cache_dir(cache), VERSION, calibration.style(), "_".join(map(str, u["key"])),
-                        f"{made[5]}{_drawing()}-seams.json")
+    return os.path.join(cache_dir(cache), VERSION, calibration.style(), _pass_name(u), f"{made[5]}{_drawing()}-seams.json")
 
 
 def _path(u, made, cache, crop, fmt, k):
     name = made[5] + _drawing() + (f"-crop{'_'.join(f'{v:.4f}' for v in crop)}" if crop else "") + f"-k{k:.4f}"
     if len(name) > 180:
         name = name[:100] + hashlib.sha1(name.encode()).hexdigest()[:16]
-    return os.path.join(cache_dir(cache), VERSION, calibration.style(), "_".join(map(str, u["key"])), f"{name}.{fmt}")
+    return os.path.join(cache_dir(cache), VERSION, calibration.style(), _pass_name(u), f"{name}.{fmt}")
 
 
 # ---------- the windows' seam corrections, tile by tile ----------

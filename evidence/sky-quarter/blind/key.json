@@ -1,0 +1,86 @@
+{
+ "1": {
+  "A": "after",
+  "B": "base",
+  "group": "near45",
+  "obs": "ISS_206RI_FNTLPLE001_PRIME"
+ },
+ "2": {
+  "A": "base",
+  "B": "after",
+  "group": "near45",
+  "obs": "ISS_175SA_STORMW003_RIDER"
+ },
+ "3": {
+  "A": "base",
+  "B": "after",
+  "group": "turn180",
+  "obs": "ISS_234SA_STORMW001_RIDER"
+ },
+ "4": {
+  "A": "base",
+  "B": "after",
+  "group": "turn180",
+  "obs": "ISS_164RI_EG60PHASE001_VIMS"
+ },
+ "5": {
+  "A": "after",
+  "B": "base",
+  "group": "saturn",
+  "obs": "ISS_081RI_EGPHASE101_VIMS"
+ },
+ "6": {
+  "A": "after",
+  "B": "base",
+  "group": "saturn",
+  "obs": "ISS_000ST_ALPVIR003_UVIS"
+ },
+ "7": {
+  "A": "base",
+  "B": "after",
+  "group": "saturn",
+  "obs": "ISS_C44RI_DIFRNGAPR003_PRIME"
+ },
+ "8": {
+  "A": "base",
+  "B": "after",
+  "group": "titan",
+  "obs": "ISS_170SA_STORMW014_RIDER"
+ },
+ "9": {
+  "A": "base",
+  "B": "after",
+  "group": "titan",
+  "obs": "ISS_217SA_STORMW001_RIDER"
+ },
+ "10": {
+  "A": "base",
+  "B": "after",
+  "group": "sun",
+  "obs": "ISS_231ST_EPSORI001_UVIS"
+ },
+ "11": {
+  "A": "base",
+  "B": "after",
+  "group": "jupiter",
+  "obs": "VIMS_C23RI_RPHASE94L_PRIME"
+ },
+ "12": {
+  "A": "base",
+  "B": "after",
+  "group": "smallmoon",
+  "obs": "ISS_229SA_STORMW006_RIDER"
+ },
+ "13": {
+  "A": "base",
+  "B": "after",
+  "group": "near45 first sample",
+  "obs": "ISS_187SA_STORMW002_RIDER"
+ },
+ "14": {
+  "A": "base",
+  "B": "after",
+  "group": "near45 first sample",
+  "obs": "ISS_207SA_STORMW010_RIDER"
+ }
+}
