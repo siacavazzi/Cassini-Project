@@ -3,8 +3,8 @@
 alone) comes with the picture's gain already on it, and that picture moved to its stabilized place and put through
 the page's exposure table is the frame the server draws stabilized and exposure-normalized, pixel for pixel. The page's
 gains on the pass's chain (its flashes alone, roll 0) are the server's. A colour set whose frames, each drawn alone,
-are not all brightened as the set is goes to the server (the table's "server"), and so does a trail in a pass with a
-brightened picture (the table's "lifted", the page's want()). Synthetic passes as web/test_steady_local.py.
+are not all brightened as the set is goes to the server (the table's "server"). A trail's older pictures are each
+brightened as their own frame is, so the page's trail of the frames' own pictures is the server's. Synthetic passes as web/test_steady_local.py.
 Run: python web/test_scene_local.py"""
 import os as _os; _os.environ["CASSINI_SUBPIXEL"] = "0"
 import sys; import os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, "frames"), os.path.dirname(HERE)]
@@ -95,7 +95,7 @@ with calibration.looking("balanced"):
     om.exposure_chain(u, cache, None, False, True, 0)
     table = om._steady_table(u, 0, cache, True, False)
     assert table.get("local") and table["exposure"] and table["exposure"]["local"], {k: table.get(k) for k in ("local", "exposure")}
-    assert table["lifted"] is True and table["exposure"]["roll"] == 0.0, (table["lifted"], table["exposure"]["roll"])
+    assert table["exposure"]["roll"] == 0.0, table["exposure"]["roll"]
     # (the frames' own pictures are brightened: the dark scene's by the plan's gain held to the tile as drawn)
     lifts = {n: om.picture_lift(u, cache, p, [n]) for n in table["n"]}
     assert all(lifts[n] > 1.0 for n in range(DARK - 4)) and all(lifts[n] == 1.0 for n in range(DARK, N)), lifts
@@ -125,6 +125,46 @@ with calibration.looking("balanced"):
           f"the server's ({gained} gained over smoothing {EXPOSURES}); {done} pictures moved and gained by the page equal the "
           f"server's stabilized (0, {SMOOTHS[0]}), exposure-normalized frames pixel for pixel")
 
+    # a trail: the earlier frames' own pictures (each with its own gain, 3.0 down to 1.7 then 1), moved, with the
+    # newest's exposure gain, blended under the newest by the page (trailOf, blendTrail) is the server's trail
+    T, tmp, cases = 3, tempfile.mkdtemp(), []
+    order = json.loads(subprocess.run(["node", "-e", "const window = {};\n" + script + "\nconst M = window.cassiniSteadyMath(), t = "
+                                       + json.dumps(table) + f";\nconsole.log(JSON.stringify(t.n.map(n => M.trailOf(t, n, {T}))));"],
+                                      capture_output=True, text=True, check=True).stdout)
+    for s, x in ((0, 0), (12, 8)):
+        gains = got["gains"][str(x)] if x else {}
+        for a, n in enumerate(table["n"]):
+            strip, k = None, 0
+            for j in order[a] + [n]:
+                A = np.asarray(om.movie_frame(u, j, cache, colour=False, centre=True)[0])
+                dx, dy = got[str(s)]["shifts"][table["n"].index(j)] if s else (0, 0)
+                C = moved(A, dx, dy)
+                gone = moved(np.ones(A.shape[:2], np.uint8), dx, dy) == 0
+                strip = gone if strip is None else strip | gone
+                if gains.get(str(n), 1.0) != 1.0:
+                    C[..., :3] = np.array(got["luts"][str(x)][str(n)], np.uint8)[C[..., :3]]
+                C.tofile(f"{tmp}/{len(cases)}_{k}.bin")
+                k += 1
+            im, rep = om.movie_frame(u, n, cache, trail=T, colour=False, centre=True, steady=s, exposure=x)
+            assert rep.get("trail", 0) == k - 1, (s, x, n, rep.get("trail"), k - 1)
+            cases.append((s, x, n, k, strip, np.asarray(im), {lifts[j] for j in order[a] + [n]}))
+    js = ("const window = {};\n" + script + "\nconst M = window.cassiniSteadyMath(), fs = require('fs');\n"
+          "const L = " + json.dumps([c[3] for c in cases]) + ";\n"
+          "L.forEach((k, i) => { const P = []; for (let q = 0; q < k; q++) P.push(new Uint8ClampedArray(fs.readFileSync('" + tmp + "/' + i + '_' + q + '.bin')));"
+          " fs.writeFileSync('" + tmp + "/' + i + '.out', M.blendTrail(P.slice(0, -1), P[k - 1])); });")
+    with open(f"{tmp}/trail.js", "w") as fh:
+        fh.write(js)
+    subprocess.run(["node", f"{tmp}/trail.js"], check=True)
+    mixed = 0
+    for i, (s, x, n, k, strip, B, own) in enumerate(cases):
+        out = np.fromfile(f"{tmp}/{i}.out", np.uint8).reshape(B.shape)
+        assert (out == B)[~strip].all(), (s, x, n, sorted(own))
+        mixed += len(own) > 1
+    assert mixed > 10, mixed
+    shutil.rmtree(tmp, True)
+    print(f"trail: {len(cases)} trailed frames (trail {T}, (0, 0) and (12, 8)), {mixed} over pictures brightened apart: the page's "
+          f"trail equals the server's pixel for pixel but in the strip a move uncovers")
+
     # a colour pass (RED, GRN, BL1 sets): sets whose frames are brightened alike are the page's; a set with frames
     # brightened apart (the plan's gain eases across it) is the server's picture, by the least of its frames' gains
     FILTERS = ["RED", "GRN", "BL1"]
@@ -136,7 +176,7 @@ with calibration.looking("balanced"):
     om.steady_chain(u2, cache)
     om.exposure_chain(u2, cache, None, True, True, 0)
     t2 = om._steady_table(u2, 0, cache, True, True)
-    assert t2.get("local") and t2["lifted"] and t2["sets"], {k: t2.get(k) for k in ("local", "lifted")}
+    assert t2.get("local") and t2["sets"], t2.get("local")
     tile_of = lambda j: om.tile(u2, j, cache, p2["display_scale"])
     not_shown = lambda j: om.unfit(u2["frames"], j, tile_of)
     alike, unlike = [], []
@@ -183,6 +223,4 @@ with calibration.looking("balanced"):
     print(f"colour: {len(cases)} sets mixed by the page equal the server's colour pictures ({off} values of {total} a level apart)")
     print(f"colour: {len(alike)} sets with frames brightened alike are the page's, {len(unlike)} brightened apart are the server's")
 
-# the page leaves a trail in a pass with a brightened picture to the server
-assert "if (tr && e.table.lifted) return null;" in script
 print("ok")

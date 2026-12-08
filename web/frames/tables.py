@@ -40,7 +40,7 @@ import obs_mosaic  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TABLES_VERSION = 3   # bumped when a table's answer changes with no picture version (2: lap_ends takes sub-movies, 12-01;
-                     # 3: a scene-led movie's steady table is local again, with "lifted" and its sets brightened apart, 12-08)
+                     # 3: a scene-led movie's steady table is local again, its sets brightened apart the server's, 12-08)
 SCHEMA = os.path.join(os.path.dirname(HERE), "public", "tables.schema.json")
 ROLLING_SIZES = (1024, 512)   # the rolling pictures' sizes the prebuild makes and the public site serves (fade W x H)
 

@@ -10790,9 +10790,9 @@ def _steady_table(u, n, cache, centre=True, colour=False):
     # (colour on: the frames a pass playing its grey filter shows another frame of that filter for, step_frame)
     step, tint, server = {}, [], []
     # a movie led by its scene (frame_gains): each frame's own picture (the page's planes, drawn alone) already has its
-    # gain, picture_lift, so the page moves, evens and mixes those as any pass's; its brightness chain is the flashes
-    # alone and its roll 0 (exposure_chain, exposure_roll), which the page's evening takes as they come. "lifted":
-    # some picture's gain is not 1, and a trail, older pictures under the newest at the newest's gain, is the server's
+    # gain, picture_lift, so the page moves, evens, mixes and trails those as any pass's (a trail's older pictures are
+    # each brightened as their own frame is, movie_frame); its brightness chain is the flashes alone and its roll 0
+    # (exposure_chain, exposure_roll), which the page's evening takes as they come
     led = bool((p.get("frame_gain") or p.get("frame_led")) and frame_scaled(u))
     lifts = {m: picture_lift(u, cache, p, [m]) for m in ns} if led else {}
     others = other_bodies(u, names=True) if colour and p.get("colour") else {}
@@ -10823,7 +10823,6 @@ def _steady_table(u, n, cache, centre=True, colour=False):
             "ids": [fr[1] for fr in u["frames"]], "n": ns, "exposure": exposure,
             "partial": [m for m in ns if not_shown(m)], "over": [m for m in ns if over_exposed(tiles[m])], "step": step, "tint": tint,
             "aside": sorted(u.get("aside_view", ())),
-            "lifted": any(v != 1.0 for v in lifts.values()),
             "server": server, "sets": _colour_recipes(u, p, cache, ns, tiles) if colour and p.get("colour") else None,
             "eye": _eye_recipes(u, p, ns, tiles) if colour and p.get("colour") else None,
             "filters": [fr[2] for fr in u["frames"]], "trail_most": TRAIL,
@@ -12591,11 +12590,15 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
     lift = picture_lift(u, cache, p, list(got.values()) if got and not tint else [s], tile_of)
     lift_toe = sc["toe"] / sc["white"] if lift > 1.0 and sc.get("sky_tops") and sc.get("toe") and sc.get("white") else 0.0
 
-    def at(q):
+    def at(q, own=None):
+        """own: a trail's older picture, frame own's, brightened as it is when it is the frame shown (so the page's
+        trail of the frames' own pictures is this one, steady-local.html)."""
         if places and q.get("n") in places:
             q = dict(q, offset=places[q["n"]])
-        if lift != 1.0:
-            q = dict(q, lift=lift, lift_toe=lift_toe, gamma=q.get("gamma", gamma))
+        up = lift if own is None else picture_lift(u, cache, p, [own], tile_of)
+        if up != 1.0:
+            toe = sc["toe"] / sc["white"] if up > 1.0 and sc.get("sky_tops") and sc.get("toe") and sc.get("white") else 0.0
+            q = dict(q, lift=up, lift_toe=toe, gamma=q.get("gamma", gamma))
         if gain != 1.0:
             q = dict(q, gain=round(q.get("gain", 1.0) * gain, 3), gamma=q.get("gamma", gamma))
         return q
@@ -12817,7 +12820,7 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
             # (behind the frame shown, held or not, and without partial frames)
             js = list(itertools.islice((j for j in range(s - 1, max(-1, s - 8 * trail), -1)
                                         if frames[j][2] == t["filter"] and not not_shown(j)), trail))
-            older = [at(q) for q in (tile(u, j, cache, p["display_scale"]) for j in reversed(js)) if "offset" in q]
+            older = [at(q, j) for j, q in ((j, tile(u, j, cache, p["display_scale"])) for j in reversed(js)) if "offset" in q]
             acc = np.zeros((H, W, 4), np.float32)
             for age, q in zip(range(len(older), 0, -1), older):
                 a = _place(u, q, rect, k, W, H, cache, p["display_scale"]).astype(np.float32)
