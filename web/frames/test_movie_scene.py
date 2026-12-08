@@ -105,6 +105,24 @@ def test_a_pause_starts_another_stretch():
     assert np.ptp(g[:6]) < 1e-9 and g[0] > 5 and (g[6:] == 1.0).all()
 
 
+def test_a_scene_is_three_pictures_of_one_filter():
+    # (three colour sets with pauses between, the last with the pass's top: no set is a scene, none is brightened)
+    tops = [0.07, 0.04, 0.08, 0.11, 0.06, 0.13, 1.0, 1.0, 1.0]
+    g, _ = _gains(tops, filters=("RED", "GRN", "BL1"), gaps=(3, 6))
+    assert (g == 1.0).all()
+    g, _ = _gains(tops, filters=("RED", "GRN", "BL1"))
+    assert (g == 1.0).all()
+    # (six sets of a dark scene, then six of a bright one: scenes, as before)
+    tops = [0.05] * 18 + [1.0] * 18
+    g, _ = _gains(tops, filters=("RED", "GRN", "BL1"))
+    assert (g[:15] > 5).all() and (g[18:] == 1.0).all()
+    # (one filter: a stretch of three frames is a scene, of two is not)
+    g, _ = _gains([0.05] * 3 + [1.0] * 6, gaps=(3,))
+    assert (g[:3] > 5).all()
+    g, _ = _gains([0.05] * 2 + [1.0] * 6, gaps=(2,))
+    assert (g == 1.0).all()
+
+
 def test_the_gain_moves_gently_within_a_scene():
     # (a slow fall into shadow: no frame over a third brighter or dimmer than the next as drawn)
     tops = list(np.exp(np.linspace(0, np.log(0.02), 40)))

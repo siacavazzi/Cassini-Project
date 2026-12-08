@@ -3775,7 +3775,7 @@ def movie_tag(p):
     return MOVIE_TAG + hashlib.sha1(json.dumps(gains or {}, sort_keys=True).encode()).hexdigest()[:6]
 
 
-def movie_track(tops, hard=None, half=None):
+def movie_track(tops, hard=None, half=None, of=None):
     """(pure) The top a movie's scene asks for at each frame, from its frames' own tops in order (each over 0): in log,
     a top lasting under EXPOSURE_FLASH frames (one bright frame, then back) taken down to its neighbours' by a running
     median; then at each frame the highest of the frames within half of it (MOVIE_SMOOTH), averaged over the same
@@ -3791,6 +3791,9 @@ def movie_track(tops, hard=None, half=None):
     pad = np.concatenate([np.repeat(L[:1], h), L, np.repeat(L[-1:], h)])
     steady = np.array([np.median(pad[k:k + EXPOSURE_FLASH]) for k in range(n)]) if n >= EXPOSURE_FLASH else L.copy()
     half = max(1, int(MOVIE_SMOOTH if half is None else half))
+    if of is not None and n:
+        # (... and the reach is in pictures too: MOVIE_SMOOTH colour sets either side, not a set and a third)
+        half *= max(1, int(round(n / max(1, scene_size(of)))))
     # the scenes: a top MOVIE_CUT times its neighbour's or more is another scene (a planet's limb coming into the frame),
     # not eased into: the easing held the frames before it at its level (120RH MUTUALEVE005's first five, Rhea and the
     # rings alone, kept at Saturn's white a frame before Saturn came in). A scene under EXPOSURE_FLASH frames long is
@@ -3800,8 +3803,10 @@ def movie_track(tops, hard=None, half=None):
         if abs(steady[k] - steady[k - 1]) > math.log(MOVIE_CUT):
             runs.append([])
         runs[-1].append(k)
-    while len(runs) > 1 and min(len(r) for r in runs) < EXPOSURE_FLASH:
-        j = min(range(len(runs)), key=lambda q: len(runs[q]))
+    # (of: each frame's filter. A scene is EXPOSURE_FLASH pictures of one filter: a colour set's three frames are one)
+    size = (lambda r: len(r)) if of is None else (lambda r: scene_size([of[k] for k in r]))
+    while len(runs) > 1 and min(size(r) for r in runs) < EXPOSURE_FLASH:
+        j = min(range(len(runs)), key=lambda q: size(runs[q]))
         near = [q for q in (j - 1, j + 1) if 0 <= q < len(runs)]
         to = max(near, key=lambda q: max(steady[runs[q]]))
         runs[min(j, to)] = runs[min(j, to)] + runs[max(j, to)]
@@ -3816,6 +3821,15 @@ def movie_track(tops, hard=None, half=None):
         w = np.where(np.abs(d) <= half, np.exp(-0.5 * (d / (half / 2.0)) ** 2), 0.0)
         eased[r] = (w @ highest) / w.sum(axis=1)
     return np.exp(np.maximum(eased, np.maximum(H, np.minimum(steady, L))))
+
+
+def scene_size(filters):
+    """(pure) How many pictures of a movie a run of frames is, from the frames' filters: the most frames it has of
+    one filter. Three colour sets are three pictures, not nine."""
+    count = {}
+    for f in filters:
+        count[f] = count.get(f, 0) + 1
+    return max(count.values()) if count else 0
 
 
 def movie_followed(rel, gamma=2.2):
@@ -3964,6 +3978,18 @@ def frame_whites(u, scale, own=None, note=None):
         if k and usual > 0 and steps[k - 1] > STRETCH_GAP * usual:
             stretch += 1
         stretches.append(stretch)
+    # a stretch under EXPOSURE_FLASH pictures is no scene of its own, as a run of the track is none: it is tracked with
+    # the stretch before it (the first with the next). 112RI MNRNGSHAD008's three colour sets, 25 minutes apart on
+    # the same rings, were three stretches of one picture each: the third, with a sliver of the lit planet in it,
+    # kept the pass's white and the other two were drawn twice as bright as it
+    while len(set(stretches)) > 1:
+        order = list(dict.fromkeys(stretches))
+        small = [s for s in order if scene_size([frames[k][2] for k in range(n) if stretches[k] == s]) < EXPOSURE_FLASH]
+        if not small:
+            break
+        i = order.index(small[0])
+        to = order[i - 1] if i else order[1]
+        stretches = [to if s == small[0] else s for s in stretches]
     out, tracks = {}, [None] * n
     for s in dict.fromkeys(stretches):
         ks = [k for k in range(n) if stretches[k] == s]
@@ -3978,7 +4004,7 @@ def frame_whites(u, scale, own=None, note=None):
                                  min((q for q in known if q > k), default=None)) if q is not None]
             return max(sides, key=lambda q: rel[q])
         near = [k if rel[k] is not None else beside(k) for k in ks]
-        track = movie_track([rel[q] for q in near], hard=[must[q] for q in near])
+        track = movie_track([rel[q] for q in near], hard=[must[q] for q in near], of=[frames[k][2] for k in ks])
         for k, t, share in zip(ks, track, movie_followed(track, gamma)):
             tracks[k] = float(t)
             # (never under the frame's own pixels' top on the pass's white: a filter whose reference sits under the
