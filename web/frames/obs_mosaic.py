@@ -3840,9 +3840,11 @@ def movie_followed(rel, gamma=2.2):
     return 1.0 + e * (mine - 1.0)
 
 
-MOVIE_MID = 185.0    # (drawn_gain) of 255: no frame is brightened past where the middle of its lit pixels is drawn this bright
+MOVIE_MID = 160.0    # (drawn_gain) of 255: no frame is brightened past where the middle of its lit pixels is drawn this bright
 EASED_WHITE = 252     # (_shade) a picture eased down keeps what is drawn this bright and up white
-MOVIE_HIGH = (185.0, 0.25)   # ... and a scene-led movie's frame whose middle is drawn over the first keeps this share of what is over
+MOVIE_HIGH = (160.0, 0.25)   # ... and a scene-led movie's frame whose middle is drawn over the first keeps this share of what is over
+#                              (160, not 185: 050SA STRMOVIC001's Saturn, drawn at 219 with the evening no longer taking it down to
+#                              0.43 of that for the dark frames after it, was a pale cream at 196; at 175 its clouds keep their tan)
 EASED_HOLD = 0.02     # (drawn_gain) a picture with this share of its lit pixels drawn white (EASED_WHITE and up) is not eased down
 _drawn = {}
 
