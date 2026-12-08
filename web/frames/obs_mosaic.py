@@ -10692,6 +10692,10 @@ def _steady_table(u, n, cache, centre=True, colour=False):
         warm_movie(u, n, 6, cache, steady=True)
         return {"working": True}
     p = plan(u, cache)
+    if (p.get("frame_gain") or p.get("frame_led")) and frame_scaled(u):
+        # (a movie led by its scene: each picture's gain comes from its tiles as drawn, drawn_gain, with its own
+        # roll-off; the server draws it, as it does a view following the frame)
+        return {"local": False}
     chain = steady_chain(u, cache, p)
     radius = RADIUS.get(u["key"][0], 0) / (u["z"] * IFOV[u["key"][2]])
     fp = movie_footprint(u, cache, p)
