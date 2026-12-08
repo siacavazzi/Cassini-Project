@@ -3834,13 +3834,15 @@ def movie_followed(rel, gamma=2.2):
 MOVIE_MID = 185.0    # (drawn_gain) of 255: no frame is brightened past where the middle of its lit pixels is drawn this bright
 EASED_WHITE = 252     # (_shade) a picture eased down keeps what is drawn this bright and up white
 MOVIE_HIGH = (185.0, 0.25)   # ... and a scene-led movie's frame whose middle is drawn over the first keeps this share of what is over
+EASED_HOLD = 0.02     # (drawn_gain) a picture with this share of its lit pixels drawn white (EASED_WHITE and up) is not eased down
 _drawn = {}
 
 
 def drawn_levels(path):
-    """(drawn_gain) A tile's picture as drawn: (the middle of its lit pixels, its 99.5th percentile), of 255, on its
-    brightest channel where it has picture; lit as calibration.lit_median's (over a fifth of the 99th percentile).
-    None for a picture not made or with nothing lit. Kept in memory by the file's identity."""
+    """(drawn_gain) A tile's picture as drawn: (the middle of its lit pixels, its 99.5th percentile, the share of its
+    lit pixels drawn white: EASED_WHITE and up), of 255, on its brightest channel where it has picture; lit as
+    calibration.lit_median's (over a fifth of the 99th percentile). None for a picture not made or with nothing lit.
+    Kept in memory by the file's identity."""
     try:
         st = os.stat(path)
     except OSError:
@@ -3859,30 +3861,58 @@ def drawn_levels(path):
             top = float(np.percentile(v, 99))
             lit = v[v > 0.2 * top]
             if lit.size >= 100 and top > 0:
-                got = (float(np.median(lit)), float(np.percentile(v, 99.5)))
+                got = (float(np.median(lit)), float(np.percentile(v, 99.5)), float(np.mean(lit >= EASED_WHITE)))
         _drawn[key] = got
     return _drawn[key]
 
 
-def drawn_gain(lift, paths, gamma):
+def drawn_hold(paths):
+    """(drawn_gain) How far a picture is kept from being eased down, 0 to 1, by its tiles as drawn (the most of a
+    colour set's): the share of its lit pixels drawn white over EASED_HOLD. What the camera clipped stays white when a
+    picture is eased (_shade), so a picture with white in it eased down is a grey picture with white patches, and the
+    fringe of every speck in the white turns grey (071SA AURMOV002's long exposures: the specks read larger)."""
+    seen = [v for v in (drawn_levels(q) for q in paths) if v]
+    return min(1.0, max(v[2] for v in seen) / EASED_HOLD) if seen else 0.0
+
+
+def drawn_gain(lift, paths, gamma, beside=()):
     """A scene-led movie picture's gain (movie_frame) from the plan's (frame_gains, 1 and over) and its tiles as they
     are drawn (drawn_levels; the brightest of a colour set's): the plan's gain is worked out on the frames' light
     against the pass's white, but a tile is drawn by more than a white and a gamma (its sky's floor, its detail, a
     colour's balance), and a frame the plan took for a fiftieth of white was drawn at a tenth (106RI PHOTDARK002's
     last rings, brightened 12 times to cream). So the gain is at most what puts the middle of the picture's lit
-    pixels at MOVIE_MID; and a picture whose middle is already drawn over MOVIE_HIGH, all highlights (Saturn filling
-    the frame on a white set by its own limb: 120RH MUTUALEVE005's at 240 of 255), is eased down to keep a quarter of
-    what is over, which the evening's rolling scale did by the stretch's middle before. To 1/100."""
+    pixels at MOVIE_MID, and at most what the rule itself gives the top the picture is drawn with (movie_followed of
+    its 99.5th percentile as a share of white: a picture whose top is drawn at 80% of white or over is not brightened
+    at all; PHOTDARK002's rings stop a third lower).
+    And a picture whose middle is already drawn over MOVIE_HIGH, all highlights (Saturn filling the frame on a white
+    set by its own limb), is eased down to keep a quarter of what is over, which the evening's rolling scale did by
+    the stretch's middle before; less so the more of it is drawn white (drawn_hold), and no more than any picture of
+    its run is. beside: the pictures before this one (nearest first) and those after, each a list of its tiles'
+    paths; the run is the pictures either side that are all highlights too, one after another. The white ones of a
+    run cannot be eased, so the others are not: the same subject would go from white to grey from one frame to the
+    next (293EN ENCSET001: Saturn clipped white to frame 33, drawn at 242 of 255 after, came out white and then grey
+    203). At a run's ends the easing is nothing anyway (a middle at MOVIE_HIGH keeps all of it). To 1/100."""
     if isinstance(gamma, str) or not gamma:
         return lift
     seen = [v for v in (drawn_levels(q) for q in paths) if v]
     if not seen:
         return lift
-    mid = max(v[0] for v in seen)
+    mid, top = max(v[0] for v in seen), max(v[1] for v in seen)
     lin = lambda x: float(calibration.decode(np.array([min(max(x, 1.0), 255.0) / 255]), gamma)[0])
     if mid > MOVIE_HIGH[0]:
-        return round(min(1.0, lin(MOVIE_HIGH[0] + (mid - MOVIE_HIGH[0]) * MOVIE_HIGH[1]) / lin(mid)) * 100) / 100
-    return round(max(1.0, min(lift, lin(MOVIE_MID) / lin(mid))) * 100) / 100
+        hold = drawn_hold(paths)
+        for side in beside:
+            for qs in side:
+                if hold >= 1.0:
+                    break
+                got = [v for v in (drawn_levels(q) for q in qs) if v]
+                if not got or max(v[0] for v in got) <= MOVIE_HIGH[0]:
+                    break
+                hold = max(hold, drawn_hold(qs))
+        eased = min(1.0, lin(MOVIE_HIGH[0] + (mid - MOVIE_HIGH[0]) * MOVIE_HIGH[1]) / lin(mid))
+        return round(eased ** (1.0 - hold) * 100) / 100
+    most = 1.0 / float(movie_followed([lin(top)], gamma)[0])
+    return round(max(1.0, min(lift, most, lin(MOVIE_MID) / lin(mid))) * 100) / 100
 
 
 def movie_led(rel, gamma=2.2):
@@ -12512,7 +12542,12 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
         mine = list(got.values()) if got and not tint else [s]
         lift = min((p.get("frame_gain") or {}).get(str(j), 1.0) for j in mine)
         # (as its tiles are drawn: never brightened past a picture's middle, and a picture all highlights eased down)
-        lift = drawn_gain(lift, [_pic(u, cache, sc, raw_t) for raw_t in (tile_of(j) for j in mine) if raw_t], gamma)
+        pics = lambda js: [_pic(u, cache, sc, raw_t) for raw_t in (tile_of(j) for j in js) if raw_t]
+        # (and the pictures either side of it, of its filters: the run it is eased with, drawn_gain's beside)
+        took = {frames[j][2] for j in mine}
+        beside = ((pics([j]) for j in range(min(mine) - 1, -1, -1) if frames[j][2] in took),
+                  (pics([j]) for j in range(max(mine) + 1, len(frames)) if frames[j][2] in took))
+        lift = drawn_gain(lift, pics(mine), gamma, beside)
     lift_toe = sc["toe"] / sc["white"] if lift > 1.0 and sc.get("sky_tops") and sc.get("toe") and sc.get("white") else 0.0
 
     def at(q):

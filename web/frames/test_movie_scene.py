@@ -155,6 +155,28 @@ def test_the_gain_is_held_to_the_picture_as_drawn(tmp=None):
     # (a colour set: by its brightest tile; no tile made: the plan's gain)
     assert om.drawn_gain(12.0, [pic(40, "e.png"), pic(120, "f.png")], 3.0) == om.drawn_gain(12.0, [pic(120, "g.png")], 3.0)
     assert om.drawn_gain(3.0, [os.path.join(d, "none.png")], 3.0) == 3.0
+    # (never brightened past what the rule gives the top it is drawn with: a flat picture with its top at 80% of
+    # white or over is left as it is, however dark the plan took it for)
+    def two(low, high, name):
+        a = np.zeros((64, 64, 4), np.uint8)
+        a[..., 3] = 255
+        a[8:56, 8:56, :3] = low
+        a[8:20, 8:56, :3] = high
+        path = os.path.join(d, name)
+        Image.fromarray(a).save(path)
+        return path
+    assert om.drawn_gain(6.0, [two(90, 240, "h.png")], 2.2) == 1.0
+    g = om.drawn_gain(12.0, [two(90, 125, "i.png")], 2.2)
+    assert 1.0 < g < lin(om.MOVIE_MID, 2.2) / lin(90, 2.2) and lin(125, 2.2) * g < 0.75
+    # (a picture with white in it is not eased down, nor is any picture of its run: the highlights pictures either
+    # side, one after another; past a picture that is not all highlights the white one is no part of the run)
+    white, high, low = two(250, 255, "j.png"), pic(242, "k.png"), pic(120, "l.png")
+    assert om.drawn_gain(1.0, [white], 3.0) == 1.0
+    alone = om.drawn_gain(1.0, [high], 3.0)
+    assert alone < 1.0
+    assert om.drawn_gain(1.0, [high], 3.0, ([[high], [high], [white]], [])) == 1.0
+    assert om.drawn_gain(1.0, [high], 3.0, ([], [[high], [white]])) == 1.0
+    assert om.drawn_gain(1.0, [high], 3.0, ([[high], [low], [white]], [[low], [white]])) == alone
 
 
 if __name__ == "__main__":
