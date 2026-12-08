@@ -2309,6 +2309,10 @@ function targetLabel(k) {
   // what the data says a frame's pass is: [kind ("mosaic", "movie", "mosaic_movie" or ""), observation, pass number in
   // it, last frame id, frames], or null (no ids in the data: the server's answers say, as they come)
   const passInfo = k => (catalog.pass && catalog.pass[k] >= 0 && catalog.groups.passes[catalog.pass[k]]) || null;
+  // a frame id's pass as the data names it (observation, pass number, last frame: the same in every month's catalog),
+  // or null when the data has none: steady-local.html asks a pass's steady table once for the whole pass when the
+  // answer names no frames ({"local": false}, or none published), rather than once for every frame of it
+  window.cassiniPassOfId = id => { const k = kOf(id), p = k >= 0 ? passInfo(k) : null; return p ? `${p[1]}|${p[2]}|${p[3]}` : null; };
   // the pass of a camera's p-th frame, as the first and last index of its frames in a row
   function passSpan(cam, body, p) {
     const ks = framesOf(cam, body).ks, spans = catalog.passSpans = catalog.passSpans || new Map(), key = `${cam}|${body || ""}|${p}`;
@@ -3426,13 +3430,16 @@ function targetLabel(k) {
         if (shown && shown.set >= 0 && catalog.sets[shown.set] === s) channelsFrom(shot, s);
       }
       drillable();
+      // the tiles' pictures are asked only while the strip is on screen (each is a request to the frames host: the
+      // phone layout and a hidden window never show the strip); a later call, once it shows, fills them in
+      const seen = chans.getClientRects().length > 0;
       chans.querySelectorAll("figure").forEach((fig, j) => {
         const q = s.use[j], taken = catalog.et[q] <= et, tile = fig.querySelector(".tile");
         fig.classList.toggle("now", q === k); fig.classList.toggle("waiting", !taken);
         // the picture as the window shows it, then (a frame the server does not centre: 404) the processed frame as
         // it is, then the raw frame at 128 (the strip size the build stores for every frame; raw 256 is stored for
         // none, so it was drawn on request: zero-render check 2017, 11-17)
-        if (taken && !tile.firstChild) {
+        if (taken && !tile.firstChild && seen) {
           // (processed frames off in Settings: the raw frame at 512, stored for every frame, first)
           const tries = [...new Set([processes(q) ? shownFrameUrl(q, 256) : frameUrl(catalog.id[q], 512),
             ...(processes(q) ? [`${FRAMES}/frames/processed/${catalog.id[q]}.webp?size=256${window.cassiniLook()}${window.cassiniHdr ? window.cassiniHdr(256) : ""}`] : []),
