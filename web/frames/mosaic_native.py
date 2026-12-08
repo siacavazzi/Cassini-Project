@@ -53,7 +53,7 @@ CROP_MAX = int(os.environ.get("CASSINI_NATIVE_CROP", "2048"))       # longest si
 BLOCK = int(os.environ.get("CASSINI_NATIVE_BLOCK", "1024"))        # canvas px drawn at a time
 KEEP_MB = int(os.environ.get("CASSINI_FULLRES_MB", "5120"))         # most the native pictures' cache holds
 JPEG_QUALITY = 92
-VERSION = "native-v106"   # v106: a pass that shows no body (sky, moon searches, outer-ring pointings) faces the quarter nearest north up like every other pass (2004-05-08 APPSATSRC016); v105: a movie frame's whole-codes black is spread over the sky alone (NEAR_SKY, SMOOTH_SKY: structured light such as rings left out): 196SA COMPSIT003's rings, taken for sky, were drawn black in Full at 0.040 I/F over a sky of 0.0012 (Sam 12-01)
+VERSION = "native-v105"   # v105: a movie frame's whole-codes black is spread over the sky alone (NEAR_SKY, SMOOTH_SKY: structured light such as rings left out): 196SA COMPSIT003's rings, taken for sky, were drawn black in Full at 0.040 I/F over a sky of 0.0012 (Sam 12-01)
 # before: a giant planet's C8 match has the turn taken off only when it followed the clouds (nearer the predicted turn than none); a match on the limb, the disk's edge or the rings stands (2008 Saturn wind movie 170SA WIND5HR005 hopped 105 px)
 # before: v103: a giant planet's C8 match between frames whose clouds turn over REGISTER_SPIN px has the turn SPICE's spin predicts taken off (the rest is the pointing), and derotation draws the turn, and a movie frame showing another frame's picture shows it derotated to its own time (Jupiter 2000 C23JU FEATURE004's colour movie hop)
 # before: v100: a frame the pictures do not place, in a sequence they place most of, goes between the pictures' places around it, not on SPICE's step (from_pictures: one pointing source end to end); numbered past the speck-veils branch
@@ -158,16 +158,21 @@ def _drawing():
     return "-" + name if name else ""
 
 
+def _pass_name(u):
+    """The folder of pass u's native pictures: its key, and om.NORTH_SKY after it for a pass that shows no
+    body turned a quarter or more toward north (om.sky_turned), so only those are made again"""
+    return "_".join(map(str, u["key"])) + (om.NORTH_SKY if om.sky_turned(u) else "")
+
+
 def _seams_path(u, made, cache):
-    return os.path.join(cache_dir(cache), VERSION, calibration.style(), "_".join(map(str, u["key"])),
-                        f"{made[5]}{_drawing()}-seams.json")
+    return os.path.join(cache_dir(cache), VERSION, calibration.style(), _pass_name(u), f"{made[5]}{_drawing()}-seams.json")
 
 
 def _path(u, made, cache, crop, fmt, k):
     name = made[5] + _drawing() + (f"-crop{'_'.join(f'{v:.4f}' for v in crop)}" if crop else "") + f"-k{k:.4f}"
     if len(name) > 180:
         name = name[:100] + hashlib.sha1(name.encode()).hexdigest()[:16]
-    return os.path.join(cache_dir(cache), VERSION, calibration.style(), "_".join(map(str, u["key"])), f"{name}.{fmt}")
+    return os.path.join(cache_dir(cache), VERSION, calibration.style(), _pass_name(u), f"{name}.{fmt}")
 
 
 # ---------- the windows' seam corrections, tile by tile ----------

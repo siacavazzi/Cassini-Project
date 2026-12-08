@@ -195,11 +195,46 @@ def test_surface_turn():
     assert np.allclose(np.hypot(dx, dy), 5.0) and np.allclose(dx, 0.0, atol=1e-5)
 
 
+def test_sky_named():
+    """Only a pass that shows no body and that the quarter snap turns (sky_turned) gets names of its own (NORTH_SKY):
+    every other pass's folder, and every other still's, keep the names they had before 2026-12-07."""
+    angles = {}
+    om.reel.north_angles = lambda ids: {i: angles[i] for i in ids if i in angles}
+    try:
+        on = {"z": Z, "key": ("RHEA", "OBS", "N"), "last": 2.0,
+              "frames": [(None, f"R{i}", "CL1", float(i), 650, -100.0 * i, 0.0, Z) for i in range(3)]}
+        off = dict(on, key=("RHEA", "OBS2", "N"), frames=[fr[:5] + (5000.0, 5000.0, Z) for fr in on["frames"]])
+        angles.update({f"R{i}": 100.0 for i in range(3)})
+        assert not om.sky_turned(on) and om.sky_turned(off)
+        angles.update({f"R{i}": 10.0 for i in range(3)})
+        off_square = dict(off, key=("RHEA", "OBS3", "N"))
+        assert not om.sky_turned(off_square)   # already within 45 degrees of north: drawn as before
+        # a pass that shows no body faces as the nearest pass that does (body_neighbour_turn): near 45 degrees it takes
+        # its neighbour's quarter, not the one nearest north, so the two do not flip against each other
+        near, real = om.body_neighbour_turn, None
+        try:
+            om.body_neighbour_turn = lambda cam, span, key=None: -43.0   # a Saturn pass drawn as the camera took it
+            angles.update({f"R{i}": -47.0 for i in range(3)})
+            off45 = dict(off, key=("RHEA", "OBS4", "N"))
+            assert om.pass_turn(off45) == -47.0 and not om.sky_turned(off45)
+            angles.update({f"R{i}": 137.0 for i in range(3)})
+            upside = dict(off, key=("RHEA", "OBS5", "N"))   # filed under a moon, the camera rolled half a turn from Saturn's
+            assert om.pass_turn(upside) == -43.0 and om.sky_turned(upside)
+        finally:
+            om.body_neighbour_turn = near
+        v = {"centre": False, "quarter": 1, "side": om.FRAME}
+        assert fs.centre_folder("proc", v) == f"proc-{fs.CENTRE_VERSION}-s{om.FRAME}"
+        assert fs.centre_folder("proc", dict(v, sky=True)) == f"proc-{fs.CENTRE_VERSION}{om.NORTH_SKY}-s{om.FRAME}"
+    finally:
+        om.reel.north_angles = lambda ids: {}
+
+
 if __name__ == "__main__":
     test_surface_turn()
     test_hold_of()
     test_pass_turn()
     test_quarter_snap()
+    test_sky_named()
     test_centred_is_centred()
     test_centred_holds()
     print("ok")
