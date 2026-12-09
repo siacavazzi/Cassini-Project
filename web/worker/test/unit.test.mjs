@@ -161,6 +161,35 @@ test("a new publish under the same tags answers its own tables, not the copies t
   } finally { delete globalThis.caches; forgetShards(); }
 });
 
+test("a picture overwritten at the same key under a new publish is read again; the same publish keeps the colo's copy", async () => {
+  forgetManifest(); forgetShards();
+  const c = colo(); globalThis.caches = c;
+  try {
+    const objects = { ...OBJECTS };
+    const e = env(objects);
+    const ask = "/frames/N1500060789_2.webp";
+    const a1 = await tableGet(e, ask);
+    assert.equal(await a1.text(), "frame bytes");
+    assert.equal(e.points.at(-1).blobs[2], "miss");
+    const a2 = await tableGet(e, ask);                                 // publish A again: the colo's copy, no R2 read
+    assert.equal(await a2.text(), "frame bytes");
+    assert.equal(e.points.at(-1).blobs[2], "hit");
+    assert.equal(e.points.at(-1).doubles[1], 0);
+    // publish B, same picture versions (same tags): the picture is redrawn and overwritten at the same key
+    objects[FRAME_KEY] = { body: "redrawn bytes", httpMetadata: { contentType: "image/webp" } };
+    objects["manifest/b.json"] = { body: JSON.stringify({ ...MANIFEST, publish_id: "20261209T200000Z-7993b38" }) };
+    e.MANIFEST_KEY = "manifest/b.json"; forgetManifest();
+    const b1 = await tableGet(e, ask);
+    assert.equal(await b1.text(), "redrawn bytes");                    // not A's kept copy
+    assert.equal(e.points.at(-1).blobs[2], "miss");
+    const b2 = await tableGet(e, ask);
+    assert.equal(await b2.text(), "redrawn bytes");
+    assert.equal(e.points.at(-1).blobs[2], "hit");                     // B's copy, kept: no R2 read
+    assert.equal(e.points.at(-1).doubles[1], 0);
+    assert.ok([...c.kept.keys()].every(u => !u.includes("/__r2/frame%2F")));   // every picture copy is kept under a publish
+  } finally { delete globalThis.caches; forgetShards(); }
+});
+
 test("data points: ordinary answers sampled 1 in USAGE_SAMPLE at random, weighing that many; every refusal and miss written", async () => {
   forgetManifest(); forgetShards();
   // draws 0.05, 0.15, ..., 0.95 in turn: those under 1/4 (two in ten) write a point with USAGE_SAMPLE 4
