@@ -300,7 +300,7 @@ SPIN = {"SATURN": (60268, 10.66), "JUPITER": (71492, 9.925), "EARTH": (6378, 23.
 QUALITY = 95         # WebP quality of every picture sent; its folders carry it (frame_server.QUALITY)
 
 _units = {}           # (target, obs, cam) -> [unit dicts]
-_lock = threading.Lock()
+_lock = threading.RLock()   # re-entrant: folder() (sky_turned, view_turn) takes it and is itself called under it
 _unit_locks = {}
 _warming = set()
 _background = threading.Semaphore(1)   # background work (passes made ahead) runs one at a time, so it never
@@ -1770,7 +1770,8 @@ def folder(u, cache):
               + (POLARIZED if _polarized_pass(u) else "")
               + (REPOINTED if _repointed(u) else "")
               + (ALTERNATING if u.get("alternating") else "")
-              + (SATURN_TAG if saturn_look(u) and calibration.look() == "balanced" else ""))
+              + (SATURN_TAG if saturn_look(u) and calibration.look() == "balanced" else "")
+              + (NORTH_SKY if sky_turned(u) else ""))
     return os.path.join(cache, f"{VERSIONS[calibration.style()]}{calibration.variant()}-q{QUALITY}", "_".join(map(str, u["key"])) + suffix)
 
 
@@ -10638,7 +10639,12 @@ def _unturn(a, turn, middle, w, h):
 
 
 RING_REACH = 140500   # km from Saturn's centre: the F ring's outer edge; a Saturn pass whose frames reach this far shows
-                     # Saturn's rings, which take Saturn's north as their up (body_in_view)
+                     # Saturn's rings (body_in_view)
+NORTH_SKY = "_nq1"   # the folder suffix, after all the others, of a pass that shows no body (body_in_view) and that
+                     # pass_turn now turns a whole quarter or more from the camera's own axes (sky_turned): until
+                     # 2026-12-07 such a pass kept the camera's axes, a quarter or half turn from the pictures round it
+                     # (2004-05-08 APPSATSRC016). Its tiles, plan, movie and mosaic, and its stills' folder
+                     # (frame_server.centre_folder), go under names of their own; every other pass keeps its own
 
 
 def body_in_view(target, cam, places):
@@ -10656,6 +10662,34 @@ def body_in_view(target, cam, places):
     return False
 
 
+_sky_turned = {}   # pass key -> sky_turned's answer
+
+
+def sky_turned(u):
+    """True for a pass u that shows no body (body_in_view) and whose pictures pass_turn turns a whole quarter or
+    more from the camera's own axes, as such a pass was drawn before 2026-12-07: the passes whose pictures that rule
+    changed, named apart (NORTH_SKY)"""
+    key = (tuple(u.get("key") or ()), len(u.get("frames") or ()), u.get("last"))
+    with _lock:
+        if key in _sky_turned:
+            return _sky_turned[key]
+    placed = [fr for fr in u.get("frames") or () if len(fr) > 7 and fr[7]]
+    got = False
+    if placed and u.get("key") and not shows_body(u):
+        m = mean_turn([fr[1] for fr in placed])
+        got = m is not None and quarter_of(view_turn(u), m) != 0
+    with _lock:
+        if len(_sky_turned) > 100000:
+            _sky_turned.clear()
+        _sky_turned[key] = got
+    return got
+
+
+NEIGHBOUR_HOURS = 12.0   # a pass that shows no body faces as the nearest pass that does, the same camera's, taken
+                         # within this many hours before or after it (body_neighbour_turn)
+NEIGHBOUR_STEPS = 600    # frames looked through on each side for that pass
+
+
 def pass_turn(u=None, frame_id=None, target=None, cam=None):
     """The pass's orientation (degrees, as reel.north_angles: the turn that would put celestial north up), which
     every picture of the pass (a camera window's still, a movie's or mosaic's tile) is turned short of
@@ -10669,31 +10703,101 @@ def pass_turn(u=None, frame_id=None, target=None, cam=None):
     the top: m less the multiple of 90 nearest it, so a picture is never turned more than 45 degrees from north up
     and never by an angle that cuts its corners (Sam 2026-11-08: square, untilted pictures, but many planets and moons
     came out sideways). North is SPICE's celestial north; the Saturn system's bodies and rings have their north within
-    about 7 degrees of it, Jupiter within about 25. A pass that shows no body (body_in_view: sky, stars, a target
-    off the frames) keeps the camera's axes (m). 0.0 (north up) when the geometry cache has none of its frames.
-    target, cam: frame_id's (from the index when not given)."""
+    about 7 degrees of it, Jupiter within about 25.
+    A pass that shows no body (body_in_view: sky, stars, a target off its frames, a moon named while the camera looks
+    at Saturn's storms) is turned the whole quarter that makes it face as the nearest pass that shows one, the same
+    camera's within NEIGHBOUR_HOURS (body_neighbour_turn), so it faces the way the pictures round it do; with no such
+    pass, the quarter nearest north up as above (Sam 2026-12-07: 2004-05-08's APPSATSRC016 moon search, Saturn just
+    off its frames, kept the camera's own axes and came out a quarter turn from the approach movie round it; storm
+    watch frames filed under Titan or a small moon came out upside down between Saturn's). Matching the neighbour,
+    not north, keeps a pass whose camera axes sit near 45 degrees from flipping against its neighbours.
+    0.0 (north up) when the geometry cache has none of its frames. target, cam: frame_id's (from the index when not
+    given)."""
     if u:
         placed = [fr for fr in u["frames"] if fr[7]]
-        places = [(fr[5], fr[6], fr[7]) for fr in placed]
-        ids = [fr[1] for fr in placed]
+        ids, places = [fr[1] for fr in placed], [(fr[5], fr[6], fr[7]) for fr in placed]
         target, cam = (u.get("key") or (None, None, None))[0], (u.get("key") or (None, None, None))[2]
+        span = (placed[0][3], placed[-1][3]) if placed else None
     else:
         ids = [frame_id]
         g = reel.geometry([frame_id]).get(frame_id)
         places = [tuple(g[:3])] if g and g[2] else []
-        if target is None:
-            try:
-                idx, row = _row_of()
-                r = idx.iloc[row[frame_id]]
+        span = None
+        try:
+            idx, row = _row_of()
+            r = idx.iloc[row[frame_id]]
+            span = (float(r["seconds_1970"]),) * 2
+            if target is None:
                 target, cam = r["TARGET_NAME"], "N" if r["INSTRUMENT_ID"] == "ISSNA" else "W"
-            except Exception:   # noqa: BLE001  (no index, or a frame not in it: no body known)
-                target = None
+        except Exception:   # noqa: BLE001  (no index, or a frame not in it: no body known, no neighbours)
+            pass
     m = mean_turn(ids)
     if m is None:
         return 0.0
-    if not body_in_view(target, cam, places):
-        return m
+    if not body_in_view(target, cam, places) and span and cam:
+        nb = body_neighbour_turn(cam, span, (u or {}).get("key"))
+        if nb is not None:
+            return round(m - 90.0 * round((m - nb) / 90.0), 2)
     return round(m - 90.0 * round(m / 90.0), 2)
+
+
+def shows_body(u):
+    """True when pass u's placed frames show its target (body_in_view)"""
+    return body_in_view(u["key"][0], u["key"][2], [(fr[5], fr[6], fr[7]) for fr in u["frames"] if fr[7]])
+
+
+_neighbour_turns = {}   # (camera, span, pass key) -> body_neighbour_turn's answer
+
+
+def body_neighbour_turn(cam, span, own_key=None):
+    """The turn (as pass_turn's, the quarter nearest north up) of the nearest pictures in time to span (its first
+    and last times, seconds) that show a body, the same camera's (N or W), within NEIGHBOUR_HOURS before or after it:
+    the run of that observation's frames next to each other that show their target (body_in_view, one frame at a
+    time from the geometry cache), their camera axes (mean_turn) snapped; None when there are none. Worked out from
+    the index and the geometry cache alone, not from the neighbour's pass (units), which would ask its own
+    neighbours in turn."""
+    key = (cam, span, tuple(own_key) if own_key else None)
+    with _lock:
+        if key in _neighbour_turns:
+            return _neighbour_turns[key]
+    idx, row = _row_of()
+    inst = "ISSNA" if cam == "N" else "ISSWA"
+    ts = idx["seconds_1970"].to_numpy()
+    cams, ids = idx["INSTRUMENT_ID"].to_numpy(), idx["id"].to_numpy()
+    targets, obs = idx["TARGET_NAME"].to_numpy(), idx["OBSERVATION_ID"].to_numpy()
+    own = (own_key[0], own_key[1]) if own_key else None
+
+    def shows(k):
+        g = reel.geometry([ids[k]]).get(ids[k])
+        return bool(g and g[2]) and body_in_view(targets[k], cam, [tuple(g[:3])])
+
+    best = None
+    for step, start in ((-1, int(np.searchsorted(ts, span[0], "left")) - 1), (1, int(np.searchsorted(ts, span[1], "right")))):
+        edge = span[0] if step < 0 else span[1]
+        k, looked = start, 0
+        while 0 <= k < len(ts) and looked < NEIGHBOUR_STEPS and abs(ts[k] - edge) <= NEIGHBOUR_HOURS * 3600:
+            if cams[k] == inst and (targets[k], obs[k]) != own:
+                looked += 1
+                if shows(k):
+                    if best is None or abs(ts[k] - edge) < best[0]:
+                        run, j = [ids[k]], k + step
+                        while 0 <= j < len(ts) and len(run) < 50 and abs(ts[j] - ts[k]) <= NEIGHBOUR_HOURS * 3600:
+                            if cams[j] == inst:
+                                if (targets[j], obs[j]) != (targets[k], obs[k]) or not shows(j):
+                                    break
+                                run.append(ids[j])
+                            j += step
+                        m = mean_turn(run)
+                        if m is not None:
+                            best = (abs(ts[k] - edge), round(m - 90.0 * round(m / 90.0), 2))
+                    break
+            k += step
+    got = best[1] if best else None
+    with _lock:
+        if len(_neighbour_turns) > 100000:
+            _neighbour_turns.clear()
+        _neighbour_turns[key] = got
+    return got
 
 
 def mean_turn(ids):
@@ -10850,12 +10954,18 @@ def centre_view(frame_id):
         if axes is not None:
             hit["axes"] = axes   # the camera's own axes over the pass (mean_turn)
         places = [(fr[5], fr[6], fr[7]) for fr in u["frames"] if fr[7]] if found else [tuple(g[:3])]
-        if not half and not hit.get("north") and axes is not None and body_in_view(target, cam, places):
-            # a ring or spoke pass, or sky beside its body (the camera's own orientation is the steady one): each
-            # still turned by a whole quarter only (square_turn: the pass's, so they face as its movie and mosaic
-            # do, unless the camera rolled north past 45 degrees from the top); a sky pass that shows no body is
-            # shown as it is
-            hit["quarter"] = quarter_of(hit["turn"], axes)
+        if not half and not hit.get("north") and axes is not None:
+            # a ring or spoke pass, or sky beside its body or with no body at all (the camera's own orientation is
+            # the steady one): each still turned by a whole quarter only (square_turn: the pass's, so they face as
+            # its movie and mosaic do, unless the camera rolled north past 45 degrees from the top). A pass that
+            # shows no body is turned too where pass_turn turns it from the camera's axes, so it faces as the pictures
+            # round it (2004-05-08 APPSATSRC016), its stills in a folder of their own (NORTH_SKY,
+            # frame_server.centre_folder); one it leaves on the camera's axes is shown as it is, as before
+            q = quarter_of(hit["turn"], axes)
+            if body_in_view(target, cam, places):
+                hit["quarter"] = q
+            elif q:
+                hit.update(quarter=q, sky=True)
         with _lock:
             _centre_views[key] = hit
     # the frame's own disk of the body (full resolution pixels), so centred knows whether the frame cuts it

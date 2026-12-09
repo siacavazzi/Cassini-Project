@@ -886,8 +886,10 @@ def _recent_composite(ids, centre=None):
 
 
 def centre_folder(folder, centre):
-    """The cache folder of the pictures in folder, centred by Auto center on a view of centre["side"] px."""
-    return f"{folder}-{CENTRE_VERSION}{obs_mosaic.HOLD_RULE if centre and centre.get('hold') else ''}-s{int(centre['side'])}" if centre else folder
+    """The cache folder of the pictures in folder, centred by Auto center on a view of centre["side"] px (held:
+    HOLD_RULE; a pass that shows no body turned a quarter or more toward north, "sky": obs_mosaic.NORTH_SKY)."""
+    return (f"{folder}-{CENTRE_VERSION}{obs_mosaic.HOLD_RULE if centre.get('hold') else ''}"
+            f"{obs_mosaic.NORTH_SKY if centre.get('sky') else ''}-s{int(centre['side'])}") if centre else folder
 
 
 def color_folder(cache, centre):
@@ -1081,8 +1083,20 @@ def thumb_versions():
 
 def thumb_key(hint, size):
     """the thumbnail's name in the cache: what it may be made of and the versions of the makers it comes from"""
-    what = json.dumps([hint, size, thumb_versions()], sort_keys=True)
+    # (a mosaic of a pass that shows no body, turned a quarter or more toward north since 2026-12-07: a name of its
+    # own, obs_mosaic.NORTH_SKY; every other thumbnail keeps its name)
+    sky = [obs_mosaic.NORTH_SKY] if hint.get("mosaic") and _sky_mosaic(hint["mosaic"]) else []
+    what = json.dumps([hint, size, thumb_versions()] + sky, sort_keys=True)
     return hashlib.sha1(what.encode()).hexdigest()[:20]
+
+
+def _sky_mosaic(frame_id):
+    """True when frame_id's pass shows no body and is turned a quarter or more toward north (obs_mosaic.sky_turned)"""
+    try:
+        found = obs_mosaic.unit_of(frame_id)
+    except (FileNotFoundError, KeyError):   # (no index: a synthetic cache)
+        return False
+    return bool(found) and obs_mosaic.sky_turned(found[0])
 
 
 def thumb_webp(hint, size, cache):
