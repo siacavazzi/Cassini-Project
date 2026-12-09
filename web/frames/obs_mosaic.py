@@ -7396,7 +7396,9 @@ def filter_mosaic(u, p, f, tiles, rect, cache, ref=None, tag="", every=None):
     k = p["k"]
     W, H = math.ceil(rect[2] * k), math.ceil(rect[3] * k)
 
-    roll = (u["key"], calibration.mode(), f, tuple(round(v) for v in rect)) if tag and _rolling.get() and not balanced else None
+    # (a colour mosaic movie's first lap building, rolling_layout's "first_lap", grows apart from the rest)
+    roll = ((u["key"], calibration.mode(), f, tuple(round(v) for v in rect), any(t.get("first_lap") for t in tiles))
+            if tag and _rolling.get() and not balanced else None)
     drew = {}
 
     def make():
@@ -13592,6 +13594,10 @@ def rolling_layout(u, n, cache, laps=1, made_only=False, skipped=None, fade=(0, 
     for t in tiles:
         g = lap_gain(u, p, cache, t["n"], report, made_only, skipped)
         t = dict(t, gain=g, gamma=gamma, base=t["n"] in base) if g != 1.0 else dict(t, base=t["n"] in base)
+        if built is not None:
+            # (a picture of the first lap building: what it is grown from, _roll, is kept apart from the pictures from
+            # colour_start on, so the first of those is drawn whole and the rest grow from it as before, byte for byte)
+            t["first_lap"] = True
         if t["filter"] in used or t["base"]:
             t["drawn"] = True
         out.append(t)
