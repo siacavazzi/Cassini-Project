@@ -1,0 +1,94 @@
+{
+ "about": "Films made in the browser (export.html filmHere) in Chrome 158 on the MacBook (M5 Pro), against a cache-only copy of the staging page (claude/staging-page-1207 6fd828cd, built --public) served by frame_server.py --public on the Mini over the published cache (cache-half-93958f7). before = that page as it is; after = the same page with this change applied as a patch to the served document (the same edits as in src). home = straight to the Mini over the LAN (HTTP/1.1); slow = through h2proxy.cjs (HTTP/2, every answer held to 250 ms, as a fresh picture from Cloudflare takes 150 to 400 ms). Both Macs ran other threads' jobs during the runs. Bench: film_time.cjs. peak_gb: macOS footprint of all Chrome processes.",
+ "runs": [
+  {
+   "stretch": "2017-04-01 to 2017-05-01, NAC",
+   "pictures": 1373,
+   "net": "home",
+   "before_s": 121.4,
+   "after_s": 24.1,
+   "after_ahead": "6 past colour smoothing",
+   "film_bytes": 26601317
+  },
+  {
+   "stretch": "2017-04-01 to 2017-05-01, NAC",
+   "pictures": 1373,
+   "net": "home",
+   "after_s": 25.9,
+   "after_ahead": "16 past colour smoothing (the public site's)",
+   "film_bytes": 26601317
+  },
+  {
+   "stretch": "2017-04-01 to 2017-05-01, NAC",
+   "pictures": 1373,
+   "net": "home",
+   "only": "table wait",
+   "after_s": 54.6
+  },
+  {
+   "stretch": "2017-04-01 to 2017-05-01, NAC",
+   "pictures": 1373,
+   "net": "home",
+   "only": "pictures ahead",
+   "after_s": 57.2
+  },
+  {
+   "stretch": "2017-04-01 to 2017-05-01, NAC",
+   "pictures": 1373,
+   "net": "slow",
+   "before_s": 350.1,
+   "after_s": 50.4,
+   "after_ahead": "16 past colour smoothing",
+   "also": {
+    "6": 107.7,
+    "12": 59.4,
+    "20": 44.7
+   },
+   "film_bytes": 26601317
+  },
+  {
+   "stretch": "2017-01-01 to 2017-09-16, NAC",
+   "pictures": 12998,
+   "net": "home",
+   "before_s": 972.4,
+   "after_s": 283.6,
+   "film_bytes": 294098595,
+   "peak_gb": {
+    "before": 5.11,
+    "after": 6.27
+   },
+   "requests": {
+    "before": 18052,
+    "after": 19060
+   }
+  },
+  {
+   "stretch": "2005, NAC and WAC",
+   "pictures": 24830,
+   "net": "home",
+   "after_s": 442.3,
+   "film_bytes": 821334414,
+   "film_s": 5115.1,
+   "peak_gb": {
+    "after": 8.7
+   }
+  }
+ ],
+ "same_film": "1,373-picture film saved before and after: 26,601,317 bytes each, 7 bytes differ (six in the file's date stamps, one in the encoder's own SEI note in the first frame); ffmpeg -f framemd5 of the two is identical (1,225 frames, same pictures, same times, none repeated)",
+ "tests": "web/test_export_here.py (plain, PUBLIC=1, BOOM=1), web/test_export_no_repeats.py, web/test_public_film_urls.mjs pass (on this Mac test_export_here needs ffmpeg's removed -vsync 0 read as -fps_mode passthrough)",
+ "after_merge_with_public_release_06f61815": {
+  "what": "the 1,373-picture film (2017-04-01 to 2017-05-01, NAC, LAN, cache-only server) on public-release 06f61815 (PRs 692 and 691 merged) and on this branch with it merged in",
+  "base_s": 252.2,
+  "this_branch_s": 19.8,
+  "film_bytes": 34236181,
+  "frames": 1373,
+  "requests": {
+   "base": 3179,
+   "this_branch": 3179,
+   "steady_tables": 7
+  },
+  "same_film": "ffmpeg -fps_mode passthrough -f framemd5 of both films: 1,373 frames, every frame and time identical",
+  "note": "PR 691 has the other frames of a pass wait while one frame asks for the pass table; without this branch each of them waited out the half-second poll, so the film took 252 s (121 s before 691). ready() now waits on the pass request itself.",
+  "tests": "web/test_export_here.py (plain, PUBLIC=1, BOOM=1), web/test_export_no_repeats.py, web/test_public_film_urls.mjs: all pass"
+ }
+}
