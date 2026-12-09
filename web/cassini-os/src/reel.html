@@ -141,7 +141,11 @@ body.phone #reelcard:not(.full) { width: calc(100% - 16px) !important; left: 8px
     // the mission clock follows the reel, so the 3D view shows where Cassini was
     setTime(utcToEt(new Date(s.t * 1000).toISOString()));
     const span = state.view[1] - state.view[0];
-    if (state.et < state.view[0] || state.et > state.view[1] - span * 0.05) setView(span, state.et + span * 0.4);
+    if (state.et < state.view[0] || state.et > state.view[1] - span * 0.05) {
+      // with quiet stretches squeezed (quiet.html) the page turns at the same zoom, now a tenth in from the left
+      if (typeof tlWarpOn === "function" && tlWarpOn()) { state.tlFollow = true; window.tlWarp.keepNow(); }
+      else setView(span, state.et + span * 0.4);
+    }
   }
   // a picture every 1/fps seconds, holding on one until the next has arrived; pictures the server can't make are cut
   function tick(now) {

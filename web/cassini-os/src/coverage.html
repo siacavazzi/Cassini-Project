@@ -359,7 +359,7 @@ body.cutscene #mcov, body.ambient #mcov { display: none; }
     if (!place.rows.length || !place.win || place.win.hidden) return;
     const v0 = state.view[0], span = state.view[1] - v0;
     g.fillStyle = "#8ab6ff";
-    for (const r of place.rows) { const x = (r.et - v0) / span * w; if (x >= 0 && x <= w) g.fillRect(Math.round(x) - 1, h - 5, 2, 5); }
+    for (const r of place.rows) { const x = etToX(r.et, w); if (x >= 0 && x <= w) g.fillRect(Math.round(x) - 1, h - 5, 2, 5); }
   }
 
   // ---------- hooks ----------
