@@ -33,7 +33,11 @@ const check = (ok, what) => { console.log(ok ? "ok" : "FAIL", what); if (!ok) pr
       check(r.checked === lv, `${cam} ${lv}: bar shows ${r.checked}`);
       if (lv === "raw") check((/^\/frames\/[NW]\d+_\d+\.webp/.test(r.src) || (/^\/frames\/processed\/.*off=all.*center=1/.test(r.src))) && !r.mosaic, `${cam} raw: archive frame, as taken or placed by SPICE (off=all)`);
       if (lv === "processed") check(r.src.startsWith("/frames/processed/") && !r.mosaic, `${cam} processed: pipeline frame`);
-      if (lv === "color") check((r.src.startsWith("/frames/color.webp") || r.src.startsWith("/frames/processed/")) && !r.mosaic, `${cam} color: color set or processed frame, no mosaic/movie`);
+      // (in a pass played as a movie, Color shows the movie's colour picture as the movie places it, without Full's
+      // brightness evening or trail: tagged COLOR · MOVIE, never an exposure= picture)
+      if (lv === "color") check((r.src.startsWith("/frames/color.webp") || r.src.startsWith("/frames/processed/")
+        || (r.tag === "COLOR · MOVIE" && r.src.startsWith("/frames/movie/") && !/exposure=|trail=/.test(r.src))) && !r.mosaic,
+        `${cam} color: color set, processed frame, or a movie pass's colour picture without evening; no mosaic`);
       const box = await page.locator(`#${cam}`).boundingBox();
       await page.screenshot({ path: `${out}/${cam}_${lv}.png`, clip: box });
       if (video) await page.waitForTimeout(1500);
