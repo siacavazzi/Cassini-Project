@@ -58,7 +58,8 @@ body.idle .depthtag { opacity: .7; }
   function ask(ids) {
     ids = [...new Set(ids)];
     const want = ids.filter(i => !known.has(i));
-    if (!want.length || failed) return Promise.resolve(known);
+    // (the public site publishes no depths, policy.json depth: not asked there, where it would be refused once a visit)
+    if (!want.length || failed || window.cassiniPublic === true) return Promise.resolve(known);
     return Promise.all(want.map(i => new Promise(res => {
       if (!pending.has(i)) pending.set(i, []);
       pending.get(i).push(res);

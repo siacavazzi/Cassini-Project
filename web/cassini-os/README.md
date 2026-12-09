@@ -135,6 +135,17 @@ click it to center the current moment and follow it again. Jumping to a moment o
 moves the clock there) follows again too. The slider zooms from the whole mission (left) to ten minutes (right),
 around now while following, otherwise around the middle of the view; − and + halve and double the span.
 
+Quiet stretches (`src/quiet.html`, Sam 2026-12-08): time with no pictures from the cameras that are on is squeezed, so
+the pictures sit closer together. A stretch is squeezed when it would be wider than about 22 px at the timeline's zoom
+(hours when the timeline shows a day, weeks when it shows years) and is drawn about 22 px wide, a little more the longer
+it is. A small dot on the line between the camera lanes marks each one; pointing at it says how long it was. Where
+pictures start again the timeline puts a date. The zoom (slider, − and +, the label's zoom) is the busy time across the
+timeline, and the label says how much time the timeline really shows. In a body's view the stretches without that
+body's pictures are squeezed. Playback crosses a stretch that would take more than 3 s at the speed set in about 1.5 to
+4 s, easing in and out, and the status line says "speeding through … without pictures"; movie mode, the body view's
+own gap skipping, cutscenes and ambient mode keep their rules. Settings > Playback > Squeeze quiet stretches: Timeline
+and playback (default), Timeline only, Off; `?quiet=off` (or `timeline`) for one visit. Checks: `bench/quiet.cjs`.
+
 ## Window sizes and full view
 
 Every window resizes from its bottom-right corner, from a thumbnail up to the whole screen; a picture window keeps

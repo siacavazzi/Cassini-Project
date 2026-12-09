@@ -298,7 +298,7 @@ body.cutscene #mact, body.ambient #mact { display: none; }
     let lo = 0, hi = spans.n - 1;
     while (lo < hi) { const m = (lo + hi) >> 1; if (spans.T1[m] < v0) lo = m + 1; else hi = m; }
     for (let i = lo; i < spans.n && spans.T0[i] < v1; i++) {
-      const k = spans.C[i] & 15, x0 = Math.max(0, (spans.T0[i] - v0) / span * w), x1 = Math.min(w, (spans.T1[i] - v0) / span * w);
+      const k = spans.C[i] & 15, x0 = Math.max(0, etToX(spans.T0[i], w)), x1 = Math.min(w, etToX(spans.T1[i], w));   // etToX: quiet stretches squeeze (quiet.html)
       for (let x = Math.floor(x0); x < x1 && x < W; x++) cols[x * NK + k] += Math.min(x + 1, x1) - Math.max(x, x0);
     }
     let run = 0, runK = 0;
