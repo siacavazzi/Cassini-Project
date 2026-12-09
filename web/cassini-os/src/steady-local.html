@@ -910,6 +910,15 @@ onmessage = async e => {
   const drawn = new Set();    // the same keys, of frames whose pass the server draws ({"local": false}; not a table never published)
   const byId = new Map();     // `${center}${color}:${frame id}` -> {key, table, a: its tile's index, n: its frame} once its pass's table is here
   const asked = new Set();
+  // `${center}${color}:${pass}` -> {missing} for a pass whose table answered with no frames named ({"local": false}: the
+  // server draws the pass; or, public, no table published): the same answer for every frame of the pass, so the other
+  // frames take it from here instead of asking (one request a pass rather than one a frame; window.cassiniPassOfId,
+  // head-quiet.html, names the pass as the frame server's pass tables do)
+  const passAnswer = new Map();
+  // the same pass names, while one frame's ask for the pass's table is in flight: the other frames of the pass (the
+  // look-ahead asks 6 to 12 at once) wait for that answer, which fills them all in, rather than each asking the same table
+  const passAsking = new Set();
+  const passOf = (id, center, color) => { const p = window.cassiniPassOfId ? window.cassiniPassOfId(id) : null; return p ? `${tag(center, color)}:${p}` : null; };
   const stats = { frames: 0, placeMs: 0, drawMs: 0, last: null };
   let urls = [];
   const tag = (center, color) => `${center ? 1 : 0}${color ? 1 : 0}`;
@@ -918,8 +927,18 @@ onmessage = async e => {
     const k = `${tag(center, color)}:${id}`;
     if (byId.has(k)) return byId.get(k);
     if (!asked.has(k)) {
+      const pk = passOf(id, center, color);
+      if (pk && passAnswer.has(pk)) {
+        // (what the answer below does for a pass with no frames named, without asking again)
+        if (!passAnswer.get(pk).missing) { evened.set(k, false); drawn.add(k); }
+        byId.set(k, null);
+        if (PUB()) setTimeout(() => window.dispatchEvent(new Event("cassini-steady-local")), 0);
+        return null;
+      }
+      if (pk && passAsking.has(pk)) return null;
       asked.add(k);
-      fetch(window.cassiniPublicUrl(`${frames}/frames/movie/${id}.steady.json?center=${center ? 1 : 0}&color=${color ? 1 : 0}`), { priority: "low" }).then(r => r.ok ? r.json() : PUB() ? { local: false, missing: true } : null).then(t => {
+      if (pk) passAsking.add(pk);
+      fetch(window.cassiniPublicUrl(`${frames}/frames/movie/${id}.steady.json?center=${center ? 1 : 0}&color=${color ? 1 : 0}`), { priority: "low" }).then(r => r.ok ? r.json() : PUB() ? { local: false, missing: true, status: r.status } : null).finally(() => { if (pk) passAsking.delete(pk); }).then(t => {
         if (!t || t.working) { setTimeout(() => asked.delete(k), 5000); return; }
         // whether the page evens the pass itself (obs_mosaic.page_evens, on the colour table): the public site then has
         // no exposure= frames of it (prebuild.make_evened made them only for the passes it does not); a table the
@@ -935,7 +954,13 @@ onmessage = async e => {
         }
         // (public: no table published means the frame is in no movie pass, policy.json steady_table, so it has no movie
         // picture either; {"local": false} is a pass the server drew whole)
-        if (!t.local) { byId.set(k, null); if (!t.missing) drawn.add(k); if (PUB()) window.dispatchEvent(new Event("cassini-steady-local")); return; }
+        if (!t.local) {
+          byId.set(k, null); if (!t.missing) drawn.add(k);
+          // (a missing table only on the Worker's 404: a failed answer is not taken for the whole pass)
+          if (pk && (!t.missing || t.status === 404)) passAnswer.set(pk, { missing: !!t.missing });
+          if (PUB()) window.dispatchEvent(new Event("cassini-steady-local"));
+          return;
+        }
         const key = `${tag(center, color)}:${t.ids[t.n[0]]}`;
         tablesOf.set(key, t);
         for (const w of workers) w.keys.delete(key);   // (a table asked again: each worker is given the new one)

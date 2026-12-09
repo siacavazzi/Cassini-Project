@@ -1,0 +1,560 @@
+[
+ {
+  "session": "jump",
+  "minutes": 3.16,
+  "error": null,
+  "billed": 464,
+  "billed_per_min": 146.7,
+  "billed_mb": 8.1,
+  "browser_cache_hits": 2129,
+  "pages_requests": 461,
+  "by": {
+   "manifest/health": {
+    "n": 3,
+    "bytes": 1741
+   },
+   "tables (pass_info)": {
+    "n": 22,
+    "bytes": 18315
+   },
+   "tables (steady_table)": {
+    "n": 2,
+    "bytes": 2621
+   },
+   "tables (mosaic_kind)": {
+    "n": 23,
+    "bytes": 11777
+   },
+   "mosaic pictures": {
+    "n": 141,
+    "bytes": 966285
+   },
+   "single frames": {
+    "n": 201,
+    "bytes": 5464599
+   },
+   "colour pictures": {
+    "n": 44,
+    "bytes": 1298929
+   },
+   "404s (mosaic)": {
+    "n": 6,
+    "bytes": 0
+   },
+   "movie pictures": {
+    "n": 22,
+    "bytes": 372611
+   }
+  },
+  "avoidable": {
+   "sameUrl": 34,
+   "sameUrlByRoute": {
+    "processed": 34
+   },
+   "sameKeyOtherUrl": 0,
+   "sameKeyByRoute": {},
+   "repeat404": 3,
+   "repeat404ByRoute": {
+    "mosaic": 3
+   },
+   "cancelled": 0,
+   "cancelledByRoute": {},
+   "cancelledBytes": 0
+  },
+  "status404": 6,
+  "markers": 0
+ },
+ {
+  "session": "landing",
+  "minutes": 3.16,
+  "error": null,
+  "billed": 322,
+  "billed_per_min": 101.8,
+  "billed_mb": 24,
+  "browser_cache_hits": 299,
+  "pages_requests": 460,
+  "by": {
+   "manifest/health": {
+    "n": 3,
+    "bytes": 1741
+   },
+   "tables (pass_info)": {
+    "n": 24,
+    "bytes": 15273
+   },
+   "tables (steady_table)": {
+    "n": 6,
+    "bytes": 8066
+   },
+   "tables (mosaic_kind)": {
+    "n": 44,
+    "bytes": 21694
+   },
+   "single frames": {
+    "n": 109,
+    "bytes": 8939796
+   },
+   "colour pictures": {
+    "n": 17,
+    "bytes": 1418078
+   },
+   "movie pictures": {
+    "n": 46,
+    "bytes": 4711271
+   },
+   "mosaic pictures": {
+    "n": 73,
+    "bytes": 8869250
+   }
+  },
+  "avoidable": {
+   "sameUrl": 19,
+   "sameUrlByRoute": {
+    "processed": 18,
+    "movie_plane": 1
+   },
+   "sameKeyOtherUrl": 0,
+   "sameKeyByRoute": {},
+   "repeat404": 0,
+   "repeat404ByRoute": {},
+   "cancelled": 0,
+   "cancelledByRoute": {},
+   "cancelledBytes": 0
+  },
+  "status404": 0,
+  "markers": 0
+ },
+ {
+  "session": "mosaic",
+  "minutes": 3.16,
+  "error": null,
+  "billed": 299,
+  "billed_per_min": 94.6,
+  "billed_mb": 4,
+  "browser_cache_hits": 405,
+  "pages_requests": 461,
+  "by": {
+   "manifest/health": {
+    "n": 3,
+    "bytes": 1741
+   },
+   "tables (pass_info)": {
+    "n": 16,
+    "bytes": 10564
+   },
+   "tables (mosaic_kind)": {
+    "n": 20,
+    "bytes": 10185
+   },
+   "single frames": {
+    "n": 118,
+    "bytes": 2614871
+   },
+   "colour pictures": {
+    "n": 25,
+    "bytes": 541560
+   },
+   "mosaic pictures": {
+    "n": 93,
+    "bytes": 495030
+   },
+   "tables (steady_table)": {
+    "n": 2,
+    "bytes": 2621
+   },
+   "movie pictures": {
+    "n": 22,
+    "bytes": 372580
+   }
+  },
+  "avoidable": {
+   "sameUrl": 24,
+   "sameUrlByRoute": {
+    "processed": 24
+   },
+   "sameKeyOtherUrl": 0,
+   "sameKeyByRoute": {},
+   "repeat404": 0,
+   "repeat404ByRoute": {},
+   "cancelled": 0,
+   "cancelledByRoute": {},
+   "cancelledBytes": 0
+  },
+  "status404": 0,
+  "markers": 0
+ },
+ {
+  "session": "movie",
+  "minutes": 3.63,
+  "error": null,
+  "billed": 2756,
+  "billed_per_min": 758.6,
+  "billed_mb": 139.6,
+  "browser_cache_hits": 2940,
+  "pages_requests": 512,
+  "by": {
+   "manifest/health": {
+    "n": 3,
+    "bytes": 1741
+   },
+   "tables (pass_info)": {
+    "n": 48,
+    "bytes": 39811
+   },
+   "tables (mosaic_kind)": {
+    "n": 106,
+    "bytes": 54612
+   },
+   "single frames": {
+    "n": 952,
+    "bytes": 52071897
+   },
+   "movie pictures": {
+    "n": 1430,
+    "bytes": 83781262
+   },
+   "tables (steady_table)": {
+    "n": 36,
+    "bytes": 67582
+   },
+   "404s (processed)": {
+    "n": 77,
+    "bytes": 13104
+   },
+   "mosaic pictures": {
+    "n": 38,
+    "bytes": 1266622
+   },
+   "colour pictures": {
+    "n": 59,
+    "bytes": 2348092
+   },
+   "404s (color)": {
+    "n": 6,
+    "bytes": 980
+   },
+   "404s (mosaic)": {
+    "n": 1,
+    "bytes": 0
+   }
+  },
+  "avoidable": {
+   "sameUrl": 15,
+   "sameUrlByRoute": {
+    "processed": 15
+   },
+   "sameKeyOtherUrl": 0,
+   "sameKeyByRoute": {},
+   "repeat404": 30,
+   "repeat404ByRoute": {
+    "processed": 26,
+    "color": 4
+   },
+   "cancelled": 2,
+   "cancelledByRoute": {
+    "frame": 2
+   },
+   "cancelledBytes": 0
+  },
+  "status404": 84,
+  "markers": 83
+ },
+ {
+  "session": "phone",
+  "minutes": 3.16,
+  "error": null,
+  "billed": 445,
+  "billed_per_min": 140.8,
+  "billed_mb": 5.5,
+  "browser_cache_hits": 218,
+  "pages_requests": 461,
+  "by": {
+   "manifest/health": {
+    "n": 3,
+    "bytes": 1741
+   },
+   "tables (pass_info)": {
+    "n": 23,
+    "bytes": 15596
+   },
+   "tables (mosaic_kind)": {
+    "n": 28,
+    "bytes": 14851
+   },
+   "single frames": {
+    "n": 96,
+    "bytes": 2403709
+   },
+   "colour pictures": {
+    "n": 48,
+    "bytes": 940653
+   },
+   "mosaic pictures": {
+    "n": 192,
+    "bytes": 1555271
+   },
+   "tables (steady_table)": {
+    "n": 5,
+    "bytes": 6481
+   },
+   "movie pictures": {
+    "n": 50,
+    "bytes": 604999
+   }
+  },
+  "avoidable": {
+   "sameUrl": 0,
+   "sameUrlByRoute": {},
+   "sameKeyOtherUrl": 0,
+   "sameKeyByRoute": {},
+   "repeat404": 0,
+   "repeat404ByRoute": {},
+   "cancelled": 0,
+   "cancelledByRoute": {},
+   "cancelledBytes": 0
+  },
+  "status404": 0,
+  "markers": 0
+ },
+ {
+  "session": "play3600",
+  "minutes": 3.16,
+  "error": null,
+  "billed": 1765,
+  "billed_per_min": 558.3,
+  "billed_mb": 44,
+  "browser_cache_hits": 851,
+  "pages_requests": 462,
+  "by": {
+   "manifest/health": {
+    "n": 3,
+    "bytes": 1741
+   },
+   "tables (pass_info)": {
+    "n": 60,
+    "bytes": 43844
+   },
+   "tables (mosaic_kind)": {
+    "n": 59,
+    "bytes": 31941
+   },
+   "single frames": {
+    "n": 790,
+    "bytes": 17152656
+   },
+   "colour pictures": {
+    "n": 87,
+    "bytes": 2348008
+   },
+   "mosaic pictures": {
+    "n": 178,
+    "bytes": 3258749
+   },
+   "tables (steady_table)": {
+    "n": 32,
+    "bytes": 40670
+   },
+   "movie pictures": {
+    "n": 556,
+    "bytes": 21158484
+   }
+  },
+  "avoidable": {
+   "sameUrl": 69,
+   "sameUrlByRoute": {
+    "processed": 63,
+    "movie_plane": 1,
+    "movie": 5
+   },
+   "sameKeyOtherUrl": 0,
+   "sameKeyByRoute": {},
+   "repeat404": 0,
+   "repeat404ByRoute": {},
+   "cancelled": 8,
+   "cancelledByRoute": {
+    "movie": 4,
+    "frame": 4
+   },
+   "cancelledBytes": 0
+  },
+  "status404": 0,
+  "markers": 0
+ },
+ {
+  "session": "play60",
+  "minutes": 3.16,
+  "error": null,
+  "billed": 136,
+  "billed_per_min": 43,
+  "billed_mb": 1.6,
+  "browser_cache_hits": 47,
+  "pages_requests": 461,
+  "by": {
+   "manifest/health": {
+    "n": 3,
+    "bytes": 1741
+   },
+   "tables (pass_info)": {
+    "n": 16,
+    "bytes": 10564
+   },
+   "tables (mosaic_kind)": {
+    "n": 20,
+    "bytes": 10185
+   },
+   "single frames": {
+    "n": 41,
+    "bytes": 982221
+   },
+   "colour pictures": {
+    "n": 9,
+    "bytes": 159081
+   },
+   "mosaic pictures": {
+    "n": 23,
+    "bytes": 57876
+   },
+   "tables (steady_table)": {
+    "n": 2,
+    "bytes": 2621
+   },
+   "movie pictures": {
+    "n": 22,
+    "bytes": 372580
+   }
+  },
+  "avoidable": {
+   "sameUrl": 7,
+   "sameUrlByRoute": {
+    "processed": 7
+   },
+   "sameKeyOtherUrl": 0,
+   "sameKeyByRoute": {},
+   "repeat404": 0,
+   "repeat404ByRoute": {},
+   "cancelled": 0,
+   "cancelledByRoute": {},
+   "cancelledBytes": 0
+  },
+  "status404": 0,
+  "markers": 0
+ },
+ {
+  "session": "play600",
+  "minutes": 3.16,
+  "error": null,
+  "billed": 606,
+  "billed_per_min": 191.5,
+  "billed_mb": 10.5,
+  "browser_cache_hits": 250,
+  "pages_requests": 461,
+  "by": {
+   "manifest/health": {
+    "n": 3,
+    "bytes": 1741
+   },
+   "tables (pass_info)": {
+    "n": 23,
+    "bytes": 15596
+   },
+   "tables (mosaic_kind)": {
+    "n": 28,
+    "bytes": 14851
+   },
+   "single frames": {
+    "n": 235,
+    "bytes": 5072740
+   },
+   "colour pictures": {
+    "n": 49,
+    "bytes": 992472
+   },
+   "mosaic pictures": {
+    "n": 212,
+    "bytes": 1780407
+   },
+   "tables (steady_table)": {
+    "n": 5,
+    "bytes": 6481
+   },
+   "movie pictures": {
+    "n": 51,
+    "bytes": 2578202
+   }
+  },
+  "avoidable": {
+   "sameUrl": 49,
+   "sameUrlByRoute": {
+    "processed": 49
+   },
+   "sameKeyOtherUrl": 0,
+   "sameKeyByRoute": {},
+   "repeat404": 0,
+   "repeat404ByRoute": {},
+   "cancelled": 0,
+   "cancelledByRoute": {},
+   "cancelledBytes": 0
+  },
+  "status404": 0,
+  "markers": 0
+ },
+ {
+  "session": "windows",
+  "minutes": 3.16,
+  "error": null,
+  "billed": 205,
+  "billed_per_min": 64.8,
+  "billed_mb": 3.8,
+  "browser_cache_hits": 62,
+  "pages_requests": 468,
+  "by": {
+   "manifest/health": {
+    "n": 3,
+    "bytes": 1741
+   },
+   "tables (pass_info)": {
+    "n": 23,
+    "bytes": 15596
+   },
+   "tables (mosaic_kind)": {
+    "n": 28,
+    "bytes": 14851
+   },
+   "single frames": {
+    "n": 65,
+    "bytes": 2139838
+   },
+   "colour pictures": {
+    "n": 13,
+    "bytes": 365230
+   },
+   "mosaic pictures": {
+    "n": 28,
+    "bytes": 85398
+   },
+   "tables (steady_table)": {
+    "n": 5,
+    "bytes": 6481
+   },
+   "movie pictures": {
+    "n": 40,
+    "bytes": 1130706
+   }
+  },
+  "avoidable": {
+   "sameUrl": 10,
+   "sameUrlByRoute": {
+    "processed": 10
+   },
+   "sameKeyOtherUrl": 0,
+   "sameKeyByRoute": {},
+   "repeat404": 0,
+   "repeat404ByRoute": {},
+   "cancelled": 0,
+   "cancelledByRoute": {},
+   "cancelledBytes": 0
+  },
+  "status404": 0,
+  "markers": 0
+ }
+]
