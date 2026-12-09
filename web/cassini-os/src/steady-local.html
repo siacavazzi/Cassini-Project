@@ -1004,6 +1004,20 @@ onmessage = async e => {
       lookup(frames, id, center, true);
       return undefined;
     },
+    // whether a camera window at Color shows frame id's colour movie picture (head-quiet.html viewOf): true for a
+    // frame the table places in a pass whose colour movie has colour sets of its own (sets.by: a frame it paints in
+    // a held set's hue, the table's "tint", is shown as the movie shows it), and for a pass the server draws whole;
+    // false for a pass whose movie makes no colour set (every frame painted in its own filter's hue, such as a moon
+    // moving between filters), a frame SPICE could not place, or a frame in no movie pass: the window keeps the
+    // set's composite; undefined while the colour table is asked for
+    colourMovie(frames, id, center = true) {
+      const k = `${tag(center, true)}:${id}`;
+      if (!byId.has(k)) { lookup(frames, id, center, true); return undefined; }
+      const e = byId.get(k);
+      if (!e) return drawn.has(k);
+      const T = e.table, tint = T.tint || [];
+      return !!(T.sets && T.sets.by && Object.keys(T.sets.by).some(n => !tint.includes(+n)));
+    },
     evens(frames, id, center = true) {
       const k = `${tag(center, true)}:${id}`;
       if (!evened.has(k)) lookup(frames, id, center, true);
@@ -1029,8 +1043,9 @@ onmessage = async e => {
     // (setting off, nothing to work out, a trail, a color frame, a pass not done here, or its table not here yet)
     want(frames, id, o = {}) {
       if (!S() || !S().get("movies.stabilizeLocal")) return null;
-      const steady = window.cassiniStabilize ? window.cassiniStabilize() : 0, exposure = window.cassiniExposure ? window.cassiniExposure() : 0;
-      const trail = S().get("movies.trail") || 0;
+      // (o.exposure, o.trail: in place of the Settings ones; a camera window at Color asks for 0 and 0, head-quiet viewOf)
+      const steady = window.cassiniStabilize ? window.cassiniStabilize() : 0, exposure = o.exposure ?? (window.cassiniExposure ? window.cassiniExposure() : 0);
+      const trail = o.trail ?? (S().get("movies.trail") || 0);
       // Natural color (emulated): a colour set is always mixed here, with the pass's eye mix
       const eye = !!(o.color && window.cassiniEye && window.cassiniEye());
       if (!steady && !exposure && !trail && !eye) return null;

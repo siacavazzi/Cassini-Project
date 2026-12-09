@@ -2971,6 +2971,10 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
     ((o.steady ?? window.cassiniStabilize()) ? `&steady=${o.steady ?? window.cassiniStabilize()}` : "") +
     ((o.exposure ?? window.cassiniExposure()) ? `&exposure=${o.exposure ?? window.cassiniExposure()}` : "");
   // Cameras (the camera windows read cameras.steady, cameras.passes, cameras.fullRes, cameras.fullDelay, cameras.drill, cameras.pointingLook, cameras.newestTile, cameras.stale and cameras.lingerColor / lingerMosaic)
+  // Color pictures only (Sam 2026-12-08): head-quiet.html cameraFeed (colourOnly) and complete; each camera window's
+  // settings button can turn it on or off for that window
+  D({ key: "cameras.colorOnly", section: "Cameras", label: "Color pictures only", type: "toggle", value: false,
+      hint: "The camera windows show only color pictures: a clear or single-filter frame, and a color set still being taken, leave the last color picture up, and movie mode steps from one color picture to the next, each set once. Each camera window's settings button can turn it on or off for that window. Needs Color composites." });
   D({ key: "cameras.channels", section: "Cameras", label: "Filter channels", type: "toggle", value: true,
       hint: "The frames that make up a color picture, in a strip under it." });
   cls("cameras.channels", "s-nochans", false);
@@ -4491,6 +4495,20 @@ onmessage = async e => {
       lookup(frames, id, center, true);
       return undefined;
     },
+    // whether a camera window at Color shows frame id's colour movie picture (head-quiet.html viewOf): true for a
+    // frame the table places in a pass whose colour movie has colour sets of its own (sets.by: a frame it paints in
+    // a held set's hue, the table's "tint", is shown as the movie shows it), and for a pass the server draws whole;
+    // false for a pass whose movie makes no colour set (every frame painted in its own filter's hue, such as a moon
+    // moving between filters), a frame SPICE could not place, or a frame in no movie pass: the window keeps the
+    // set's composite; undefined while the colour table is asked for
+    colourMovie(frames, id, center = true) {
+      const k = `${tag(center, true)}:${id}`;
+      if (!byId.has(k)) { lookup(frames, id, center, true); return undefined; }
+      const e = byId.get(k);
+      if (!e) return drawn.has(k);
+      const T = e.table, tint = T.tint || [];
+      return !!(T.sets && T.sets.by && Object.keys(T.sets.by).some(n => !tint.includes(+n)));
+    },
     evens(frames, id, center = true) {
       const k = `${tag(center, true)}:${id}`;
       if (!evened.has(k)) lookup(frames, id, center, true);
@@ -4516,8 +4534,9 @@ onmessage = async e => {
     // (setting off, nothing to work out, a trail, a color frame, a pass not done here, or its table not here yet)
     want(frames, id, o = {}) {
       if (!S() || !S().get("movies.stabilizeLocal")) return null;
-      const steady = window.cassiniStabilize ? window.cassiniStabilize() : 0, exposure = window.cassiniExposure ? window.cassiniExposure() : 0;
-      const trail = S().get("movies.trail") || 0;
+      // (o.exposure, o.trail: in place of the Settings ones; a camera window at Color asks for 0 and 0, head-quiet viewOf)
+      const steady = window.cassiniStabilize ? window.cassiniStabilize() : 0, exposure = o.exposure ?? (window.cassiniExposure ? window.cassiniExposure() : 0);
+      const trail = o.trail ?? (S().get("movies.trail") || 0);
       // Natural color (emulated): a colour set is always mixed here, with the pass's eye mix
       const eye = !!(o.color && window.cassiniEye && window.cassiniEye());
       if (!steady && !exposure && !trail && !eye) return null;
@@ -6797,6 +6816,14 @@ function targetLabel(k) {
   const FILTER_NM = {"N:BL1/BL2":441.2,"N:BL1/CB1":540.4,"N:BL1/CB1A":516.6,"N:BL1/CB1B":635.4,"N:BL1/CB2":585.9,"N:BL1/CB3":462.6,"N:BL1/CBB":603.8,"N:BL1/CL2":456.8,"N:BL1/GRN":497.4,"N:BL1/IR1":697.6,"N:BL1/IR3":806.7,"N:BL1/MT1":465.9,"N:BL1/MT2":520.2,"N:BL1/MT3":451.1,"N:BL1/UV3":389.6,"N:CL1/BL2":441.1,"N:CL1/CB1":619.5,"N:CL1/CB1A":602.9,"N:CL1/CB1B":634.5,"N:CL1/CB2":750.5,"N:CL1/CB3":937.9,"N:CL1/CBA":634.6,"N:CL1/CBB":603.0,"N:CL1/CL2":661.2,"N:CL1/GRN":569.3,"N:CL1/IR1":751.0,"N:CL1/IR3":925.9,"N:CL1/MT1":619.0,"N:CL1/MT2":727.4,"N:CL1/MT3":889.2,"N:CL1/UV3":343.1,"N:HAL/BL2":586.0,"N:HAL/CB1":650.5,"N:HAL/CB1A":604.2,"N:HAL/CB1B":650.6,"N:HAL/CB2":663.5,"N:HAL/CB3":656.3,"N:HAL/CBA":652.7,"N:HAL/CL2":655.6,"N:HAL/GRN":648.0,"N:HAL/IR1":663.7,"N:HAL/IR3":662.5,"N:HAL/MT1":623.4,"N:HAL/MT2":676.7,"N:HAL/MT3":655.0,"N:HAL/UV3":603.7,"N:IR2/BL2":871.1,"N:IR2/CB1":730.2,"N:IR2/CB1A":602.9,"N:IR2/CB1B":761.9,"N:IR2/CB2":768.4,"N:IR2/CB3":933.5,"N:IR2/CBA":638.9,"N:IR2/CL2":860.8,"N:IR2/GRN":829.6,"N:IR2/IR1":827.4,"N:IR2/IR3":901.4,"N:IR2/MT1":871.9,"N:IR2/MT2":791.9,"N:IR2/MT3":889.2,"N:IR2/UV3":845.0,"N:IR4/BL2":734.2,"N:IR4/CB1":624.1,"N:IR4/CB1A":602.9,"N:IR4/CB1B":634.6,"N:IR4/CB2":750.6,"N:IR4/CB3":972.9,"N:IR4/CL2":1001.5,"N:IR4/GRN":610.8,"N:IR4/IR1":914.6,"N:IR4/IR3":996.2,"N:IR4/MT1":878.9,"N:IR4/MT2":727.2,"N:IR4/MT3":972.4,"N:IR4/UV3":995.0,"N:IRP0/BL2":830.2,"N:IRP0/BL2_B":762.9,"N:IRP0/CB1":622.9,"N:IRP0/CB1A":604.4,"N:IRP0/CB1A_B":604.2,"N:IRP0/CB1B":634.6,"N:IRP0/CB1B_B":633.9,"N:IRP0/CB1_B":615.2,"N:IRP0/CB2":750.5,"N:IRP0/CB2_B":750.5,"N:IRP0/CB3":937.9,"N:IRP0/CB3_B":937.9,"N:IRP0/CBA":634.7,"N:IRP0/CBB":604.5,"N:IRP0/CL2":741.1,"N:IRP0/CL2_B":662.0,"N:IRP0/GRN":613.9,"N:IRP0/GRN_B":612.0,"N:IRP0/IR1":752.0,"N:IRP0/IR1_B":730.2,"N:IRP0/IR3":926.1,"N:IRP0/IR3_B":934.5,"N:IRP0/MT1":619.0,"N:IRP0/MT1_B":618.9,"N:IRP0/MT2":727.4,"N:IRP0/MT2_B":727.4,"N:IRP0/MT3":889.2,"N:IRP0/MT3_B":889.7,"N:IRP0/UV3":825.7,"N:IRP0/UV3_B":853.4,"N:P0/BL2":441.2,"N:P0/BL2_B":439.9,"N:P0/CB1":620.1,"N:P0/CB1A":602.9,"N:P0/CB1A_B":603.1,"N:P0/CB1B":634.6,"N:P0/CB1B_B":634.9,"N:P0/CB1_B":623.7,"N:P0/CB2":750.5,"N:P0/CB2_B":750.7,"N:P0/CB3":647.8,"N:P0/CB3_B":738.2,"N:P0/CBA":634.7,"N:P0/CBB":603.0,"N:P0/CL2":636.3,"N:P0/CL2_B":738.3,"N:P0/GRN":569.7,"N:P0/GRN_B":566.5,"N:P0/IR1":737.0,"N:P0/IR1_B":761.1,"N:P0/IR3":734.7,"N:P0/IR3_B":768.5,"N:P0/MT1":618.9,"N:P0/MT1_B":619.2,"N:P0/MT2":727.4,"N:P0/MT2_B":727.5,"N:P0/MT3":633.3,"N:P0/MT3_B":739.3,"N:P0/UV3":345.4,"N:P0/UV3_B":348.0,"N:P120/BL2":441.2,"N:P120/BL2_B":439.9,"N:P120/CB1":620.1,"N:P120/CB1A":602.9,"N:P120/CB1A_B":603.1,"N:P120/CB1B":634.6,"N:P120/CB1B_B":634.9,"N:P120/CB1_B":623.7,"N:P120/CB2":750.5,"N:P120/CB2_B":750.7,"N:P120/CB3":647.8,"N:P120/CB3_B":738.2,"N:P120/CBA":634.7,"N:P120/CBB":603.0,"N:P120/CL2":636.3,"N:P120/CL2_B":738.3,"N:P120/GRN":569.7,"N:P120/GRN_B":566.5,"N:P120/IR1":737.0,"N:P120/IR1_B":761.1,"N:P120/IR3":734.7,"N:P120/IR3_B":768.5,"N:P120/MT1":618.9,"N:P120/MT1_B":619.2,"N:P120/MT2":727.4,"N:P120/MT2_B":727.5,"N:P120/MT3":633.3,"N:P120/MT3_B":739.3,"N:P120/UV3":345.4,"N:P120/UV3_B":348.0,"N:P60/BL2":441.2,"N:P60/BL2_B":439.9,"N:P60/CB1":620.1,"N:P60/CB1A":602.9,"N:P60/CB1A_B":603.1,"N:P60/CB1B":634.6,"N:P60/CB1B_B":634.9,"N:P60/CB1_B":623.7,"N:P60/CB2":750.5,"N:P60/CB2_B":750.7,"N:P60/CB3":647.8,"N:P60/CB3_B":738.2,"N:P60/CBA":634.7,"N:P60/CBB":603.0,"N:P60/CL2":636.3,"N:P60/CL2_B":738.3,"N:P60/GRN":569.7,"N:P60/GRN_B":566.5,"N:P60/IR1":737.0,"N:P60/IR1_B":761.1,"N:P60/IR3":734.7,"N:P60/IR3_B":768.5,"N:P60/MT1":618.9,"N:P60/MT1_B":619.2,"N:P60/MT2":727.4,"N:P60/MT2_B":727.5,"N:P60/MT3":633.3,"N:P60/MT3_B":739.3,"N:P60/UV3":345.4,"N:P60/UV3_B":348.0,"N:RED/BL2":629.9,"N:RED/CB1":619.7,"N:RED/CB1A":603.0,"N:RED/CB1B":634.6,"N:RED/CB2":744.3,"N:RED/CB3":649.3,"N:RED/CBA":634.6,"N:RED/CBB":603.1,"N:RED/CL2":650.7,"N:RED/GRN":601.0,"N:RED/IR1":701.9,"N:RED/IR3":695.4,"N:RED/MT1":618.9,"N:RED/MT2":726.6,"N:RED/MT3":646.4,"N:RED/UV3":643.6,"N:UV1/BL2":438.0,"N:UV1/CB1":616.3,"N:UV1/CB1A":601.9,"N:UV1/CB1B":634.3,"N:UV1/CB2":747.4,"N:UV1/CB3":929.6,"N:UV1/CL2":266.7,"N:UV1/GRN":569.2,"N:UV1/IR1":753.2,"N:UV1/IR3":920.1,"N:UV1/MT1":611.5,"N:UV1/MT2":711.2,"N:UV1/MT3":886.3,"N:UV1/UV3":353.8,"N:UV2/BL2":413.9,"N:UV2/CB1":600.4,"N:UV2/CB1A":589.0,"N:UV2/CB1B":634.8,"N:UV2/CB2":720.7,"N:UV2/CB3":903.2,"N:UV2/CL2":306.5,"N:UV2/GRN":560.2,"N:UV2/IR1":767.3,"N:UV2/IR3":919.8,"N:UV2/MT1":524.1,"N:UV2/MT2":669.5,"N:UV2/MT3":862.7,"N:UV2/UV3":317.6,"W:CB2/BL1":533.6,"W:CB2/CL2":752.3,"W:CB2/GRN":570.7,"W:CB2/HAL":704.7,"W:CB2/IR1":752.3,"W:CB2/IRP0":752.3,"W:CB2/IRP0_B":752.3,"W:CB2/IRP90":752.3,"W:CB2/IRP90_B":752.3,"W:CB2/RED":747.3,"W:CB2/VIO":670.3,"W:CB3/BL1":485.4,"W:CB3/CL2":938.4,"W:CB3/GRN":579.8,"W:CB3/HAL":708.5,"W:CB3/IR1":817.0,"W:CB3/IRP0":938.6,"W:CB3/IRP0_B":938.5,"W:CB3/IRP90":938.6,"W:CB3/IRP90_B":938.5,"W:CB3/RED":642.8,"W:CB3/VIO":587.4,"W:CL1/BL1":462.0,"W:CL1/CL2":635.0,"W:CL1/GRN":568.6,"W:CL1/HAL":656.4,"W:CL1/IR1":740.5,"W:CL1/IRP0":706.4,"W:CL1/IRP0_B":637.1,"W:CL1/IRP90":706.4,"W:CL1/IRP90_B":637.1,"W:CL1/RED":647.6,"W:CL1/VIO":419.7,"W:IR2/BL1":822.9,"W:IR2/CL2":852.0,"W:IR2/GRN":806.2,"W:IR2/HAL":862.9,"W:IR2/IR1":826.3,"W:IR2/IRP0":852.1,"W:IR2/IRP0_B":883.1,"W:IR2/IRP90":852.1,"W:IR2/IRP90_B":883.1,"W:IR2/RED":718.7,"W:IR2/VIO":863.6,"W:IR3/BL1":907.9,"W:IR3/CL2":914.7,"W:IR3/GRN":907.8,"W:IR3/HAL":764.8,"W:IR3/IR1":783.2,"W:IR3/IRP0":914.7,"W:IR3/IRP0_B":925.7,"W:IR3/IRP90":914.7,"W:IR3/IRP90_B":925.7,"W:IR3/RED":690.2,"W:IR3/VIO":907.4,"W:IR4/BL1":496.3,"W:IR4/CL2":1001.2,"W:IR4/GRN":589.1,"W:IR4/HAL":721.4,"W:IR4/IR1":824.0,"W:IR4/IRP0":1001.3,"W:IR4/IRP0_B":1000.7,"W:IR4/IRP90":1001.3,"W:IR4/IRP90_B":1000.7,"W:IR4/RED":648.3,"W:IR4/VIO":636.5,"W:IR5/BL1":469.2,"W:IR5/CL2":1033.2,"W:IR5/GRN":562.0,"W:IR5/HAL":672.0,"W:IR5/IR1":759.7,"W:IR5/IRP0":1034.5,"W:IR5/IRP0_B":1034.9,"W:IR5/IRP90":1034.5,"W:IR5/IRP90_B":1034.9,"W:IR5/RED":651.3,"W:IR5/VIO":463.7,"W:MT2/BL1":488.1,"W:MT2/CL2":728.6,"W:MT2/GRN":582.4,"W:MT2/HAL":674.1,"W:MT2/IR1":728.4,"W:MT2/IRP0":728.6,"W:MT2/IRP0_B":728.7,"W:MT2/IRP90":728.6,"W:MT2/IRP90_B":728.7,"W:MT2/RED":727.6,"W:MT2/VIO":509.4,"W:MT3/BL1":578.7,"W:MT3/CL2":890.3,"W:MT3/GRN":614.4,"W:MT3/HAL":850.8,"W:MT3/IR1":860.6,"W:MT3/IRP0":890.4,"W:MT3/IRP0_B":890.0,"W:MT3/IRP90":890.4,"W:MT3/IRP90_B":890.0,"W:MT3/RED":656.8,"W:MT3/VIO":775.8};
   const SET_GAP = 300, SET_REPEAT_GAP = 120, SET_REPEAT_MAX = 5;   // sets_passes.SET_GAP, REPEAT_GAP, REPEAT_MAX
   const KIND = { true: "True color", false: "False color", two: "Two-filter color (approximate)" };
+  // a frame of a colour set whose every channel is taken by et (a camera window's Color pictures only)
+  // (not a set the server drew gray, its report's grey or a single filter left: known once its composite has been
+  // asked for, howMade, so such a set is shown once at most and skipped from then on)
+  // (kept by the set's first frame id, not its index: months loaded later renumber catalog.sets)
+  const greySets = new Set();
+  const setKey = si => catalog.id[catalog.sets[si].use[0]];
+  const greySet = si => si >= 0 && greySets.has(setKey(si));
+  const colourAt = (k, et) => { const si = catalog.setOf ? catalog.setOf[k] : -1; return si >= 0 && catalog.sets[si].ready <= et && !greySet(si); };
   const colourFilter = k => {
     const a = catalog.f1[k], b = catalog.f2[k];
     if (/^(P\d|IRP)/.test(a) || /^IRP/.test(b)) return null;
@@ -7329,7 +7356,7 @@ function targetLabel(k) {
   // new stop is a row here, in its place in the pipeline, and its picture in the feed's viewOf
   const LEVELS = [["raw", "Raw", "the frame as Cassini sent it, nothing done to it; with Auto center, placed by SPICE"],
     ["processed", "Processed", "each frame on its own: repeats stacked, calibrated, cleaned, on the display stretch"],
-    ["color", "Color", "a filter set's frames put together as one color picture; no mosaics or movies"],
+    ["color", "Color", "a filter set's frames put together as one color picture; in a movie pass, placed as its movie is (no brightness evening or trail); no mosaics"],
     ["full", "Full", "everything: color, mosaics, steadied movies"]];
   function winOpts(win, card) {
     const key = win.id || `body:${card.dataset.body}|${card.dataset.cam}`;
@@ -7367,12 +7394,14 @@ function targetLabel(k) {
     }
     const el = document.createElement("div"); el.className = "winmenu"; el.setAttribute("role", "menu"); el.hidden = true;
     el.innerHTML = `<div class="wmrow"><span class="wml">Auto center<small></small></span><button class="sw" role="menuitemcheckbox" aria-checked="true" aria-label="Auto center"></button></div>
+      <div class="wmrow wmcolour"><span class="wml">Color pictures only<small></small></span><button class="sw" role="menuitemcheckbox" aria-checked="false" aria-label="Color pictures only"></button></div>
       ${MOVIE_STEADY.map(([key, smooth, label, min, max, step]) => `<div class="wmsub" data-key="${key}"><span class="wml">${label}<small></small></span><button class="sw" role="menuitemcheckbox" aria-checked="true" aria-label="${label}"></button><input type="range" min="${min}" max="${max}" step="${step}" data-smooth="${smooth}" aria-label="${label} smoothing"></div>`).join("")}
       <div class="wmpass"><div class="wmh">This pass plays as</div>${PASS_MODES.map(([m, l, n]) => `<button class="wmopt" role="menuitemradio" data-mode="${m}" aria-checked="false"><i></i>${l}<span>${n}</span></button>`).join("")}</div>
       <div class="wmfoot"><button class="wmset">All settings…</button></div>`;
     win.appendChild(el);
     const sw = el.querySelector(".sw"), note = el.querySelector(".wml small"), pass = el.querySelector(".wmpass");
-    const api = { onCenter: () => {}, onMode: () => {}, state: {} };
+    const api = { onCenter: () => {}, onMode: () => {}, onColour: () => {}, state: {} };
+    const colourRow = el.querySelector(".wmcolour"), colourSw = colourRow.querySelector(".sw");
     function open(on) {
       el.hidden = !on; btn.setAttribute("aria-expanded", String(on)); btn.classList.toggle("open", on);
       if (on) { win.classList.add("menuup"); api.sync(api.state); } else win.classList.remove("menuup");
@@ -7382,6 +7411,7 @@ function targetLabel(k) {
     document.addEventListener("click", () => { if (!el.hidden) open(false); });
     window.addEventListener("keydown", e => { if (e.key === "Escape" && !el.hidden) { e.stopImmediatePropagation(); open(false); } }, true);
     sw.addEventListener("click", () => api.onCenter(sw.getAttribute("aria-checked") !== "true"));
+    colourSw.addEventListener("click", () => api.onColour(colourSw.getAttribute("aria-checked") !== "true"));
     pass.addEventListener("click", e => { const b = e.target.closest(".wmopt"); if (b) api.onMode(b.dataset.mode); });
     for (const row of el.querySelectorAll(".wmsub")) {
       const key = row.dataset.key, range = row.querySelector("input");
@@ -7414,8 +7444,13 @@ function targetLabel(k) {
         b.querySelector("span").textContent = m === "auto" && st.playing ? `now ${st.playing}${st.building ? ", building" : ""}`
           : b.disabled ? "not stored for this pass" : PASS_MODES.find(x => x[0] === m)[2];
       }
+      // Color pictures only: this window's, else Settings > Cameras
+      const colourDef = !!(window.cassiniSettings && window.cassiniSettings.get("cameras.colorOnly"));
+      colourSw.setAttribute("aria-checked", String(!!st.colourOnly));
+      colourRow.querySelector("small").textContent = st.colourOnly ? "Clear and single-filter frames are skipped" + (colourDef ? "" : " in this window")
+        : colourDef ? "Off for this window" : "Every frame";
       // the button says when this window differs from the Settings defaults
-      btn.classList.toggle("chosen", st.centre !== def || (st.inPass && st.mode !== "auto"));
+      btn.classList.toggle("chosen", st.centre !== def || !!st.colourOnly !== colourDef || (st.inPass && st.mode !== "auto"));
       win.classList.toggle("wm-centred", !!st.centred);
     };
     return api;
@@ -7545,6 +7580,11 @@ function targetLabel(k) {
     const rankOf = v => LEVELS.findIndex(l => l[0] === v);
     const levelOf = () => { const v = opts.get("level") ?? S.get("cameras.level") ?? "full"; return rankOf(v) >= 0 ? v : "full"; };
     const fullLevel = () => levelOf() === "full";
+    // Color pictures only (Sam 2026-12-08: this window's settings menu, else Settings > Cameras): at Color and Full,
+    // with Color composites on, the window shows only colour pictures (a frame of a colour set once the set is whole;
+    // colourAt), and movie mode steps only to them (complete)
+    const colourOnly = () => (levelOf() === "color" || levelOf() === "full") && !!S.get("cameras.composites")
+      && !!(opts.get("colorOnly") ?? S.get("cameras.colorOnly"));
     let lvBar = card.querySelector(".levels"), lvShown;
     if (!lvBar) {
       lvBar = document.createElement("div"); lvBar.className = "levels"; lvBar.setAttribute("role", "radiogroup"); lvBar.setAttribute("aria-label", "Processing level");
@@ -7913,15 +7953,23 @@ function targetLabel(k) {
       const full = lv === "full";
       // a pass played as a movie: the frame steadied by the server (SPICE-centered on the pass's one scale and view,
       // its color set drawn together), unless the server could not make that frame
-      if (full && playsMovie(k) && !movieFailed.has(catalog.id[k]) && !passCold(k)) {
+      // (and at Color, Sam 2026-12-08, a colour sequence jittered at Color while its movie held still: the movie's
+      // colour picture, steadied as the movie is, without Full's brightness evening or trail; the same stored
+      // pictures and steady table, so nothing new is drawn or published. Not where the movie makes no colour set of
+      // its own, nor with Color composites off, nor while the pass's colour table is on its way: the composites,
+      // as before; steady-local colourMovie)
+      const steadyColour = () => lv === "color" && !!S.get("cameras.composites") && !!window.cassiniSteadyLocal
+        && window.cassiniSteadyLocal.colourMovie(FRAMES, playsFrom(k), centreOn() !== false) === true;
+      if ((full || lv === "color") && playsMovie(k) && !movieFailed.has(catalog.id[k]) && !passCold(k) && (full || steadyColour())) {
         // (the picture of the pass's frame k plays as: itself, or for a repeat exposure the pass leaves out, the
         // frame it is stacked into, playsFrom)
         const id = playsFrom(k);
         // stabilized on this computer (steady-local.html): the server's frame at SPICE's places, at the 1024 px it is
         // drawn at, moved here; the key names the smoothing, so a new one is a new picture (the request is the same)
-        const here = hereWant(k, id), pending = listOut(k);
-        if (here) return { key: P(movieUrl(id, 1024, 0, 0, 0, 0) + (here.raw ? "&detail=0" : "")) + `#here=s${here.steady}e${here.exposure}t${here.trail}c${S.get("cameras.composites") ? 1 : 0}${here.eye ? "y" : ""}`, set: -1, k, id, movie: true, here, listPending: pending };
-        return { key: movieUrl(id, sz), set: -1, k, id, movie: true, listPending: listOut(k) };
+        const plain = full ? {} : { exposure: 0, trail: 0 }, here = hereWant(k, id, plain), pending = listOut(k);
+        const level = full ? undefined : lv;
+        if (here) return { key: P(movieUrl(id, 1024, 0, 0, 0, 0) + (here.raw ? "&detail=0" : "")) + `#here=s${here.steady}e${here.exposure}t${here.trail}c${S.get("cameras.composites") ? 1 : 0}${here.eye ? "y" : ""}`, set: -1, k, id, movie: true, here, listPending: pending, level };
+        return { key: full ? movieUrl(id, sz) : movieUrl(id, sz, undefined, 0, 1, 0), set: -1, k, id, movie: true, listPending: listOut(k), level };
       }
       // a mosaic movie (a raster repeated over the same places): its rolling mosaic, every place's newest tile
       if (full && playsRolling(k) && !movieFailed.has(catalog.id[k]) && !passCold(k)) {
@@ -8020,7 +8068,7 @@ function targetLabel(k) {
       // watched takes seconds), so the window shows today's frame and says the steady one is coming
       const steadying = fullLevel() && !v.movie && v.set < 0 && (playsMovie(v.k) || playsRolling(v.k));
       well.classList.toggle("steadying", steadying);
-      if (!keep) card.querySelector(".kindtag").textContent = v.level === "raw" ? "RAW" : v.level === "processed" ? "PROCESSED" : v.set >= 0 ? KIND[catalog.sets[v.set].kind].toUpperCase() : v.rolling ? "MOSAIC MOVIE" : v.movie ? "MOVIE" : steadying ? (playsRolling(v.k) ? "BUILDING MOSAIC MOVIE…" : preparing.has(passOf(v.k)) ? `PREPARING MOVIE · ${preparing.get(passOf(v.k))}` : "STEADYING MOVIE…") : "";
+      if (!keep) card.querySelector(".kindtag").textContent = v.level === "raw" ? "RAW" : v.level === "processed" ? "PROCESSED" : v.level === "color" && v.movie ? "COLOR · MOVIE" : v.set >= 0 ? KIND[catalog.sets[v.set].kind].toUpperCase() : v.rolling ? "MOSAIC MOVIE" : v.movie ? "MOVIE" : steadying ? (playsRolling(v.k) ? "BUILDING MOSAIC MOVIE…" : preparing.has(passOf(v.k)) ? `PREPARING MOVIE · ${preparing.get(passOf(v.k))}` : "STEADYING MOVIE…") : "";
       // a movie frame names itself and its place in the filmstrip when it goes up: at high speed the server can make
       // fewer frames a second than the clock passes, and the caption should say which frame is on screen (also a
       // frame shown as it is while its pass is steadied, which went up in place of the movie frame asked for)
@@ -8165,7 +8213,8 @@ function targetLabel(k) {
         if (want.set >= 0 && !lane.comp) request("comp", want);
         // the frame itself; for a composite, as the stand-in unless this frame is already up
         // (a movie frame whose pass's frame list is on its way waits for it, playsFrom: the list's answer asks again)
-        if (!lane.frame && drawingKey !== plain.key && !missing.has(plain.key) && !plain.listPending && (want.set < 0 || !(shown && shown.k === want.k))) request("frame", plain);
+        // (Color pictures only: no black-and-white stand-in; the colour picture before stays up until the set's is in)
+        if (!lane.frame && drawingKey !== plain.key && !missing.has(plain.key) && !plain.listPending && (want.set < 0 || !(shown && shown.k === want.k) && !colourOnly())) request("frame", plain);
       }
       // look ahead while a lane is free: the next frames, and the next composite, so they are made before the
       // clock gets there. Each is asked for once, and only one composite per window is ever being made
@@ -8255,8 +8304,13 @@ function targetLabel(k) {
       // the pass makes every tile before it: minutes when nothing of it is in the cache)
       const building = on && p === "mosaic" && obsShown !== catalog.obs[k] && mLane.pass.busy;
       menu.sync({ inPass: !!on, mode: m, allowed: on ? storedModes(k) : [], playing: p ? NAMES[p].toLowerCase() : "", building, centre: centreOn(),
-                  centred: k >= 0 && centreOn() && /[?&]center=1/.test(shownKey || "") });
+                  centred: k >= 0 && centreOn() && /[?&]center=1/.test(shownKey || ""), colourOnly: !!(opts.get("colorOnly") ?? S.get("cameras.colorOnly")) });
     }
+    menu.onColour = on => {
+      opts.set("colorOnly", on === !!S.get("cameras.colorOnly") ? null : on);
+      shownKey = null; shown = null; lastK = -2;
+      update(true); chipText();
+    };
     menu.onMode = mode => {
       if (lastK < 0) return;
       const o = passOf(lastK);
@@ -8302,7 +8356,8 @@ function targetLabel(k) {
       return P(`${FRAMES}/frames/movie/${id}.webp?size=${z}&color=${col}${even ? "&exposure=8" : ""}`);
     };
     // what this computer works out for frame k's movie picture ({steady, exposure}: steady-local.html), null when the server draws it
-    const hereWant = (k, id) => window.cassiniSteadyLocal ? window.cassiniSteadyLocal.want(FRAMES, id || catalog.id[k], { center: centreOn() !== false, color: !!S.get("cameras.composites") }) : null;
+    // (o: {exposure, trail} in place of the Settings ones: 0 and 0 at Color, viewOf)
+    const hereWant = (k, id, o = {}) => window.cassiniSteadyLocal ? window.cassiniSteadyLocal.want(FRAMES, id || catalog.id[k], { center: centreOn() !== false, color: !!S.get("cameras.composites"), ...o }) : null;
     const movieFailed = new Set();    // frames the server did not steady: they show as they are
     // passes the server is still working out (a movie request failed): their frames show as they are, with the
     // steadying note, and the steady frame is asked for again every COLD_RETRY ms
@@ -8546,6 +8601,8 @@ function targetLabel(k) {
     const colourText = (s, si) => `${KIND[s.kind]}: ${s.use.map(fname).join(" · ")}${made.has(si) ? ` · ${made.get(si)}` : ""}`;
     // how the server made the composite (its X-Composite header; the request is answered from the browser cache)
     function howMade(w) {
+      // (the set's key as the picture was asked for: more months loading before the answer renumber the sets)
+      const sk = w.set >= 0 ? setKey(w.set) : null;
       fetch(w.key).then(r => JSON.parse(r.headers.get("X-Composite") || "null"), () => null).then(rep => {
         if (!rep || shown !== w) return;
         const n = rep.aligned.filter(a => a === "not aligned" || a === "failed").length, stacked = rep.stacked.reduce((a, b) => a + b, 0) - rep.stacked.length;
@@ -8566,6 +8623,11 @@ function targetLabel(k) {
           left && kept === 1 ? "BLACK AND WHITE · FILTERS COULD NOT BE CALIBRATED" :
           left && kept === 2 && catalog.sets[w.set].use.length > 2 ? "TWO-FILTER COLOR · A FILTER COULD NOT BE CALIBRATED" : "";
         if (tag && shownKey === w.key) card.querySelector(".kindtag").textContent = tag;
+        // (Color pictures only: a set drawn gray is skipped from now on, and the window moves off it at once)
+        if (tag.startsWith("BLACK AND WHITE") && sk && !greySets.has(sk)) {
+          greySets.add(sk);
+          if (colourOnly() && shownKey === w.key) { shownKey = null; lastK = -2; update(true); }
+        }
         if (catalog.setOf[lastK] === w.set) field("colour").textContent = field("colour").title = colourText(catalog.sets[w.set], w.set);
       });
     }
@@ -9207,6 +9269,14 @@ function targetLabel(k) {
         if (p < first) p = first - 1;
         k = p < 0 ? -1 : ks[p];
       }
+      // Color pictures only: the newest frame whose colour set is whole by now (colourAt); a clear or single-filter
+      // frame, or a set still being taken, leaves the colour picture before it up (in a movie pass, that set's frame:
+      // the same picture its next frames would show, never a repeat)
+      if (k >= 0 && !coming && colourOnly()) {
+        const ks = framesOf(cam, body).ks;
+        while (p >= 0 && !colourAt(ks[p], state.et)) p--;
+        k = p < 0 ? -1 : ks[p];
+      }
       const live = k >= 0 && state.et - catalog.et[k] < 180;
       card.classList.toggle("live", live);
       // a camera that has been quiet for longer than the stale setting shows nothing rather than an old picture; an
@@ -9346,6 +9416,7 @@ function targetLabel(k) {
     allFeeds.add(update);
     update.cam = cam;
     update.playsAs = playsAs;
+    update.colourOnly = () => !win.hidden && colourOnly();
     update.playsFrom = playsFrom;
     update.kind = () => kind;
     return update;
@@ -9439,6 +9510,8 @@ function targetLabel(k) {
   }
   function completeAlone(k, body) {
     const cam = catalog.cam[k];
+    // Color pictures only, in an open window of the camera: only the frame that completes a colour set
+    if (colourStep(k)) return false;
     // how the camera's windows play k's pass (any of them), asked only when a rule needs it
     const plays = how => { for (const f of allFeeds) if (f.cam === cam && f.playsAs && f.playsAs(k) === how) return true; return false; };
     if (wholeLaps() && lapKnown.has(`${cam}|${passKey(k)}`) && plays("mosaic_movie")) return lapEnds.has(catalog.id[k]);
@@ -9451,6 +9524,16 @@ function targetLabel(k) {
       return framesOf(cam, body).ks[last] === k;
     }
     return true;
+  }
+  // whether a camera window of k's camera shows colour pictures only (cameraFeed colourOnly) and k is not the frame
+  // completing a colour set: movie mode does not stop on it
+  function colourStep(k) {
+    const cam = catalog.cam[k];
+    if (![...allFeeds].some(f => f.cam === cam && f.colourOnly && f.colourOnly())) return false;
+    // (a set drawn gray is no stop either: the window keeps the colour picture before it, which a stop there would
+    // show a second time)
+    const si = catalog.setOf ? catalog.setOf[k] : -1;
+    return !(si >= 0 && catalog.et[k] === catalog.sets[si].ready && !greySet(si));
   }
   // how many frames the furthest-behind camera window's picture is behind the clock (update.behind, below)
   // cams ("N", "W"): only that camera's windows
@@ -17135,7 +17218,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"c785b1128996";
+  const BUILD = /*BUILD*/"c5eb9e4c30c5";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
