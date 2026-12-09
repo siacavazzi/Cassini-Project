@@ -105,6 +105,14 @@ found nothing that closes it.
   to calibrated I/F.
 - **Mosaic scale is one per-pass object** (`pass_scale`, seam offsets and gains). A later edit to a mosaic changes that
   object once, and every tile follows.
+- **A mosaic as it builds is as bright as what it holds so far; its scale does not move** (`obs_mosaic.step_gains`,
+  `so_far`). A mosaic whose scene changes brightness (dark ground then bright ice, dim rings then the planet) is not
+  shown on the finished mosaic's white from its first tile: the picture so far is brightened by one gain, never past the
+  top of what it holds (nor, for its first two pictures, of its third), and brought down to a brighter tile in even steps over the pictures
+  before it lands, so no picture is shown over 1.3 times the next (no step, no pumping: the gain never rises). The tiles stay on the pass's one scale, the finished
+  mosaic is the same picture, and a mosaic of one brightness is untouched to the bit. No picture is lifted past its
+  frames' own stills (a night side stays a night side). A movie's frames keep the pass's scale; its exposure evening
+  rolls its brightness. The image benchmark's `scene_dark`, `scene_bright` and `scene_step` checks hold this.
 
 ## Phases in order
 

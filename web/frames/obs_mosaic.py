@@ -2163,10 +2163,21 @@ def plan(u, cache):
         for f in count:
             mine = [fr for fr in frames if fr[2] == f]
             picks += mine[::max(1, math.ceil(len(mine) / SCALE_FRAMES))]
-        levels = {}
+        levels, gains, least = {}, {}, []
         scale = pass_scale(sorted(picks, key=frames.index), u, colour or [max(count, key=count.get)],
                            bool(colour and len(colour) == 3 and colour[1] == "GRN" and colour[2] in reel.TRUE_BLUES),
-                           lit_levels=levels)
+                           lit_levels=levels, frame_tops=least if step_scaled(u) or frame_scaled(u) else None)
+        lifts, led = {}, False
+        if frame_scaled(u) and (may_follow(scale, least) or MOVIE_REF == "white"):
+            # (a movie's frames that its one white crushes are brightened, each to a white of its own: frame_gains;
+            # the pass's scale and its tiles are left as they are)
+            led = {}
+            lifts = frame_gains(u, scale, note=led)
+            led = bool(led.get("led"))
+        if step_scaled(u) and may_follow(scale, least):
+            # (a mosaic's picture as it builds is brightened to what it holds so far: so_far; its tiles and its scale
+            # as they were. Not where every frame measured is near the pass's white as it is: nothing read again)
+            gains = step_gains(u, scale, drawn=colour or [max(count, key=count.get)])
         # the rotation from the camera's frame to north up: the angle between where the geometry cache puts
         # the body and where processed_frame does, from the first tile placed well off the body's centre
         angle, ref = 0.0, None
@@ -2184,6 +2195,13 @@ def plan(u, cache):
              "fixed": True, "view": view, "k": CANVAS / max(view), "colour": colour,
              "grey": max(count, key=count.get), "whole": u["whole"]}
         p["luminance"] = luminance_of(count, p["grey"], levels)
+        if gains:
+            p["step_gain"] = {str(k): g for k, g in gains.items()}
+        if lifts:
+            p["frame_gain"] = {str(k): g for k, g in lifts.items()}
+        if led:
+            # (a movie whose scene changes, movie_led: the evening takes out its flashes alone, brightened frames or not)
+            p["frame_led"] = True
         reel._cached(path, lambda: json.dumps(p).encode())
         stamp = _stamp(path)
         if stamp is not None:
@@ -2431,6 +2449,22 @@ def _shade(part, t):
     a clipped pixel (CLIP_FROM and up, eased in to 255) is at least as bright as white, so dimmed it would draw a
     floor as a value: the sun's saturated glare in the 2006 backlit Saturn movie (028RG HIPHASE002, exposure gain
     0.7) came out a flat grey blob among frames where it is white."""
+    lift = t.get("lift")
+    if lift and lift > 1.0:
+        # (a movie frame brightened to its scene, frame_gains: before its exposure gain, which evens the movie as drawn)
+        part = brightened(part, lift, t.get("gamma", 2.2), t.get("lift_toe", 0.0))
+    elif lift and lift < 1.0 and not isinstance(t.get("gamma", 2.2), str):
+        # (a picture all highlights eased down, drawn_gain: the camera's clipped pixels, drawn at EASED_WHITE and up,
+        # stay white; not from CLIP_FROM as an exposure gain's: the picture's own highlights sit there)
+        key = ("eased", lift, t.get("gamma", 2.2))
+        lut = _luts.get(key)
+        if lut is None:
+            v = np.arange(256, dtype=np.float64) / 255
+            lin = calibration.encode(np.clip(calibration.decode(v, key[2]) * lift, 0, 1), key[2])
+            w = np.clip((v * 255 - EASED_WHITE) / (255 - EASED_WHITE), 0, 1)
+            lut = _luts[key] = ((lin + w * w * (3 - 2 * w) * (v - lin)) * 255 + 0.5).astype(np.uint8)
+        part = part.copy()
+        part[..., :3] = lut[part[..., :3]]
     g = t.get("gain")
     if not g or g == 1.0:
         return part
@@ -3386,7 +3420,668 @@ def _lost_out(iof, lbl, valid=None):
     return q
 
 
-def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_levels=None):
+# ---------- a mosaic as it builds is as bright as what it holds so far (Sam, 12-07) ----------
+# A pass is drawn on one display scale (pass_scale), whose white is its brightest frame's top. A mosaic is shown as it
+# builds (so_far's picture at each tile), on the finished mosaic's scale: one that goes from dark ground to bright
+# (Iapetus' flyby 049IA ORSHIRES001, the wide-angle pass: dark terrain a tenth as bright as the ice its last tiles
+# show) is a near-black strip until the bright tiles come, 13 of its 19 pictures, each far darker than the frame's own
+# still. The picture so far is brightened instead to what it holds so far:
+#   a tile's own top (own_tops): the white on which, on the pass's curve, it is as bright as its own still
+#     (still_white: a night side, a glow, a frame of noise is drawn no brighter than its still), at least its own
+#     99.9th percentile and its body's disk (nothing clips that the pass's white did not);
+#   the scene's white so far (scene_track): the highest top of the tiles in the picture, so it is never under a
+#     tile's own top and never falls, and for the first pictures that of the first 1 + STEP_START tiles (a mosaic
+#     that starts on a dim tile or two is not brightened for two pictures and brought down again); a tile's top is
+#     compared with its own filter's tiles only (a methane band is dark by its filter);
+#   the gain (followed, step_gains): the finished mosaic keeps the pass's white, and a picture so far that is dimmer
+#     is brightened SCENE_FOLLOW of the way (in log) to being as bright, so the rest of a real change of brightness
+#     stays in it; one within SCENE_DEADBAND of the finished mosaic (as drawn) is the same picture to the bit, so a
+#     mosaic of one brightness is not touched, whatever its white;
+#   no step (eased): the gain comes down to a brighter tile's in even steps over the pictures just before it lands,
+#     as many (STEP_REACH to STEP_REACH_MOST) as it takes for no picture to be shown over STEP_MOST times the next (no
+#     flicker, no pumping: the gain never rises). The planet's tile among a ring mosaic's (033RI TEMPU50MP001: one
+#     tile 25 times the rings round it) is such a tile: a step of 1.9 times as drawn without this.
+# Its tiles meet, so they stay on the pass's one scale (its black, sky track, gamma and white as they were: nothing of
+# a tile is drawn again), and the whole picture so far takes the one gain (brightened), its sky's grain left as it is
+# (scene_lift). The finished mosaic is the same picture as before.
+# A movie's frames keep the pass's scale. A white of its own for each frame was tried here (12-07) and left out: the
+# movie's exposure evening (exposure_gains) already rolls a movie's brightness where the same ground dims or
+# brightens, took a frame's own white for a change of exposure and undid most of it, and a brighter frame matched
+# other frames in the stabilization's links (027SA FTRACK008's frame 5 landed 25 px off); with both put right it
+# changed 2 of the 586 movies surveyed, by a sixth and a quarter. Mosaic movies (their picture rolls) keep the one
+# scale too.
+SCENE_ON = os.environ.get("CASSINI_STEP_SCALE", "1") != "0"   # 0: a mosaic as it builds on the finished mosaic's scale, as before
+SCENE_FOLLOW = float(os.environ.get("CASSINI_SCENE_FOLLOW", "0.75"))   # of the way (log) from the finished mosaic's white to the picture so far's
+SCENE_DEADBAND = (0.8, 0.6)   # a picture so far's top as the pass's gamma draws it against the finished mosaic's (= 1): as it is (0.8 and over) to followed (0.6)
+SCENE_MOST = 10.0      # the most a mosaic so far is brightened (its tiles are 8 bit pictures on the pass's scale)
+FRAME_SKY_MOST = 0.4   # (own_tops) a tile with more than this share of sky has no top of its own ...
+FRAME_SKY_LEVEL = 2.0  # ... sky: at most this many times the pass's toe (the height of its sky's grain) over its black. Not a
+                       # share of the pass's white: under 2% of it was most of Iapetus' dark terrain in 049IA ORSHIRES001,
+                       # the very tiles the pass's white crushes
+FRAME_TOP_PCT = 99.9   # (own_tops) a tile's top at least this percentile of it (the pass's own percentile, shared_scale's)
+STEP_START = 2         # (scene_track) a mosaic's first pictures are no brighter than its picture this many tiles on can be
+STEP_REACH = 2         # (eased) a mosaic so far's gain comes down to a brighter tile's over at least this many pictures ...
+STEP_MOST = 1.3        # ... and over as many as it takes, to STEP_REACH_MOST, for no picture to be shown over this many
+STEP_REACH_MOST = 6    # times the next (the same ground's display level, on the pass's gamma): no step, no pumping
+STEP_TAG = "-xw"       # (layout) in the name of a mosaic so far that is brightened: its gain in hundredths after it
+
+
+def step_scaled(u):
+    """Whether pass u's mosaic is brightened as it builds (step_gains): a mosaic (a toss-up's too: its tiles, which its
+    movie plays, are not touched; not a mosaic movie, whose picture rolls) in the balanced look."""
+    return bool(SCENE_ON and u.get("kind") == "mosaic" and u.get("mosaic") and calibration.look() == "balanced")
+
+
+def still_white(lbl, iof, black, gamma, share=0.0):
+    """The white (I/F over black) on which one frame, drawn on the pass's curve (gamma, rolled off at the shoulder), is
+    as bright as its own still: the still is drawn as a single picture is (calibration.load_linear, then
+    calibration.tone: nothing of their rules written again here), and the white is the one that puts the frame's lit
+    median (the still's lit pixels, calibration.lit_median's: over a fifth of its 99th percentile) at the level the
+    still shows it. None where the still draws nothing, or shows its lit pixels at black. share: the share of the frame
+    the camera saturated (load_linear's floor and glow). The middle of the picture is where the eye reads how bright it
+    is: a still's white is often far over the frame's 99.9th percentile (a glint, a crater rim) while its gamma of 2.2
+    lifts the ground under it, and on a filled pass's 1.5 the same white drew the ground half as bright."""
+    if isinstance(gamma, str):
+        return None
+    try:
+        got = calibration.load_linear([lbl], [None], [iof], floor=calibration.saturated_floor(share),
+                                      glow=calibration.saturated_glow(share))
+        if got is None:
+            return None
+        # (night: load_linear's fourth, the frames' labels, for Saturn's night side's black, as color_image hands it on)
+        shown = calibration.tone(got[0], got[1], got[2], night=got[3] if len(got) > 3 else None)
+    except Exception:   # noqa: BLE001  (a frame the still cannot draw keeps the pass's white)
+        return None
+    c = np.asarray(got[0][0], np.float32)
+    a = np.asarray(iof, np.float32)
+    # (tone's pictures, one a channel: the brightest, as the still is seen)
+    shown = [np.asarray(x) for x in shown] if isinstance(shown, (list, tuple)) else [np.asarray(shown)]
+    shown = np.max(np.stack([x.max(axis=2) if x.ndim == 3 else x for x in shown]), axis=0)
+    if a.shape != c.shape or shown.shape != c.shape:
+        return None
+    ok = np.isfinite(c) & (c < calibration.SATURATED / 2)
+    if ok.sum() < 100:
+        return None
+    lit = ok & (c > 0.2 * np.percentile(c[ok], 99))
+    if lit.sum() < 100:
+        return None
+    level, mid = float(np.median(shown[lit])) / 255, float(np.median(a[lit])) - black
+    if not (level > 1.5 / 255 and mid > 0):
+        return None
+    # (the linear brightness, white = 1, the pass's curve draws at that level: its gamma, its shoulder undone)
+    v, knee = level ** float(gamma), calibration.SHOULDER
+    if v > knee:
+        v = knee + (1 - knee) * math.atanh(min((v - knee) / (1 - knee), 0.999))
+    return mid / v
+
+
+def frame_top(lbl, iof, valid=None):
+    """A frame's FRAME_TOP_PCT percentile (I/F), on the quarter size picture pass_scale measures on, without the edge
+    that is trimmed as not picture (color_image.edge_px) and the pixels it lost in downlink (valid False): those hold
+    junk of either sign, to 13 times a pass's white, in 0.39% of the quarter size picture, over the 0.1% this
+    percentile sits on (tile_scale's black_of met the same), and with them a dark frame read as bright as its pass:
+    078RI SPKFORM001's frames, drawn to 155 of 255 at their 99.9th percentile, measured 220."""
+    e = color_image.edge_px(lbl, iof.shape[0])
+    q = iof[e:iof.shape[0] - e:4, e:iof.shape[1] - e:4]
+    if valid is not None and getattr(valid, "shape", None) == iof.shape:
+        ok = valid[e:iof.shape[0] - e:4, e:iof.shape[1] - e:4]
+        if ok.any():
+            q = q[ok]
+    return float(np.percentile(q, FRAME_TOP_PCT))
+
+
+def scene_track(tops, hard=None, start=None):
+    """(pure) The white a mosaic's picture so far asks for at each tile, from its tiles' own tops in order (I/F over
+    black, each over 0): in log, a top lasting under EXPOSURE_FLASH tiles (one tile whose still alone is bright, then
+    back) taken down to its neighbours' by a running median, and given back what it must have (hard: each tile's top
+    by its own pixels, under which it would clip; the tops themselves when not given); then at each tile the highest
+    of every tile so far (they stay in the picture), and for its first tiles the highest of the first 1 + start
+    (STEP_START): no picture is shown brighter than the mosaic's third can be, so a mosaic that starts on a dim tile
+    or two (the limb end of a strip across Saturn) is not brightened for two pictures and brought down again, and one
+    at its finished brightness by its third tile is untouched. So it is never under a tile's top and never falls. A
+    tile whose still alone is darker than its neighbours' on the same ground counts as they do, not as one dark tile
+    among them."""
+    L = np.log(np.asarray(tops, float))
+    n = len(L)
+    if n == 0:
+        return L
+    must = L if hard is None else np.minimum(np.log(np.asarray(hard, float)), L)
+    h = EXPOSURE_FLASH // 2
+    pad = np.concatenate([np.repeat(L[:1], h), L, np.repeat(L[-1:], h)])
+    steady = np.array([np.median(pad[k:k + EXPOSURE_FLASH]) for k in range(n)]) if n >= EXPOSURE_FLASH else L.copy()
+    taken = np.maximum.accumulate(np.maximum(must, steady))
+    start = STEP_START if start is None else max(0, int(start))
+    return np.exp(np.maximum(taken, taken[min(start, n - 1)]))
+
+
+def eased(gains, gamma=2.2):
+    """(pure) A mosaic so far's gains at each tile (never rising: scene_track's white never falls) with no step from
+    one picture to the next: each the mean (in log) of its own and the reach - 1 coming, so a gain comes down to a
+    brighter tile's in reach even steps ending on that tile (the picture dims over the pictures just before it lands,
+    not before those, and is never brighter than its tiles allow), reach from STEP_REACH up, to STEP_REACH_MOST, until
+    no picture is shown over STEP_MOST times the next (the same ground's display level, on the pass's gamma)."""
+    lg = np.log(np.asarray(gains, float))
+    n = len(lg)
+    on = float(gamma) if isinstance(gamma, (int, float)) and gamma > 0 else 2.2
+    out = lg
+    for reach in range(STEP_REACH, STEP_REACH_MOST + 1):
+        ahead = np.concatenate([lg, np.repeat(lg[-1:], reach - 1)])
+        out = np.array([ahead[k:k + reach].mean() for k in range(n)])
+        if n < 2 or float((out[:-1] - out[1:]).max()) / on <= math.log(STEP_MOST):
+            break
+    return np.exp(out)
+
+
+def followed(track, white, gamma=2.2):
+    """(pure) The white a mosaic's picture so far is shown on at each tile, from the scene's so far (scene_track) and
+    the finished mosaic's (white: the track's end). A picture so far that is dimmer is shown on a white SCENE_FOLLOW of
+    the way down (in log) to where it would be as bright as the finished mosaic: white * (its top / white) **
+    SCENE_FOLLOW, never over that white nor under the scene's own top. Eased in across SCENE_DEADBAND: a picture the
+    pass's gamma draws at 80% or over of the finished mosaic keeps its white to the bit; one at 60% or under is
+    followed. Against the finished mosaic's own top, not the pass's white: a mosaic of one brightness is not touched
+    however far the pass's white sits over it (a white over every frame's top is another rule's matter: 078RI
+    SPKFORM001's sits 2.9 times over its rings, on the junk of its frames' lost border pixels)."""
+    rel = np.minimum(np.asarray(track, float) / white, 1.0)
+    mine = white * rel ** SCENE_FOLLOW
+    shown = rel ** (1.0 / (float(gamma) if isinstance(gamma, (int, float)) and gamma > 0 else 2.2))
+    e = np.clip((SCENE_DEADBAND[0] - shown) / (SCENE_DEADBAND[0] - SCENE_DEADBAND[1]), 0.0, 1.0)
+    e = e * e * (3 - 2 * e)
+    return white + e * (mine - white)
+
+
+def own_tops(u, scale, note=None, hand=True, lit=None):
+    """Each frame's own top (I/F over the pass's black for its filter) for every frame of pass u, in order: the white
+    on which it is as bright as its own still (still_white), at least FRAME_TOP_PCT of it (the pass's own measure: a
+    still's white is on its lit pixels, and a frame lit all over, a ring close-up, went over it in a third of its
+    picture, the bench of 12-03) and the DISK_WHITE percentile of the body's disk on it, as the pass's white is; with
+    the pass's headroom (the Saturn look's), at most the pass's white. With it the top by its own pixels alone (the
+    percentile and the disk: what it must have not to clip), as (top, hard). None where it cannot be measured, and for
+    a frame that is mostly sky at the pass's black (over FRAME_SKY_MOST of it; a pass with no dark sky has no such
+    frame): its still's lit pixels are a speck or the sky's own grain, no measure of a scene, so its neighbours' top
+    stands for it (step_gains). Each frame is read as pass_scale reads it (merged in I/F, handed on to its tile;
+    hand=False: handed on to nothing, a survey's). note: a dict given here gets "sky" (each frame's share of sky, None
+    in a pass with no dark sky), "least" (each frame's FRAME_TOP_PCT percentile over its black) and "still" (its
+    still_white), in order, for a survey of the rule. lit (a movie's, MOVIE_LIT): a frame that is mostly sky with at
+    least this share of it over the sky (a moon small in the frame, a plume, rings across a corner) has a top too, its
+    FRAME_TOP_PCT percentile alone (that sits among those pixels, a tenth of them over it; no still's white: its lit
+    median is the measure of a frame the scene fills)."""
+    frames, cam = u["frames"], u["key"][2]
+    blacks, white = scale.get("blacks") or {}, float(scale.get("white") or 0.0)
+    gamma = scale.get("gamma", 2.2)
+    # (the soft toe over the pass's blacks, the height of its sky's grain, where the pass has dark sky: a filled pass's
+    # toe is its shadows', and 40% of an Iapetus frame at the terminator is under twice it)
+    toe = float(scale.get("toe") or 0.0) if scale.get("sky_tops") else 0.0
+    seen = {}
+    gap = u.get("repeat_gap", mosaic_benchmark.REPEAT_GAP)
+    mode = calibration.mode()
+    km = RADIUS.get(u["key"][0]) or SPECKS.get(u["key"][0], 0)
+    stacking.handing(tuple(u["key"]))
+
+    def read(fr):
+        with calibration.in_mode(mode):
+            whole, differ = None, {}
+            if stacking.hand_room() or not hand:
+                try:
+                    whole = stacking.load_hdr(fr[0], gap, valid=True, clipped=True, note=differ)
+                except Exception:   # noqa: BLE001
+                    whole = None
+            if whole is not None and not differ.get("differ"):
+                lbl, iof = whole[0], whole[1]
+                clip = whole[4] if len(whole) > 4 else None
+                ok = whole[3] if len(whole) > 3 else None
+            else:
+                lbl, iof, _ = stacking.load_hdr(fr[0], gap)
+                clip = ok = None
+            top = None
+            if iof is not None and fr[2] in blacks:
+                q = iof[::4, ::4]
+                sky = float(np.mean(q <= blacks[fr[2]] + FRAME_SKY_LEVEL * toe)) if toe else None
+                least = frame_top(lbl, iof, ok)
+                mostly = sky is not None and sky > FRAME_SKY_MOST
+                still = None
+                if not mostly:
+                    still = still_white(lbl, iof, blacks[fr[2]], gamma, float(np.mean(clip)) if clip is not None else 0.0)
+                if note is not None:
+                    seen[fr[1]] = (sky, least - blacks[fr[2]], still)
+                if lit and mostly and 1.0 - sky >= lit and least > blacks[fr[2]] + FRAME_SKY_LEVEL * toe:
+                    # (not a frame its still draws nothing of in a pass with no dark sky: 289SA AURSTARE001's night
+                    # side, all grain on a white of a hundred-thousandth, was taken for a changing scene)
+                    top = (least, least)
+                if still is not None:
+                    hard = least
+                    if fr[7] and km > 0:
+                        disk = _disk_pixels(q.astype(np.float32), iof.shape, fr[5], fr[6], km / (fr[7] * IFOV[cam]))
+                        if disk.size >= DISK_LEAST:
+                            hard = max(hard, float(np.percentile(disk, DISK_WHITE)))
+                    top = (max(still + blacks[fr[2]], hard), hard)
+            if whole is not None and hand:
+                stacking.hand_on(fr[0], gap, whole)   # (the tile's own from here on)
+        return None if top is None else (top[0] - blacks[fr[2]], top[1] - blacks[fr[2]])
+    with concurrent.futures.ThreadPoolExecutor(MOVIE_WORKERS) as pool:
+        own = list(pool.map(read, frames))
+    if note is not None:
+        for j, name in enumerate(("sky", "least", "still")):
+            note[name] = [seen.get(fr[1], (None, None, None))[j] for fr in frames]
+        note["hard"] = [None if w is None else w[1] for w in own]
+    k = scale["headroom"] if scale.get("sat_white") and scale.get("headroom") else 1.0
+    # (a top over the pass's white, or not over 0, is the pass's: the track never goes over it)
+    return [None if w is None else tuple(white if not v > 0 else min(v * k, white) for v in w) for w in own]
+
+
+def may_follow(scale, least):
+    """(pure) False where no picture of a mosaic as it builds can be brightened: every frame the scale was measured on
+    (least: their FRAME_TOP_PCT percentiles over their blacks, pass_scale's) is drawn at SCENE_DEADBAND's 80% of white
+    or over by the pass's white and gamma. A frame's own top is at least that percentile, and the scene's white at
+    least its top, so such a pass is shown as before whatever its stills show, and its frames need not be read again
+    (own_tops)."""
+    white, gamma = float(scale.get("white") or 0.0), scale.get("gamma", 2.2)
+    if white <= 0 or not least:
+        return False
+    g = float(gamma) if isinstance(gamma, (int, float)) and gamma > 0 else 2.2
+    return any(v is not None and (max(v, 0.0) / white) ** (1.0 / g) < SCENE_DEADBAND[0] for v in least)
+
+
+def _own(own, white):
+    """(step_gains) own_tops' answer as two lists, each frame's top and its hard top (a plain number is
+    both), None where it has none, neither over the pass's white."""
+    tops, hard = [], []
+    for w in own:
+        if w is not None and not isinstance(w, (tuple, list)):
+            w = (w, w)
+        ok = w is not None and all(v is not None and math.isfinite(v) and v > 0 for v in w)
+        tops.append(min(float(w[0]), white) if ok else None)
+        hard.append(min(float(w[1]), float(w[0]), white) if ok else None)
+    return tops, hard
+
+
+def step_gains(u, scale, own=None, drawn=None):
+    """{tile n: gain} of a mosaic's picture so far (so_far with tiles 0..n) where it is brightened (step_scaled): the
+    scene's white so far (scene_track over the tiles' own tops, every tile taken staying in the picture), against the
+    finished mosaic's (the track's end, so the finished mosaic's gain is 1 and its picture as before), followed as
+    far as SCENE_FOLLOW, at most SCENE_MOST, with no step from one picture to the next (eased), to 1/100; only the
+    tiles whose picture is brightened are listed. Each
+    filter's tiles among themselves (a methane band's tile is darker than the continuum tile before it by its filter,
+    not by the scene), and the picture by the least of the gains of
+    the filters it is drawn from (drawn: plan's colour, or its grey filter; every filter when not given) in it so far,
+    so a colour mosaic waits for its brightest band, and a tile or two of another filter in a grey mosaic (049IA
+    ORSHIRES001's GRN and VIO tiles among 17 clear ones), each the only scene of its filter, do not hold the picture
+    at the pass's white. A tile of sky is no scene of its own: its filter's nearest top stands for it, and it is
+    brightened with the picture."""
+    frames = u["frames"]
+    white = float(scale.get("white") or 0.0)
+    if white <= 0 or len(frames) < 2:
+        return {}
+    own, hard = _own(own_tops(u, scale) if own is None else own, white)
+    least = np.full(len(frames), np.inf)
+    mine = [f for f in dict.fromkeys(fr[2] for fr in frames) if not drawn or f in drawn]
+    for f in mine or dict.fromkeys(fr[2] for fr in frames):
+        ks = [k for k in range(len(frames)) if frames[k][2] == f]
+        known = [k for k in ks if own[k] is not None]
+        if not known:
+            continue
+        near = [min(known, key=lambda q: abs(q - k)) for k in ks]
+        track = scene_track([own[q] for q in near], hard=[hard[q] for q in near])
+        end, gamma = float(track[-1]), scale.get("gamma", 2.2)
+        gains = np.minimum(end / followed(track, end, gamma), SCENE_MOST)
+        # (the filter's gain holds from each of its tiles to its next; before its first it has no say)
+        held = np.full(len(frames), np.inf)
+        for j, k in enumerate(ks):
+            held[k:] = gains[j]
+        least = np.minimum(least, held)
+    said = np.flatnonzero(np.isfinite(least))
+    if len(said):   # (no step from one picture to the next, whichever filter's tile lands)
+        least[said[0]:] = eased(least[said[0]:], scale.get("gamma", 2.2))
+    out = {}
+    for k, g in enumerate(least):
+        g = round(min(float(g), SCENE_MOST) * 100) / 100 if np.isfinite(g) else 1.0
+        if g > 1.0:
+            out[k] = g
+    return out
+
+
+def brightened(rgba, g, gamma, toe=0.0):
+    """(so_far) A mosaic's picture (RGBA on the pass's display scale) times g (over 1) on linear brightness, the
+    highlights rolled off over the knee as a picture's are (calibration.roll_off at SHOULDER) instead of cut at white:
+    one table for every band, so its colour holds. toe: the pass's sky toe as a share of its white (0: none); what
+    the toe draws (the sky's grain, under toe / 2) stays as it is and the gain comes in above it as a toe g times as
+    wide would bring it (scene_lift), so the sky is not lifted with the ground."""
+    if not g or g <= 1.0 or isinstance(gamma, str):
+        return rgba
+    v = np.arange(256, dtype=np.float64) / 255
+    lin = calibration.roll_off(scene_lift(calibration.decode(v, gamma), g, toe), calibration.SHOULDER)
+    lut = (calibration.encode(np.clip(lin, 0, 1), gamma) * 255 + 0.5).astype(np.uint8)
+    out = rgba.copy()
+    out[..., :3] = lut[rgba[..., :3]]
+    return out
+
+
+def scene_lift(shown, g, toe=0.0):
+    """(pure) Linear brightness (white = 1) drawn through a soft toe of width toe (calibration.display's: x * x / (2 *
+    toe) under it, x - toe / 2 over it), as a white g times lower and a toe g times wider draw it: the same under the
+    toe, g times as bright far over it, never darker and with no step between. With no toe, times g."""
+    shown = np.asarray(shown, float)
+    if not toe or toe <= 0:
+        return shown * g
+    x = np.where(shown <= toe / 2, np.sqrt(np.maximum(shown, 0.0) * 2 * toe), shown + toe / 2)
+    return np.where(x <= g * toe, x * x / (2 * toe), g * (x - g * toe / 2))
+
+
+# ---------- a movie's white follows its scene (Sam, 12-08: one scale a pass is crude) ----------
+# A true movie's frames are each shown alone. On the pass's one white a frame far dimmer than the pass's brightest (the
+# rings beside Saturn's lit limb, a moon before the planet comes into the frame, the unlit side of the rings) is
+# a dark grey, far under its own still. Each frame is drawn on a white of its own instead (frame_whites): its own top
+# (own_tops: the white on which it is as bright as its still, never under its own pixels' top, so nothing clips that
+# did not), as one track through the movie for all its filters (each filter's tops against that filter's brightest,
+# so a methane frame is no dark scene), never under a frame's top within MOVIE_SMOOTH frames and eased over them (no
+# flicker, no pumping: movie_track), followed MOVIE_FOLLOW of the way (in log) with the mosaics' deadband. As a
+# mosaic's picture so far (step_gains), nothing of a tile is drawn again: the pass's scale, its tiles, their
+# registration and the stabilization are as they were (a toss-up's mosaic too), and the frame's picture takes one gain
+# on linear brightness (frame_gains, in the plan; movie_frame through _shade and brightened: highlights rolled off,
+# the sky's grain under the toe left as it is), every tile of a colour set the same, so its colour holds. The
+# exposure evening measures the movie as it is then drawn.
+MOVIE_SCENE = os.environ.get("CASSINI_MOVIE_SCENE", "1") != "0"   # 0: a movie on its pass's one white, as before
+MOVIE_FOLLOW = float(os.environ.get("CASSINI_MOVIE_FOLLOW", "0.75"))   # of the way (log) from the pass's white to the scene's
+MOVIE_REF = os.environ.get("CASSINI_MOVIE_REF", "scene")   # scene: against the pass's brightest scene; white: against its white
+MOVIE_SMOOTH = int(os.environ.get("CASSINI_MOVIE_SMOOTH", "4"))   # frames either side a frame's white is over, and the easing's reach
+MOVIE_MOST = float(os.environ.get("CASSINI_MOVIE_MOST", "30"))   # the most a frame is brightened ...
+MOVIE_STEPS = 3.0      # ... and at most this many times as drawn (its tiles are 8 bit pictures on the pass's gamma: 27
+                       # times on gamma 3, 5.2 times on a filled pass's 1.5)
+MOVIE_LIT = 0.01   # (own_tops) of a movie frame that is mostly sky: with this much of it over the sky it has a top of its own
+MOVIE_CUT = 2.0    # (movie_track) a frame whose top is this many times the one before, or as much under: another scene
+MOVIE_TAG = "_xw"      # (_movie_name) in the names of a brightened movie's pictures and brightness chains, with its gains' hash
+STRETCH_GAP = 5.0      # (frame_whites) a pause this many times a movie's usual step starts a new stretch
+
+
+def frame_scaled(u):
+    """Whether pass u's frames may each be brightened to a white of their own (frame_gains): a true movie (a toss-up
+    playing as one too: its tiles, which its mosaic is drawn from, are not touched; never a mosaic or a mosaic movie)
+    in the balanced look."""
+    return bool(MOVIE_SCENE and (u.get("kind") == "movie" or (u.get("movie") and not u.get("mosaic")))
+                and u.get("kind") != "mosaic_movie" and not u.get("mosaic") and calibration.look() == "balanced")
+
+
+def movie_tag(p):
+    """MOVIE_TAG and the hash of a plan's frame gains, "" for a plan with none: in the names of the movie's pictures
+    and of the brightness chains measured on them (_movie_name, _exposure_name), so nothing drawn or measured on
+    other gains is taken for them."""
+    gains = (p or {}).get("frame_gain")
+    if not gains and not (p or {}).get("frame_led"):
+        return ""
+    return MOVIE_TAG + hashlib.sha1(json.dumps(gains or {}, sort_keys=True).encode()).hexdigest()[:6]
+
+
+def movie_track(tops, hard=None, half=None):
+    """(pure) The top a movie's scene asks for at each frame, from its frames' own tops in order (each over 0): in log,
+    a top lasting under EXPOSURE_FLASH frames (one bright frame, then back) taken down to its neighbours' by a running
+    median; then at each frame the highest of the frames within half of it (MOVIE_SMOOTH), averaged over the same
+    reach with a Gaussian of sigma half / 2. Every frame averaged at a frame holds that frame's top in its own reach,
+    so the track is never under a frame's (median) top, and it moves no faster than the average lets it. The frame the
+    median took down is given back what it must have (hard: its top by its own pixels, under which it would clip)."""
+    L = np.log(np.asarray(tops, float))
+    n = len(L)
+    if n == 0:
+        return L
+    H = L if hard is None else np.minimum(np.log(np.asarray(hard, float)), L)
+    h = EXPOSURE_FLASH // 2
+    pad = np.concatenate([np.repeat(L[:1], h), L, np.repeat(L[-1:], h)])
+    steady = np.array([np.median(pad[k:k + EXPOSURE_FLASH]) for k in range(n)]) if n >= EXPOSURE_FLASH else L.copy()
+    half = max(1, int(MOVIE_SMOOTH if half is None else half))
+    # the scenes: a top MOVIE_CUT times its neighbour's or more is another scene (a planet's limb coming into the frame),
+    # not eased into: the easing held the frames before it at its level (120RH MUTUALEVE005's first five, Rhea and the
+    # rings alone, kept at Saturn's white a frame before Saturn came in). A scene under EXPOSURE_FLASH frames long is
+    # none of its own: it goes with the brighter of its neighbours
+    runs = [[0]]
+    for k in range(1, n):
+        if abs(steady[k] - steady[k - 1]) > math.log(MOVIE_CUT):
+            runs.append([])
+        runs[-1].append(k)
+    while len(runs) > 1 and min(len(r) for r in runs) < EXPOSURE_FLASH:
+        j = min(range(len(runs)), key=lambda q: len(runs[q]))
+        near = [q for q in (j - 1, j + 1) if 0 <= q < len(runs)]
+        to = max(near, key=lambda q: max(steady[runs[q]]))
+        runs[min(j, to)] = runs[min(j, to)] + runs[max(j, to)]
+        del runs[max(j, to)]
+    eased = np.empty(n)
+    for r in runs:
+        mine = steady[r]
+        m = len(r)
+        highest = np.array([mine[max(0, k - half):k + half + 1].max() for k in range(m)])
+        i = np.arange(m)
+        d = i[None, :] - i[:, None]
+        w = np.where(np.abs(d) <= half, np.exp(-0.5 * (d / (half / 2.0)) ** 2), 0.0)
+        eased[r] = (w @ highest) / w.sum(axis=1)
+    return np.exp(np.maximum(eased, np.maximum(H, np.minimum(steady, L))))
+
+
+def scene_size(filters):
+    """(pure) How many pictures of a movie a run of frames is, from the frames' filters: the most frames it has of
+    one filter. Three colour sets are three pictures, not nine."""
+    count = {}
+    for f in filters:
+        count[f] = count.get(f, 0) + 1
+    return max(count.values()) if count else 0
+
+
+def movie_followed(rel, gamma=2.2):
+    """(pure) The share of the pass's white each frame is drawn on, from the scene's top there as a share of the
+    reference (movie_track; 1 = the pass's brightest scene): rel ** MOVIE_FOLLOW, never under rel itself (nothing
+    clips) nor over 1, eased in across SCENE_DEADBAND as a mosaic's is (a scene the pass's gamma draws at 80% of the
+    reference or over keeps the pass's white to the bit; one at 60% or under is followed)."""
+    rel = np.clip(np.asarray(rel, float), 1e-9, 1.0)
+    mine = np.maximum(rel ** MOVIE_FOLLOW, rel)
+    shown = rel ** (1.0 / (float(gamma) if isinstance(gamma, (int, float)) and gamma > 0 else 2.2))
+    e = np.clip((SCENE_DEADBAND[0] - shown) / (SCENE_DEADBAND[0] - SCENE_DEADBAND[1]), 0.0, 1.0)
+    e = e * e * (3 - 2 * e)
+    return 1.0 + e * (mine - 1.0)
+
+
+MOVIE_MID = 160.0    # (drawn_gain) of 255: no frame is brightened past where the middle of its lit pixels is drawn this bright
+EASED_WHITE = 252     # (_shade) a picture eased down keeps what is drawn this bright and up white
+MOVIE_HIGH = (160.0, 0.25)   # ... and a scene-led movie's frame whose middle is drawn over the first keeps this share of what is over
+#                              (160, not 185: 050SA STRMOVIC001's Saturn, drawn at 219 with the evening no longer taking it down to
+#                              0.43 of that for the dark frames after it, was a pale cream at 196; at 175 its clouds keep their tan)
+EASED_HOLD = 0.02     # (drawn_gain) a picture with this share of its lit pixels drawn white (EASED_WHITE and up) is not eased down
+_drawn = {}
+
+
+def drawn_levels(path):
+    """(drawn_gain) A tile's picture as drawn: (the middle of its lit pixels, its 99.5th percentile, the share of its
+    lit pixels drawn white: EASED_WHITE and up), of 255, on its brightest channel where it has picture; lit as
+    calibration.lit_median's (over a fifth of the 99th percentile). None for a picture not made or with nothing lit.
+    Kept in memory by the file's identity."""
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    key = (path, st.st_mtime_ns, st.st_size)
+    if key not in _drawn:
+        if len(_drawn) > 4096:
+            _drawn.clear()
+        try:
+            a = np.asarray(Image.open(path).convert("RGBA"))
+        except Exception:   # noqa: BLE001
+            return None
+        v = a[..., :3].max(axis=2)[a[..., 3] > 0]
+        got = None
+        if v.size >= 100:
+            top = float(np.percentile(v, 99))
+            lit = v[v > 0.2 * top]
+            if lit.size >= 100 and top > 0:
+                got = (float(np.median(lit)), float(np.percentile(v, 99.5)), float(np.mean(lit >= EASED_WHITE)))
+        _drawn[key] = got
+    return _drawn[key]
+
+
+def drawn_hold(paths):
+    """(drawn_gain) How far a picture is kept from being eased down, 0 to 1, by its tiles as drawn (the most of a
+    colour set's): the share of its lit pixels drawn white over EASED_HOLD. What the camera clipped stays white when a
+    picture is eased (_shade), so a picture with white in it eased down is a grey picture with white patches, and the
+    fringe of every speck in the white turns grey (071SA AURMOV002's long exposures: the specks read larger)."""
+    seen = [v for v in (drawn_levels(q) for q in paths) if v]
+    return min(1.0, max(v[2] for v in seen) / EASED_HOLD) if seen else 0.0
+
+
+def drawn_gain(lift, paths, gamma, beside=()):
+    """A scene-led movie picture's gain (movie_frame) from the plan's (frame_gains, 1 and over) and its tiles as they
+    are drawn (drawn_levels; the brightest of a colour set's): the plan's gain is worked out on the frames' light
+    against the pass's white, but a tile is drawn by more than a white and a gamma (its sky's floor, its detail, a
+    colour's balance), and a frame the plan took for a fiftieth of white was drawn at a tenth (106RI PHOTDARK002's
+    last rings, brightened 12 times to cream). So the gain is at most what puts the middle of the picture's lit
+    pixels at MOVIE_MID, and at most what the rule itself gives the top the picture is drawn with (movie_followed of
+    its 99.5th percentile as a share of white: a picture whose top is drawn at 80% of white or over is not brightened
+    at all; PHOTDARK002's rings stop a third lower).
+    And a picture whose middle is already drawn over MOVIE_HIGH, all highlights (Saturn filling the frame on a white
+    set by its own limb), is eased down to keep a quarter of what is over, which the evening's rolling scale did by
+    the stretch's middle before; less so the more of it is drawn white (drawn_hold), and no more than any picture of
+    its run is. beside: the pictures before this one (nearest first) and those after, each a list of its tiles'
+    paths; the run is the pictures either side that are all highlights too, one after another. The white ones of a
+    run cannot be eased, so the others are not: the same subject would go from white to grey from one frame to the
+    next (293EN ENCSET001: Saturn clipped white to frame 33, drawn at 242 of 255 after, came out white and then grey
+    203). At a run's ends the easing is nothing anyway (a middle at MOVIE_HIGH keeps all of it). To 1/100."""
+    if isinstance(gamma, str) or not gamma:
+        return lift
+    seen = [v for v in (drawn_levels(q) for q in paths) if v]
+    if not seen:
+        return lift
+    mid, top = max(v[0] for v in seen), max(v[1] for v in seen)
+    lin = lambda x: float(calibration.decode(np.array([min(max(x, 1.0), 255.0) / 255]), gamma)[0])
+    if mid > MOVIE_HIGH[0]:
+        hold = drawn_hold(paths)
+        for side in beside:
+            for qs in side:
+                if hold >= 1.0:
+                    break
+                got = [v for v in (drawn_levels(q) for q in qs) if v]
+                if not got or max(v[0] for v in got) <= MOVIE_HIGH[0]:
+                    break
+                hold = max(hold, drawn_hold(qs))
+        eased = min(1.0, lin(MOVIE_HIGH[0] + (mid - MOVIE_HIGH[0]) * MOVIE_HIGH[1]) / lin(mid))
+        return round(eased ** (1.0 - hold) * 100) / 100
+    most = 1.0 / float(movie_followed([lin(top)], gamma)[0])
+    # (... nor past where a picture's top is no longer followed at all: SCENE_DEADBAND's upper end of white)
+    most = min(most, lin(SCENE_DEADBAND[0] * 255) / lin(top))
+    return round(max(1.0, min(lift, most, lin(MOVIE_MID) / lin(mid))) * 100) / 100
+
+
+def picture_lift(u, cache, p, mine, tile_of=None):
+    """The gain of a scene-led movie's picture drawn from frames mine (a colour set's, or the one frame shown): the
+    least of their plan gains (frame_gains), held to their tiles as drawn and eased with the run it is in (drawn_gain).
+    1.0 in a pass that is not scene-led. movie_frame draws by it and the steady table (which pictures the page can
+    make from the frames' own pictures) reads it: one rule."""
+    if not ((p.get("frame_gain") or p.get("frame_led")) and frame_scaled(u)):
+        return 1.0
+    frames, sc = u["frames"], p["display_scale"]
+    tile_of = tile_of or (lambda j: tile(u, j, cache, sc))
+    lift = min((p.get("frame_gain") or {}).get(str(j), 1.0) for j in mine)
+    # (as its tiles are drawn: never brightened past a picture's middle, and a picture all highlights eased down)
+    pics = lambda js: [_pic(u, cache, sc, raw_t) for raw_t in (tile_of(j) for j in js) if raw_t]
+    # (and the pictures either side of it, of its filters: the run it is eased with, drawn_gain's beside)
+    took = {frames[j][2] for j in mine}
+    beside = ((pics([j]) for j in range(min(mine) - 1, -1, -1) if frames[j][2] in took),
+              (pics([j]) for j in range(max(mine) + 1, len(frames)) if frames[j][2] in took))
+    return drawn_gain(lift, pics(mine), sc.get("gamma", 2.2), beside)
+
+
+def movie_led(rel, gamma=2.2):
+    """(pure) Whether a movie's scene changes: some frame's own top (a share of its filter's brightest in the pass, None
+    for a frame of sky) is drawn by the pass's gamma under SCENE_DEADBAND's upper end, where following begins. Such a
+    movie is led by its scene: its frames are brightened where the track asks (frame_gains; none where every dark
+    frame sits within MOVIE_SMOOTH of a bright one), and the evening takes out its flashes alone (exposure_roll): the
+    evening's smoothing and rolling scale read a change of scene as a change of exposure (120RH MUTUALEVE005: Rhea
+    and the rings alone drawn 3 times brighter, clipped, ahead of Saturn's limb coming into the frame, then Saturn
+    taken down to a third)."""
+    g = float(gamma) if isinstance(gamma, (int, float)) and gamma > 0 else 2.2
+    return any(r is not None and r ** (1.0 / g) < SCENE_DEADBAND[0] for r in rel)
+
+
+def frame_whites(u, scale, own=None, note=None):
+    """{frame id: white (I/F over the pass's black for its filter)} of a movie pass's frames that are drawn on a white
+    under the pass's (frame_scaled). Each frame's own top (own_tops) as a share of its filter's reference: that
+    filter's brightest top in the pass (MOVIE_REF scene), so a pass of one brightness is not touched and a methane
+    band's frames, dark by their filter, are no dark scene; with MOVIE_REF white every filter's reference is as many
+    times higher as the pass's white sits over the pass's brightest top (a white set over every frame's top, by a
+    glint or by junk, is followed down too). The shares of all filters make one track through each stretch of the
+    movie (movie_track; a pause STRETCH_GAP times the movie's usual step starts another; a frame with no top of its
+    own, a frame of sky, takes the brighter of its neighbours'), followed as far as MOVIE_FOLLOW (movie_followed), at most
+    MOVIE_MOST under the pass's white. Only frames whose white differs from the pass's are listed. The pass's scale
+    itself is never changed. note: a dict given here gets "rel" and "track" (each frame's share and the track's)."""
+    frames = u["frames"]
+    white = float(scale.get("white") or 0.0)
+    if white <= 0 or len(frames) < 2:
+        return {}
+    own, hard = _own(own_tops(u, scale, lit=MOVIE_LIT) if own is None else own, white)
+    gamma = scale.get("gamma", 2.2)
+    n = len(frames)
+    best = {}
+    for k in range(n):
+        if own[k] is not None:
+            best[frames[k][2]] = max(best.get(frames[k][2], 0.0), own[k])
+    if not best:
+        return {}
+    over = white / max(best.values()) if MOVIE_REF == "white" else 1.0
+    rel, must = [None] * n, [None] * n
+    for k in range(n):
+        if own[k] is not None:
+            ref = min(best[frames[k][2]] * over, white) if MOVIE_REF == "white" else best[frames[k][2]]
+            rel[k], must[k] = min(own[k] / ref, 1.0), min(hard[k] / ref, own[k] / ref, 1.0)
+    steps = np.diff([fr[3] for fr in frames])
+    usual = float(np.median(steps)) if len(steps) else 0.0
+    stretch, stretches = 0, []
+    for k in range(n):
+        if k and usual > 0 and steps[k - 1] > STRETCH_GAP * usual:
+            stretch += 1
+        stretches.append(stretch)
+    out, tracks = {}, [None] * n
+    for s in dict.fromkeys(stretches):
+        ks = [k for k in range(n) if stretches[k] == s]
+        known = [k for k in ks if rel[k] is not None]
+        # (a stretch under EXPOSURE_FLASH pictures, a colour set's frames one picture, is no scene to follow: it keeps
+        # the pass's white. 112RI MNRNGSHAD008's three colour sets, 25 minutes apart on the same rings, were three
+        # stretches of one picture each: the third, with a sliver of the lit planet in it, kept the pass's white and
+        # the other two were drawn twice as bright as it)
+        if not known or scene_size([frames[k][2] for k in ks]) < EXPOSURE_FLASH:
+            continue
+        # (a frame with no top of its own goes with the brighter of the frames with one either side of it, so a run of
+        # them goes one way: by the nearest, the six alike frames of sky between 121SA NALGTNG002's two scenes were
+        # split down the middle, three left as they were and three brightened five times)
+        def beside(k):
+            sides = [q for q in (max((q for q in known if q < k), default=None),
+                                 min((q for q in known if q > k), default=None)) if q is not None]
+            return max(sides, key=lambda q: rel[q])
+        near = [k if rel[k] is not None else beside(k) for k in ks]
+        track = movie_track([rel[q] for q in near], hard=[must[q] for q in near])
+        for k, t, share in zip(ks, track, movie_followed(track, gamma)):
+            tracks[k] = float(t)
+            # (never under the frame's own pixels' top on the pass's white: a filter whose reference sits under the
+            # white keeps that room)
+            w = max(white * float(share), (hard[k] or 0.0) if own[k] is not None else 0.0)
+            if w < white * (1 - 1e-4):
+                out[frames[k][1]] = round(w, 7)
+    if note is not None:
+        note["rel"], note["track"] = rel, tracks
+        note["led"] = movie_led(rel, gamma)
+    return out
+
+
+def frame_gains(u, scale, own=None, note=None):
+    """{frame n: gain} of a movie pass's frames that are brightened (frame_scaled): the pass's white over the frame's
+    own (frame_whites), at most MOVIE_MOST and MOVIE_STEPS ** the pass's gamma, to 1/100; only frames brightened by
+    1% or more are listed."""
+    white = float(scale.get("white") or 0.0)
+    whites = frame_whites(u, scale, own, note)
+    gamma = scale.get("gamma", 2.2)
+    most = min(MOVIE_MOST, MOVIE_STEPS ** (float(gamma) if isinstance(gamma, (int, float)) and gamma > 0 else 2.2))
+    out = {}
+    for k, fr in enumerate(u["frames"]):
+        w = whites.get(fr[1])
+        if w and w > 0:
+            g = round(min(white / w, most) * 100) / 100
+            if g >= 1.01:
+                out[k] = g
+    return out
+
+
+def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_levels=None, frame_tops=None):
     """The display scale of every tile of the pass (calibration.shared_scale over its frames merged in I/F, as
     mosaic_benchmark.display_scale): {"blacks": {filter: I/F}, "white": I/F, "gamma"}. Where the body fills
     the frames (the middle of most frames on its disk, as in Titan's maps), black goes to the darkest of the body, white to
@@ -3396,7 +4091,8 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
     true colour set; sky_tops = optional {filter: I/F} overriding how far above its sky each filter's black sits
     (the measured values come back as "sky_tops", with the soft "toe" above black). lit_levels: a dict given here gets
     each filter's lit median on the scale (linear, white = 1), which the luminance base's gains come from; the
-    scale itself is the same with or without it."""
+    scale itself is the same with or without it. frame_tops: a list given here gets each frame's FRAME_TOP_PCT
+    percentile over its black (may_follow's)."""
     by, disks, each, bodies, times = {}, {}, [], {}, {}
     # the frames read and calibrated MOVIE_WORKERS at once (in order: the same scale), so a cold pass's plan is not
     # one frame after another (021TI REGMAPNA001: 67 frames, 28 s of a 100 s first movie frame)
@@ -3420,11 +4116,14 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
                     whole = None
             if whole is not None and not note.get("differ"):
                 lbl, iof = whole[0], whole[1]
+                ok = whole[3] if len(whole) > 3 else None
             else:
                 lbl, iof, _ = stacking.load_hdr(fr[0], gap)
-            # (only the quarter size picture kept, the frame's size and its exposure: pass_scale's long exposures)
-            got = None if iof is None else (_lost_out(iof, lbl, whole[3] if whole is not None and not note.get("differ")
-                                                      and len(whole) > 3 else None), iof.shape, _exposure(lbl))
+                ok = None
+            # (only the quarter size picture kept, with the pixels lost in downlink left out (_lost_out), the frame's
+            # size and its exposure: pass_scale's long exposures; and the frame's own top, frame_top, for may_follow)
+            got = None if iof is None else (_lost_out(iof, lbl, ok), iof.shape,
+                                            _exposure(lbl), frame_top(lbl, iof, ok) if frame_tops is not None else None)
             if got is not None:
                 # (the share of the frame the camera saturated, for the Saturn look's headroom: saturn_clipped)
                 clip = whole[4] if whole is not None and not note.get("differ") and len(whole) > 4 else None
@@ -3437,7 +4136,7 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
     for fr, got in zip(frames, read_all):
         path, _, f, _, _, x, y, z = fr
         if got is not None:
-            q, shape, exposure = got
+            q, shape, exposure = got[:3]
             by.setdefault(f, []).append(q)
             each.append((f, q, exposure, on_disk(u, fr), fr[3]))
             body = None
@@ -3654,6 +4353,9 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
             # half the toe, so from there up the picture is as before and the darkest percent keeps its shape
             out["toe"] = FILLED_TOE * white
             out["blacks"] = {f: b - out["toe"] / 2 for f, b in blacks.items()}
+    if frame_tops is not None:
+        frame_tops.extend(g[3] - out["blacks"][fr[2]] for fr, g in zip(frames, read_all)
+                          if g is not None and fr[2] in out["blacks"])
     mine = [f for f in (drawn or []) if f in by]
     if calibration.false_balanced() and len(mine) == 3 and not true_colour:
         # false color: each band's gain to bring the body's lit median (above that band's black) to the bands'
@@ -7989,7 +8691,9 @@ def layout(u, n, cache):
         # (the global solve can move a pointing drawn before when it is solved again on more tiles, a cold pass grown on
         # demand: the moves used are in the name, so a picture kept from fewer tiles' places is never served for these)
         name += "_m" + hashlib.sha1(json.dumps(sorted((n, v[:3]) for n, v in moved.items())).encode()).hexdigest()[:8]
-    return p, tiles, rect, count, used, name + "_" + "_".join(str(round(v)) for v in rect) + ((RING_REDRAW_TAG if ring_redraw(u) else SURFACE_TAG) if surfaced else "") + ((RING_EDGE_TAG if rung else EDGE_TAG if clouded(u) else PANEL_TAG) if moved else "")
+    # (a mosaic brightened as it builds, step_gains: the gain of its picture at tile n is part of what the picture is)
+    gain = (p.get("step_gain") or {}).get(str(n)) if step_scaled(u) and not _rolling.get() else None
+    return p, tiles, rect, count, used, name + "_" + "_".join(str(round(v)) for v in rect) + ((RING_REDRAW_TAG if ring_redraw(u) else SURFACE_TAG) if surfaced else "") + ((RING_EDGE_TAG if rung else EDGE_TAG if clouded(u) else PANEL_TAG) if moved else "") + (f"{STEP_TAG}{round(gain * 100)}" if gain else "")
 
 
 TUNE_MAX = 0.5   # furthest a pointing can be moved, as a fraction of the picture
@@ -8913,6 +9617,7 @@ def so_far(u, n, cache, made=None, out=OUT):
     if last is not None and last[0] == key:
         return _sized(u, n, p, count, *last[1:], out)
     # a set of tiles other than every tile up to n has a name of its own (tag): a mosaic movie's lap, a tuned layout
+    name, _, step = name.partition(STEP_TAG)
     plain, _, tuned = name.partition("-tune")
     # (and a layout whose tiles panel registration moved: its tiles are not where the pre-built pictures have them)
     tag = ("-" + plain.rsplit("-", 1)[1] if plain.startswith("lap-") else "") + \
@@ -8938,6 +9643,12 @@ def so_far(u, n, cache, made=None, out=OUT):
     else:
         rgba = filter_mosaic(u, p, used[0], tiles, rect, cache, ref, tag)
     hdr = _mosaic_map(u, p, tiles, rect, used, base, rgba.shape, cache) if HDR_ON else None
+    if step:
+        # (the mosaic so far brightened to what it holds so far, step_gains: every tile by the one gain, so its seams
+        # are as they were; before its local contrast, which then works on the picture as shown)
+        sc = p["display_scale"]
+        rgba = brightened(rgba, int(step) / 100, sc.get("gamma", 2.2),
+                          sc["toe"] / sc["white"] if sc.get("sky_tops") and sc.get("toe") and sc.get("white") else 0.0)
     on_disk = movie_disk(p["display_scale"], rect, p["k"], RADIUS.get(u["key"][0], 0) / (u["z"] * IFOV[u["key"][2]]))
     rgba = ring_white(rgba, on_disk)
     if len(used) > 1:
@@ -9941,6 +10652,12 @@ def _lit_level(a, gamma):
     return float(np.median(lit)) if lit.size >= 64 else None
 
 
+def _scene_tag(u, p):
+    """The start of the name of a brightened movie's brightness chain (movie_tag; "" for any other pass)."""
+    tag = movie_tag(p) if frame_scaled(u) else ""
+    return tag[1:] + "-" if tag else ""
+
+
 def _exposure_name(colour, centre, steady):
     return EXPOSURE_FILE.format(f"c{int(bool(colour))}{int(bool(centre))}s{steady}")
 
@@ -10011,13 +10728,25 @@ def exposure_chain(u, cache, p=None, colour=True, centre=True, steady=0):
             # frame (Kiviuq 112OT, Pallene 139PL once their stray-light veil went). Nothing to even: one level
             logs = {n: [0.0] + v[1:] for n, v in logs.items()}
             hows = {n: "a speck's pass: not evened" for n in hows}
+        elif (p.get("frame_gain") or p.get("frame_led")) and frame_scaled(u):
+            # a movie brightened to its scene (frame_gains): its brightness already follows the scene, from the frames'
+            # own light, eased. The evening spreads every change of the chain over its smoothing, a real change of scene
+            # too (109RI MNRNGSHAD014's rings going into Saturn's shadow, 8 times dimmer over 3 frames: the lit rings
+            # before it drawn at half, the dark ones after at 1.7 times, and 2.2 and 0.36 once they were brightened), so
+            # here it is handed each stretch's flashes alone (chain_flashes): a frame or two off their neighbours.
+            by = collections.defaultdict(list)
+            for n in sorted(logs):
+                by[logs[n][1]].append(n)
+            for ns in by.values():
+                for n, v in zip(ns, chain_flashes([logs[n][0] for n in ns])):
+                    logs[n] = [v] + logs[n][1:]
         return logs, hows
 
     rec = _kept_tiles(u, cache, p["display_scale"])
     kept = (rec.get("exposure") or {}).get(key) if rec is not None else None
     if kept is not None:
         return kept
-    path = os.path.join(folder(u, cache), look_tag(u, cache) + _exposure_name(colour, centre, steady))
+    path = os.path.join(folder(u, cache), look_tag(u, cache) + _scene_tag(u, p) + _exposure_name(colour, centre, steady))
     with _ulock(u):
         if not os.path.exists(path):
             logs, hows = work()
@@ -10046,6 +10775,7 @@ def exposure_gains(u, cache, p=None, smooth=EXPOSURE_SMOOTH, colour=True, centre
     # (measured once per pass on SPICE's places, whatever the stabilization: a few px of it hardly change which lit
     # pixels two pictures share, and one chain serves every smoothing, here and in the viewer)
     logs = exposure_chain(u, cache, p, colour, centre, 0)
+    roll = exposure_roll(u, p or plan(u, cache))
     stretches = collections.defaultdict(list)
     in_colour = any(v[2] for v in logs.values())
     gains = {}
@@ -10056,21 +10786,58 @@ def exposure_gains(u, cache, p=None, smooth=EXPOSURE_SMOOTH, colour=True, centre
             gains.update((n, 1.0) for n in ns)
             del stretches[key]
     for ns in stretches.values():
-        gains.update(zip(ns, held_gains([logs[n][0] for n in ns], smooth) if len(ns) >= EXPOSURE_FLASH else [1.0] * len(ns)))
+        gains.update(zip(ns, held_gains([logs[n][0] for n in ns], smooth, roll) if len(ns) >= EXPOSURE_FLASH else [1.0] * len(ns)))
     return gains
 
 
-def evened_gains(logs, smooth):
+CHAIN_STEADY = 5   # pictures: (chain_flashes) a change of the chain lasting at least half of this is the scene's
+
+
+def chain_flashes(logs):
+    """(pure) A stretch's brightness chain (exposure_chain's logs in order) with its steady part taken out: each
+    picture's log brightness less the running median of CHAIN_STEADY pictures round it (the ends held), so a steady
+    brightening, a step and a level are 0 and only a picture or two off their neighbours (a flash) are left for the
+    evening to take out. Frames in a row with the same log brightness are one picture (a colour set held), and keep
+    one value."""
+    L = [float(v) for v in logs]
+    runs, k = [], 0
+    while k < len(L):
+        j = k
+        while j + 1 < len(L) and L[j + 1] == L[k]:
+            j += 1
+        runs.append((k, j + 1))
+        k = j + 1
+    v = np.array([L[a] for a, _ in runs])
+    h = CHAIN_STEADY // 2
+    pad = np.concatenate([np.repeat(v[:1], h), v, np.repeat(v[-1:], h)])
+    left = v - np.array([np.median(pad[i:i + CHAIN_STEADY]) for i in range(len(v))])
+    out = []
+    for (a, b), x in zip(runs, left):
+        out += [round(float(x), 5)] * (b - a)
+    return out
+
+
+def exposure_roll(u, p):
+    """The share of a stretch's slow drift the evening's rolling scale takes out (rolled) in pass u: EXPOSURE_ROLL, and
+    none in a movie whose frames are brightened to their scene (frame_gains). That scale rolls a movie round its
+    stretch's middle, with nothing to say how bright any frame is: where the scene's white already follows the scene it
+    dimmed the brighter frames of a faint stretch again (109RI MNRNGSHAD014's first rings, drawn at a fifth of white,
+    taken down to 0.5, and to 0.32 once they were brightened), so there the evening only takes out flashes and spreads
+    jumps."""
+    return 0.0 if ((p or {}).get("frame_gain") or (p or {}).get("frame_led")) and frame_scaled(u) else EXPOSURE_ROLL
+
+
+def evened_gains(logs, smooth, roll=None):
     """exposure_gains' math on its own for a movie's frames in order (pure, so it can be ported to the viewer with a
     conformance test): their log brightnesses (exposure_chain) in, each frame's gain out: flashes shorter than
     EXPOSURE_FLASH frames taken out by a running median, the rest smoothed with a Gaussian over smooth frames and put
     through the rolling scale (rolled), the gain the smoothed brightness over the frame's own, within EXPOSURE_GAIN either way, to 1/200 (the movie frame's lookup
     table is made once per gain)."""
-    L, target = _evened_targets(logs, smooth)
+    L, target = _evened_targets(logs, smooth, roll)
     return [_evened_gain(own, want) for own, want in zip(L, target)]
 
 
-def _evened_targets(logs, smooth):
+def _evened_targets(logs, smooth, roll=None):
     """(evened_gains, held_gains) The frames' log brightnesses as an array, and the log brightness each is brought to."""
     L = np.asarray(logs, float)
     h = EXPOSURE_FLASH // 2
@@ -10078,7 +10845,7 @@ def _evened_targets(logs, smooth):
     steady = np.array([np.median(pad[k:k + EXPOSURE_FLASH]) for k in range(len(L))])
     # (a line through the frames round each, so a pass brightening all through keeps its brightening at its ends)
     target = _gaussian_line(steady, smooth)
-    return L, rolled(target)
+    return L, rolled(target, roll)
 
 
 def _evened_gain(own, want):
@@ -10086,7 +10853,7 @@ def _evened_gain(own, want):
     return round(float(np.clip(math.exp(want - own), 1 / EXPOSURE_GAIN, EXPOSURE_GAIN)) * 200) / 200
 
 
-def held_gains(logs, smooth):
+def held_gains(logs, smooth, roll=None):
     """evened_gains for a movie pass's stretch (exposure_gains), with one gain for each picture: frames in a row that
     show the same picture (a colour set held until the next is complete: the chain gives them the same log brightness,
     exposure_chain's "1.000 x") take the mean of what evened_gains wants for them, so a held picture does not change
@@ -10095,7 +10862,7 @@ def held_gains(logs, smooth):
     held five or six frames while Helene nears: gains 1.015, 1.02, 1.025, 1.03, 1.04, then 0.97, 2026-11-16). The
     flashes and the smoothing are still counted in frames, the movie's own time: a picture shown once among held ones
     (a set's own frame) is still brought to them. A pass that holds nothing is evened as before, to the same gains."""
-    L, target = _evened_targets(logs, smooth)
+    L, target = _evened_targets(logs, smooth, roll)
     out, k = [], 0
     while k < len(L):
         j = k
@@ -10108,7 +10875,7 @@ def held_gains(logs, smooth):
     return out
 
 
-def rolled(target):
+def rolled(target, roll=None):
     """The rolling scale on a stretch's smoothed log brightnesses (evened_gains): a scene that brightens or darkens steadily
     over the stretch (the first dive 271SA, dark polar cloud to the lit equator: five times brighter) keeps its drift
     within EXPOSURE_FREE of the stretch's middle (the mean), and past that EXPOSURE_ROLL of it is taken out, so the scale
@@ -10116,7 +10883,7 @@ def rolled(target):
     t = np.asarray(target, float)
     # (summed in order, as the page does)
     dev = t - sum(float(v) for v in t) / len(t)
-    return t - EXPOSURE_ROLL * np.sign(dev) * np.maximum(np.abs(dev) - EXPOSURE_FREE, 0)
+    return t - (EXPOSURE_ROLL if roll is None else roll) * np.sign(dev) * np.maximum(np.abs(dev) - EXPOSURE_FREE, 0)
 
 
 def steady_table(frame_id, cache, centre=True, colour=False):
@@ -10166,13 +10933,19 @@ def _steady_table(u, n, cache, centre=True, colour=False):
         exposure = {"local": all(tiles[m].get("gain", 1.0) == 1.0 for m in ns),
                     "logs": {str(m): v for m, v in logs.items()}, "gamma": p["display_scale"].get("gamma", 2.2),
                     "flash": EXPOSURE_FLASH, "gain": EXPOSURE_GAIN, "greyRun": EXPOSURE_GREY_RUN, "most": EXPOSURE_MOST,
-                    "roll": EXPOSURE_ROLL, "free": EXPOSURE_FREE, "held": True}   # (held: one gain for a held picture, held_gains)
+                    "roll": exposure_roll(u, p), "free": EXPOSURE_FREE, "held": True}   # (held: one gain for a held picture, held_gains)
     else:
         warm_movie(u, n, 6, cache, exposure=how)
     tile_of = lambda j: tiles.get(j) or {}
     not_shown = lambda j: unfit(u["frames"], j, tile_of) or j in u.get("aside_view", ())
     # (colour on: the frames a pass playing its grey filter shows another frame of that filter for, step_frame)
     step, tint, server = {}, [], []
+    # a movie led by its scene (frame_gains): each frame's own picture (the page's planes, drawn alone) already has its
+    # gain, picture_lift, so the page moves, evens, mixes and trails those as any pass's (a trail's older pictures are
+    # each brightened as their own frame is, movie_frame); its brightness chain is the flashes alone and its roll 0
+    # (exposure_chain, exposure_roll), which the page's evening takes as they come
+    led = bool((p.get("frame_gain") or p.get("frame_led")) and frame_scaled(u))
+    lifts = {m: picture_lift(u, cache, p, [m]) for m in ns} if led else {}
     others = other_bodies(u, names=True) if colour and p.get("colour") else {}
     for m in ns if colour else ():
         s, got, tinted = shown_of(u, p, m, not_shown, tile_of)
@@ -10183,6 +10956,10 @@ def _steady_table(u, n, cache, centre=True, colour=False):
         elif tinted:
             tint.append(m)   # (a frame drawn in its set's colour, set_shown: the server draws it, steady-local.html want)
         elif got and _set_drawn_apart(u, list(got.values()), others, OUT / max(rect[2], rect[3])):
+            server.append(m)
+        elif got and led and len({picture_lift(u, cache, p, list(got.values())), *(lifts[j] if j in lifts else picture_lift(u, cache, p, [j]) for j in got.values())}) > 1:
+            # (a scene-led movie's set whose frames, each drawn alone, are not all brightened as the set is, by the
+            # least of theirs: the page's mix of those frames' own pictures is not the server's picture)
             server.append(m)
         elif got and derotates(u) and all(_sky_views(u).knows(tile_of(j).get("id")) for j in got.values()):
             # (a giant planet's set SPICE can follow, its channels redrawn as at one time: derotated, the server's; a set
@@ -12067,9 +12844,21 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
     gain = exposure_gains(u, cache, p, exposure, colour, centre, steady).get(n, 1.0) if exposure else 1.0
     gamma = p["display_scale"].get("gamma", 2.2)
 
-    def at(q):
+    # the picture brightened to its scene (frame_gains): one gain for every tile of it, a colour set's the least of
+    # its frames' (held with the set), a frame shown alone or tinted its own
+    sc = p["display_scale"]
+    lift = picture_lift(u, cache, p, list(got.values()) if got and not tint else [s], tile_of)
+    lift_toe = sc["toe"] / sc["white"] if lift > 1.0 and sc.get("sky_tops") and sc.get("toe") and sc.get("white") else 0.0
+
+    def at(q, own=None):
+        """own: a trail's older picture, frame own's, brightened as it is when it is the frame shown (so the page's
+        trail of the frames' own pictures is this one, steady-local.html)."""
         if places and q.get("n") in places:
             q = dict(q, offset=places[q["n"]])
+        up = lift if own is None else picture_lift(u, cache, p, [own], tile_of)
+        if up != 1.0:
+            toe = sc["toe"] / sc["white"] if up > 1.0 and sc.get("sky_tops") and sc.get("toe") and sc.get("white") else 0.0
+            q = dict(q, lift=up, lift_toe=toe, gamma=q.get("gamma", gamma))
         if gain != 1.0:
             q = dict(q, gain=round(q.get("gain", 1.0) * gain, 3), gamma=q.get("gamma", gamma))
         return q
@@ -12093,6 +12882,8 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
         rep["stabilized"] = {"smooth": steady, "shift": [round(t["offset"][0] - spice[0], 2), round(t["offset"][1] - spice[1], 2)]}
     if exposure:
         rep["exposure"] = {"smooth": exposure, "gain": gain}
+    if lift != 1.0:
+        rep["scene_gain"] = lift
     radius = RADIUS.get(u["key"][0], 0) / (u["z"] * IFOV[u["key"][2]])
     seen = pass_seen(u) if centre and not track else None
     fp = movie_footprint(u, cache, p)
@@ -12300,7 +13091,7 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
             # (behind the frame shown, held or not, and without partial frames)
             js = list(itertools.islice((j for j in range(s - 1, max(-1, s - 8 * trail), -1)
                                         if frames[j][2] == t["filter"] and not not_shown(j)), trail))
-            older = [at(q) for q in (tile(u, j, cache, p["display_scale"]) for j in reversed(js)) if "offset" in q]
+            older = [at(q, j) for j, q in ((j, tile(u, j, cache, p["display_scale"])) for j in reversed(js)) if "offset" in q]
             acc = np.zeros((H, W, 4), np.float32)
             for age, q in zip(range(len(older), 0, -1), older):
                 a = _place(u, q, rect, k, W, H, cache, p["display_scale"]).astype(np.float32)
@@ -12756,7 +13547,7 @@ def _exposure_ready(u, cache, rec, how):
     """True when the pass's brightness chain for this way of drawing it (how: colour, centre, steady) is in memory
     or in the cache."""
     return (rec is not None and ("exposure",) + tuple(how) in (rec.get("exposure") or {})) or \
-        os.path.exists(os.path.join(folder(u, cache), look_tag(u, cache) + _exposure_name(*how)))
+        os.path.exists(os.path.join(folder(u, cache), look_tag(u, cache) + _scene_tag(u, _plan_if_made(u, cache)) + _exposure_name(*how)))
 
 
 def _steady_ready(u, cache, rec):
@@ -12837,10 +13628,12 @@ def _movie_name(u, n, size, cache, trail, colour, centre, steady, exposure, shar
     """Where movie_webp keeps frame n of pass u drawn so (steady and exposure as steady_of and exposure_of give them)."""
     # (a feature track's frames, at their steady places, are named apart from the frames it played before, and so
     # are a stabilized movie's, by its smoothing; a filled pass's frame before detail() by _d0)
-    filled = not sharpen and sharpens(plan(u, cache)["display_scale"])
+    p = plan(u, cache)
+    filled = not sharpen and sharpens(p["display_scale"])
     return os.path.join(folder(u, cache), MOVIE_DIR + look_tag(u, cache), str(size),
                         f"{n}_{trail}_{int(bool(colour))}{'_c2' if centre else ''}{'_k2' if u.get('track') else ''}"
-                        f"{f'_s{steady}' if steady else ''}{f'_e{exposure}r{EXPOSURE_RULE}' if exposure else ''}{'_d0' if not sharpen and filled else ''}.webp")
+                        f"{f'_s{steady}' if steady else ''}{f'_e{exposure}r{EXPOSURE_RULE}' if exposure else ''}{'_d0' if not sharpen and filled else ''}"
+                        f"{movie_tag(p) if frame_scaled(u) else ''}.webp")
 
 
 def movie_shown(frame_id, size, cache, trail=0, colour=True, centre=True, steady=0, exposure=0):
