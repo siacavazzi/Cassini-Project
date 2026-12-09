@@ -5,8 +5,9 @@
 // movie address was a 404, the window put up the plain frame and held the whole pass "cold" for two seconds.
 //
 // This serves the page under test and passes everything else to a frame server (UPSTREAM), answering 404 where the
-// public site has no picture: a movie or rolling picture of a frame its pass's list (/frames/movie/<id>.json) leaves
-// out. It plays each moment and fails on (a) any movie/rolling picture asked for a left-out frame, or (b) the main
+// public site has no picture: a movie, rolling or mosaic picture (/frames/mosaic/<id>.webp, the pass's mosaic at a
+// frame) of a frame its pass's list (/frames/movie/<id>.json) leaves out. It plays each moment (pause: 1 lands paused)
+// and fails on (a) any such picture asked for a left-out frame, or (b) the main
 // camera window showing a plain frame (/frames/processed/) while the pass plays as a movie, past its first frame, or
 // (c) any window putting up another picture between two movie pictures at most 180 s of mission time apart (the
 // public page's flip: there the pass's colour table places no left-out frame, so it showed the plain frame or colour
@@ -16,7 +17,7 @@
 //   INDEX may be a public build's folder (build.py --public --frames http://127.0.0.1:PORT --out DIR): its files are
 //   served too, and PORT=<that port> makes this listen where the build sends its pictures
 //   MOMENTS.json: [{"t": "2010-12-20T15:30:00", "speed": 60, "seconds": 40, "movie": 1}, ...] (movie: in movie mode;
-//   default: the two plume moments at Sam's times and around them)
+//   default: the two plume moments at Sam's times and around them, and Earth Smiled's WAC mosaic at its repeat)
 //   CHANNEL=chrome  use the installed Google Chrome; SOFTWARE=1  SwiftShader (cloud containers)
 const { chromium } = require("playwright-core");
 const http = require("http"), fs = require("fs");
@@ -26,6 +27,8 @@ const MOMENTS = momentsFile ? JSON.parse(fs.readFileSync(momentsFile, "utf8")) :
   { t: "2010-12-20T15:37:05", speed: 60, seconds: 20, pass: "142EN PLMHPHR001 NAC, Sam's time" },
   { t: "2017-04-27T20:48:42", speed: 600, seconds: 30, pass: "271EN PLUME001 NAC (clear pairs 46 s apart), Sam's link" },
   { t: "2017-04-27T20:39:30", speed: 600, seconds: 10, pass: "271EN PLUME001 NAC, opening on a left-out frame" },
+  { t: "2013-07-19T22:38:55", speed: 60, seconds: 20, pause: 1, pass: "Earth Smiled 195RI HIPHASEC001 WAC mosaic, paused on left-out W1752968082_1" },
+  { t: "2013-07-19T22:37:30", speed: 60, seconds: 30, pass: "Earth Smiled WAC mosaic, playing over W1752968082_1" },
 ];
 const path = require("path"), folder = fs.statSync(index).isDirectory() ? index : null;
 const page0 = fs.readFileSync(folder ? path.join(folder, "index.html") : index), up = upstream.replace(/\/$/, "");
@@ -51,7 +54,7 @@ const server = http.createServer(async (q, s) => {
   if (own && own.startsWith(path.resolve(folder)) && fs.existsSync(own) && fs.statSync(own).isFile()) {
     s.writeHead(200, { "Content-Type": TYPES[path.extname(own)] || "application/octet-stream", "Access-Control-Allow-Origin": "*" }); return s.end(fs.readFileSync(own));
   }
-  const m = /^\/frames\/movie\/([^/.]+)\.webp/.exec(q.url);
+  const m = /^\/frames\/(?:movie|mosaic)\/([^/.]+)\.webp/.exec(q.url);
   if (m && !q.url.includes("warm=1") && !(await listed(m[1]))) {
     asked.push(q.url);
     s.writeHead(404, { "Access-Control-Allow-Origin": "*" }); return s.end("No picture published at this address\n");
@@ -73,7 +76,7 @@ const server = http.createServer(async (q, s) => {
     const ctx = await br.newContext({ viewport: { width: 1600, height: 1000 } });
     const page = await ctx.newPage();
     await page.addInitScript(() => { localStorage.setItem("cassini-welcome", "1"); localStorage.setItem("cassini-os-tour-v1", JSON.stringify({ tour: 1 })); });
-    await page.goto(`${base}/?t=${mo.t}&speed=${mo.speed}&play=1&welcome=0&tour=0${mo.movie ? "&movie=1" : ""}`);
+    await page.goto(`${base}/?t=${mo.t}&speed=${mo.speed}&play=${mo.pause ? 0 : 1}&welcome=0&tour=0${mo.movie ? "&movie=1" : ""}`);
     await page.waitForFunction(() => document.getElementById("loading") && document.getElementById("loading").hidden, null, { timeout: 180000, polling: 200 });
     // every picture the camera windows put up, with the kind tag they show
     await page.evaluate(() => {
