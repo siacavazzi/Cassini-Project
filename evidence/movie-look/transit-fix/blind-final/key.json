@@ -1,0 +1,42 @@
+{
+ "pair_transit141-dione-movie_frame030.jpg": {
+  "A": "main",
+  "B": "fix"
+ },
+ "pair_transit141-dione-movie_frame032.jpg": {
+  "A": "fix",
+  "B": "main"
+ },
+ "pair_transit141-dione-movie_frame034.jpg": {
+  "A": "fix",
+  "B": "main"
+ },
+ "pair_mutual158-titan-movie_frame000.jpg": {
+  "A": "main",
+  "B": "fix"
+ },
+ "pair_mutual158-titan-movie_frame010.jpg": {
+  "A": "fix",
+  "B": "main"
+ },
+ "pair_mutual158-titan-movie_frame020.jpg": {
+  "A": "fix",
+  "B": "main"
+ },
+ "pair_m-janus10-pass_frame009.jpg": {
+  "A": "fix",
+  "B": "main"
+ },
+ "pair_m-janus10-pass_frame010.jpg": {
+  "A": "main",
+  "B": "fix"
+ },
+ "pair_m-janus10-pass_frame011.jpg": {
+  "A": "main",
+  "B": "fix"
+ },
+ "pair_m-janus10-pass_evened023.jpg": {
+  "A": "main",
+  "B": "fix"
+ }
+}
