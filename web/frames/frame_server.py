@@ -892,8 +892,10 @@ def _recent_composite(ids, centre=None):
 
 
 def centre_folder(folder, centre):
-    """The cache folder of the pictures in folder, centred by Auto center on a view of centre["side"] px."""
-    return f"{folder}-{CENTRE_VERSION}{obs_mosaic.HOLD_RULE if centre and centre.get('hold') else ''}-s{int(centre['side'])}" if centre else folder
+    """The cache folder of the pictures in folder, centred by Auto center on a view of centre["side"] px (held:
+    HOLD_RULE; a pass that shows no body turned a quarter or more toward north, "sky": obs_mosaic.NORTH_SKY)."""
+    return (f"{folder}-{CENTRE_VERSION}{obs_mosaic.HOLD_RULE if centre.get('hold') else ''}"
+            f"{obs_mosaic.NORTH_SKY if centre.get('sky') else ''}-s{int(centre['side'])}") if centre else folder
 
 
 def centre_decision(query, frame_id):
@@ -1024,7 +1026,8 @@ def processed_webp(frame_id, size, cache, fmt="webp", centre=None):
 
 
 # ---------- highlight thumbnails: one small picture per highlight, picked by the page's old rule and kept ----------
-THUMB_VERSION = "thumb-v78"   # a giant planet's C8 match has the turn taken off only when it followed the clouds (nearer the predicted turn than none); a match on the limb, the disk's edge or the rings stands (2008 Saturn wind movie 170SA WIND5HR005 hopped 105 px)
+THUMB_VERSION = "thumb-v79"   # v79: a movie frame's whole-codes black is spread over the sky alone (NEAR_SKY, SMOOTH_SKY: structured light such as rings left out): 196SA COMPSIT003's rings, taken for sky, were drawn black in Full at 0.040 I/F over a sky of 0.0012 (Sam 12-01)
+# before: a giant planet's C8 match has the turn taken off only when it followed the clouds (nearer the predicted turn than none); a match on the limb, the disk's edge or the rings stands (2008 Saturn wind movie 170SA WIND5HR005 hopped 105 px)
 # before: v77: a giant planet's C8 match between frames whose clouds turn over REGISTER_SPIN px has the turn SPICE's spin predicts taken off (the rest is the pointing), and derotation draws the turn, and a movie frame showing another frame's picture shows it derotated to its own time (Jupiter 2000 C23JU FEATURE004's colour movie hop)
 # before: v74: a frame the pictures do not place, in a sequence they place most of, goes between the pictures' places around it, not on SPICE's step (from_pictures: one pointing source end to end); numbered past the speck-veils branch
 # before: v75: a frame of sky round a speck measured as sky (calibration._mostly_sky: distant-moon stills drew a gray banded panel); v71: a sequence the pictures place under half of goes whole on SPICE's smoothed path (STEADY_MIXED, one pointing source per sequence); v69: clouded bodies' movies matched on their pictures again (steady9's lit-edge matching off: every link failed, the movies hopped 4 to 21 px on SPICE's smoothed path, final spot check 11-22); stills keep their body centred (ctr12); numbered past #617; v65: a giant planet's derotated colour set eases its turn toward the frame's edges instead of cutting a black strip where it looked past them (color_image._eased_at_edges: the 2000 Jupiter portrait's top line, the 2011 storm's 50 px bands; numbered past #612, #615, #616); v64: a balanced still or composite of Saturn's night side with no sky takes its black from the night side, the ringshine kept (calibration.night_black, taste call 31: 196SA STORMW014) (numbered past PRs 608, 610, 611 and the Titan tints PR)
@@ -1121,13 +1124,25 @@ def thumb_versions():
 
 def thumb_key(hint, size):
     """the thumbnail's name in the cache: what it may be made of and the versions of the makers it comes from"""
-    what = json.dumps([hint, size, thumb_versions()], sort_keys=True)
+    # (a mosaic of a pass that shows no body, turned a quarter or more toward north since 2026-12-07: a name of its
+    # own, obs_mosaic.NORTH_SKY; every other thumbnail keeps its name)
+    sky = [obs_mosaic.NORTH_SKY] if hint.get("mosaic") and _sky_mosaic(hint["mosaic"]) else []
+    what = json.dumps([hint, size, thumb_versions()] + sky, sort_keys=True)
     return hashlib.sha1(what.encode()).hexdigest()[:20]
 
 
 def thumb_base(hint, size, cache):
     """thumb_webp's picture in the cache less its extension (.webp, and .json for what it was made of), read-only."""
     return os.path.join(cache, THUMB_VERSION, thumb_key(hint, size))
+
+
+def _sky_mosaic(frame_id):
+    """True when frame_id's pass shows no body and is turned a quarter or more toward north (obs_mosaic.sky_turned)"""
+    try:
+        found = obs_mosaic.unit_of(frame_id)
+    except (FileNotFoundError, KeyError):   # (no index: a synthetic cache)
+        return False
+    return bool(found) and obs_mosaic.sky_turned(found[0])
 
 
 def thumb_webp(hint, size, cache):

@@ -51,14 +51,21 @@ def moves(p):
     return out
 
 
-@check("pointing_jitter", kinds=("movie",), default=True, owner="pointing thread", worse_by=0.25,
+@check("pointing_jitter", kinds=("movie",), default=True, owner="pointing thread", worse_by=0.25, paired=True,
        about="the movie jumps around from frame to frame (SPICE's pointing scatter, or two pointing sources mixed)")
-def pointing_jitter(p, limit=3.0):
+def pointing_jitter(p, limit=3.0, other=None):
     """The 90th percentile of the frame-to-frame moves' departure from the movie's own smooth motion (a Gaussian of
     SMOOTH frames over the moves): about 0 to 1 px in a steady movie, however it pans; SPICE's scatter shows as 5 to
-    25 px."""
+    25 px. other: the same movie built on the other commit (bench_checks.judge): only the pairs both sides match are
+    judged, so a pair one side could not match (too dim, a view change: under SURE) is not counted against the side
+    that matched it (bench 12-03: daphnis17's brighter frames matched a view change, -8, 26 px, that main's left out,
+    while every frame sat within 0.07 px of main's)."""
     import numpy as np
     m = moves(p)
+    if other is not None:
+        mo = moves(other)
+        if len(mo) == len(m):
+            m = [v if o is not None else None for v, o in zip(m, mo)]
     idx = [i for i, v in enumerate(m) if v is not None]
     if len(idx) < 4:
         return Result(0, limit, True, f"{len(idx)} frame pairs to measure: nothing to judge")

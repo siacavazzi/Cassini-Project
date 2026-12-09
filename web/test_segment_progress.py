@@ -30,7 +30,7 @@ om.rolling_restart = lambda u, size, cache, *a, **k: 0   # (#524: a part-made pa
 def unit(kind, mosaic):
     # frames (path, id, filter, t, ...) every 10 s from t = 100
     return {"key": ("T", "OBS", "N", 0), "kind": kind, "mosaic": mosaic, "movie": kind == "movie",
-            "frames": [(None, f"N{1000 + j}_1", "CL1", 100.0 + 10 * j) for j in range(6)]}
+            "frames": [(None, f"N{1000 + j}_1", "CL1", 100.0 + 10 * j, 611.0, None, None, None) for j in range(6)]}   # as obs_mosaic: (path, id, filter, time, wavelength, geometry)
 
 
 def made_in(u, within, sizes=(512, 1024)):

@@ -1,0 +1,2865 @@
+{
+ "summary": {
+  "url": "http://100.76.189.126:8970/",
+  "t": "2013-06-26T12:00:00",
+  "net": null,
+  "cpu": null,
+  "viewport": "1440x900@2",
+  "ready_ms": 719,
+  "first_picture_ms": 952,
+  "script_s": 1.08,
+  "before_ready": {
+   "requests": 57,
+   "mb": 9.9
+  },
+  "all": {
+   "requests": 108,
+   "mb": 26.7
+  },
+  "by_kind": {
+   "page": {
+    "requests": 1,
+    "mb": 1.6,
+    "before_ready": 1
+   },
+   "fonts (other host)": {
+    "requests": 1,
+    "mb": 0,
+    "before_ready": 1
+   },
+   "scripts (other host)": {
+    "requests": 3,
+    "mb": 0.1,
+    "before_ready": 3
+   },
+   "tables": {
+    "requests": 5,
+    "mb": 0,
+    "before_ready": 1
+   },
+   "other": {
+    "requests": 13,
+    "mb": 0.1,
+    "before_ready": 9
+   },
+   "data json": {
+    "requests": 5,
+    "mb": 0.1,
+    "before_ready": 5
+   },
+   "shape models": {
+    "requests": 12,
+    "mb": 1.2,
+    "before_ready": 12
+   },
+   "surface maps": {
+    "requests": 23,
+    "mb": 2.4,
+    "before_ready": 12
+   },
+   "spacecraft models": {
+    "requests": 4,
+    "mb": 1.5,
+    "before_ready": 2
+   },
+   "tracks and pointing": {
+    "requests": 11,
+    "mb": 3.9,
+    "before_ready": 11
+   },
+   "sky map": {
+    "requests": 1,
+    "mb": 10.6,
+    "before_ready": 0
+   },
+   "Huygens landing maps": {
+    "requests": 12,
+    "mb": 4.7,
+    "before_ready": 0
+   },
+   "pictures": {
+    "requests": 17,
+    "mb": 0.4,
+    "before_ready": 0
+   }
+  },
+  "memory": [
+   {
+    "label": "loaded",
+    "js_heap_mb": 12.3,
+    "textures_mb": 250.7,
+    "canvases_mb": 52.9,
+    "images_decoded_mb": 4.2,
+    "renderer_rss_mb": 558.7,
+    "gpu_rss_mb": 174.9
+   },
+   {
+    "label": "played",
+    "js_heap_mb": 14.4,
+    "textures_mb": 293.3,
+    "canvases_mb": 52.9,
+    "images_decoded_mb": 8.3,
+    "renderer_rss_mb": 634.4,
+    "gpu_rss_mb": 232.2
+   },
+   {
+    "label": "jumped",
+    "js_heap_mb": 16.7,
+    "textures_mb": 293.3,
+    "canvases_mb": 52.9,
+    "images_decoded_mb": 7.7,
+    "renderer_rss_mb": 688.7,
+    "gpu_rss_mb": 230.6
+   },
+   {
+    "label": "settled",
+    "js_heap_mb": 16.9,
+    "textures_mb": 293.3,
+    "canvases_mb": 52.9,
+    "images_decoded_mb": 7.7,
+    "renderer_rss_mb": 693.4,
+    "gpu_rss_mb": 233.6
+   }
+  ]
+ },
+ "runs": [
+  {
+   "ready_ms": 719,
+   "first_picture_ms": 952,
+   "script_s": 1.08,
+   "layout_s": 0.16,
+   "task_s": 2.16,
+   "load": {
+    "readyAt": 726,
+    "nav": {
+     "ttfb": 33,
+     "html_done": 33,
+     "dom_interactive": 308,
+     "dom_content_loaded": 308,
+     "load": 355
+    },
+    "paint": {
+     "first-paint": 204,
+     "first-contentful-paint": 204
+    },
+    "requests": 108,
+    "transfer": 27977539,
+    "encoded": 27945139,
+    "decoded": 36019461,
+    "before_ready": {
+     "requests": 57,
+     "transfer": 10381323
+    },
+    "by_kind": {
+     "page": {
+      "requests": 1,
+      "transfer": 1660784,
+      "encoded": 1660484,
+      "decoded": 1660484,
+      "before_ready": 1,
+      "last_end": 33
+     },
+     "fonts (other host)": {
+      "requests": 1,
+      "transfer": 763,
+      "encoded": 463,
+      "decoded": 1301,
+      "before_ready": 1,
+      "last_end": 151
+     },
+     "scripts (other host)": {
+      "requests": 3,
+      "transfer": 144694,
+      "encoded": 143794,
+      "decoded": 726370,
+      "before_ready": 3,
+      "last_end": 126
+     },
+     "tables": {
+      "requests": 5,
+      "transfer": 31748,
+      "encoded": 30248,
+      "decoded": 30248,
+      "before_ready": 1,
+      "last_end": 207
+     },
+     "other": {
+      "requests": 13,
+      "transfer": 129139,
+      "encoded": 125239,
+      "decoded": 125635,
+      "before_ready": 9,
+      "last_end": 373
+     },
+     "data json": {
+      "requests": 5,
+      "transfer": 147288,
+      "encoded": 145788,
+      "decoded": 513587,
+      "before_ready": 5,
+      "last_end": 534
+     },
+     "shape models": {
+      "requests": 12,
+      "transfer": 1226954,
+      "encoded": 1223354,
+      "decoded": 2040750,
+      "before_ready": 12,
+      "last_end": 356
+     },
+     "surface maps": {
+      "requests": 23,
+      "transfer": 2525484,
+      "encoded": 2518584,
+      "decoded": 2518584,
+      "before_ready": 12,
+      "last_end": 718
+     },
+     "spacecraft models": {
+      "requests": 4,
+      "transfer": 1555125,
+      "encoded": 1553925,
+      "decoded": 5018528,
+      "before_ready": 2,
+      "last_end": 670
+     },
+     "tracks and pointing": {
+      "requests": 11,
+      "transfer": 4056525,
+      "encoded": 4053225,
+      "decoded": 6893939,
+      "before_ready": 11,
+      "last_end": 551
+     },
+     "sky map": {
+      "requests": 1,
+      "transfer": 11148488,
+      "encoded": 11148188,
+      "decoded": 11148188,
+      "before_ready": 0,
+      "last_end": 0
+     },
+     "Huygens landing maps": {
+      "requests": 12,
+      "transfer": 4968370,
+      "encoded": 4964770,
+      "decoded": 4964770,
+      "before_ready": 0,
+      "last_end": 0
+     },
+     "pictures": {
+      "requests": 17,
+      "transfer": 382177,
+      "encoded": 377077,
+      "decoded": 377077,
+      "before_ready": 0,
+      "last_end": 0
+     }
+    },
+    "biggest": [
+     {
+      "url": "/data/textures/sky/sky_8k.webp",
+      "kind": "sky map",
+      "start": 576,
+      "end": 868,
+      "transfer": 11148488,
+      "encoded": 11148188,
+      "decoded": 11148188,
+      "protocol": "http/1.1",
+      "queued": 42
+     },
+     {
+      "url": "(the page)",
+      "kind": "page",
+      "start": 0,
+      "end": 33,
+      "transfer": 1660784,
+      "encoded": 1660484,
+      "decoded": 1660484,
+      "protocol": "",
+      "queued": 0
+     },
+     {
+      "url": "/data/months/2013-05.bin",
+      "kind": "tracks and pointing",
+      "start": 422,
+      "end": 492,
+      "transfer": 828710,
+      "encoded": 828410,
+      "decoded": 1111680,
+      "protocol": "http/1.1",
+      "queued": 4
+     },
+     {
+      "url": "/data/months/2013-06.bin",
+      "kind": "tracks and pointing",
+      "start": 373,
+      "end": 414,
+      "transfer": 804705,
+      "encoded": 804405,
+      "decoded": 1079784,
+      "protocol": "http/1.1",
+      "queued": 4
+     },
+     {
+      "url": "/data/months/2013-04.bin",
+      "kind": "tracks and pointing",
+      "start": 421,
+      "end": 455,
+      "transfer": 741847,
+      "encoded": 741547,
+      "decoded": 1007560,
+      "protocol": "http/1.1",
+      "queued": 2
+     },
+     {
+      "url": "/data/months/2013-07.bin",
+      "kind": "tracks and pointing",
+      "start": 422,
+      "end": 501,
+      "transfer": 730057,
+      "encoded": 729757,
+      "decoded": 992200,
+      "protocol": "http/1.1",
+      "queued": 4
+     },
+     {
+      "url": "/data/months/2013-08.bin",
+      "kind": "tracks and pointing",
+      "start": 422,
+      "end": 490,
+      "transfer": 677722,
+      "encoded": 677422,
+      "decoded": 928032,
+      "protocol": "http/1.1",
+      "queued": 16
+     },
+     {
+      "url": "/data/huygens_map/20m.png",
+      "kind": "Huygens landing maps",
+      "start": 606,
+      "end": 930,
+      "transfer": 597958,
+      "encoded": 597658,
+      "decoded": 597658,
+      "protocol": "http/1.1",
+      "queued": 270
+     },
+     {
+      "url": "/data/huygens_map/15m.png",
+      "kind": "Huygens landing maps",
+      "start": 606,
+      "end": 915,
+      "transfer": 597874,
+      "encoded": 597574,
+      "decoded": 597574,
+      "protocol": "http/1.1",
+      "queued": 270
+     },
+     {
+      "url": "/data/models/cassini.glb.b64.txt",
+      "kind": "spacecraft models",
+      "start": 294,
+      "end": 403,
+      "transfer": 589481,
+      "encoded": 589181,
+      "decoded": 1356176,
+      "protocol": "http/1.1",
+      "queued": 45
+     },
+     {
+      "url": "/data/models/cassini.glb.b64.txt",
+      "kind": "spacecraft models",
+      "start": 572,
+      "end": 670,
+      "transfer": 589481,
+      "encoded": 589181,
+      "decoded": 1356176,
+      "protocol": "http/1.1",
+      "queued": 46
+     },
+     {
+      "url": "/data/huygens_map/30m.png",
+      "kind": "Huygens landing maps",
+      "start": 606,
+      "end": 915,
+      "transfer": 556755,
+      "encoded": 556455,
+      "decoded": 556455,
+      "protocol": "http/1.1",
+      "queued": 267
+     },
+     {
+      "url": "/data/huygens_map/10m.png",
+      "kind": "Huygens landing maps",
+      "start": 606,
+      "end": 915,
+      "transfer": 556450,
+      "encoded": 556150,
+      "decoded": 556150,
+      "protocol": "http/1.1",
+      "queued": 275
+     },
+     {
+      "url": "/data/huygens_map/40m.png",
+      "kind": "Huygens landing maps",
+      "start": 606,
+      "end": 754,
+      "transfer": 523916,
+      "encoded": 523616,
+      "decoded": 523616,
+      "protocol": "http/1.1",
+      "queued": 94
+     },
+     {
+      "url": "/data/huygens_map/50m.png",
+      "kind": "Huygens landing maps",
+      "start": 606,
+      "end": 753,
+      "transfer": 489296,
+      "encoded": 488996,
+      "decoded": 488996,
+      "protocol": "http/1.1",
+      "queued": 92
+     }
+    ],
+    "last_before_ready": [
+     {
+      "url": "/data/textures/2k/rhea.webp",
+      "kind": "surface maps",
+      "start": 601,
+      "end": 718,
+      "transfer": 340902,
+      "encoded": 340602,
+      "decoded": 340602,
+      "protocol": "http/1.1",
+      "queued": 62
+     },
+     {
+      "url": "/data/textures/2k/iapetus.webp",
+      "kind": "surface maps",
+      "start": 601,
+      "end": 699,
+      "transfer": 207694,
+      "encoded": 207394,
+      "decoded": 207394,
+      "protocol": "http/1.1",
+      "queued": 75
+     },
+     {
+      "url": "/data/textures/2k/hyperion.webp",
+      "kind": "surface maps",
+      "start": 601,
+      "end": 697,
+      "transfer": 86824,
+      "encoded": 86524,
+      "decoded": 86524,
+      "protocol": "http/1.1",
+      "queued": 69
+     },
+     {
+      "url": "/data/textures/2k/phoebe.webp",
+      "kind": "surface maps",
+      "start": 601,
+      "end": 697,
+      "transfer": 30370,
+      "encoded": 30070,
+      "decoded": 30070,
+      "protocol": "http/1.1",
+      "queued": 84
+     },
+     {
+      "url": "/data/textures/2k/titan.webp",
+      "kind": "surface maps",
+      "start": 601,
+      "end": 693,
+      "transfer": 13284,
+      "encoded": 12984,
+      "decoded": 12984,
+      "protocol": "http/1.1",
+      "queued": 68
+     },
+     {
+      "url": "/data/textures/2k/dione.webp",
+      "kind": "surface maps",
+      "start": 601,
+      "end": 685,
+      "transfer": 295264,
+      "encoded": 294964,
+      "decoded": 294964,
+      "protocol": "http/1.1",
+      "queued": 50
+     },
+     {
+      "url": "/data/textures/2k/tethys.webp",
+      "kind": "surface maps",
+      "start": 601,
+      "end": 675,
+      "transfer": 305902,
+      "encoded": 305602,
+      "decoded": 305602,
+      "protocol": "http/1.1",
+      "queued": 35
+     },
+     {
+      "url": "/data/models/cassini.glb.b64.txt",
+      "kind": "spacecraft models",
+      "start": 572,
+      "end": 670,
+      "transfer": 589481,
+      "encoded": 589181,
+      "decoded": 1356176,
+      "protocol": "http/1.1",
+      "queued": 46
+     }
+    ],
+    "hosts": [
+     "fonts.googleapis.com",
+     "cdn.jsdelivr.net",
+     "100.76.189.126:8970"
+    ]
+   },
+   "errors": [],
+   "said": [
+    "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "error: Failed to load resource: the server responded with a status of 404 (Not Found)",
+    "error: Failed to load resource: the server responded with a status of 404 (Not a mosaic tile)",
+    "error: Failed to load resource: the server responded with a status of 404 (Not a mosaic tile)",
+    "error: Failed to load resource: the server responded with a status of 404 (Not a mosaic tile)",
+    "error: Failed to load resource: the server responded with a status of 404 (Not a mosaic tile)",
+    "error: Failed to load resource: the server responded with a status of 404 (Not a mosaic tile)",
+    "error: Failed to load resource: the server responded with a status of 404 (Not a mosaic tile)",
+    "error: Failed to load resource: the server responded with a status of 404 (Not a mosaic tile)",
+    "error: Failed to load resource: the server responded with a status of 404 (Not a mosaic tile)"
+   ],
+   "memory": [
+    {
+     "label": "loaded",
+     "js_heap_mb": 12.3,
+     "js_heap_total_mb": 16.5,
+     "dom_nodes": 4945,
+     "listeners": 916,
+     "textures": {
+      "count": 23,
+      "mb": 250.7,
+      "top": [
+       "8192x4096+mips 170.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "1024x1024+mips 5.3 MB",
+       "1024x1024+mips 5.3 MB",
+       "720x450 1.2 MB",
+       "720x450 1.2 MB",
+       "720x450 1.2 MB"
+      ]
+     },
+     "canvases_mb": 52.9,
+     "canvases": 23,
+     "canvases_top": [
+      "gl 2880x1800",
+      "hud 2880x1800",
+      "rlcanvasN 1024x1024",
+      " 1368x720",
+      "rlcanvasW 768x768",
+      "tl 1884x168"
+     ],
+     "images": 23,
+     "images_decoded_mb": 4.2,
+     "three": {
+      "textures": 13,
+      "geometries": 59
+     },
+     "renderer_rss_mb": 558.7,
+     "gpu_rss_mb": 174.9,
+     "browser_rss_mb": 212.4,
+     "processes": {
+      "browser": {
+       "count": 1,
+       "rss": 222724096
+      },
+      "renderer": {
+       "count": 3,
+       "rss": 585809920
+      },
+      "GPU": {
+       "count": 1,
+       "rss": 183418880
+      },
+      "network.mojom.NetworkService": {
+       "count": 1,
+       "rss": 87785472
+      },
+      "storage.mojom.StorageService": {
+       "count": 1,
+       "rss": 41664512
+      }
+     },
+     "breakdown": {
+      "gpu": [
+       [
+        "gpu/angle",
+        1099.3
+       ],
+       [
+        "ioaccelerator",
+        318
+       ],
+       [
+        "gpu/shared_images",
+        243.6
+       ],
+       [
+        "iosurface",
+        227.9
+       ],
+       [
+        "gpu/dawn",
+        79.9
+       ],
+       [
+        "cc/resource_memory",
+        61.2
+       ],
+       [
+        "skia/gpu_resources",
+        60
+       ],
+       [
+        "shared_memory",
+        59.6
+       ],
+       [
+        "gpu/transfer_memory",
+        58.6
+       ],
+       [
+        "malloc/partitions",
+        35.9
+       ],
+       [
+        "malloc/allocated_objects",
+        29.8
+       ],
+       [
+        "gpu/viz_buffer_queue",
+        14.8
+       ],
+       [
+        "gpu/transfer_cache",
+        11.1
+       ]
+      ],
+      "renderer": [
+       [
+        "webgl/context_0x104026C57B0",
+        245
+       ],
+       [
+        "webgl/context_0x104026C4668",
+        243.3
+       ],
+       [
+        "malloc/partitions",
+        142.9
+       ],
+       [
+        "malloc/allocated_objects",
+        110.3
+       ],
+       [
+        "partition_alloc/allocated_objects/partitions",
+        64.7
+       ],
+       [
+        "shared_memory",
+        63.9
+       ],
+       [
+        "partition_alloc/buffer",
+        46.6
+       ],
+       [
+        "gpu/transfer_buffer_memory",
+        44.3
+       ],
+       [
+        "blink_gc/main",
+        37
+       ],
+       [
+        "cc/tile_memory",
+        34.6
+       ],
+       [
+        "partition_alloc/array_buffer",
+        33.5
+       ],
+       [
+        "v8/main",
+        22.8
+       ],
+       [
+        "blink_objects/blink_gc",
+        14
+       ],
+       [
+        "cc/image_memory",
+        8.3
+       ],
+       [
+        "gpu/mapped_memory",
+        8
+       ],
+       [
+        "v8/shared",
+        6.1
+       ]
+      ],
+      "pieces": {
+       "gpu gpu/angle": {
+        "sizes": [
+         [
+          1099.3,
+          1
+         ]
+        ],
+        "largest": "gpu/angle/metal"
+       },
+       "gpu ioaccelerator": {
+        "sizes": [
+         [
+          318,
+          1
+         ]
+        ],
+        "largest": "ioaccelerator"
+       },
+       "gpu gpu/shared_images": {
+        "sizes": [
+         [
+          19.8,
+          8
+         ],
+         [
+          1.4,
+          12
+         ],
+         [
+          4.9,
+          3
+         ],
+         [
+          4.7,
+          3
+         ],
+         [
+          5.4,
+          2
+         ],
+         [
+          1.1,
+          9
+         ],
+         [
+          1.2,
+          5
+         ],
+         [
+          2,
+          1
+         ]
+        ],
+        "largest": "gpu/shared_images/client_0x/mailbox_47:7A:A6:CD:AC:D6:EC:23:20:40:81:6B:1D:59:94:55/element_0"
+       },
+       "gpu iosurface": {
+        "sizes": [
+         [
+          227.9,
+          1
+         ]
+        ],
+        "largest": "iosurface"
+       },
+       "gpu gpu/dawn": {
+        "sizes": [
+         [
+          6,
+          3
+         ],
+         [
+          4,
+          3
+         ],
+         [
+          5.4,
+          2
+         ],
+         [
+          2,
+          4
+         ],
+         [
+          1,
+          6
+         ],
+         [
+          1.5,
+          1
+         ],
+         [
+          1.2,
+          1
+         ],
+         [
+          1.1,
+          1
+         ]
+        ],
+        "largest": "gpu/dawn/device_0x/texture_0x"
+       },
+       "renderer webgl/context_0x104026C57B0": {
+        "sizes": [
+         [
+          79.1,
+          2
+         ],
+         [
+          19.8,
+          4
+         ],
+         [
+          0,
+          185
+         ]
+        ],
+        "largest": "webgl/context_0x/drawing_buffer/depth_stencil_buffer"
+       },
+       "renderer webgl/context_0x104026C4668": {
+        "sizes": [
+         [
+          79.1,
+          2
+         ],
+         [
+          19.8,
+          4
+         ],
+         [
+          0,
+          198
+         ]
+        ],
+        "largest": "webgl/context_0x/drawing_buffer/depth_stencil_buffer"
+       },
+       "renderer malloc/partitions": {
+        "sizes": [
+         [
+          8,
+          6
+         ],
+         [
+          8.9,
+          1
+         ],
+         [
+          4,
+          2
+         ],
+         [
+          7.4,
+          1
+         ],
+         [
+          5.2,
+          1
+         ],
+         [
+          2.2,
+          2
+         ],
+         [
+          1.6,
+          2
+         ],
+         [
+          3.1,
+          1
+         ]
+        ],
+        "largest": "malloc/partitions/allocator/thread_cache/<unspecified>"
+       },
+       "renderer malloc/allocated_objects": {
+        "sizes": [
+         [
+          8,
+          6
+         ],
+         [
+          4,
+          2
+         ],
+         [
+          7.4,
+          1
+         ],
+         [
+          1.6,
+          2
+         ],
+         [
+          1.2,
+          2
+         ],
+         [
+          2.2,
+          1
+         ],
+         [
+          1.5,
+          1
+         ],
+         [
+          1.3,
+          1
+         ]
+        ],
+        "largest": "malloc/allocated_objects/partitions/allocator/buckets/directMap_3"
+       },
+       "renderer partition_alloc/allocated_objects/partitions": {
+        "sizes": [
+         [
+          1.3,
+          7
+         ],
+         [
+          1.4,
+          5
+         ],
+         [
+          6.6,
+          1
+         ],
+         [
+          2.2,
+          2
+         ],
+         [
+          1.9,
+          2
+         ],
+         [
+          3.2,
+          1
+         ],
+         [
+          2.8,
+          1
+         ],
+         [
+          1.1,
+          2
+         ]
+        ],
+        "largest": "partition_alloc/allocated_objects/partitions/array_buffer/buckets/bucket_0081920"
+       }
+      }
+     }
+    },
+    {
+     "label": "played",
+     "js_heap_mb": 14.4,
+     "js_heap_total_mb": 18.5,
+     "dom_nodes": 4920,
+     "listeners": 938,
+     "textures": {
+      "count": 27,
+      "mb": 293.3,
+      "top": [
+       "8192x4096+mips 170.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "1024x1024+mips 5.3 MB"
+      ]
+     },
+     "canvases_mb": 52.9,
+     "canvases": 23,
+     "canvases_top": [
+      "gl 2880x1800",
+      "hud 2880x1800",
+      "rlcanvasN 1024x1024",
+      " 1368x720",
+      "rlcanvasW 768x768",
+      "tl 1884x168"
+     ],
+     "images": 26,
+     "images_decoded_mb": 8.3,
+     "three": {
+      "textures": 17,
+      "geometries": 64
+     },
+     "renderer_rss_mb": 634.4,
+     "gpu_rss_mb": 232.2,
+     "browser_rss_mb": 250.5,
+     "processes": {
+      "browser": {
+       "count": 1,
+       "rss": 262684672
+      },
+      "renderer": {
+       "count": 3,
+       "rss": 665223168
+      },
+      "GPU": {
+       "count": 1,
+       "rss": 243499008
+      },
+      "network.mojom.NetworkService": {
+       "count": 1,
+       "rss": 92405760
+      },
+      "storage.mojom.StorageService": {
+       "count": 1,
+       "rss": 42532864
+      },
+      "tracing.mojom.TracingService": {
+       "count": 1,
+       "rss": 47316992
+      }
+     },
+     "breakdown": {
+      "gpu": [
+       [
+        "gpu/angle",
+        1222.8
+       ],
+       [
+        "ioaccelerator",
+        436
+       ],
+       [
+        "gpu/shared_images",
+        244.8
+       ],
+       [
+        "iosurface",
+        227.6
+       ],
+       [
+        "gpu/dawn",
+        108.6
+       ],
+       [
+        "shared_memory",
+        106.9
+       ],
+       [
+        "gpu/transfer_memory",
+        105.9
+       ],
+       [
+        "skia/gpu_resources",
+        87.1
+       ],
+       [
+        "cc/resource_memory",
+        62.6
+       ],
+       [
+        "malloc/partitions",
+        44.7
+       ],
+       [
+        "gpu/transfer_cache",
+        39.1
+       ],
+       [
+        "malloc/allocated_objects",
+        35.6
+       ],
+       [
+        "gpu/viz_buffer_queue",
+        14.8
+       ]
+      ],
+      "renderer": [
+       [
+        "webgl/context_0x104026C4668",
+        245.7
+       ],
+       [
+        "webgl/context_0x104026C57B0",
+        245
+       ],
+       [
+        "partition_alloc/allocated_objects/partitions",
+        196.1
+       ],
+       [
+        "partition_alloc/buffer",
+        170.6
+       ],
+       [
+        "malloc/partitions",
+        113
+       ],
+       [
+        "shared_memory",
+        107.7
+       ],
+       [
+        "malloc/allocated_objects",
+        88
+       ],
+       [
+        "cc/image_memory",
+        84.3
+       ],
+       [
+        "gpu/transfer_buffer_memory",
+        68.4
+       ],
+       [
+        "blink_gc/main",
+        59.7
+       ],
+       [
+        "partition_alloc/array_buffer",
+        32.7
+       ],
+       [
+        "cc/tile_memory",
+        28.1
+       ],
+       [
+        "gpu/mapped_memory",
+        26
+       ],
+       [
+        "v8/main",
+        22.9
+       ],
+       [
+        "blink_objects/blink_gc",
+        13.5
+       ],
+       [
+        "webgl/offscreen_context_0x10404447E28",
+        8
+       ]
+      ],
+      "pieces": {
+       "gpu gpu/angle": {
+        "sizes": [
+         [
+          1222.8,
+          1
+         ]
+        ],
+        "largest": "gpu/angle/metal"
+       },
+       "gpu ioaccelerator": {
+        "sizes": [
+         [
+          436,
+          1
+         ]
+        ],
+        "largest": "ioaccelerator"
+       },
+       "gpu gpu/shared_images": {
+        "sizes": [
+         [
+          19.8,
+          8
+         ],
+         [
+          4.9,
+          3
+         ],
+         [
+          4.7,
+          3
+         ],
+         [
+          1.4,
+          10
+         ],
+         [
+          5.4,
+          2
+         ],
+         [
+          1.1,
+          8
+         ],
+         [
+          1.2,
+          5
+         ],
+         [
+          2,
+          2
+         ]
+        ],
+        "largest": "gpu/shared_images/client_0x/mailbox_47:7A:A6:CD:AC:D6:EC:23:20:40:81:6B:1D:59:94:55/element_0"
+       },
+       "gpu iosurface": {
+        "sizes": [
+         [
+          227.6,
+          1
+         ]
+        ],
+        "largest": "iosurface"
+       },
+       "gpu gpu/dawn": {
+        "sizes": [
+         [
+          1.3,
+          24
+         ],
+         [
+          6,
+          3
+         ],
+         [
+          2,
+          6
+         ],
+         [
+          4,
+          3
+         ],
+         [
+          5.4,
+          2
+         ],
+         [
+          1,
+          4
+         ],
+         [
+          1.5,
+          2
+         ],
+         [
+          1.2,
+          1
+         ]
+        ],
+        "largest": "gpu/dawn/device_0x/texture_0x"
+       },
+       "gpu shared_memory": {
+        "sizes": [
+         [
+          16,
+          4
+         ],
+         [
+          6,
+          3
+         ],
+         [
+          2,
+          5
+         ],
+         [
+          1,
+          9
+         ],
+         [
+          4,
+          1
+         ],
+         [
+          0,
+          37
+         ]
+        ],
+        "largest": "shared_memory/25A7A70FC3CEA740ABF7C4C9765D62A5"
+       },
+       "gpu gpu/transfer_memory": {
+        "sizes": [
+         [
+          16,
+          4
+         ],
+         [
+          6,
+          3
+         ],
+         [
+          2,
+          5
+         ],
+         [
+          1,
+          9
+         ],
+         [
+          4,
+          1
+         ],
+         [
+          0,
+          13
+         ]
+        ],
+        "largest": "gpu/transfer_memory/client_7/buffer_46"
+       },
+       "gpu skia/gpu_resources": {
+        "sizes": [
+         [
+          1.3,
+          24
+         ],
+         [
+          6,
+          3
+         ],
+         [
+          2,
+          5
+         ],
+         [
+          4,
+          2
+         ],
+         [
+          1,
+          4
+         ],
+         [
+          1.5,
+          1
+         ],
+         [
+          0,
+          297
+         ]
+        ],
+        "largest": "skia/gpu_resources/resource_10843"
+       },
+       "renderer webgl/context_0x104026C4668": {
+        "sizes": [
+         [
+          79.1,
+          2
+         ],
+         [
+          19.8,
+          4
+         ],
+         [
+          0,
+          218
+         ]
+        ],
+        "largest": "webgl/context_0x/drawing_buffer/depth_stencil_buffer"
+       },
+       "renderer webgl/context_0x104026C57B0": {
+        "sizes": [
+         [
+          79.1,
+          2
+         ],
+         [
+          19.8,
+          4
+         ],
+         [
+          0,
+          209
+         ]
+        ],
+        "largest": "webgl/context_0x/drawing_buffer/depth_stencil_buffer"
+       },
+       "renderer partition_alloc/allocated_objects/partitions": {
+        "sizes": [
+         [
+          60.9,
+          1
+         ],
+         [
+          2.5,
+          4
+         ],
+         [
+          1.3,
+          6
+         ],
+         [
+          7.5,
+          1
+         ],
+         [
+          7.2,
+          1
+         ],
+         [
+          1.4,
+          5
+         ],
+         [
+          7,
+          1
+         ],
+         [
+          6.6,
+          1
+         ]
+        ],
+        "largest": "partition_alloc/allocated_objects/partitions/buffer/buckets/bucket_0327680"
+       },
+       "renderer partition_alloc/buffer": {
+        "sizes": [
+         [
+          60.9,
+          1
+         ],
+         [
+          2.5,
+          4
+         ],
+         [
+          7.5,
+          1
+         ],
+         [
+          7.2,
+          1
+         ],
+         [
+          7,
+          1
+         ],
+         [
+          1.3,
+          5
+         ],
+         [
+          6.5,
+          1
+         ],
+         [
+          6.4,
+          1
+         ]
+        ],
+        "largest": "partition_alloc/partitions/buffer/buckets/bucket_0327680/__5d933e5c44a59433"
+       },
+       "renderer malloc/partitions": {
+        "sizes": [
+         [
+          8,
+          2
+         ],
+         [
+          4,
+          3
+         ],
+         [
+          7.4,
+          1
+         ],
+         [
+          4.2,
+          1
+         ],
+         [
+          4.1,
+          1
+         ],
+         [
+          3.7,
+          1
+         ],
+         [
+          3.1,
+          1
+         ],
+         [
+          1.5,
+          2
+         ]
+        ],
+        "largest": "malloc/partitions/allocator/buckets/directMap_4/__728e1a95b9f1673d"
+       },
+       "renderer shared_memory": {
+        "sizes": [
+         [
+          16,
+          4
+         ],
+         [
+          6,
+          3
+         ],
+         [
+          2,
+          4
+         ],
+         [
+          1,
+          7
+         ],
+         [
+          4,
+          1
+         ],
+         [
+          3.8,
+          1
+         ],
+         [
+          0,
+          57
+         ]
+        ],
+        "largest": "shared_memory/5DEE9A830C8F4C4487E0D1652B8B9DE7"
+       },
+       "renderer malloc/allocated_objects": {
+        "sizes": [
+         [
+          4,
+          4
+         ],
+         [
+          8,
+          2
+         ],
+         [
+          7.4,
+          1
+         ],
+         [
+          1.5,
+          2
+         ],
+         [
+          2.5,
+          1
+         ],
+         [
+          1.9,
+          1
+         ],
+         [
+          1.6,
+          1
+         ],
+         [
+          1.4,
+          1
+         ]
+        ],
+        "largest": "malloc/allocated_objects/partitions/allocator/buckets/directMap_4"
+       },
+       "renderer cc/image_memory": {
+        "sizes": [
+         [
+          1,
+          76
+         ],
+         [
+          0,
+          223
+         ]
+        ],
+        "largest": "cc/image_memory/cache_0x/gpu/image_541"
+       },
+       "renderer gpu/transfer_buffer_memory": {
+        "sizes": [
+         [
+          16,
+          4
+         ],
+         [
+          4,
+          1
+         ],
+         [
+          0,
+          4
+         ]
+        ],
+        "largest": "gpu/transfer_buffer_memory/buffer_0x"
+       }
+      }
+     }
+    },
+    {
+     "label": "jumped",
+     "js_heap_mb": 16.7,
+     "js_heap_total_mb": 21.3,
+     "dom_nodes": 4929,
+     "listeners": 918,
+     "textures": {
+      "count": 27,
+      "mb": 293.3,
+      "top": [
+       "8192x4096+mips 170.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "1024x1024+mips 5.3 MB"
+      ]
+     },
+     "canvases_mb": 52.9,
+     "canvases": 23,
+     "canvases_top": [
+      "gl 2880x1800",
+      "hud 2880x1800",
+      "rlcanvasN 1024x1024",
+      " 1368x720",
+      "rlcanvasW 768x768",
+      "tl 1884x168"
+     ],
+     "images": 25,
+     "images_decoded_mb": 7.7,
+     "three": {
+      "textures": 17,
+      "geometries": 64
+     },
+     "renderer_rss_mb": 688.7,
+     "gpu_rss_mb": 230.6,
+     "browser_rss_mb": 302.8,
+     "processes": {
+      "browser": {
+       "count": 1,
+       "rss": 317456384
+      },
+      "renderer": {
+       "count": 3,
+       "rss": 722173952
+      },
+      "GPU": {
+       "count": 1,
+       "rss": 241827840
+      },
+      "network.mojom.NetworkService": {
+       "count": 1,
+       "rss": 105250816
+      },
+      "storage.mojom.StorageService": {
+       "count": 1,
+       "rss": 47824896
+      },
+      "tracing.mojom.TracingService": {
+       "count": 1,
+       "rss": 132595712
+      }
+     },
+     "breakdown": {
+      "gpu": [
+       [
+        "gpu/angle",
+        1221.6
+       ],
+       [
+        "ioaccelerator",
+        434.3
+       ],
+       [
+        "gpu/shared_images",
+        231.7
+       ],
+       [
+        "iosurface",
+        216.9
+       ],
+       [
+        "gpu/dawn",
+        117.5
+       ],
+       [
+        "shared_memory",
+        107
+       ],
+       [
+        "gpu/transfer_memory",
+        102.6
+       ],
+       [
+        "skia/gpu_resources",
+        98.4
+       ],
+       [
+        "cc/resource_memory",
+        57.5
+       ],
+       [
+        "gpu/transfer_cache",
+        56.2
+       ],
+       [
+        "malloc/partitions",
+        44.5
+       ],
+       [
+        "malloc/allocated_objects",
+        35.7
+       ],
+       [
+        "gpu/viz_buffer_queue",
+        14.8
+       ]
+      ],
+      "renderer": [
+       [
+        "webgl/context_0x104026C4668",
+        245.7
+       ],
+       [
+        "webgl/context_0x104026C57B0",
+        245
+       ],
+       [
+        "partition_alloc/allocated_objects/partitions",
+        214.6
+       ],
+       [
+        "partition_alloc/buffer",
+        196.8
+       ],
+       [
+        "shared_memory",
+        118.3
+       ],
+       [
+        "malloc/partitions",
+        106.4
+       ],
+       [
+        "cc/image_memory",
+        97.1
+       ],
+       [
+        "malloc/allocated_objects",
+        80.5
+       ],
+       [
+        "gpu/transfer_buffer_memory",
+        68.4
+       ],
+       [
+        "blink_gc/main",
+        60.2
+       ],
+       [
+        "partition_alloc/array_buffer",
+        28.4
+       ],
+       [
+        "gpu/mapped_memory",
+        26
+       ],
+       [
+        "v8/main",
+        26
+       ],
+       [
+        "cc/tile_memory",
+        19.2
+       ],
+       [
+        "blink_objects/blink_gc",
+        13.4
+       ],
+       [
+        "webgl/offscreen_context_0x10404447E28",
+        8
+       ]
+      ],
+      "pieces": {
+       "gpu gpu/angle": {
+        "sizes": [
+         [
+          1221.6,
+          1
+         ]
+        ],
+        "largest": "gpu/angle/metal"
+       },
+       "gpu ioaccelerator": {
+        "sizes": [
+         [
+          434.3,
+          1
+         ]
+        ],
+        "largest": "ioaccelerator"
+       },
+       "gpu gpu/shared_images": {
+        "sizes": [
+         [
+          19.8,
+          8
+         ],
+         [
+          4.9,
+          3
+         ],
+         [
+          4.7,
+          3
+         ],
+         [
+          1.4,
+          8
+         ],
+         [
+          5.4,
+          2
+         ],
+         [
+          1.2,
+          5
+         ],
+         [
+          1.1,
+          4
+         ],
+         [
+          4,
+          1
+         ]
+        ],
+        "largest": "gpu/shared_images/client_0x/mailbox_47:7A:A6:CD:AC:D6:EC:23:20:40:81:6B:1D:59:94:55/element_0"
+       },
+       "gpu iosurface": {
+        "sizes": [
+         [
+          216.9,
+          1
+         ]
+        ],
+        "largest": "iosurface"
+       },
+       "gpu gpu/dawn": {
+        "sizes": [
+         [
+          1.3,
+          28
+         ],
+         [
+          6,
+          3
+         ],
+         [
+          4,
+          3
+         ],
+         [
+          5.4,
+          2
+         ],
+         [
+          2,
+          5
+         ],
+         [
+          1,
+          2
+         ],
+         [
+          1.5,
+          1
+         ],
+         [
+          1.2,
+          1
+         ]
+        ],
+        "largest": "gpu/dawn/device_0x/texture_0x"
+       },
+       "gpu shared_memory": {
+        "sizes": [
+         [
+          16,
+          4
+         ],
+         [
+          6,
+          3
+         ],
+         [
+          1,
+          8
+         ],
+         [
+          2,
+          4
+         ],
+         [
+          4,
+          1
+         ],
+         [
+          3.4,
+          1
+         ],
+         [
+          0,
+          35
+         ]
+        ],
+        "largest": "shared_memory/25A7A70FC3CEA740ABF7C4C9765D62A5"
+       },
+       "gpu gpu/transfer_memory": {
+        "sizes": [
+         [
+          16,
+          4
+         ],
+         [
+          6,
+          3
+         ],
+         [
+          1,
+          8
+         ],
+         [
+          2,
+          4
+         ],
+         [
+          4,
+          1
+         ],
+         [
+          0,
+          12
+         ]
+        ],
+        "largest": "gpu/transfer_memory/client_7/buffer_46"
+       },
+       "gpu skia/gpu_resources": {
+        "sizes": [
+         [
+          1.3,
+          28
+         ],
+         [
+          6,
+          3
+         ],
+         [
+          2,
+          4
+         ],
+         [
+          4,
+          2
+         ],
+         [
+          1,
+          2
+         ],
+         [
+          1.5,
+          1
+         ],
+         [
+          0,
+          311
+         ]
+        ],
+        "largest": "skia/gpu_resources/resource_10843"
+       },
+       "renderer webgl/context_0x104026C4668": {
+        "sizes": [
+         [
+          79.1,
+          2
+         ],
+         [
+          19.8,
+          4
+         ],
+         [
+          0,
+          218
+         ]
+        ],
+        "largest": "webgl/context_0x/drawing_buffer/depth_stencil_buffer"
+       },
+       "renderer webgl/context_0x104026C57B0": {
+        "sizes": [
+         [
+          79.1,
+          2
+         ],
+         [
+          19.8,
+          4
+         ],
+         [
+          0,
+          209
+         ]
+        ],
+        "largest": "webgl/context_0x/drawing_buffer/depth_stencil_buffer"
+       },
+       "renderer partition_alloc/allocated_objects/partitions": {
+        "sizes": [
+         [
+          62.5,
+          1
+         ],
+         [
+          7,
+          2
+         ],
+         [
+          6.3,
+          2
+         ],
+         [
+          2.5,
+          4
+         ],
+         [
+          1.2,
+          7
+         ],
+         [
+          1.3,
+          6
+         ],
+         [
+          7.5,
+          1
+         ],
+         [
+          7.3,
+          1
+         ]
+        ],
+        "largest": "partition_alloc/allocated_objects/partitions/buffer/buckets/bucket_0327680"
+       },
+       "renderer partition_alloc/buffer": {
+        "sizes": [
+         [
+          62.5,
+          1
+         ],
+         [
+          7,
+          2
+         ],
+         [
+          2.5,
+          4
+         ],
+         [
+          1.2,
+          7
+         ],
+         [
+          1.5,
+          5
+         ],
+         [
+          7.5,
+          1
+         ],
+         [
+          7.3,
+          1
+         ],
+         [
+          1.4,
+          5
+         ]
+        ],
+        "largest": "partition_alloc/partitions/buffer/buckets/bucket_0327680/__5d933e5c44a59433"
+       },
+       "renderer shared_memory": {
+        "sizes": [
+         [
+          16,
+          4
+         ],
+         [
+          6,
+          3
+         ],
+         [
+          2,
+          4
+         ],
+         [
+          4,
+          2
+         ],
+         [
+          1,
+          7
+         ],
+         [
+          3.9,
+          1
+         ],
+         [
+          3.8,
+          1
+         ],
+         [
+          1.8,
+          1
+         ]
+        ],
+        "largest": "shared_memory/5DEE9A830C8F4C4487E0D1652B8B9DE7"
+       },
+       "renderer malloc/partitions": {
+        "sizes": [
+         [
+          8,
+          2
+         ],
+         [
+          4,
+          2
+         ],
+         [
+          7.4,
+          1
+         ],
+         [
+          4.3,
+          1
+         ],
+         [
+          2,
+          2
+         ],
+         [
+          3.7,
+          1
+         ],
+         [
+          2.9,
+          1
+         ],
+         [
+          2.2,
+          1
+         ]
+        ],
+        "largest": "malloc/partitions/allocator/buckets/directMap_3/__1e300917635c2b46"
+       },
+       "renderer cc/image_memory": {
+        "sizes": [
+         [
+          1,
+          81
+         ],
+         [
+          0,
+          248
+         ]
+        ],
+        "largest": "cc/image_memory/cache_0x/gpu/image_541"
+       },
+       "renderer malloc/allocated_objects": {
+        "sizes": [
+         [
+          8,
+          2
+         ],
+         [
+          4,
+          2
+         ],
+         [
+          7.4,
+          1
+         ],
+         [
+          2.2,
+          1
+         ],
+         [
+          1,
+          2
+         ],
+         [
+          1.9,
+          1
+         ],
+         [
+          1.7,
+          1
+         ],
+         [
+          1.6,
+          1
+         ]
+        ],
+        "largest": "malloc/allocated_objects/partitions/allocator/buckets/directMap_3"
+       },
+       "renderer gpu/transfer_buffer_memory": {
+        "sizes": [
+         [
+          16,
+          4
+         ],
+         [
+          4,
+          1
+         ],
+         [
+          0,
+          4
+         ]
+        ],
+        "largest": "gpu/transfer_buffer_memory/buffer_0x"
+       }
+      }
+     }
+    },
+    {
+     "label": "settled",
+     "js_heap_mb": 16.9,
+     "js_heap_total_mb": 19.8,
+     "dom_nodes": 4896,
+     "listeners": 918,
+     "textures": {
+      "count": 27,
+      "mb": 293.3,
+      "top": [
+       "8192x4096+mips 170.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "2048x1024+mips 10.7 MB",
+       "1024x1024+mips 5.3 MB"
+      ]
+     },
+     "canvases_mb": 52.9,
+     "canvases": 23,
+     "canvases_top": [
+      "gl 2880x1800",
+      "hud 2880x1800",
+      "rlcanvasN 1024x1024",
+      " 1368x720",
+      "rlcanvasW 768x768",
+      "tl 1884x168"
+     ],
+     "images": 25,
+     "images_decoded_mb": 7.7,
+     "three": {
+      "textures": 17,
+      "geometries": 64
+     },
+     "renderer_rss_mb": 693.4,
+     "gpu_rss_mb": 233.6,
+     "browser_rss_mb": 342.1,
+     "processes": {
+      "browser": {
+       "count": 1,
+       "rss": 358760448
+      },
+      "renderer": {
+       "count": 3,
+       "rss": 727089152
+      },
+      "GPU": {
+       "count": 1,
+       "rss": 244989952
+      },
+      "network.mojom.NetworkService": {
+       "count": 1,
+       "rss": 107020288
+      },
+      "storage.mojom.StorageService": {
+       "count": 1,
+       "rss": 54575104
+      },
+      "tracing.mojom.TracingService": {
+       "count": 1,
+       "rss": 143212544
+      }
+     },
+     "breakdown": {
+      "gpu": [
+       [
+        "gpu/angle",
+        1208.3
+       ],
+       [
+        "ioaccelerator",
+        433.9
+       ],
+       [
+        "gpu/shared_images",
+        233.4
+       ],
+       [
+        "iosurface",
+        218.7
+       ],
+       [
+        "shared_memory",
+        108.6
+       ],
+       [
+        "gpu/transfer_memory",
+        103.6
+       ],
+       [
+        "gpu/dawn",
+        103.4
+       ],
+       [
+        "skia/gpu_resources",
+        84.3
+       ],
+       [
+        "cc/resource_memory",
+        58.3
+       ],
+       [
+        "malloc/partitions",
+        44
+       ],
+       [
+        "malloc/allocated_objects",
+        33.5
+       ],
+       [
+        "gpu/viz_buffer_queue",
+        14.8
+       ]
+      ],
+      "renderer": [
+       [
+        "webgl/context_0x104026C4668",
+        245.7
+       ],
+       [
+        "webgl/context_0x104026C57B0",
+        245
+       ],
+       [
+        "partition_alloc/allocated_objects/partitions",
+        214.5
+       ],
+       [
+        "partition_alloc/buffer",
+        196.4
+       ],
+       [
+        "shared_memory",
+        119.8
+       ],
+       [
+        "malloc/partitions",
+        100.1
+       ],
+       [
+        "malloc/allocated_objects",
+        77.1
+       ],
+       [
+        "gpu/transfer_buffer_memory",
+        68.4
+       ],
+       [
+        "blink_gc/main",
+        58.1
+       ],
+       [
+        "partition_alloc/array_buffer",
+        28.4
+       ],
+       [
+        "gpu/mapped_memory",
+        26
+       ],
+       [
+        "v8/main",
+        24.3
+       ],
+       [
+        "cc/tile_memory",
+        20.9
+       ],
+       [
+        "blink_objects/blink_gc",
+        12.5
+       ],
+       [
+        "webgl/offscreen_context_0x10404447E28",
+        8
+       ],
+       [
+        "gpu/command_buffer_memory",
+        7.1
+       ]
+      ],
+      "pieces": {
+       "gpu gpu/angle": {
+        "sizes": [
+         [
+          1208.3,
+          1
+         ]
+        ],
+        "largest": "gpu/angle/metal"
+       },
+       "gpu ioaccelerator": {
+        "sizes": [
+         [
+          433.9,
+          1
+         ]
+        ],
+        "largest": "ioaccelerator"
+       },
+       "gpu gpu/shared_images": {
+        "sizes": [
+         [
+          19.8,
+          8
+         ],
+         [
+          4.9,
+          3
+         ],
+         [
+          4.7,
+          3
+         ],
+         [
+          1.4,
+          8
+         ],
+         [
+          5.4,
+          2
+         ],
+         [
+          1.2,
+          5
+         ],
+         [
+          1.1,
+          4
+         ],
+         [
+          2,
+          2
+         ]
+        ],
+        "largest": "gpu/shared_images/client_0x/mailbox_47:7A:A6:CD:AC:D6:EC:23:20:40:81:6B:1D:59:94:55/element_0"
+       },
+       "gpu iosurface": {
+        "sizes": [
+         [
+          218.7,
+          1
+         ]
+        ],
+        "largest": "iosurface"
+       },
+       "gpu shared_memory": {
+        "sizes": [
+         [
+          16,
+          4
+         ],
+         [
+          6,
+          3
+         ],
+         [
+          1,
+          9
+         ],
+         [
+          2,
+          4
+         ],
+         [
+          4,
+          2
+         ],
+         [
+          0,
+          35
+         ]
+        ],
+        "largest": "shared_memory/25A7A70FC3CEA740ABF7C4C9765D62A5"
+       },
+       "gpu gpu/transfer_memory": {
+        "sizes": [
+         [
+          16,
+          4
+         ],
+         [
+          6,
+          3
+         ],
+         [
+          1,
+          9
+         ],
+         [
+          2,
+          4
+         ],
+         [
+          4,
+          1
+         ],
+         [
+          0,
+          12
+         ]
+        ],
+        "largest": "gpu/transfer_memory/client_7/buffer_46"
+       },
+       "gpu gpu/dawn": {
+        "sizes": [
+         [
+          1.3,
+          23
+         ],
+         [
+          6,
+          3
+         ],
+         [
+          4,
+          3
+         ],
+         [
+          5.4,
+          2
+         ],
+         [
+          2,
+          5
+         ],
+         [
+          1,
+          2
+         ],
+         [
+          1.5,
+          1
+         ],
+         [
+          1.2,
+          1
+         ]
+        ],
+        "largest": "gpu/dawn/device_0x/texture_0x"
+       },
+       "gpu skia/gpu_resources": {
+        "sizes": [
+         [
+          1.3,
+          23
+         ],
+         [
+          6,
+          3
+         ],
+         [
+          2,
+          4
+         ],
+         [
+          4,
+          2
+         ],
+         [
+          1,
+          2
+         ],
+         [
+          1.5,
+          1
+         ],
+         [
+          0,
+          149
+         ]
+        ],
+        "largest": "skia/gpu_resources/resource_10843"
+       },
+       "renderer webgl/context_0x104026C4668": {
+        "sizes": [
+         [
+          79.1,
+          2
+         ],
+         [
+          19.8,
+          4
+         ],
+         [
+          0,
+          218
+         ]
+        ],
+        "largest": "webgl/context_0x/drawing_buffer/depth_stencil_buffer"
+       },
+       "renderer webgl/context_0x104026C57B0": {
+        "sizes": [
+         [
+          79.1,
+          2
+         ],
+         [
+          19.8,
+          4
+         ],
+         [
+          0,
+          209
+         ]
+        ],
+        "largest": "webgl/context_0x/drawing_buffer/depth_stencil_buffer"
+       },
+       "renderer partition_alloc/allocated_objects/partitions": {
+        "sizes": [
+         [
+          62.5,
+          1
+         ],
+         [
+          7,
+          2
+         ],
+         [
+          6.3,
+          2
+         ],
+         [
+          2.5,
+          4
+         ],
+         [
+          1.2,
+          7
+         ],
+         [
+          1.3,
+          6
+         ],
+         [
+          7.5,
+          1
+         ],
+         [
+          7.3,
+          1
+         ]
+        ],
+        "largest": "partition_alloc/allocated_objects/partitions/buffer/buckets/bucket_0327680"
+       },
+       "renderer partition_alloc/buffer": {
+        "sizes": [
+         [
+          62.5,
+          1
+         ],
+         [
+          7,
+          2
+         ],
+         [
+          2.5,
+          4
+         ],
+         [
+          1.2,
+          7
+         ],
+         [
+          1.5,
+          5
+         ],
+         [
+          7.5,
+          1
+         ],
+         [
+          7.3,
+          1
+         ],
+         [
+          1.4,
+          5
+         ]
+        ],
+        "largest": "partition_alloc/partitions/buffer/buckets/bucket_0327680/__5d933e5c44a59433"
+       },
+       "renderer shared_memory": {
+        "sizes": [
+         [
+          16,
+          4
+         ],
+         [
+          6,
+          3
+         ],
+         [
+          4,
+          4
+         ],
+         [
+          2,
+          4
+         ],
+         [
+          1,
+          7
+         ],
+         [
+          3.8,
+          1
+         ],
+         [
+          0,
+          54
+         ]
+        ],
+        "largest": "shared_memory/5DEE9A830C8F4C4487E0D1652B8B9DE7"
+       },
+       "renderer malloc/partitions": {
+        "sizes": [
+         [
+          8,
+          2
+         ],
+         [
+          4,
+          3
+         ],
+         [
+          7.4,
+          1
+         ],
+         [
+          1.5,
+          3
+         ],
+         [
+          1.8,
+          2
+         ],
+         [
+          3.5,
+          1
+         ],
+         [
+          1.3,
+          2
+         ],
+         [
+          2.2,
+          1
+         ]
+        ],
+        "largest": "malloc/partitions/allocator/buckets/directMap_3/__1e300917635c2b46"
+       },
+       "renderer malloc/allocated_objects": {
+        "sizes": [
+         [
+          8,
+          2
+         ],
+         [
+          4,
+          2
+         ],
+         [
+          7.4,
+          1
+         ],
+         [
+          1.5,
+          3
+         ],
+         [
+          1.3,
+          2
+         ],
+         [
+          2.2,
+          1
+         ],
+         [
+          1.8,
+          1
+         ],
+         [
+          1.2,
+          1
+         ]
+        ],
+        "largest": "malloc/allocated_objects/partitions/allocator/buckets/directMap_3"
+       },
+       "renderer gpu/transfer_buffer_memory": {
+        "sizes": [
+         [
+          16,
+          4
+         ],
+         [
+          4,
+          1
+         ],
+         [
+          0,
+          4
+         ]
+        ],
+        "largest": "gpu/transfer_buffer_memory/buffer_0x"
+       }
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

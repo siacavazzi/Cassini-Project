@@ -60,7 +60,7 @@ on one year in an hour or two instead of the whole mission in a day. Build a sli
 copy of the live one's links): a run without --years records the whole mission, and a cache with no record stays
 the whole mission.
 
-  ... prebuild.py processed --years 2004 --cache /Volumes/LaCie/claude_scratch_spk/slice-2004 --procs 8 --balanced
+  ... prebuild.py processed --years 2004 --cache /Volumes/SAM_IAC_PHOTO/claude-scratch/<thread>/slice-2004 --procs 8 --balanced
 
   CASSINI_DATA=/Volumes/LaCie/cassini_lut8.zip CASSINI_KERNELS=... CASSINI_GEOMETRY_CACHE=... \\
     nice -n 19 taskpolicy -b python web/frames/prebuild.py frames --cache /Volumes/cassini-cache \\
@@ -1369,7 +1369,10 @@ def main():
         spans = spans_of(args)
         if spans:   # a slice's share (--years): what its phases would make
             ids = [i for i, _ in within("frames", [(i, None) for i in ids], spans)]
-            sets = [s for s in sets if within("composites", [("_".join(s), None)], spans)]
+            # (every set through within at once: asked one set at a time, it listed the whole index again for each,
+            # and a slice's count ran past 20 minutes)
+            kept = {name for name, _ in within("composites", [("_".join(s), None) for s in sets], spans)}
+            sets = [s for s in sets if "_".join(s) in kept]
             keep = {name for name, _ in within("mosaics", [("_".join(map(str, u["key"])), None) for u in passes + movies], spans)}
             passes, movies = [[u for u in us if "_".join(map(str, u["key"])) in keep] for us in (passes, movies)]
         print(json.dumps({"frames": len(ids), "sets": len(sets), "set_frames": sum(map(len, sets)),

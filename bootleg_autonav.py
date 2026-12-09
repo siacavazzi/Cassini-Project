@@ -1262,7 +1262,7 @@ if __name__ == "__main__":
                     "camera, with their labels' exposures (recheck_behind)")
     args = ap.parse_args()
     if not GEOMETRY_CACHE:
-        ap.error("set CASSINI_GEOMETRY_CACHE to the cache file, e.g. /Volumes/LaCie/claude_scratch_spk/geometry.sqlite")
+        ap.error("set CASSINI_GEOMETRY_CACHE to the cache file, e.g. /Volumes/SAM_IAC_PHOTO/cassini-work/archives/geometry-usgs.sqlite")
     years = None
     if args.years:
         first, _, last = args.years.partition("-")
