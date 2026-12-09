@@ -4401,6 +4401,18 @@ onmessage = async e => {
   const drawn = new Set();    // the same keys, of frames whose pass the server draws ({"local": false}; not a table never published)
   const byId = new Map();     // `${center}${color}:${frame id}` -> {key, table, a: its tile's index, n: its frame} once its pass's table is here
   const asked = new Set();
+  // the same keys, and the pass names below -> the table's answer while it is on its way (ready waits on it: the frame
+  // that asked by its key, the pass's other frames, which do not ask while it is in flight, by the pass's name)
+  const landing = new Map();
+  // `${center}${color}:${pass}` -> {missing} for a pass whose table answered with no frames named ({"local": false}: the
+  // server draws the pass; or, public, no table published): the same answer for every frame of the pass, so the other
+  // frames take it from here instead of asking (one request a pass rather than one a frame; window.cassiniPassOfId,
+  // head-quiet.html, names the pass as the frame server's pass tables do)
+  const passAnswer = new Map();
+  // the same pass names, while one frame's ask for the pass's table is in flight: the other frames of the pass (the
+  // look-ahead asks 6 to 12 at once) wait for that answer, which fills them all in, rather than each asking the same table
+  const passAsking = new Set();
+  const passOf = (id, center, color) => { const p = window.cassiniPassOfId ? window.cassiniPassOfId(id) : null; return p ? `${tag(center, color)}:${p}` : null; };
   const stats = { frames: 0, placeMs: 0, drawMs: 0, last: null };
   let urls = [];
   const tag = (center, color) => `${center ? 1 : 0}${color ? 1 : 0}`;
@@ -4409,8 +4421,18 @@ onmessage = async e => {
     const k = `${tag(center, color)}:${id}`;
     if (byId.has(k)) return byId.get(k);
     if (!asked.has(k)) {
+      const pk = passOf(id, center, color);
+      if (pk && passAnswer.has(pk)) {
+        // (what the answer below does for a pass with no frames named, without asking again)
+        if (!passAnswer.get(pk).missing) { evened.set(k, false); drawn.add(k); }
+        byId.set(k, null);
+        if (PUB()) setTimeout(() => window.dispatchEvent(new Event("cassini-steady-local")), 0);
+        return null;
+      }
+      if (pk && passAsking.has(pk)) return null;
       asked.add(k);
-      fetch(window.cassiniPublicUrl(`${frames}/frames/movie/${id}.steady.json?center=${center ? 1 : 0}&color=${color ? 1 : 0}`), { priority: "low" }).then(r => r.ok ? r.json() : PUB() ? { local: false, missing: true } : null).then(t => {
+      if (pk) passAsking.add(pk);
+      const here = fetch(window.cassiniPublicUrl(`${frames}/frames/movie/${id}.steady.json?center=${center ? 1 : 0}&color=${color ? 1 : 0}`), { priority: "low" }).then(r => r.ok ? r.json() : PUB() ? { local: false, missing: true, status: r.status } : null).finally(() => { if (pk) passAsking.delete(pk); }).then(t => {
         if (!t || t.working) { setTimeout(() => asked.delete(k), 5000); return; }
         // whether the page evens the pass itself (obs_mosaic.page_evens, on the colour table): the public site then has
         // no exposure= frames of it (prebuild.make_evened made them only for the passes it does not); a table the
@@ -4426,7 +4448,13 @@ onmessage = async e => {
         }
         // (public: no table published means the frame is in no movie pass, policy.json steady_table, so it has no movie
         // picture either; {"local": false} is a pass the server drew whole)
-        if (!t.local) { byId.set(k, null); if (!t.missing) drawn.add(k); if (PUB()) window.dispatchEvent(new Event("cassini-steady-local")); return; }
+        if (!t.local) {
+          byId.set(k, null); if (!t.missing) drawn.add(k);
+          // (a missing table only on the Worker's 404: a failed answer is not taken for the whole pass)
+          if (pk && (!t.missing || t.status === 404)) passAnswer.set(pk, { missing: !!t.missing });
+          if (PUB()) window.dispatchEvent(new Event("cassini-steady-local"));
+          return;
+        }
         const key = `${tag(center, color)}:${t.ids[t.n[0]]}`;
         tablesOf.set(key, t);
         for (const w of workers) w.keys.delete(key);   // (a table asked again: each worker is given the new one)
@@ -4437,6 +4465,8 @@ onmessage = async e => {
         // a brightness chain still being worked out: asked for again
         if (t.exposure === null) setTimeout(() => { for (const n of t.n) byId.delete(`${tag(center, color)}:${t.ids[n]}`); asked.delete(k); }, 15000);
       }).catch(() => asked.delete(k));
+      landing.set(k, here); if (pk) landing.set(pk, here);
+      here.then(() => { if (landing.get(k) === here) landing.delete(k); if (pk && landing.get(pk) === here) landing.delete(pk); });
     }
     return null;
   }
@@ -4482,7 +4512,13 @@ onmessage = async e => {
         const k = `${tag(center, color)}:${id}`;
         if (byId.has(k) && (!byId.get(k) || byId.get(k).table.exposure !== null)) return byId.get(k);
         lookup(frames, id, center, color);
-        await new Promise(r => setTimeout(r, 500));
+        // (a pass already answered for, with no frames named: lookup has just said so for this frame, nothing to wait for)
+        if (byId.has(k) && (!byId.get(k) || byId.get(k).table.exposure !== null)) return byId.get(k);
+        // the table's answer as soon as it lands: a film made here, and the Movie Editor's Pre-process, waited half a
+        // second for every pass however soon its table came (2026-12-08). A frame whose pass another frame is asking
+        // about waits for that answer. A table still being worked out, or one that never answers, is asked about again
+        // every half second, as before
+        await Promise.race([landing.get(k) || landing.get(passOf(id, center, color)), new Promise(r => setTimeout(r, 500))].filter(Boolean));
       }
       return null;
     },
@@ -6370,11 +6406,11 @@ function targetLabel(k) {
   };
   let tlShown = { span: 0, follow: null };
   window.syncTimelineTools = () => {
-    const span = state.view[1] - state.view[0];
-    if (span !== tlShown.span) {
-      tlShown.span = span;
+    const span = typeof tlSpanNow === "function" ? tlSpanNow() : state.view[1] - state.view[0];
+    if (span !== tlShown.span || state.view[1] - state.view[0] !== tlShown.real) {
+      tlShown.span = span; tlShown.real = state.view[1] - state.view[0];
       if (document.activeElement !== $("tlzoom")) $("tlzoom").value = Math.round(tlValueOf(span));
-      $("tlspan").textContent = fmtTlSpan(span);
+      $("tlspan").textContent = fmtTlSpan(state.view[1] - state.view[0]);   // what the timeline shows (with quiet stretches squeezed, more than its zoom)
     }
     syncSpeedTool();
     if (state.tlFollow !== tlShown.follow) {
@@ -6513,8 +6549,8 @@ function targetLabel(k) {
     document.body.classList.toggle("warp-steps", v !== "slider");
     document.body.classList.toggle("warp-only", v === "warp");
   });
-  $("tlout").addEventListener("click", () => zoomTimeline((state.view[1] - state.view[0]) * 2));
-  $("tlin").addEventListener("click", () => zoomTimeline((state.view[1] - state.view[0]) / 2));
+  $("tlout").addEventListener("click", () => zoomTimeline(tlSpanNow() * 2));
+  $("tlin").addEventListener("click", () => zoomTimeline(tlSpanNow() / 2));
   $("tlnow").addEventListener("click", () => recenterTimeline());
 
   // previous / next moment
@@ -6690,6 +6726,7 @@ function targetLabel(k) {
   // grows more colourful the more filters they used; the bottom row says what kind of colour picture a stretch makes)
   const CLS = [["Clear", "#98a1ab"], ["Red", "#e0503c"], ["Green", "#4cb646"], ["Blue", "#4a7ee8"], ["IR / methane", "#b4468f"], ["UV", "#8c66f0"]];
   // the rows in pixels for a timeline h tall: two rows of moment names and the "Looking at" row only where there is room
+  window.cassiniTlAxis = h => lanes(h).nBase + 1;
   function lanes(h) {
     // (Sam 2026-12-07: shorter than the old timeline; below 100 px what Cassini looked at shares the moments' row)
     const big = h >= 100, rowH = big ? 13 : 12, mRows = h >= 118 ? 2 : h >= 64 ? 1 : 0, mTop = big ? 21 : 19;
@@ -7193,7 +7230,9 @@ function targetLabel(k) {
           const si = catalog.setOf[k]; if (si >= 0) sets[catalog.sets[si].kind]++;
         }
         const span = t1 - t0, when = `${new Date(etToMs((t0 + t1) / 2)).toISOString().slice(0, 16).replace("T", " ")} UTC ± ${fmtDur(span / 2)}`;
-        if (!n.N && !n.W) html = `<b>${when}</b><br>No pictures here${i1 <= 0 || xToEt(x, w) < loadedSpan[0] || xToEt(x, w) > loadedSpan[1] ? " (or this stretch isn't loaded yet; move the clock here to see its pictures)" : ""}`;
+        const quiet = window.tlWarp && tlWarp.words(xToEt(x, w));
+        if (quiet) html = quiet;
+        else if (!n.N && !n.W) html = `<b>${when}</b><br>No pictures here${i1 <= 0 || xToEt(x, w) < loadedSpan[0] || xToEt(x, w) > loadedSpan[1] ? " (or this stretch isn't loaded yet; move the clock here to see its pictures)" : ""}`;
         else {
           const top = [...tg].sort((a, b) => b[1] - a[1])[0][0];
           const cam = (k, nm) => n[k] ? `${fmtInt(n[k])} ${nm} picture${n[k] > 1 ? "s" : ""}, ${c[k].size > 1 ? `${c[k].size} filters (${[...c[k]].sort().map(q => FNAME[q].toLowerCase()).join(", ")})` : `one filter (${FNAME[[...c[k]][0]].toLowerCase()})`}` : "";
@@ -7428,6 +7467,10 @@ function targetLabel(k) {
   // what the data says a frame's pass is: [kind ("mosaic", "movie", "mosaic_movie" or ""), observation, pass number in
   // it, last frame id, frames], or null (no ids in the data: the server's answers say, as they come)
   const passInfo = k => (catalog.pass && catalog.pass[k] >= 0 && catalog.groups.passes[catalog.pass[k]]) || null;
+  // a frame id's pass as the data names it (observation, pass number, last frame: the same in every month's catalog),
+  // or null when the data has none: steady-local.html asks a pass's steady table once for the whole pass when the
+  // answer names no frames ({"local": false}, or none published), rather than once for every frame of it
+  window.cassiniPassOfId = id => { const k = kOf(id), p = k >= 0 ? passInfo(k) : null; return p ? `${p[1]}|${p[2]}|${p[3]}` : null; };
   // the pass of a camera's p-th frame, as the first and last index of its frames in a row
   function passSpan(cam, body, p) {
     const ks = framesOf(cam, body).ks, spans = catalog.passSpans = catalog.passSpans || new Map(), key = `${cam}|${body || ""}|${p}`;
@@ -7969,6 +8012,17 @@ function targetLabel(k) {
     // and its composite replaces it once made. During fast playback each lane skips to the newest picture.
     const lane = { frame: null, comp: null };
     const warming = new Map(), warmed = new Set();   // look-ahead requests in flight (their images) / done, each made once
+    // the movie pictures of frames this window has loaded, shown or looked ahead to (frame id -> address, the newest
+    // 400): the filmstrip shows a frame from that picture, in the browser's cache already, rather than asking the
+    // frames host for it again at 128 px (a request a frame). Not a plane (detail=0: drawn here before it shows) and
+    // not a mosaic movie's picture (mode=rolling: the whole mosaic, not the frame)
+    const loadedMovie = new Map();
+    const keepLoaded = key => {
+      const m = /\/frames\/movie\/([NW]\d{10}_\d+)\.webp(?:\?(.*))?$/.exec(key || "");
+      if (!m || /(^|&)(detail|mode)=/.test(m[2] || "")) return;
+      loadedMovie.delete(m[1]); loadedMovie.set(m[1], key);
+      if (loadedMovie.size > 400) loadedMovie.delete(loadedMovie.keys().next().value);
+    };
     const etOf = v => catalog.et[v.k];
     // a picture that finished loading goes up if it is the one wanted, or a stand-in no older than what is up
     // and no newer than what is wanted (after a scrub back, newer pictures still in flight are dropped)
@@ -8034,7 +8088,7 @@ function targetLabel(k) {
       im.crossOrigin = "anonymous";
       im.fetchPriority = v.warm ? "low" : "high";   // the picture wanted now goes ahead of look-ahead requests
       im.onload = () => {
-        lane[which] = null; warmed.add(v.key);
+        lane[which] = null; warmed.add(v.key); keepLoaded(v.key);
         // stabilized on this computer: the frame moved to its place first (a worker), then shown as any picture
         // (prep first: months that came in since the last frame drew leave a catalog not yet worked through)
         const show = pic => { if (want && !hold && !v.warm && v.cat === catalog && fits(v)) { prep(); display(v, pic); } };   // no want: the camera went idle (or was held) while this loaded
@@ -8153,7 +8207,7 @@ function targetLabel(k) {
         // (a movie frame whose pass's frame list is not in yet: it may be one the pass leaves out, playsFrom)
         if (nextViews.get(key) && nextViews.get(key).listPending) continue;
         const p = new Image(); p.crossOrigin = "anonymous"; p.fetchPriority = "low";
-        p.onload = () => { warming.delete(key); warmed.add(key); noteAhead(key, p); predraw(key, p); };
+        p.onload = () => { warming.delete(key); warmed.add(key); keepLoaded(key); noteAhead(key, p); predraw(key, p); };
         p.onerror = () => { warming.delete(key); warmed.add(key); };
         warming.set(key, p);
         p.src = key;
@@ -8372,7 +8426,7 @@ function targetLabel(k) {
       while (thumbs.children.length > Math.min(7, fr.length)) thumbs.lastChild.remove();
       [...thumbs.children].forEach((im, j) => {
         const id = fr[first + j][0];
-        if (im.dataset.id !== id) { im.dataset.id = id; im.src = playsRolling(k) ? frameUrl(id, 128) : PUB ? movieUrl(id, 128, 0, 0, 1, 0) : (S.get("movies.stabilizeLocal") ? movieUrl(id, 128, 0, 0, undefined, 0) : movieUrl(id, 128)); }
+        if (im.dataset.id !== id) { im.dataset.id = id; im.src = playsRolling(k) ? frameUrl(id, 128) : loadedMovie.has(id) ? loadedMovie.get(id) : PUB ? movieUrl(id, 128, 0, 0, 1, 0) : (S.get("movies.stabilizeLocal") ? movieUrl(id, 128, 0, 0, undefined, 0) : movieUrl(id, 128)); }
         im.classList.toggle("now", first + j === n);
         im.title = `${id} · ${fr[first + j][2]}`;
       });
@@ -8572,15 +8626,19 @@ function targetLabel(k) {
         if (shown && shown.set >= 0 && catalog.sets[shown.set] === s) channelsFrom(shot, s);
       }
       drillable();
+      // the tiles' pictures are asked only while the strip is on screen (each is a request to the frames host: the
+      // phone layout and a hidden window never show the strip); a later call, once it shows, fills them in
+      const seen = chans.getClientRects().length > 0;
       chans.querySelectorAll("figure").forEach((fig, j) => {
         const q = s.use[j], taken = catalog.et[q] <= et, tile = fig.querySelector(".tile");
         fig.classList.toggle("now", q === k); fig.classList.toggle("waiting", !taken);
         // the picture as the window shows it, then (a frame the server does not centre: 404) the processed frame as
         // it is, then the raw frame at 128 (the strip size the build stores for every frame; raw 256 is stored for
         // none, so it was drawn on request: zero-render check 2017, 11-17)
-        if (taken && !tile.firstChild) {
+        if (taken && !tile.firstChild && seen) {
           // (processed frames off in Settings: the raw frame at 512, stored for every frame, first)
-          const tries = [...new Set([processes(q) ? shownFrameUrl(q, 256) : frameUrl(catalog.id[q], 512),
+          // (at the window's own size: a channel the window has shown comes from the browser's cache, not the frames host)
+          const tries = [...new Set([processes(q) ? shownFrameUrl(q) : frameUrl(catalog.id[q], 512),
             ...(processes(q) ? [`${FRAMES}/frames/processed/${catalog.id[q]}.webp?size=256${window.cassiniLook()}${window.cassiniHdr ? window.cassiniHdr(256) : ""}`] : []),
             frameUrl(catalog.id[q], 128)])];
           tile.innerHTML = `<img alt="" src="${tries[0]}" data-tries="${tries.slice(1).join(" ")}" onerror="const t = this.dataset.tries.split(' ').filter(Boolean); if (t.length) { this.dataset.tries = t.slice(1).join(' '); this.src = t[0]; } else this.style.visibility='hidden'">`;
@@ -9942,6 +10000,246 @@ function targetLabel(k) {
 })();
 </script>
 <script>
+(() => {
+  const S = window.cassiniSettings;
+  if (S) S.define({ key: "timeline.quiet", section: "Playback", label: "Squeeze quiet stretches", type: "choice", value: "both",
+    options: [["both", "Timeline and playback"], ["timeline", "Timeline only"], ["off", "Off"]],
+    hint: "Long stretches with no pictures take less room on the timeline, marked with a small dot (point at one to see how long it was), and playback speeds through them in a second or two. Off: the timeline and the clock keep the true time everywhere." });
+  const q = new URLSearchParams(location.search).get("quiet");
+  const LOOKS = { fixed: { knee: 14, log: 0, mark: "dot" }, log: { knee: 22, log: 7, mark: "dot" }, break: { knee: 22, log: 7, mark: "break" } };
+  const look = LOOKS[q] || LOOKS.log;
+  const mode = () => q === "off" || q === "timeline" || q === "both" ? q : q && LOOKS[q] ? "both" : (S ? S.get("timeline.quiet") : "both");
+  const MIN_GAP = 2 * 3600;          // shorter than two hours is never quiet
+  const KNEE = look.knee, LOG_PX = look.log;
+  const PLAY_S = 1.5, PLAY_LOG = 0.4;
+  const sq = L => L <= KNEE ? L : KNEE + LOG_PX * Math.log(L / KNEE);   // a stretch L px long at true scale, drawn
+  const tl = document.getElementById("tl");
+
+  // ---------- the quiet stretches ----------
+  let A = new Float64Array(0), B = new Float64Array(0), gKey = "", gVer = 0;
+  const bodyName = () => (window.cassiniBodyMode && cassiniBodyMode.name) || "";
+  function gaps() {
+    if (typeof catalog === "undefined" || !catalog || !catalog.sorted) return;
+    const F = (window.studyFramesPerDay && window.studyFramesPerDay()) || (typeof mission !== "undefined" && mission && mission.frames_per_day);
+    const body = bodyName(), cams = catalog.camsKey || "";
+    const key = [catalog.sorted.length, catalog.sorted[0], loadedSpan[0], loadedSpan[1], body, cams, F ? F.N.length : 0, F && F.start_et].join();
+    if (key === gKey) return;
+    gKey = key; gVer++;
+    const out = [];
+    const exact = !body;   // the body view: its own frames per day only
+    const lo = exact ? loadedSpan[0] : Infinity, hi = exact ? loadedSpan[1] : -Infinity;
+    // the days with no pictures, outside the loaded months
+    if (F && F.N.length) {
+      const n = F.N.length, cnt = d => (cams !== "W" ? F.N[d] : 0) + (cams !== "N" ? F.W[d] : 0);
+      for (let d = 0; d < n;) {
+        if (cnt(d) >= 0.5) { d++; continue; }
+        let e = d; while (e < n && cnt(e) < 0.5) e++;
+        const a = F.start_et + d * 86400, b = F.start_et + e * 86400;
+        if (a < lo) out.push([a, Math.min(b, lo)]);
+        if (b > hi) out.push([Math.max(a, hi), b]);
+        d = e;
+      }
+    }
+    // inside them, the frames themselves (the loaded months' edges count as a picture unless a quiet day touches them)
+    if (exact) {
+      const t = catalog.sorted, edge = [];
+      let prev = isFinite(lo) ? lo : null;
+      for (let i = 0; i < t.length; i++) {
+        const v = t[i]; if (v < lo || v > hi) continue;
+        if (prev !== null && v - prev > MIN_GAP) (prev === lo ? edge : out).push([prev, v]);
+        prev = v;
+      }
+      if (prev !== null && isFinite(hi) && hi - prev > MIN_GAP) edge.push([prev, hi]);
+      for (const g of edge) if (out.some(o => o[1] === g[0] || o[0] === g[1])) out.push(g);
+    }
+    out.sort((x, y) => x[0] - y[0]);
+    const m = [];
+    for (const g of out) { const l = m[m.length - 1]; if (l && g[0] <= l[1]) l[1] = Math.max(l[1], g[1]); else m.push(g.slice()); }
+    const keep = m.filter(g => g[1] - g[0] >= MIN_GAP);
+    A = Float64Array.from(keep, g => g[0]); B = Float64Array.from(keep, g => g[1]);
+  }
+  // the first stretch ending after t
+  const firstEndingAfter = t => { let l = 0, h = A.length; while (l < h) { const k = (l + h) >> 1; if (B[k] <= t) l = k + 1; else h = k; } return l; };
+
+  // ---------- the layout at a zoom of s seconds a pixel ----------
+  // phi(t): pixels from the start of time; P[i]: pixels saved by the stretches before stretch i
+  let L = { s: 0, ver: -1, P: new Float64Array(1) };
+  function layout(s) {
+    if (L.s === s && L.ver === gVer) return L;
+    const P = new Float64Array(A.length + 1);
+    for (let i = 0; i < A.length; i++) { const g = (B[i] - A[i]) / s; P[i + 1] = P[i] + g - sq(g); }
+    return L = { s, ver: gVer, P };
+  }
+  function phi(t, Lo = L) {
+    const s = Lo.s, i = firstEndingAfter(t);
+    if (i < A.length && t > A[i]) { const g = (B[i] - A[i]) / s; return A[i] / s - Lo.P[i] + sq(g) * (t - A[i]) / (B[i] - A[i]); }
+    return t / s - Lo.P[i];
+  }
+  function phiInv(p, Lo = L) {
+    const s = Lo.s;
+    let l = 0, h = A.length;   // the first stretch starting after p
+    while (l < h) { const k = (l + h) >> 1; if (A[k] / s - Lo.P[k] <= p) l = k + 1; else h = k; }
+    const i = l - 1;
+    if (i < 0) return p * s;
+    const pa = A[i] / s - Lo.P[i], g = (B[i] - A[i]) / s, w = sq(g);
+    if (p < pa + w) return A[i] + (p - pa) / w * (B[i] - A[i]);
+    return B[i] + (p - pa - w) * s;
+  }
+  // the zoom that fits a to b into w pixels
+  function solve(a, b, w) {
+    const lin = (b - a) / w;
+    const width = s => { const Lo = layout(s); return phi(b, Lo) - phi(a, Lo); };
+    let lo = Math.log(lin) - 20, hi = Math.log(lin);
+    if (width(lin) >= w - 0.01) return lin;
+    for (let k = 0; k < 50; k++) { const m = (lo + hi) / 2; if (width(Math.exp(m)) > w) lo = m; else hi = m; }
+    return Math.exp(hi);
+  }
+
+  // ---------- keeping the layout in step with state.view ----------
+  let C = { a: NaN, b: NaN, w: 0, ver: -1, s: 0, pa: 0 };
+  const on = () => mode() !== "off" && tl && tl.clientWidth > 0 && typeof catalog !== "undefined" && !!catalog && !!catalog.sorted;
+  function sync(w) {
+    gaps();
+    const [a, b] = state.view;
+    if (a === C.a && b === C.b && w === C.w && gVer === C.ver) { layout(C.s); return; }
+    const s = solve(a, b, w);
+    layout(s);
+    C = { a, b, w, ver: gVer, s, pa: phi(a) };
+  }
+  const minS = w => TL_MIN_SPAN / w;
+  // the widest zoom: the whole coverage across the timeline
+  const maxS = w => solve(coverage[0], coverage[1], w);
+  // a new view starting at pixel pa of the layout at zoom s, kept inside the coverage
+  function place(pa, s, w, follow) {
+    layout(s);
+    const p0 = phi(coverage[0]), p1 = phi(coverage[1]);
+    if (p1 - p0 <= w) pa = p0;
+    else pa = Math.max(p0, Math.min(p1 - w, pa));
+    const a = Math.max(coverage[0], phiInv(pa)), b = Math.min(coverage[1], phiInv(pa + w));
+    state.view = [a, b];
+    C = { a, b, w, ver: gVer, s, pa: phi(a) };
+    if (follow !== undefined) state.tlFollow = follow;
+  }
+  const width = () => tl.clientWidth;
+
+  const W = window.tlWarp = {
+    on,
+    // the viewer's etToX / xToEt
+    x(et, w) { sync(w); return phi(et) - C.pa; },
+    t(x, w) { sync(w); return phiInv(C.pa + x); },
+    // the zoom as a span: the busy time across the whole timeline
+    scaleSpan() { const w = width(); sync(w); return C.s * w; },
+    setView(span, center) {
+      const w = width(); sync(w);
+      const s = Math.min(maxS(w), Math.max(minS(w), Math.min(span, coverage[1] - coverage[0]) / w));
+      layout(s); place(phi(center) - w / 2, s, w, true); return true;
+    },
+    zoom(span, at, f) {
+      const w = width(); sync(w);
+      const s = Math.min(maxS(w), Math.max(minS(w), span / w));
+      if (at === undefined) {
+        const fn = (phi(state.et) - C.pa) / w;
+        if (state.tlFollow && fn >= 0 && fn <= 1) { at = state.et; f = fn; } else { at = phiInv(C.pa + w / 2); f = 0.5; }
+      }
+      layout(s); place(phi(at) - f * w, s, w);
+    },
+    pan(px) { const w = width(); sync(w); place(C.pa + px, C.s, w, false); },
+    keepNow() {
+      if (!state.tlFollow) return;
+      const w = width(); sync(w);
+      const x = phi(state.et) - C.pa;
+      if (x > w * 0.95 || x < 0) place(phi(state.et) - w * 0.1, C.s, w, true);
+    },
+    recenter() { const w = width(); sync(w); place(phi(state.et) - w / 2, C.s, w, true); },
+    // the ends of the squeezed stretches on screen, as Date milliseconds (the timeline's date marks)
+    ends(w) {
+      if (!on()) return [];
+      sync(w);
+      const out = [];
+      for (let i = firstEndingAfter(state.view[0]); i < A.length && A[i] < state.view[1]; i++)
+        if ((B[i] - A[i]) / C.s > KNEE + 0.5 && B[i] < state.view[1]) out.push(Math.round(etToMs(B[i]) / 1000) * 1000);
+      return out;
+    },
+    // true when et lies inside a stretch squeezed at the timeline's zoom (its date marks are left out there)
+    squeezed(et) { if (!on()) return false; const r = W.at(et); return !!r && (r[1] - r[0]) / C.s > KNEE + 0.5 && et > r[0] && et < r[1]; },
+    // the quiet stretch at et: [start, end], or null
+    at(et) { gaps(); const i = firstEndingAfter(et); return i < A.length && et >= A[i] ? [A[i], B[i]] : null; },
+    // the squeezed stretches on screen, drawn over the lanes: a light veil and a dot (or a break mark)
+    draw(g, w, h) {
+      if (!on()) return;
+      sync(w);
+      const t0 = state.view[0], t1 = state.view[1];
+      const y = (typeof window.cassiniTlAxis === "function" ? window.cassiniTlAxis(h) : Math.round(h * 0.62));
+      let lastDot = -1e9;
+      for (let i = firstEndingAfter(t0); i < A.length && A[i] < t1; i++) {
+        const gpx = (B[i] - A[i]) / C.s; if (gpx <= KNEE + 0.5) continue;   // not squeezed at this zoom
+        const xa = phi(A[i]) - C.pa, xb = phi(B[i]) - C.pa, xm = (xa + xb) / 2;
+        if (xb - xa >= 4) { g.fillStyle = "rgba(150,172,205,0.045)"; g.fillRect(xa + 1, 18, xb - xa - 2, h - 18); }
+        if (xm - lastDot < 9 || xm < -4 || xm > w + 4) continue;
+        lastDot = xm;
+        if (look.mark === "break") {
+          g.strokeStyle = "rgba(200,210,224,0.75)"; g.lineWidth = 1.2; g.beginPath();
+          for (const dx of [-2, 2]) { g.moveTo(xm + dx - 2, y + 5); g.lineTo(xm + dx + 2, y - 5); }
+          g.stroke();
+        } else {
+          g.fillStyle = "rgba(14,16,20,0.9)"; g.beginPath(); g.arc(xm, y, 3.6, 0, 2 * Math.PI); g.fill();
+          g.fillStyle = "rgba(200,210,224,0.85)"; g.beginPath(); g.arc(xm, y, 2.2, 0, 2 * Math.PI); g.fill();
+        }
+      }
+    },
+    // words for the tooltip over a quiet stretch
+    words(et) {
+      const r = W.at(et); if (!r) return "";
+      const d = r[1] - r[0], f = ms => { const x = new Date(etToMs(ms)); return `${MONTHS[x.getUTCMonth()]} ${x.getUTCDate()}${x.getUTCFullYear() !== new Date(etToMs(r[1])).getUTCFullYear() ? ", " + x.getUTCFullYear() : ""} ${x.toISOString().slice(11, 16)}`; };
+      const squeezed = on() && d / C.s > KNEE + 0.5;
+      return `<b>Quiet: ${fmtDur(d)} without pictures</b><br>${f(r[0])} to ${f(r[1])} UTC${squeezed ? "<br>Squeezed on the timeline" + (mode() === "both" ? "; playback speeds through it" : "") : ""}`;
+    },
+  };
+
+  // ---------- playback: through a quiet stretch in a second or two ----------
+  // the clock's rate at q (0..1 through the stretch) is speed + (R - speed) sin(pi q); R is solved so the whole
+  // stretch takes T seconds of playback
+  const peakCache = new Map();
+  function peak(g, speed, T) {
+    const k = g + "|" + speed; if (peakCache.has(k)) return peakCache.get(k);
+    // the seconds it takes: g/pi times the integral of 1 / (a + b sin x) over 0..pi, which is 2 ln((b + r) / a) / r with
+    // r = sqrt(b^2 - a^2) for b > a
+    const time = R => { const a = speed, b = R - speed; if (b <= a * 1.0001) return g / R * 1.5; const r = Math.sqrt(b * b - a * a); return g / Math.PI * 2 * Math.log((b + r) / a) / r; };
+    let lo = speed * 2.1, hi = g * 40;
+    for (let n = 0; n < 60; n++) { const m = Math.sqrt(lo * hi); if (time(m) > T) lo = m; else hi = m; }
+    if (peakCache.size > 200) peakCache.clear();
+    peakCache.set(k, hi); return hi;
+  }
+  let speeding = null;
+  const base = window.studyAdvance;
+  window.studyAdvance = (et, dt, speed) => {
+    const n = base ? base(et, dt, speed) : et + dt * speed;
+    speeding = null;
+    if (mode() !== "both" || state.dragging || bodyName() || (window.cassiniMovie && cassiniMovie.on)
+        || (window.cassiniCutscene && cassiniCutscene.active) || (window.cassiniAmbient && cassiniAmbient.on) || n <= et) return n;
+    gaps();
+    let i = firstEndingAfter(et);
+    if (i >= A.length || A[i] > n) return n;          // no stretch reached
+    let t = et, left = dt;
+    if (A[i] > et) { left = Math.max(0, (n - A[i]) / speed); t = A[i]; }   // reached it during this frame
+    const g = B[i] - A[i], took = g / speed;
+    if (took <= PLAY_S * 2) return n;
+    const T = PLAY_S + PLAY_LOG * Math.log(took / (PLAY_S * 2)), R = peak(g, speed, T);
+    const h = 1 / 240;
+    while (left > 1e-9 && t < B[i]) { const st = Math.min(h, left), r = speed + (R - speed) * Math.sin(Math.PI * (t - A[i]) / g); t += r * st; left -= st; }
+    if (t >= B[i]) t = B[i] + left * speed;
+    speeding = [A[i], B[i]];
+    return Math.max(n, t);
+  };
+  const hud = window.studyHud;
+  window.studyHud = ms => {
+    hud(ms);
+    if (speeding && state.playing && state.et > speeding[0] && state.et < speeding[1]) $("mday").textContent += ` · speeding through ${fmtDur(speeding[1] - speeding[0])} without pictures`;
+  };
+  if (S) S.on("timeline.quiet", () => { C.a = NaN; if (typeof drawTimeline === "function" && typeof catalog !== "undefined" && catalog) { if (W.on()) W.recenter(); else recenterTimeline(); drawTimeline(); } });
+})();
+</script>
+<script>
 // ---------- per-body camera windows ----------
 (function () {
   const $ = id => document.getElementById(id);
@@ -10267,7 +10565,11 @@ function targetLabel(k) {
     // the mission clock follows the reel, so the 3D view shows where Cassini was
     setTime(utcToEt(new Date(s.t * 1000).toISOString()));
     const span = state.view[1] - state.view[0];
-    if (state.et < state.view[0] || state.et > state.view[1] - span * 0.05) setView(span, state.et + span * 0.4);
+    if (state.et < state.view[0] || state.et > state.view[1] - span * 0.05) {
+      // with quiet stretches squeezed (quiet.html) the page turns at the same zoom, now a tenth in from the left
+      if (typeof tlWarpOn === "function" && tlWarpOn()) { state.tlFollow = true; window.tlWarp.keepNow(); }
+      else setView(span, state.et + span * 0.4);
+    }
   }
   // a picture every 1/fps seconds, holding on one until the next has arrived; pictures the server can't make are cut
   function tick(now) {
@@ -11780,7 +12082,7 @@ function targetLabel(k) {
     const film = document.createElement("canvas"); film.width = W; film.height = H;
     const g = film.getContext("2d", { alpha: false }); g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
     const font = Math.max(10, Math.round(ch * 0.36)), small = Math.max(9, Math.round(ch * 0.3)), mono = `Menlo, "DejaVu Sans Mono", monospace`;
-    const pics = plan.pictures, ahead = 6, todo = [], building = {}, kinds = {};
+    const pics = plan.pictures, todo = [], building = {}, kinds = {};
     let nxt = 0, at = 0, lastKey = -Infinity, shown = null, lastHold = 0;
     // the film never repeats a frame (export.py Film): the plan's steps are its own rate's (a fixed rate film is a video
     // at that rate, one frame a picture), and each picture on screen is one frame lasting its whole hold, encoded once
@@ -11806,6 +12108,12 @@ function targetLabel(k) {
     // measured as it comes in, and each color picture moved toward the palette of the film's pictures round it of its
     // camera and target (CS.SPAN either side: those pictures are among the ones fetched ahead)
     const CS = window.cassiniColourSmooth, cs = CS ? F.cs : 0, past = [];
+    // the pictures fetched and worked out ahead of the one being drawn: 6 on their way at a time from this Mac's frame
+    // server (which may be making them), 16 from the public site's cache, where a picture is a file that takes its
+    // 150 to 400 ms to come however many are asked at once. Past the ones Color smoothing waits for: it reads CS.SPAN
+    // pictures on before it draws one, so with 6 ahead in all only one or two were ever on their way and a film was
+    // made nearly a picture at a time (2026-12-08: 1,373 pictures 121 s, now 26 s; over a 250 ms network 350 s, now 50 s)
+    const ahead = (PUB() ? 16 : 6) + (cs ? CS.SPAN : 0);
     const groupOf = e => `${e.cam}|${e.target || ""}`;
     const measured = (e, p) => !cs ? p : p.then(r => {
       if (!r.bmp) return r;
@@ -12834,7 +13142,7 @@ function targetLabel(k) {
     if (window.cassiniMovie && window.cassiniMovie.on) window.cassiniMovie.stop();
     if (window.cassiniReel && window.cassiniReel.close) window.cassiniReel.close();
     setPlaying(false);
-    const span = state.view ? state.view[1] - state.view[0] : 6 * 3600;
+    const span = state.view ? (typeof tlSpanNow === "function" ? tlSpanNow() : state.view[1] - state.view[0]) : 6 * 3600;   // the zoom (with quiet stretches squeezed, the busy time across)
     setTime(et);
     if (mission) { lastWantedYear = partOf(state.et); await requestYears(lastWantedYear); }
     setTime(et); setView(span, et); updateBodies();
@@ -15612,7 +15920,8 @@ void main() {
   function ask(ids) {
     ids = [...new Set(ids)];
     const want = ids.filter(i => !known.has(i));
-    if (!want.length || failed) return Promise.resolve(known);
+    // (the public site publishes no depths, policy.json depth: not asked there, where it would be refused once a visit)
+    if (!want.length || failed || window.cassiniPublic === true) return Promise.resolve(known);
     return Promise.all(want.map(i => new Promise(res => {
       if (!pending.has(i)) pending.set(i, []);
       pending.get(i).push(res);
@@ -16099,7 +16408,7 @@ void main() {
   async function enter(n, how = {}) {
     n = String(n).toUpperCase();
     const first = !M.name;
-    if (first) M.saved = { span: state.view[1] - state.view[0] };
+    if (first) M.saved = { span: (typeof tlSpanNow === "function" ? tlSpanNow() : state.view[1] - state.view[0]) };   // the zoom, restored on the way out (quiet.html: the busy time across)
     M.name = n; M.data = null; M.perDay = null; M.sessions = []; M.cur = -2; M.rows = [];
     document.body.classList.add("bodymode");
     if (win.hidden || win.dataset.min) WM.restore(win); else WM.front(win);
@@ -16888,7 +17197,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"fcc9a8cd7847";
+  const BUILD = /*BUILD*/"ff9c1e842802";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
@@ -19279,8 +19588,10 @@ const tl = $("tl"), tctx = tl.getContext("2d");
 const YEAR = 365.25 * 86400;
 const TICKS = [60, 5 * 60, 15 * 60, 30 * 60, 3600, 3 * 3600, 6 * 3600, 12 * 3600, 86400, 2 * 86400, 7 * 86400, 14 * 86400, 30.44 * 86400, 3 * 30.44 * 86400, YEAR, 2 * YEAR, 5 * YEAR];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-function etToX(et, w) { return (et - state.view[0]) / (state.view[1] - state.view[0]) * w; }
-function xToEt(x, w) { return state.view[0] + x / w * (state.view[1] - state.view[0]); }
+const tlWarpOn = () => !!(window.tlWarp && tlWarp.on());
+const tlSpanNow = () => tlWarpOn() ? tlWarp.scaleSpan() : state.view[1] - state.view[0];
+function etToX(et, w) { if (tlWarpOn()) return tlWarp.x(et, w); return (et - state.view[0]) / (state.view[1] - state.view[0]) * w; }
+function xToEt(x, w) { if (tlWarpOn()) return tlWarp.t(x, w); return state.view[0] + x / w * (state.view[1] - state.view[0]); }
 function clampView() {
   let [a, b] = state.view; const span = Math.min(b - a, coverage[1] - coverage[0]);
   if (a < coverage[0]) { a = coverage[0]; b = a + span; }
@@ -19314,7 +19625,7 @@ function drawTimeline() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2), w = tl.clientWidth, h = tl.clientHeight;
   if (tl.width !== Math.round(w * dpr)) { tl.width = Math.round(w * dpr); tl.height = Math.round(h * dpr); }
   const g = tctx; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-  const span = state.view[1] - state.view[0];
+  const span = tlSpanNow();
   // ticks
   const step = TICKS.find(s => s / span * w > 70) || TICKS[TICKS.length - 1];
   g.font = THEME.font; g.textBaseline = "top";
@@ -19328,12 +19639,23 @@ function drawTimeline() {
   } else {
     for (let t = Math.ceil(m0 / (step * 1000)) * step * 1000; t < m1; t += step * 1000) marks.push(t);
   }
+  // where pictures start again after a squeezed stretch: a date mark of its own (no grid line: its veil shows the edge)
+  const ends = window.tlWarp ? tlWarp.ends(w) : [];
+  if (ends.length) { for (const t of ends) marks.push(t); marks.sort((a, b) => a - b); }
+  let gridX = -1e9, labX = -1e9, labDay = "", labText = "", labYear = 0;
   for (const t of marks) {
-    const dd = new Date(t), x = etToX(utcToEt(dd.toISOString().slice(0, 19)), w);
-    g.fillStyle = THEME.grid; g.fillRect(Math.round(x), 0, 1, h);
-    const lab = step >= 30 * 86400 ? (dd.getUTCMonth() ? MONTHS[dd.getUTCMonth()] : String(dd.getUTCFullYear()))
-      : step < 86400 && (dd.getUTCHours() || dd.getUTCMinutes()) ? dd.toISOString().slice(11, 16) : `${MONTHS[dd.getUTCMonth()]} ${dd.getUTCDate()}`;
-    g.fillStyle = THEME.text; g.fillText(lab, x + 4, 5);
+    const dd = new Date(t), et = utcToEt(dd.toISOString().slice(0, 19)), x = etToX(et, w), end = ends.length && ends.includes(t);
+    if (!end) {
+      if (x - gridX < 3 || (window.tlWarp && tlWarp.squeezed(et))) continue;   // packed together in a squeezed stretch
+      gridX = x;
+      g.fillStyle = THEME.grid; g.fillRect(Math.round(x), 0, 1, h);
+    }
+    const day = `${MONTHS[dd.getUTCMonth()]} ${dd.getUTCDate()}`;
+    const yr = dd.getUTCFullYear(), lab = end ? (step >= YEAR ? String(yr) : step < 86400 && day === labDay ? dd.toISOString().slice(11, 16) : labYear && yr !== labYear ? `${day}, ${yr}` : day)
+      : step >= 30 * 86400 ? (dd.getUTCMonth() ? MONTHS[dd.getUTCMonth()] : String(dd.getUTCFullYear()))
+      : step < 86400 && (dd.getUTCHours() || dd.getUTCMinutes()) ? dd.toISOString().slice(11, 16) : day;
+    if (x + 4 < labX || lab === labText) continue;   // never over the label before, nor the same words twice
+    g.fillStyle = THEME.text; g.fillText(lab, x + 4, 5); labX = x + 4 + g.measureText(lab).width + 8; labDay = day; labText = lab; labYear = yr;
   }
   if (window.studyBars) window.studyBars(g, w, h); else {
   // camera frames per pixel slice, narrow-angle up, wide-angle down
@@ -19370,6 +19692,7 @@ function drawTimeline() {
     }
   }
   }
+  if (window.tlWarp) tlWarp.draw(g, w, h);
   // now
   const xn = etToX(state.et, w);
   if (THEME.nowGlow) { g.fillStyle = THEME.nowGlow; g.fillRect(Math.round(xn) - 4, 0, 8, h); }
@@ -19379,16 +19702,18 @@ function drawTimeline() {
 // The view follows the clock (state.tlFollow) until the user scrolls or zooms it away; then it stays where they left
 // it, as far from now as they like, until a jump, a scrub or recenterTimeline() brings it back.
 const TL_MIN_SPAN = 600;   // closest zoom: ten minutes across the timeline
-function setView(span, center = state.et) { span = Math.max(TL_MIN_SPAN, Math.min(span, coverage[1] - coverage[0])); state.view = [center - span / 2, center + span / 2]; clampView(); state.tlFollow = true; }
+function setView(span, center = state.et) { if (tlWarpOn() && tlWarp.setView(span, center)) return; span = Math.max(TL_MIN_SPAN, Math.min(span, coverage[1] - coverage[0])); state.view = [center - span / 2, center + span / 2]; clampView(); state.tlFollow = true; }
 // while following, a clock that runs off the right edge turns the page: now goes back near the left
 function keepNowInView() {
   if (!state.tlFollow) return;
+  if (tlWarpOn()) return tlWarp.keepNow();
   const span = state.view[1] - state.view[0];
   if (state.et > state.view[1] - span * 0.05 || state.et < state.view[0]) setView(span, state.et + span * 0.4);
 }
-function recenterTimeline() { setView(state.view[1] - state.view[0], state.et); }
+function recenterTimeline() { if (tlWarpOn()) return tlWarp.recenter(); setView(state.view[1] - state.view[0], state.et); }
 // zoom to span keeping the time at fraction f of the width where it is; following, that time is now
 function zoomTimeline(span, at, f) {
+  if (tlWarpOn()) return tlWarp.zoom(span, at, f);
   const old = state.view[1] - state.view[0];
   span = Math.max(TL_MIN_SPAN, Math.min(coverage[1] - coverage[0], span));
   if (at === undefined) {
@@ -19397,7 +19722,7 @@ function zoomTimeline(span, at, f) {
   }
   state.view = [at - f * span, at + (1 - f) * span]; clampView();
 }
-function panTimeline(dt) { state.view = [state.view[0] + dt, state.view[1] + dt]; clampView(); state.tlFollow = false; }
+function panTimeline(dt) { if (tlWarpOn()) return tlWarp.pan(dt / (state.view[1] - state.view[0]) * tl.clientWidth); state.view = [state.view[0] + dt, state.view[1] + dt]; clampView(); state.tlFollow = false; }
 function scrubTo(clientX) { const r = tl.getBoundingClientRect(); setTime(xToEt(clientX - r.left, r.width)); }
 // dragging in the ruler along the top moves the view; anywhere else it moves the clock
 const TL_RULER = 18;
@@ -19409,7 +19734,8 @@ tl.addEventListener("pointerdown", e => {
   state.dragging = true; state.tlFollow = true; scrubTo(e.clientX);
 });
 tl.addEventListener("pointermove", e => {
-  if (tlPan) {
+  if (tlPan && tlWarpOn()) { tlWarp.pan(-(e.clientX - (tlPan.lx ?? tlPan.x))); tlPan.lx = e.clientX; }
+  else if (tlPan) {
     const span = tlPan.view[1] - tlPan.view[0], dt = -(e.clientX - tlPan.x) / tl.clientWidth * span;
     state.view = [tlPan.view[0] + dt, tlPan.view[1] + dt]; clampView(); state.tlFollow = false;
   } else if (state.dragging) scrubTo(e.clientX);
@@ -19422,7 +19748,7 @@ tl.addEventListener("pointercancel", tlUp);
 tl.addEventListener("wheel", e => {
   e.preventDefault();
   const r = tl.getBoundingClientRect(), w = r.width, x = e.clientX - r.left;
-  const span = state.view[1] - state.view[0];
+  const span = tlSpanNow();
   const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? w : 1;
   if (e.ctrlKey || e.metaKey) {
     const ns = span * Math.exp(e.deltaY * unit * 0.01);
@@ -19431,7 +19757,7 @@ tl.addEventListener("wheel", e => {
     if (fn < 0 || fn > 1) state.tlFollow = false;
   } else {
     const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-    panTimeline(d * unit / w * span);
+    if (tlWarpOn()) tlWarp.pan(d * unit); else panTimeline(d * unit / w * span);
   }
 }, { passive: false });
 
@@ -23557,7 +23883,7 @@ window.huygensModels = (() => {
     let lo = 0, hi = spans.n - 1;
     while (lo < hi) { const m = (lo + hi) >> 1; if (spans.T1[m] < v0) lo = m + 1; else hi = m; }
     for (let i = lo; i < spans.n && spans.T0[i] < v1; i++) {
-      const k = spans.C[i] & 15, x0 = Math.max(0, (spans.T0[i] - v0) / span * w), x1 = Math.min(w, (spans.T1[i] - v0) / span * w);
+      const k = spans.C[i] & 15, x0 = Math.max(0, etToX(spans.T0[i], w)), x1 = Math.min(w, etToX(spans.T1[i], w));   // etToX: quiet stretches squeeze (quiet.html)
       for (let x = Math.floor(x0); x < x1 && x < W; x++) cols[x * NK + k] += Math.min(x + 1, x1) - Math.max(x, x0);
     }
     let run = 0, runK = 0;
@@ -23910,7 +24236,7 @@ window.huygensModels = (() => {
     if (!place.rows.length || !place.win || place.win.hidden) return;
     const v0 = state.view[0], span = state.view[1] - v0;
     g.fillStyle = "#8ab6ff";
-    for (const r of place.rows) { const x = (r.et - v0) / span * w; if (x >= 0 && x <= w) g.fillRect(Math.round(x) - 1, h - 5, 2, 5); }
+    for (const r of place.rows) { const x = etToX(r.et, w); if (x >= 0 && x <= w) g.fillRect(Math.round(x) - 1, h - 5, 2, 5); }
   }
 
   // ---------- hooks ----------

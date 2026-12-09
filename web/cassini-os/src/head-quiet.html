@@ -1267,11 +1267,11 @@ function targetLabel(k) {
   };
   let tlShown = { span: 0, follow: null };
   window.syncTimelineTools = () => {
-    const span = state.view[1] - state.view[0];
-    if (span !== tlShown.span) {
-      tlShown.span = span;
+    const span = typeof tlSpanNow === "function" ? tlSpanNow() : state.view[1] - state.view[0];
+    if (span !== tlShown.span || state.view[1] - state.view[0] !== tlShown.real) {
+      tlShown.span = span; tlShown.real = state.view[1] - state.view[0];
       if (document.activeElement !== $("tlzoom")) $("tlzoom").value = Math.round(tlValueOf(span));
-      $("tlspan").textContent = fmtTlSpan(span);
+      $("tlspan").textContent = fmtTlSpan(state.view[1] - state.view[0]);   // what the timeline shows (with quiet stretches squeezed, more than its zoom)
     }
     syncSpeedTool();
     if (state.tlFollow !== tlShown.follow) {
@@ -1410,8 +1410,8 @@ function targetLabel(k) {
     document.body.classList.toggle("warp-steps", v !== "slider");
     document.body.classList.toggle("warp-only", v === "warp");
   });
-  $("tlout").addEventListener("click", () => zoomTimeline((state.view[1] - state.view[0]) * 2));
-  $("tlin").addEventListener("click", () => zoomTimeline((state.view[1] - state.view[0]) / 2));
+  $("tlout").addEventListener("click", () => zoomTimeline(tlSpanNow() * 2));
+  $("tlin").addEventListener("click", () => zoomTimeline(tlSpanNow() / 2));
   $("tlnow").addEventListener("click", () => recenterTimeline());
 
   // previous / next moment
@@ -1587,6 +1587,7 @@ function targetLabel(k) {
   // grows more colourful the more filters they used; the bottom row says what kind of colour picture a stretch makes)
   const CLS = [["Clear", "#98a1ab"], ["Red", "#e0503c"], ["Green", "#4cb646"], ["Blue", "#4a7ee8"], ["IR / methane", "#b4468f"], ["UV", "#8c66f0"]];
   // the rows in pixels for a timeline h tall: two rows of moment names and the "Looking at" row only where there is room
+  window.cassiniTlAxis = h => lanes(h).nBase + 1;
   function lanes(h) {
     // (Sam 2026-12-07: shorter than the old timeline; below 100 px what Cassini looked at shares the moments' row)
     const big = h >= 100, rowH = big ? 13 : 12, mRows = h >= 118 ? 2 : h >= 64 ? 1 : 0, mTop = big ? 21 : 19;
@@ -2090,7 +2091,9 @@ function targetLabel(k) {
           const si = catalog.setOf[k]; if (si >= 0) sets[catalog.sets[si].kind]++;
         }
         const span = t1 - t0, when = `${new Date(etToMs((t0 + t1) / 2)).toISOString().slice(0, 16).replace("T", " ")} UTC ± ${fmtDur(span / 2)}`;
-        if (!n.N && !n.W) html = `<b>${when}</b><br>No pictures here${i1 <= 0 || xToEt(x, w) < loadedSpan[0] || xToEt(x, w) > loadedSpan[1] ? " (or this stretch isn't loaded yet; move the clock here to see its pictures)" : ""}`;
+        const quiet = window.tlWarp && tlWarp.words(xToEt(x, w));
+        if (quiet) html = quiet;
+        else if (!n.N && !n.W) html = `<b>${when}</b><br>No pictures here${i1 <= 0 || xToEt(x, w) < loadedSpan[0] || xToEt(x, w) > loadedSpan[1] ? " (or this stretch isn't loaded yet; move the clock here to see its pictures)" : ""}`;
         else {
           const top = [...tg].sort((a, b) => b[1] - a[1])[0][0];
           const cam = (k, nm) => n[k] ? `${fmtInt(n[k])} ${nm} picture${n[k] > 1 ? "s" : ""}, ${c[k].size > 1 ? `${c[k].size} filters (${[...c[k]].sort().map(q => FNAME[q].toLowerCase()).join(", ")})` : `one filter (${FNAME[[...c[k]][0]].toLowerCase()})`}` : "";
@@ -2325,6 +2328,10 @@ function targetLabel(k) {
   // what the data says a frame's pass is: [kind ("mosaic", "movie", "mosaic_movie" or ""), observation, pass number in
   // it, last frame id, frames], or null (no ids in the data: the server's answers say, as they come)
   const passInfo = k => (catalog.pass && catalog.pass[k] >= 0 && catalog.groups.passes[catalog.pass[k]]) || null;
+  // a frame id's pass as the data names it (observation, pass number, last frame: the same in every month's catalog),
+  // or null when the data has none: steady-local.html asks a pass's steady table once for the whole pass when the
+  // answer names no frames ({"local": false}, or none published), rather than once for every frame of it
+  window.cassiniPassOfId = id => { const k = kOf(id), p = k >= 0 ? passInfo(k) : null; return p ? `${p[1]}|${p[2]}|${p[3]}` : null; };
   // the pass of a camera's p-th frame, as the first and last index of its frames in a row
   function passSpan(cam, body, p) {
     const ks = framesOf(cam, body).ks, spans = catalog.passSpans = catalog.passSpans || new Map(), key = `${cam}|${body || ""}|${p}`;
@@ -2866,6 +2873,17 @@ function targetLabel(k) {
     // and its composite replaces it once made. During fast playback each lane skips to the newest picture.
     const lane = { frame: null, comp: null };
     const warming = new Map(), warmed = new Set();   // look-ahead requests in flight (their images) / done, each made once
+    // the movie pictures of frames this window has loaded, shown or looked ahead to (frame id -> address, the newest
+    // 400): the filmstrip shows a frame from that picture, in the browser's cache already, rather than asking the
+    // frames host for it again at 128 px (a request a frame). Not a plane (detail=0: drawn here before it shows) and
+    // not a mosaic movie's picture (mode=rolling: the whole mosaic, not the frame)
+    const loadedMovie = new Map();
+    const keepLoaded = key => {
+      const m = /\/frames\/movie\/([NW]\d{10}_\d+)\.webp(?:\?(.*))?$/.exec(key || "");
+      if (!m || /(^|&)(detail|mode)=/.test(m[2] || "")) return;
+      loadedMovie.delete(m[1]); loadedMovie.set(m[1], key);
+      if (loadedMovie.size > 400) loadedMovie.delete(loadedMovie.keys().next().value);
+    };
     const etOf = v => catalog.et[v.k];
     // a picture that finished loading goes up if it is the one wanted, or a stand-in no older than what is up
     // and no newer than what is wanted (after a scrub back, newer pictures still in flight are dropped)
@@ -2931,7 +2949,7 @@ function targetLabel(k) {
       im.crossOrigin = "anonymous";
       im.fetchPriority = v.warm ? "low" : "high";   // the picture wanted now goes ahead of look-ahead requests
       im.onload = () => {
-        lane[which] = null; warmed.add(v.key);
+        lane[which] = null; warmed.add(v.key); keepLoaded(v.key);
         // stabilized on this computer: the frame moved to its place first (a worker), then shown as any picture
         // (prep first: months that came in since the last frame drew leave a catalog not yet worked through)
         const show = pic => { if (want && !hold && !v.warm && v.cat === catalog && fits(v)) { prep(); display(v, pic); } };   // no want: the camera went idle (or was held) while this loaded
@@ -3050,7 +3068,7 @@ function targetLabel(k) {
         // (a movie frame whose pass's frame list is not in yet: it may be one the pass leaves out, playsFrom)
         if (nextViews.get(key) && nextViews.get(key).listPending) continue;
         const p = new Image(); p.crossOrigin = "anonymous"; p.fetchPriority = "low";
-        p.onload = () => { warming.delete(key); warmed.add(key); noteAhead(key, p); predraw(key, p); };
+        p.onload = () => { warming.delete(key); warmed.add(key); keepLoaded(key); noteAhead(key, p); predraw(key, p); };
         p.onerror = () => { warming.delete(key); warmed.add(key); };
         warming.set(key, p);
         p.src = key;
@@ -3269,7 +3287,7 @@ function targetLabel(k) {
       while (thumbs.children.length > Math.min(7, fr.length)) thumbs.lastChild.remove();
       [...thumbs.children].forEach((im, j) => {
         const id = fr[first + j][0];
-        if (im.dataset.id !== id) { im.dataset.id = id; im.src = playsRolling(k) ? frameUrl(id, 128) : PUB ? movieUrl(id, 128, 0, 0, 1, 0) : (S.get("movies.stabilizeLocal") ? movieUrl(id, 128, 0, 0, undefined, 0) : movieUrl(id, 128)); }
+        if (im.dataset.id !== id) { im.dataset.id = id; im.src = playsRolling(k) ? frameUrl(id, 128) : loadedMovie.has(id) ? loadedMovie.get(id) : PUB ? movieUrl(id, 128, 0, 0, 1, 0) : (S.get("movies.stabilizeLocal") ? movieUrl(id, 128, 0, 0, undefined, 0) : movieUrl(id, 128)); }
         im.classList.toggle("now", first + j === n);
         im.title = `${id} · ${fr[first + j][2]}`;
       });
@@ -3469,15 +3487,19 @@ function targetLabel(k) {
         if (shown && shown.set >= 0 && catalog.sets[shown.set] === s) channelsFrom(shot, s);
       }
       drillable();
+      // the tiles' pictures are asked only while the strip is on screen (each is a request to the frames host: the
+      // phone layout and a hidden window never show the strip); a later call, once it shows, fills them in
+      const seen = chans.getClientRects().length > 0;
       chans.querySelectorAll("figure").forEach((fig, j) => {
         const q = s.use[j], taken = catalog.et[q] <= et, tile = fig.querySelector(".tile");
         fig.classList.toggle("now", q === k); fig.classList.toggle("waiting", !taken);
         // the picture as the window shows it, then (a frame the server does not centre: 404) the processed frame as
         // it is, then the raw frame at 128 (the strip size the build stores for every frame; raw 256 is stored for
         // none, so it was drawn on request: zero-render check 2017, 11-17)
-        if (taken && !tile.firstChild) {
+        if (taken && !tile.firstChild && seen) {
           // (processed frames off in Settings: the raw frame at 512, stored for every frame, first)
-          const tries = [...new Set([processes(q) ? shownFrameUrl(q, 256) : frameUrl(catalog.id[q], 512),
+          // (at the window's own size: a channel the window has shown comes from the browser's cache, not the frames host)
+          const tries = [...new Set([processes(q) ? shownFrameUrl(q) : frameUrl(catalog.id[q], 512),
             ...(processes(q) ? [`${FRAMES}/frames/processed/${catalog.id[q]}.webp?size=256${window.cassiniLook()}${window.cassiniHdr ? window.cassiniHdr(256) : ""}`] : []),
             frameUrl(catalog.id[q], 128)])];
           tile.innerHTML = `<img alt="" src="${tries[0]}" data-tries="${tries.slice(1).join(" ")}" onerror="const t = this.dataset.tries.split(' ').filter(Boolean); if (t.length) { this.dataset.tries = t.slice(1).join(' '); this.src = t[0]; } else this.style.visibility='hidden'">`;
