@@ -7357,7 +7357,19 @@ function targetLabel(k) {
   // (its revisions: the shards whose pictures a publish wrote over at the same address, asked with x=<rev> from now
   // on so a browser's year-long copy is not shown; steady-local.html cassiniSetRevisions)
   const sliceAsked = fetch(`${FRAMES}/frames/slices.json`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null)
-    .then(j => { if (j && window.cassiniSetRevisions) window.cassiniSetRevisions(j.revisions); return j; });
+    .then(j => {
+      if (j && window.cassiniSetRevisions) {
+        window.cassiniSetRevisions(j.revisions);
+        // a picture already asked before the answer came (a link that opens straight on a window) is asked again
+        // at its revised address when it has one
+        if (PUB && j.revisions) for (const im of document.querySelectorAll("img[src]")) {
+          if (!im.src.startsWith(FRAMES + "/frames/")) continue;
+          const now = window.cassiniPublicUrl(im.src);
+          if (now !== im.src) im.src = now;
+        }
+      }
+      return j;
+    });
   let sliceDone;
   slice.ready = new Promise(r => { sliceDone = r; });
   window.studyCoverage = async whole => {
@@ -8709,7 +8721,7 @@ function targetLabel(k) {
           // (processed frames off in Settings: the raw frame at 512, stored for every frame, first)
           // (at the window's own size: a channel the window has shown comes from the browser's cache, not the frames host)
           const tries = [...new Set([processes(q) ? shownFrameUrl(q) : frameUrl(catalog.id[q], 512),
-            ...(processes(q) ? [`${FRAMES}/frames/processed/${catalog.id[q]}.webp?size=256${window.cassiniLook()}${window.cassiniHdr ? window.cassiniHdr(256) : ""}`] : []),
+            ...(processes(q) ? [P(`${FRAMES}/frames/processed/${catalog.id[q]}.webp?size=256${window.cassiniLook()}${window.cassiniHdr ? window.cassiniHdr(256) : ""}`)] : []),
             frameUrl(catalog.id[q], 128)])];
           tile.innerHTML = `<img alt="" src="${tries[0]}" data-tries="${tries.slice(1).join(" ")}" onerror="const t = this.dataset.tries.split(' ').filter(Boolean); if (t.length) { this.dataset.tries = t.slice(1).join(' '); this.src = t[0]; } else this.style.visibility='hidden'">`;
         }
@@ -10760,7 +10772,8 @@ function targetLabel(k) {
     if (t.mosaic) q.push(`mosaic=${t.mosaic}`);
     if (t.color) q.push(`color=${t.color.join(",")}`);
     if (t.frame) q.push(`frame=${t.frame}`);
-    return q.length ? `${FRAMES}/frames/thumb.webp?${q.join("&")}&size=256${window.cassiniLook()}` : null;
+    const u = q.length ? `${FRAMES}/frames/thumb.webp?${q.join("&")}&size=256${window.cassiniLook()}` : null;
+    return u && window.cassiniPublicUrl ? window.cassiniPublicUrl(u) : u;   // (the public address, with its revision)
   }
   async function probeThumb() {   // the Huygens descent: the probe's own pictures (the coarsest DISR mosaic)
     for (let k = 0; k < 40 && !(typeof probe !== "undefined" && probe && probe.map); k++) await new Promise(r => setTimeout(r, 500));
@@ -15038,7 +15051,7 @@ void main() {
   const KIND = { mosaic: "MOS", rolling: "MOS", movie: "MOV", color: "COL", processed: "", frame: "" };
   // (128: the size the build stores every frame at for strips; 256 is stored for no frame, so each was drawn on request;
   // the stand-in below asks 512, stored for every kind of picture)
-  const thumbUrl = e => `${FRAMES}/frames/${e.id}.webp?size=128`;
+  const thumbUrl = e => pub(`${FRAMES}/frames/${e.id}.webp?size=128`);   // (the public address, with its revision)
   // a frame's pictures for the strip, best first: as the stage shows it (As in the movie: the film's picture, the
   // size the stage asks for, so a click shows it at once; Raw frame: the frame as Cassini took it), then stand-ins
   const thumbTries = e => ME.src === "raw" || !e.src ? [thumbUrl(e), ...(e.src ? [`${FRAMES}${e.src}${e.src.includes("?") ? "&" : "?"}size=512`] : [])] : tries(e, 1024);
@@ -15245,7 +15258,7 @@ void main() {
   // for a picture the server does not center)
   const centreOn = () => ME.ctr ?? (opt("cameras.autoCenter", true) !== false);
   const picUrl = (e, size, plain, src = e.src) => {
-    if (ME.src === "raw" || !src) return `${FRAMES}/frames/${e.id}.webp?size=${size}`;
+    if (ME.src === "raw" || !src) return pub(`${FRAMES}/frames/${e.id}.webp?size=${size}`);
     const movie = /^\/frames\/movie\//.test(src), still = /^\/frames\/(color|processed)/.test(src);
     // (a mosaic movie's whole lap: no fade, and the server makes every tile of the lap before it answers, whole=1)
     const whole = movie && /mode=rolling/.test(src) && wholeLaps();
@@ -16488,7 +16501,7 @@ void main() {
     // its surface map, or else (as in the dock's All bodies folder) its sharpest real picture
     const map = typeof TEX_FILES !== "undefined" && TEX_ON && TEX_FILES[n], b = M.index && M.index.bodies[n];
     if (map) return `--c:${c};background-image:url(data/textures/1k/${map}.webp);`;
-    if (b && b.best && window.cassiniFeeds && n !== "SUN") return `--c:${c};background-image:url('${cassiniFeeds.frames}/frames/${b.best}.webp?size=512');background-size:cover;background-position:50% 50%;`;
+    if (b && b.best && window.cassiniFeeds && n !== "SUN") return `--c:${c};background-image:url('${window.cassiniPublicUrl ? window.cassiniPublicUrl(`${cassiniFeeds.frames}/frames/${b.best}.webp?size=512`) : `${cassiniFeeds.frames}/frames/${b.best}.webp?size=512`}');background-size:cover;background-position:50% 50%;`;
     return `--c:${c};`;
   }
   function fillPick() {
@@ -17233,7 +17246,7 @@ void main() {
   // a body's icon in the folder: its surface map, or else its sharpest real picture from the frame server
   function folderIcon(n, b) {
     if (MAP[n] || n === "SUN" || !b.best || !window.cassiniFeeds) return `<span class="fic">${bodyIcon(n)}</span>`;
-    return `<span class="fic"><span class="pic" style="background-image:url('${cassiniFeeds.frames}/frames/${b.best}.webp?size=512')"></span></span>`;
+    return `<span class="fic"><span class="pic" style="background-image:url('${window.cassiniPublicUrl ? window.cassiniPublicUrl(`${cassiniFeeds.frames}/frames/${b.best}.webp?size=512`) : `${cassiniFeeds.frames}/frames/${b.best}.webp?size=512`}')"></span></span>`;
   }
   const folder = document.createElement("div");
   folder.id = "dkfolder"; folder.hidden = true; folder.setAttribute("role", "dialog"); folder.setAttribute("aria-label", "All bodies");
@@ -17441,7 +17454,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"317edbc6c4b3";
+  const BUILD = /*BUILD*/"21b75d113678";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
@@ -24437,7 +24450,7 @@ window.huygensModels = (() => {
     for (const r of rows) {
       const li = document.createElement("li"), d = new Date(etToMs(r.et)).toISOString();
       const filt = [r.f1, r.f2].filter(f => f && !/^CL\d$/.test(f)).join(" + ") || "clear";
-      li.innerHTML = `<button title="${r.obs || ""} · ${r.id}">${F ? `<img alt="" loading="lazy" src="${F.frames}/frames/${r.id}.webp?size=128" onerror="this.style.visibility='hidden'">` : "<span></span>"}
+      li.innerHTML = `<button title="${r.obs || ""} · ${r.id}">${F ? `<img alt="" loading="lazy" src="${window.cassiniPublicUrl ? window.cassiniPublicUrl(`${F.frames}/frames/${r.id}.webp?size=128`) : `${F.frames}/frames/${r.id}.webp?size=128`}" onerror="this.style.visibility='hidden'">` : "<span></span>"}
         <span class="d">${d.slice(0, 10)} <small>${d.slice(11, 16)} UTC</small></span><span class="r">${fmtRes(r.res_m)}</span>
         <span class="s">${r.cam === "W" ? "Wide-angle" : "Narrow-angle"} · ${filt} · from ${Math.round(r.range_km).toLocaleString("en-US")} km</span></button>`;
       li.querySelector("button").addEventListener("click", () => {

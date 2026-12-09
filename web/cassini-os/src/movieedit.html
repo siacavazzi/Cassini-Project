@@ -762,7 +762,7 @@ body.phone #mestripin { grid-template-columns: repeat(auto-fill, 72px); grid-aut
   const KIND = { mosaic: "MOS", rolling: "MOS", movie: "MOV", color: "COL", processed: "", frame: "" };
   // (128: the size the build stores every frame at for strips; 256 is stored for no frame, so each was drawn on request;
   // the stand-in below asks 512, stored for every kind of picture)
-  const thumbUrl = e => `${FRAMES}/frames/${e.id}.webp?size=128`;
+  const thumbUrl = e => pub(`${FRAMES}/frames/${e.id}.webp?size=128`);   // (the public address, with its revision)
   // a frame's pictures for the strip, best first: as the stage shows it (As in the movie: the film's picture, the
   // size the stage asks for, so a click shows it at once; Raw frame: the frame as Cassini took it), then stand-ins
   const thumbTries = e => ME.src === "raw" || !e.src ? [thumbUrl(e), ...(e.src ? [`${FRAMES}${e.src}${e.src.includes("?") ? "&" : "?"}size=512`] : [])] : tries(e, 1024);
@@ -969,7 +969,7 @@ body.phone #mestripin { grid-template-columns: repeat(auto-fill, 72px); grid-aut
   // for a picture the server does not center)
   const centreOn = () => ME.ctr ?? (opt("cameras.autoCenter", true) !== false);
   const picUrl = (e, size, plain, src = e.src) => {
-    if (ME.src === "raw" || !src) return `${FRAMES}/frames/${e.id}.webp?size=${size}`;
+    if (ME.src === "raw" || !src) return pub(`${FRAMES}/frames/${e.id}.webp?size=${size}`);
     const movie = /^\/frames\/movie\//.test(src), still = /^\/frames\/(color|processed)/.test(src);
     // (a mosaic movie's whole lap: no fade, and the server makes every tile of the lap before it answers, whole=1)
     const whole = movie && /mode=rolling/.test(src) && wholeLaps();
