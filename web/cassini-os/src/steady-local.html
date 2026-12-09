@@ -797,6 +797,7 @@ onmessage = async e => {
   };
   const byId = new Map();     // `${center}${color}:${frame id}` -> {key, table, a: its tile's index, n: its frame} once its pass's table is here
   const asked = new Set();
+  const landing = new Map();   // the same keys -> the table's answer while it is on its way (ready waits on it)
   const stats = { frames: 0, placeMs: 0, drawMs: 0, last: null };
   let urls = [];
   const tag = (center, color) => `${center ? 1 : 0}${color ? 1 : 0}`;
@@ -806,7 +807,7 @@ onmessage = async e => {
     if (byId.has(k)) return byId.get(k);
     if (!asked.has(k)) {
       asked.add(k);
-      fetch(`${frames}/frames/movie/${id}.steady.json?center=${center ? 1 : 0}&color=${color ? 1 : 0}`, { priority: "low" }).then(r => r.ok ? r.json() : null).then(t => {
+      const here = fetch(`${frames}/frames/movie/${id}.steady.json?center=${center ? 1 : 0}&color=${color ? 1 : 0}`, { priority: "low" }).then(r => r.ok ? r.json() : null).then(t => {
         if (!t || t.working) { setTimeout(() => asked.delete(k), 5000); return; }
         if (!t.local) { byId.set(k, null); return; }
         const key = `${tag(center, color)}:${t.ids[t.n[0]]}`;
@@ -818,6 +819,8 @@ onmessage = async e => {
         // a brightness chain still being worked out: asked for again
         if (t.exposure === null) setTimeout(() => { for (const n of t.n) byId.delete(`${tag(center, color)}:${t.ids[n]}`); asked.delete(k); }, 15000);
       }).catch(() => asked.delete(k));
+      landing.set(k, here);
+      here.then(() => { if (landing.get(k) === here) landing.delete(k); });
     }
     return null;
   }
@@ -829,7 +832,10 @@ onmessage = async e => {
         const k = `${tag(center, color)}:${id}`;
         if (byId.has(k) && (!byId.get(k) || byId.get(k).table.exposure !== null)) return byId.get(k);
         lookup(frames, id, center, color);
-        await new Promise(r => setTimeout(r, 500));
+        // the table's answer as soon as it lands: a film made here, and the Movie Editor's Pre-process, waited half a
+        // second for every pass however soon its table came (2026-12-08). A table still being worked out, or one that
+        // never answers, is asked about again every half second, as before
+        await Promise.race([landing.get(k), new Promise(r => setTimeout(r, 500))].filter(Boolean));
       }
       return null;
     },

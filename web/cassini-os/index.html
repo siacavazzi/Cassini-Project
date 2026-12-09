@@ -4213,6 +4213,7 @@ onmessage = async e => {
   };
   const byId = new Map();     // `${center}${color}:${frame id}` -> {key, table, a: its tile's index, n: its frame} once its pass's table is here
   const asked = new Set();
+  const landing = new Map();   // the same keys -> the table's answer while it is on its way (ready waits on it)
   const stats = { frames: 0, placeMs: 0, drawMs: 0, last: null };
   let urls = [];
   const tag = (center, color) => `${center ? 1 : 0}${color ? 1 : 0}`;
@@ -4222,7 +4223,7 @@ onmessage = async e => {
     if (byId.has(k)) return byId.get(k);
     if (!asked.has(k)) {
       asked.add(k);
-      fetch(`${frames}/frames/movie/${id}.steady.json?center=${center ? 1 : 0}&color=${color ? 1 : 0}`, { priority: "low" }).then(r => r.ok ? r.json() : null).then(t => {
+      const here = fetch(`${frames}/frames/movie/${id}.steady.json?center=${center ? 1 : 0}&color=${color ? 1 : 0}`, { priority: "low" }).then(r => r.ok ? r.json() : null).then(t => {
         if (!t || t.working) { setTimeout(() => asked.delete(k), 5000); return; }
         if (!t.local) { byId.set(k, null); return; }
         const key = `${tag(center, color)}:${t.ids[t.n[0]]}`;
@@ -4234,6 +4235,8 @@ onmessage = async e => {
         // a brightness chain still being worked out: asked for again
         if (t.exposure === null) setTimeout(() => { for (const n of t.n) byId.delete(`${tag(center, color)}:${t.ids[n]}`); asked.delete(k); }, 15000);
       }).catch(() => asked.delete(k));
+      landing.set(k, here);
+      here.then(() => { if (landing.get(k) === here) landing.delete(k); });
     }
     return null;
   }
@@ -4245,7 +4248,10 @@ onmessage = async e => {
         const k = `${tag(center, color)}:${id}`;
         if (byId.has(k) && (!byId.get(k) || byId.get(k).table.exposure !== null)) return byId.get(k);
         lookup(frames, id, center, color);
-        await new Promise(r => setTimeout(r, 500));
+        // the table's answer as soon as it lands: a film made here, and the Movie Editor's Pre-process, waited half a
+        // second for every pass however soon its table came (2026-12-08). A table still being worked out, or one that
+        // never answers, is asked about again every half second, as before
+        await Promise.race([landing.get(k), new Promise(r => setTimeout(r, 500))].filter(Boolean));
       }
       return null;
     },
@@ -10043,7 +10049,7 @@ function targetLabel(k) {
     const film = document.createElement("canvas"); film.width = W; film.height = H;
     const g = film.getContext("2d", { alpha: false }); g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
     const font = Math.max(10, Math.round(ch * 0.36)), small = Math.max(9, Math.round(ch * 0.3)), mono = `Menlo, "DejaVu Sans Mono", monospace`;
-    const pics = plan.pictures, ahead = 6, todo = [], building = {}, kinds = {};
+    const pics = plan.pictures, todo = [], building = {}, kinds = {};
     let nxt = 0, at = 0, lastKey = -Infinity, shown = null, lastHold = 0;
     // the film never repeats a frame (export.py Film): the plan's steps are its own rate's (a fixed rate film is a video
     // at that rate, one frame a picture), and each picture on screen is one frame lasting its whole hold, encoded once
@@ -10069,6 +10075,11 @@ function targetLabel(k) {
     // measured as it comes in, and each color picture moved toward the palette of the film's pictures round it of its
     // camera and target (CS.SPAN either side: those pictures are among the ones fetched ahead)
     const CS = window.cassiniColourSmooth, cs = CS ? CS.strength() : 0, past = [];
+    // the pictures fetched and worked out ahead of the one being drawn: 6 on their way at a time from the frame server
+    // (which may be making them). Past the ones Color smoothing waits for: it reads CS.SPAN pictures on before it
+    // draws one, so with 6 ahead in all only one or two were ever on their way and a film was made nearly a picture
+    // at a time (2026-12-08, on the public site: 1,373 pictures 121 s, 26 s with this and the table wait)
+    const ahead = 6 + (cs ? CS.SPAN : 0);
     const groupOf = e => `${e.cam}|${e.target || ""}`;
     const measured = (e, p) => !cs ? p : p.then(r => {
       if (!r.bmp) return r;
@@ -14723,7 +14734,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"12dce0bf062a";
+  const BUILD = /*BUILD*/"6b0c75cc8233";
   const FRAMES = (() => {                       // the frame server, chosen as the camera window chooses it
     const q = new URLSearchParams(location.search).get("frames");
     if (q) return q.replace(/\/$/, "");
