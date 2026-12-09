@@ -1461,7 +1461,9 @@ body.phone .stufoot .galbtn { padding: 6px 10px; }
 #mecard .meside .melabel { margin: 8px 0 3px; font-size: 10.5px; color: var(--q-dim); }
 #mecard .meside .galseg button i { font-style: normal; opacity: .7; margin-left: 5px; }
 #mecard .meside .galseg button { font-size: 10.5px; padding: 2px 8px; }
-#mestrip { min-height: 0; overflow-y: auto; padding: 6px; display: grid; grid-template-columns: repeat(auto-fill, 96px); grid-auto-rows: 96px; justify-content: space-between; gap: 5px; align-content: start; border-top: 1px solid var(--q-line); background: rgba(0,0,0,.55); }
+#mestrip { min-height: 0; overflow-y: auto; overflow-anchor: none; border-top: 1px solid var(--q-line); background: rgba(0,0,0,.55); }
+/* (the frames' grid is the strip's one child: the rows out of view are its padding, which a box that scrolls cannot be smaller than, so the strip itself could not carry it) */
+#mestripin { padding: 6px; display: grid; grid-template-columns: repeat(auto-fill, 96px); grid-auto-rows: 96px; justify-content: space-between; gap: 5px; align-content: start; }
 .meth { all: unset; position: relative; display: block; border-radius: 4px; overflow: hidden; background: #0b0d11; outline: 1px solid rgba(255,255,255,.06); cursor: pointer; }
 .meth img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
 .meth span { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 4px; font: 8.5px/1.25 var(--hudf); color: rgba(232,236,242,.9); background: linear-gradient(transparent, rgba(0,0,0,.85)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1533,7 +1535,7 @@ body.phone #mecard { left: var(--side, 6px) !important; right: var(--sider, 6px)
 body.phone #mecard .mebody { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
 body.phone #mecard .meside { border-left: 0; border-top: 1px solid var(--q-line); max-height: 30vh; }
 body.phone #melevels { height: 54px; }
-body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-rows: 72px; }
+body.phone #mestripin { grid-template-columns: repeat(auto-fill, 72px); grid-auto-rows: 72px; }
 
 .depthtag { position: absolute; left: 5px; top: 4px; z-index: 2; font: 9px/1 var(--hudf); letter-spacing: .04em; text-shadow: 0 0 3px #000, 0 0 6px #000; pointer-events: auto; cursor: default; display: none; }
 .well.has-frame .depthtag:not(:empty) { display: block; }
@@ -2487,7 +2489,7 @@ body.ambient.phone .amb-where { font-size: 18px; }
         <canvas id="melvcanvas"></canvas><span class="lvtag" id="melvtag"></span>
       </div>
       <div id="metabs" role="tablist" aria-label="Camera of the movie" hidden></div>
-      <div id="mestrip" role="listbox" aria-label="Frames of the movie" aria-multiselectable="true"></div>
+      <div id="mestrip" role="listbox" aria-label="Frames of the movie" aria-multiselectable="true"><div id="mestripin" role="presentation"></div></div>
     </div>
     <div class="meside" hidden>
       <h4 style="margin-top:10px"><span>Look</span><span class="sp"></span><button id="melkclear" title="Take the look off what Apply to says">Reset</button></h4>
@@ -5104,7 +5106,36 @@ onmessage = async e => {
     const c = opt.cut || {};
     const drop = new Set(c.drop || []), targets = new Set(c.targets || []), filters = new Set(c.filters || []);
     if (!drop.size && !targets.size && !filters.size) return pics;
-    return pics.filter(e => !drop.has(e.id) && (!targets.size || targets.has(e.target || "UNKNOWN")) && (!filters.size || filters.has(e.filters)));
+    const gone = dropped(drop);
+    return pics.filter(e => !gone(e.id) && (!targets.size || targets.has(e.target || "UNKNOWN")) && (!filters.size || filters.has(e.filters)));
+  }
+  // whether a frame is one the cut removed by hand (export.dropped): a word is a frame's name, or a run FIRST..LAST,
+  // every frame of that camera (the name's first letter) named from FIRST to LAST as text compares
+  function dropped(words) {
+    const ids = new Set(), runs = {};
+    for (const w of words) {
+      const i = w.indexOf("..");
+      if (i < 0) { ids.add(w); continue; }
+      const a = w.slice(0, i), b = w.slice(i + 2);
+      if (a && b && a[0] === b[0] && a <= b) (runs[a[0]] || (runs[a[0]] = [])).push([a, b]);
+    }
+    const first = {}, last = {};
+    for (const cam in runs) {
+      const rs = runs[cam].sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0)), joined = [];
+      for (const [a, b] of rs) {
+        const end = joined[joined.length - 1];
+        if (end && a <= end[1]) { if (b > end[1]) end[1] = b; } else joined.push([a, b]);
+      }
+      first[cam] = joined.map(r => r[0]); last[cam] = joined.map(r => r[1]);
+    }
+    return id => {
+      if (ids.has(id)) return true;
+      const f = first[id[0]];
+      if (!f) return false;
+      let lo = 0, hi = f.length;   // (the last run starting at or before id)
+      while (lo < hi) { const m = (lo + hi) >> 1; if (f[m] <= id) lo = m + 1; else hi = m; }
+      return lo > 0 && id <= last[id[0]][lo - 1];
+    };
   }
   function timing(pics, fps) {
     const gaps = [];
@@ -14567,7 +14598,7 @@ void main() {
   // pictures its matching is believed over, 0 off, null as Settings > Movie has it), fedit (frame id -> the studio keys that
   // frame has over the movie's look, "ex:0.5,ct:0": a frame edited on its own);
   // lv: the frame server's measured brightness of each frame (EV) and Even out's change for each picture
-  const ME = { a: null, b: null, frames: [], pictures: "movie", loading: false, error: "", drop: new Set(), targets: null, filters: null, edit: "",
+  const ME = { a: null, b: null, frames: [], pictures: "movie", loading: false, error: "", drop: new Set(), dropRuns: [], targets: null, filters: null, edit: "",
     levels: new Map(), even: 0, ctr: null, mos: null, crop: null, crop2: null, nudge: new Map(), stab: null, fedit: new Map(), lv: { level: {}, even: {}, done: 0, total: null, ready: false, error: "" },
     sel: -1, anchor: -1, picked: new Set(), none: false, selOf: {}, showOut: !!opt("movieEdit.showOut", false), src: "movie", undo: [], playing: false, pending: null,
     scope: "movie", only: null };
@@ -14732,7 +14763,31 @@ void main() {
   let bothOf = null, bothIs = false;   // (worked out once per list: visible() asks for every frame)
   const both = () => { if (bothOf !== ME.frames) { bothOf = ME.frames; bothIs = new Set(ME.frames.map(e => e.cam)).size > 1; } return bothIs; };
   const ofCam = e => !both() || camsOf().includes(e.cam);
-  const visible = () => ME.frames.map((e, i) => i).filter(i => ofCam(ME.frames[i]) && (ME.showOut || kept(ME.frames[i])));
+  // What the lists work out to, kept until the edit changes. (Every step, click and Play tick used to count the
+  // stretch's frames over again, several times; at 25,000 frames that was most of a step's time.) rev counts the
+  // changes made in place (a frame removed: change() and undo()); the rest is known by what the lists are.
+  //   vis     the frames shown in the strip, in order (every frame with Show left-out frames, else the kept ones)
+  //   film    the kept frames, the movie; filmIdx their places in the stretch
+  //   visAt, filmAt   a frame's place in each, -1 when it is not there
+  let DV = null, rev = 0;
+  function derived() {
+    const cams = camsOf();
+    if (DV && DV.frames === ME.frames && DV.rev === rev && DV.cams === cams && DV.showOut === ME.showOut && DV.drop === ME.drop && DV.targets === ME.targets && DV.filters === ME.filters) return DV;
+    const F = ME.frames, n = F.length, vis = [], visAt = new Int32Array(n).fill(-1), film = [], filmIdx = [], filmAt = new Int32Array(n).fill(-1), passes = new Set();
+    let cam = 0;
+    for (let i = 0; i < n; i++) {
+      const e = F[i], mine = ofCam(e), k = kept(e);
+      if (mine) { cam++; if (e.pass) passes.add(e.pass); }
+      if (k) { filmAt[i] = film.length; film.push(e); filmIdx.push(i); }
+      if (mine && (ME.showOut || k)) { visAt[i] = vis.length; vis.push(i); }
+    }
+    return (DV = { frames: F, rev, cams, showOut: ME.showOut, drop: ME.drop, targets: ME.targets, filters: ME.filters, vis, visAt, film, filmIdx, filmAt, cam, passes: passes.size });
+  }
+  const visible = () => derived().vis;
+  // the first place in a rising list of numbers at or past v
+  const firstAt = (a, v) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < v) lo = m + 1; else hi = m; } return lo; };
+  // the next kept frame after frame i (-1: none)
+  const nextKept = i => { const D = derived(), k = firstAt(D.filmIdx, i + 1); return k < D.filmIdx.length ? D.filmIdx[k] : -1; };
   function oneCamera() {
     if (!both() || camsOf().length === 1) return;
     const n = c => ME.frames.filter(e => e.cam === c).length;
@@ -14751,11 +14806,55 @@ void main() {
 
   // ---------- the recipe ----------
   const listOf = s => [...s].sort().join(",");
+  // (the removed frames in order, kept until one is removed or put back: the film's pictures ask for the recipe
+  //  several times a step, and after Keep only on a long stretch this list is most of it)
+  // Written short: three or more of one camera's frames that follow each other in the order of their names are one
+  // word, first..last (Keep only on a long stretch removes thousands of frames; each written out, 200 kept of 24,830
+  // made a recipe of 294,000 characters, a link no server opens, and more than this device keeps: 2026-12-08). The
+  // frame server and the page's own plan read a run as every frame of that camera named from first to last
+  // (export.cut, plan-local.js cut), so a run is only written where every such frame of the stretch is removed. A
+  // removed frame the stretch does not list is written by its name, as before; so are ones and twos.
+  let dropOf = null, dropRev = -1, dropFrames = null, dropRunsOf = null, dropIs = "";
+  let namesOf = null, names = {};   // the stretch's frame names, each camera's in order (worked out once per list)
+  function dropList() {
+    if (dropOf === ME.drop && dropRev === rev && dropFrames === ME.frames && dropRunsOf === ME.dropRuns) return dropIs;
+    if (namesOf !== ME.frames) {
+      namesOf = ME.frames; names = {};
+      for (const e of ME.frames) (names[e.id[0]] || (names[e.id[0]] = [])).push(e.id);
+      for (const c in names) names[c].sort();
+    }
+    const words = ME.dropRuns.map(([a, b]) => `${a}..${b}`), listed = new Set();
+    for (const c in names) {
+      const ids = names[c];
+      for (let i = 0; i < ids.length;) {
+        if (!ME.drop.has(ids[i])) { i++; continue; }
+        let j = i; while (j + 1 < ids.length && ME.drop.has(ids[j + 1])) j++;
+        if (j - i >= 2) words.push(`${ids[i]}..${ids[j]}`); else for (let k = i; k <= j; k++) words.push(ids[k]);
+        for (let k = i; k <= j; k++) listed.add(ids[k]);
+        i = j + 1;
+      }
+    }
+    if (listed.size < ME.drop.size) for (const id of ME.drop) if (!listed.has(id)) words.push(id);
+    dropOf = ME.drop; dropRev = rev; dropFrames = ME.frames; dropRunsOf = ME.dropRuns;
+    return (dropIs = [...new Set(words)].sort().join(","));
+  }
+  // a recipe's runs, once the stretch's frames are listed: each of its camera's frames from first to last is removed
+  // (a run of a camera whose frames are not loaded, its window closed, waits as it is and is written as it came)
+  function dropRunsNow() {
+    if (!ME.dropRuns.length || !ME.frames.length) return;
+    const left = [];
+    for (const [a, b] of ME.dropRuns) {
+      let any = false;
+      for (const e of ME.frames) if (e.id[0] === a[0]) { any = true; if (e.id >= a && e.id <= b) ME.drop.add(e.id); }
+      if (!any) left.push([a, b]);
+    }
+    ME.dropRuns = left; rev++;
+  }
   function recipe() {
     if (ME.a == null) return "";
     const q = new URLSearchParams({ from: isoOf(ME.a), until: isoOf(ME.b), cams: camsOf() });
     if (ME.pictures !== "movie") q.set("pictures", ME.pictures);
-    if (ME.drop.size) q.set("drop", listOf(ME.drop));
+    if (ME.drop.size || ME.dropRuns.length) q.set("drop", dropList());
     if (ME.targets) q.set("targets", listOf(ME.targets));
     if (ME.filters) q.set("filters", listOf(ME.filters));
     if (ME.edit) q.set("edit", ME.edit);
@@ -14775,14 +14874,16 @@ void main() {
   const same = () => ME.a != null && EX.state.a != null && Math.abs(EX.state.a - ME.a) < 1 && Math.abs(EX.state.b - ME.b) < 1;
   function cut() {
     if (!same()) return "";
-    const q = new URLSearchParams(recipe()); ["from", "until", "cams"].forEach(k => q.delete(k));
-    const s = q.toString(); return s ? "&" + s : "";
+    const r = recipe(); if (r === cutOf) return cutIs;
+    const q = new URLSearchParams(r); ["from", "until", "cams"].forEach(k => q.delete(k));
+    const s = q.toString(); cutOf = r; return (cutIs = s ? "&" + s : "");
   }
+  let cutOf = null, cutIs = "";
   window.cassiniMovieCut = cut;
   function remember() {
     try {
       const all = JSON.parse(localStorage.getItem(STORE) || "{}"), key = `${isoOf(ME.a)}|${isoOf(ME.b)}`, r = recipe();
-      const empty = !ME.drop.size && !ME.targets && !ME.filters && !ME.edit && ME.pictures === "movie" && !ME.levels.size && !ME.even && ME.ctr == null && !ME.mos && !ME.crop && !ME.crop2 && !ME.nudge.size && ME.stab == null && !ME.fedit.size;
+      const empty = !ME.drop.size && !ME.dropRuns.length && !ME.targets && !ME.filters && !ME.edit && ME.pictures === "movie" && !ME.levels.size && !ME.even && ME.ctr == null && !ME.mos && !ME.crop && !ME.crop2 && !ME.nudge.size && ME.stab == null && !ME.fedit.size;
       if (empty) delete all[key]; else all[key] = { r, at: Date.now() };
       const keys = Object.keys(all).sort((x, y) => all[y].at - all[x].at); keys.slice(30).forEach(k => delete all[k]);
       localStorage.setItem(STORE, JSON.stringify(all));
@@ -14794,7 +14895,10 @@ void main() {
   // a recipe's edit over the editor (its times are the stretch's; the keep lists wait for the plan to check them)
   function take(r) {
     const q = new URLSearchParams(r || "");
-    ME.drop = new Set((q.get("drop") || "").split(",").filter(Boolean));
+    // (a run, first..last: export.cut's rule, a run of one camera with its first name not past its last)
+    const dropped = (q.get("drop") || "").split(",").filter(Boolean), run = w => { const i = w.indexOf(".."), a = w.slice(0, i), b = w.slice(i + 2); return a && b && a[0] === b[0] && a <= b ? [a, b] : null; };
+    ME.drop = new Set(dropped.filter(w => !w.includes("..")));
+    ME.dropRuns = dropped.filter(w => w.includes("..")).map(run).filter(Boolean);
     const set = k => q.get(k) ? new Set(q.get(k).split(",").filter(Boolean)) : null;
     ME.targets = set("targets"); ME.filters = set("filters"); ME.edit = q.get("edit") || "";
     ME.pictures = /^(movie|color|processed|raw)$/.test(q.get("pictures") || "") ? q.get("pictures") : "movie";
@@ -14812,11 +14916,11 @@ void main() {
     ME.fedit = new Map((q.get("fedit") || "").split("|").map(w => { const i = w.indexOf("~"); return i > 0 ? [w.slice(0, i), override(w.slice(i + 1))] : null; })
       .filter(a => a && a[1]));
   }
-  const snapshot = () => ({ pictures: ME.pictures, drop: new Set(ME.drop), targets: ME.targets && new Set(ME.targets), filters: ME.filters && new Set(ME.filters), edit: ME.edit, cams: camsOf(),
+  const snapshot = () => ({ pictures: ME.pictures, drop: new Set(ME.drop), dropRuns: ME.dropRuns, targets: ME.targets && new Set(ME.targets), filters: ME.filters && new Set(ME.filters), edit: ME.edit, cams: camsOf(),
     levels: new Map(ME.levels), even: ME.even, ctr: ME.ctr, mos: ME.mos, crop: ME.crop && ME.crop.slice(), crop2: ME.crop2 && ME.crop2.slice(), nudge: new Map(ME.nudge), stab: ME.stab, fedit: new Map(ME.fedit) });
   function change(fn) {
     ME.undo.push(snapshot()); if (ME.undo.length > 200) ME.undo.shift();
-    fn(); changed();
+    fn(); rev++; changed();
   }
   let exT = 0;
   function changed() {
@@ -14831,9 +14935,9 @@ void main() {
   function undo() {
     const s = ME.undo.pop(); if (!s) return;
     const reload = s.pictures !== ME.pictures || s.mos !== ME.mos;
-    ME.drop = s.drop; ME.targets = s.targets; ME.filters = s.filters; ME.edit = s.edit; EX.state.cams = s.cams; ME.pictures = s.pictures;
+    ME.drop = s.drop; ME.dropRuns = s.dropRuns || []; ME.targets = s.targets; ME.filters = s.filters; ME.edit = s.edit; EX.state.cams = s.cams; ME.pictures = s.pictures;
     ME.levels = s.levels; ME.even = s.even; ME.ctr = s.ctr; ME.mos = s.mos; ME.crop = s.crop; ME.crop2 = s.crop2; ME.nudge = s.nudge; ME.stab = s.stab; ME.fedit = s.fedit;
-    changed(); if (reload) return load();
+    rev++; changed(); if (reload) return load();
     // undone back to the other camera: the strip shows that camera's frames, so does the frame in front
     if (ME.frames[ME.sel] && !ofCam(ME.frames[ME.sel])) { const f = ME.frames.findIndex(e => ofCam(e) && kept(e)); ME.anchor = -1; select(f >= 0 ? f : ME.frames.findIndex(ofCam)); }
     else show();
@@ -14882,6 +14986,7 @@ void main() {
     const has = (s, k) => s && [...s].some(v => ME.frames.some(e => (k === "target" ? e.target || "UNKNOWN" : e.filters) === v));
     if (ME.targets && !has(ME.targets, "target")) ME.targets = null;
     if (ME.filters && !has(ME.filters, "filters")) ME.filters = null;
+    dropRunsNow();
     oneCamera(); strip(); render(); levelsSoon(0); steadySoon(0);
     const keep = ME.frames[ME.sel] && ME.frames[ME.sel].id, at0 = keep ? ME.frames.findIndex(e => e.id === keep) : -1, at = at0 >= 0 && ofCam(ME.frames[at0]) ? at0 : -1;
     ME.sel = -1; ME.picked = new Set(); ME.none = false;
@@ -14907,28 +15012,83 @@ void main() {
     img.onerror = () => { if (++at < urls.length) img.src = urls[at]; else img.onerror = null; };
     if (img.getAttribute("src") !== urls[0]) img.src = urls[0];
   }
+  // The strip holds only the rows in view (and a few either side); the rows above and below are the strip's padding,
+  // so it scrolls as if every frame were there. (A stretch of 25,000 frames used to put 25,000 buttons in the page:
+  // each step restyled every one of them and the browser laid the whole strip out again, a quarter of a second a step.)
+  const SV = { cols: 0, drawn: 0, tile: 96, pitch: 101, pad: 6, btn: new Map(), vis: null, raf: 0 }, OVER = 4;
+  function stripGeom(host) {
+    const cs = getComputedStyle($("mestripin")), tracks = cs.gridTemplateColumns.split(" ").filter(s => /^[\d.]+px$/.test(s));
+    const tile = parseFloat(cs.gridAutoRows), gap = parseFloat(cs.rowGap) || 0, cgap = parseFloat(cs.columnGap) || 0, pad = parseFloat(cs.paddingLeft) || 0;
+    if (tile > 0) { SV.tile = tile; SV.pitch = tile + gap; }
+    SV.pad = pad;
+    SV.cols = tracks.length || Math.max(1, Math.floor((host.clientWidth - 2 * pad + cgap) / (SV.tile + cgap)));
+  }
+  function stripButton(i) {
+    const e = ME.frames[i], b = document.createElement("button"); b.className = "meth"; b.dataset.i = i; b.setAttribute("role", "option");
+    b.title = `${hms(e)} UTC · ${name(e.target)} · ${e.cam === "N" ? "NAC" : "WAC"} ${e.filters} · ${e.id}`;
+    b.innerHTML = `<img loading="lazy" decoding="async" alt=""><b></b><span></span>`;
+    thumb(b.querySelector("img"), e);
+    b.querySelector("b").textContent = `${e.cam === "N" ? "N" : "W"}${KIND[e.first] ? " · " + KIND[e.first] : ""}`;
+    b.querySelector("span").textContent = `${hms(e)} ${name(e.target)}`;
+    return b;
+  }
+  // (a button out of the page lets its made-here picture's address go)
+  const stripDrop = b => { const img = b.querySelector("img"); if (img && img.dataset.kept) { URL.revokeObjectURL(img.dataset.kept); delete img.dataset.kept; } b.remove(); };
+  // the rows in view, made or let go; a strip not laid out (the big picture, the card closed) waits for its size
+  function stripWindow() {
+    const host = $("mestrip"), grid = $("mestripin"), vis = derived().vis;
+    if (!host.clientWidth || !host.clientHeight) return;
+    const cols0 = SV.drawn, was = SV.vis;
+    if (!SV.cols) stripGeom(host);
+    const H = host.clientHeight, rows = Math.ceil(vis.length / SV.cols), most = Math.max(0, 2 * SV.pad + rows * SV.pitch - (SV.pitch - SV.tile) - H);
+    let top = host.scrollTop;
+    // another list (a frame removed, a chip, the other camera) or other columns: the frame at the top of the view stays there
+    if (was && was.length && (was !== vis || cols0 !== SV.cols) && cols0 && top > 0) {
+      const row = Math.max(0, Math.floor((top - SV.pad) / SV.pitch)), first = was[Math.min(was.length - 1, row * cols0)];
+      const k = Math.min(vis.length - 1, firstAt(vis, first));
+      if (k >= 0) top = Math.floor(k / SV.cols) * SV.pitch + (top - row * SV.pitch);
+    }
+    top = Math.max(0, Math.min(most, top));
+    const r0 = Math.max(0, Math.floor((top - SV.pad) / SV.pitch) - OVER), r1 = Math.min(rows, Math.ceil((top + H - SV.pad) / SV.pitch) + OVER);
+    const from = r0 * SV.cols, to = Math.min(vis.length, r1 * SV.cols), want = new Set();
+    for (let k = from; k < to; k++) want.add(vis[k]);
+    SV.btn.forEach((b, i) => { if (!want.has(i)) { stripDrop(b); SV.btn.delete(i); } });
+    let at = grid.firstChild;
+    for (let k = from; k < to; k++) {
+      const i = vis[k]; let b = SV.btn.get(i);
+      if (!b) { b = stripButton(i); SV.btn.set(i, b); }
+      if (b.at !== k || was !== vis) { b.at = k; b.setAttribute("aria-posinset", k + 1); b.setAttribute("aria-setsize", vis.length); }
+      if (b === at) at = at.nextSibling; else grid.insertBefore(b, at);
+    }
+    grid.style.paddingTop = `${SV.pad + r0 * SV.pitch}px`; grid.style.paddingBottom = `${SV.pad + Math.max(0, rows - r1) * SV.pitch}px`;
+    if (host.scrollTop !== top) host.scrollTop = top;
+    SV.vis = vis; SV.drawn = SV.cols;
+  }
+  // frame i's row brought into view, the least way (as scrollIntoView's nearest)
+  function reveal(i) {
+    const host = $("mestrip"), k = i >= 0 ? derived().visAt[i] : -1;
+    if (k == null || k < 0 || !host.clientWidth || !host.clientHeight) return;
+    stripWindow();
+    const y = SV.pad + Math.floor(k / SV.cols) * SV.pitch, H = host.clientHeight;
+    if (y < host.scrollTop) host.scrollTop = y; else if (y + SV.tile > host.scrollTop + H) host.scrollTop = y + SV.tile - H; else return;
+    stripState();
+  }
+  $("mestrip").addEventListener("scroll", () => { if (!SV.raf) SV.raf = requestAnimationFrame(() => { SV.raf = 0; stripState(); }); }, { passive: true });
+  new ResizeObserver(() => { const host = $("mestrip"); if (!host.clientWidth) return; const c = SV.cols; stripGeom(host); if (!ME.frames.length) return; stripState(); if (!c) reveal(ME.sel); }).observe($("mestrip"));
   // the strip's pictures again, after Picture shown or Auto center changed
-  const thumbs = () => $("mestrip").querySelectorAll(".meth").forEach(b => { const e = ME.frames[+b.dataset.i]; if (e) thumb(b.querySelector("img"), e); });
+  const thumbs = () => SV.btn.forEach((b, i) => { const e = ME.frames[i]; if (e) thumb(b.querySelector("img"), e); });
+  // a new list of frames: the strip from its top
   function strip() {
-    const host = $("mestrip");
-    // (built in a fragment, not spread as arguments to replaceChildren, which ~100,000 frames overflow)
-    const all = document.createDocumentFragment();
-    ME.frames.forEach((e, i) => {
-      const b = document.createElement("button"); b.className = "meth"; b.dataset.i = i; b.setAttribute("role", "option");
-      b.title = `${hms(e)} UTC · ${name(e.target)} · ${e.cam === "N" ? "NAC" : "WAC"} ${e.filters} · ${e.id}`;
-      b.innerHTML = `<img loading="lazy" decoding="async" alt=""><b></b><span></span>`;
-      thumb(b.querySelector("img"), e);
-      b.querySelector("b").textContent = `${e.cam === "N" ? "N" : "W"}${KIND[e.first] ? " · " + KIND[e.first] : ""}`;
-      b.querySelector("span").textContent = `${hms(e)} ${name(e.target)}`;
-      all.appendChild(b);
-    });
-    host.replaceChildren(all);
+    const host = $("mestrip"), grid = $("mestripin");
+    SV.btn.forEach(stripDrop); SV.btn.clear(); grid.replaceChildren(); SV.vis = null; SV.drawn = 0;
+    grid.style.paddingTop = grid.style.paddingBottom = ""; host.scrollTop = 0;
+    if (host.clientWidth) stripGeom(host);
+    stripWindow();
   }
   function stripState() {
-    const vis = new Set(visible());
-    $("mestrip").querySelectorAll(".meth").forEach(b => {
-      const i = +b.dataset.i, e = ME.frames[i], w = why(e);
-      b.hidden = !vis.has(i);
+    stripWindow();
+    SV.btn.forEach((b, i) => {
+      const e = ME.frames[i], w = why(e);
       b.classList.toggle("out", !!w); b.classList.toggle("dropped", w === "removed"); b.classList.toggle("own", ME.fedit.has(e.id));
       b.classList.toggle("sel", i === ME.sel); b.classList.toggle("picked", ME.picked.has(i)); b.classList.toggle("unpicked", ME.none && i === ME.sel);
       b.setAttribute("aria-selected", String(!ME.none && (ME.picked.has(i) || i === ME.sel)));
@@ -14996,7 +15156,7 @@ void main() {
       k => change(() => { ME.targets = tg.length > 1 ? new Set([k]) : null; }));
     chips($("mefilters"), fl.map(([k, n]) => [k, k, n]), k => !ME.filters || ME.filters.has(k), k => toggleKeep("filters", fl.map(x => x[0]), k),
       k => change(() => { ME.filters = fl.length > 1 ? new Set([k]) : null; }));
-    $("metgall").disabled = !ME.targets; $("meflall").disabled = !ME.filters; $("merestore").disabled = !ME.drop.size;
+    $("metgall").disabled = !ME.targets; $("meflall").disabled = !ME.filters; $("merestore").disabled = !ME.drop.size && !ME.dropRuns.length;
     $("medropped").textContent = ME.drop.size ? `${ME.drop.size.toLocaleString()} frame${ME.drop.size === 1 ? "" : "s"}` : "None. Pick a frame and press Delete.";
     $("meshowout").checked = ME.showOut;
     sideLevels();
@@ -15011,7 +15171,7 @@ void main() {
     // (no frames of the open camera: the offer to load the other's, over the strip)
     if (!ME.frames.length && !ME.loading && !ME.error && ME.only) side();
     $("mecard").querySelector(".meside").hidden = !ME.frames.length;
-    const n = ME.frames.filter(kept).length, all = ME.frames.filter(ofCam).length;
+    const n = derived().film.length, all = derived().cam;
     $("mesum").textContent = ME.frames.length ? `${n.toLocaleString()} of ${all.toLocaleString()} ${both() ? (camsOf() === "N" ? "NAC " : "WAC ") : ""}frames in the movie${!ME.showOut && all > n ? ` · ${(all - n).toLocaleString()} left out, hidden` : ""}` : "";
     $("meundo").disabled = !ME.undo.length;
     $("meexport").disabled = $("mecopy").disabled = ME.a == null;
@@ -15024,8 +15184,8 @@ void main() {
   // the picked frames: the pick, or the frame in front when nothing more is picked (none: all let go with Cmd-click)
   const chosen = () => ME.none ? [] : ME.picked.size ? [...ME.picked].filter(i => ME.frames[i]) : ME.frames[ME.sel] ? [ME.sel] : [];
   function pos() {
-    const e = ME.frames[ME.sel], vis = ME.frames.filter(kept);
-    const at = e ? vis.indexOf(e) : -1;
+    const e = ME.frames[ME.sel], vis = derived().film;
+    const at = e ? derived().filmAt[ME.sel] : -1;
     $("mepos").textContent = e ? (at >= 0 ? `${at + 1} of ${vis.length}` : "left out") + ` · ${hms(e)} UTC` : "";
     const sel = chosen().map(i => ME.frames[i]);
     $("metoggle").disabled = !sel.length;
@@ -15034,7 +15194,7 @@ void main() {
     $("medl").disabled = !e;
     $("meoff").hidden = !e || kept(e);
     if (e && !kept(e)) $("meoff").textContent = { removed: "Removed", camera: "Camera left out", target: "Target left out", filter: "Filter left out" }[why(e)];
-    graph(); sideLevels();
+    graph(true); sideLevels();
   }
 
   // ---------- the frame in front, drawn with the look ----------
@@ -15146,8 +15306,8 @@ void main() {
     if (how.range && ME.anchor >= 0) {
       // shift-click: the run from the anchor; Cmd-shift-click adds the run to the pick
       ME.picked = how.toggle ? had : new Set();
-      const vis = new Set(visible()), [a, b] = [Math.min(ME.anchor, i), Math.max(ME.anchor, i)];
-      for (let k = a; k <= b; k++) if (vis.has(k)) ME.picked.add(k);
+      const at = derived().visAt, [a, b] = [Math.min(ME.anchor, i), Math.max(ME.anchor, i)];
+      for (let k = a; k <= b; k++) if (at[k] >= 0) ME.picked.add(k);
       ME.none = false;
     } else if (how.toggle) {
       // Cmd/Ctrl/Option-click: this frame in or out of the pick; the frame in front moves to one still picked
@@ -15161,12 +15321,12 @@ void main() {
       if (ME.picked.size === 1) ME.picked = new Set();
     } else { ME.picked = new Set(); ME.anchor = i; ME.none = false; }
     ME.sel = i; stripState(); show();
-    const el = $("mestrip").querySelector(`.meth[data-i="${i}"]`); if (el && !how.noScroll) el.scrollIntoView({ block: "nearest" });
+    if (!how.noScroll) reveal(i);
   }
   // the next frame shown in the strip (every frame with Show left-out frames, else the kept ones)
   function step(d, how) {
     const vis = visible(); if (!vis.length) return;
-    let at = vis.indexOf(ME.sel);
+    let at = ME.sel >= 0 && ME.sel < ME.frames.length ? derived().visAt[ME.sel] : -1;
     if (at < 0) { at = d > 0 ? vis.findIndex(i => i > ME.sel) - 1 : vis.findIndex(i => i >= ME.sel); if (at < -1) at = d > 0 ? vis.length - 1 : 0; }
     select(vis[Math.max(0, Math.min(vis.length - 1, at + d))], how);
   }
@@ -15195,7 +15355,7 @@ void main() {
     const back = sel.every(e => ME.drop.has(e.id));
     change(() => sel.forEach(e => back ? ME.drop.delete(e.id) : ME.drop.add(e.id)));
     // one frame removed: on to the next, so a run of bad frames goes with Delete, Delete, Delete
-    if (!back && sel.length === 1) { if (!ME.showOut) { const nx = ME.frames.findIndex((e, i) => i > ME.sel && kept(e)); select(nx >= 0 ? nx : ME.sel); } else step(1); }
+    if (!back && sel.length === 1) { if (!ME.showOut) { const nx = nextKept(ME.sel); select(nx >= 0 ? nx : ME.sel); } else step(1); }
     else { ME.picked = new Set(); ME.none = false; stripState(); pos(); }
   }
   $("mestrip").addEventListener("click", e => {
@@ -15203,29 +15363,29 @@ void main() {
     stopPlay(); select(+b.dataset.i, { range: e.shiftKey, toggle: e.metaKey || e.ctrlKey || e.altKey, noScroll: true });
   });
   $("mestrip").addEventListener("dblclick", e => { if (e.target.closest(".meth")) { card.classList.add("big"); paint(); } });
-  cv.addEventListener("dblclick", () => { card.classList.toggle("big"); setTimeout(paint); const el = $("mestrip").querySelector(".meth.sel"); if (el && !card.classList.contains("big")) el.scrollIntoView({ block: "nearest" }); });
+  cv.addEventListener("dblclick", () => { card.classList.toggle("big"); setTimeout(paint); if (!card.classList.contains("big")) reveal(ME.sel); });
 
   // ---------- Play: the kept frames at the movie frame rate, each waiting for its picture ----------
   let playT = 0;
   function play() {
     if (ME.playing) return stopPlay();
-    const k = ME.frames.filter(kept); if (!k.length) return;
+    const k = derived().film; if (!k.length) return;
     ME.playing = true; $("meplay").textContent = "❚❚";
     // from the frame in front, or from the start when it is the last kept one
-    if (ME.frames.findIndex((e, i) => i > ME.sel && kept(e)) < 0) ME.sel = -1;
+    if (nextKept(ME.sel) < 0) ME.sel = -1;
     else if (kept(ME.frames[ME.sel])) ME.sel--;
     tick();
   }
   async function tick() {
     if (!ME.playing) return;
     const fps = Math.min(30, Math.max(1, window.cassiniMovie && window.cassiniMovie.fps ? window.cassiniMovie.fps() : +opt("movie.fps", 5) || 5));
-    const at = performance.now(), next = ME.frames.findIndex((e, i) => i > ME.sel && kept(e));
+    const at = performance.now(), next = nextKept(ME.sel);
     if (next < 0) return stopPlay();
     ME.sel = next; ME.picked = new Set(); ME.none = false; stripState();
-    const el = $("mestrip").querySelector(`.meth[data-i="${next}"]`); if (el) el.scrollIntoView({ block: "nearest" });
+    reveal(next);
     // the next few, asked for ahead
     let ahead = next; for (let n = 0; n < 4; n++) {
-      ahead = ME.frames.findIndex((e, i) => i > ahead && kept(e)); if (ahead < 0) break;
+      ahead = nextKept(ahead); if (ahead < 0) break;
       const PH = here(), e = ME.frames[ahead];
       if (PH && e.tries) { if (!PH.kept(e, 1024)) PH.fileOf(e, 1024, { done: false }).catch(() => {}); } else bitmap(picUrl(e, 1024));
     }
@@ -15273,7 +15433,7 @@ void main() {
   let EVS = null;
   function evs() {
     if (EVS) return EVS;
-    const film = ME.frames.filter(kept), line = new Map(), at = new Map();
+    const film = derived().film, line = new Map(), at = new Map();
     const pts = film.map((e, i) => [i, ME.levels.get(e.id)]).filter(p => p[1] != null);
     film.forEach((e, i) => {
       at.set(e.id, i);
@@ -15291,7 +15451,7 @@ void main() {
   const evOf = e => clamp(lineOf(e) + evenOf(e), -2 * EV, 2 * EV);
 
   // the frame server's measurements, asked for again while it is still measuring
-  let lvAsk = 0, lvT = 0;
+  let lvAsk = 0, lvT = 0, tellT = 0;
   function levelsSoon(ms = 400) { clearTimeout(lvT); lvT = setTimeout(levelsFetch, ms); }
   async function levelsFetch() {
     if (ME.a == null || ME.loading || card.hidden || !ME.frames.length) return;
@@ -15304,7 +15464,12 @@ void main() {
       if (PUB()) {
         // measured on this computer (levels-local.js) over the plan's pictures; tell(done, total) shows how far it is
         if (!PL() || !PL().levels) throw new Error("This page does not measure brightness yet.");
-        const tell = (done, total) => { if (n === lvAsk) { ME.lv = { ...ME.lv, done, total, error: "" }; graph(); sideLevels(); } };
+        // (said for every picture measured; the graph and the side are drawn again four times a second at most)
+        const tell = (done, total) => {
+          if (n !== lvAsk) return;
+          ME.lv = { ...ME.lv, done, total, error: "" };
+          if (!tellT) tellT = setTimeout(() => { tellT = 0; if (n === lvAsk) { graph(); sideLevels(); } }, 250);
+        };
         j = await PL().levels(Object.fromEntries(new URLSearchParams(lvKey)), ME.frames, tell);
         if (n !== lvAsk) return;
         if (!j || j.error && j.total == null) throw new Error((j && j.error) || "the page could not measure the pictures");
@@ -15326,13 +15491,25 @@ void main() {
   // the graph: x the film's pictures in order, y brightness in EV round the stretch's median (SPAN either way)
   const gbox = $("melevels"), gcv = $("melvcanvas"), SPAN = 2.5;
   let G = null;
-  function graph() {
+  // (the lines as last drawn, under the frame in front's mark and the level points: a step to another frame moves
+  //  only the mark, so it puts this picture back and draws the mark and the points over it, not 25,000 points again)
+  const gunder = document.createElement("canvas");
+  // moved: only the frame in front changed since the graph was drawn (pos); anything else draws it all (the lines
+  // are the film's frames, the levels' line and the measured brightness: G keeps which ones it drew)
+  function graph(moved) {
     const box = gbox.getBoundingClientRect();
     if (card.hidden || !box.width || !box.height) return;
     const dpr = Math.min(2, devicePixelRatio || 1), W = box.width, H = box.height;
+    const g = gcv.getContext("2d");
+    if (moved && G && EVS && G.evs === EVS && G.level === ME.lv.level && G.even === ME.lv.even && G.W === W && G.H === H && G.dpr === dpr && gcv.width === gunder.width && gcv.height === gunder.height) {
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, gcv.width, gcv.height); g.drawImage(gunder, 0, 0);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      over(g, G.x, H);
+      return;
+    }
     if (gcv.width !== Math.round(W * dpr)) gcv.width = Math.round(W * dpr);
     if (gcv.height !== Math.round(H * dpr)) gcv.height = Math.round(H * dpr);
-    const g = gcv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     const { film, line } = evs(), n = film.length, L = ME.lv;
     const tag = $("melvtag");
     if (!n) { G = null; tag.textContent = ""; return; }
@@ -15359,20 +15536,26 @@ void main() {
     }
     // the levels' line where nothing is measured yet (round the middle)
     if (!any && ME.levels.size) { g.strokeStyle = "rgba(138,182,255,.5)"; g.lineWidth = 1; g.beginPath(); film.forEach((e, i) => (i ? g.lineTo : g.moveTo).call(g, x(i), y(mid + line.get(e.id)))); g.stroke(); }
-    // the frame in front
-    const sel = ME.frames[ME.sel], si = sel ? evs().at.get(sel.id) : undefined;
-    if (si != null) { g.fillStyle = "rgba(138,182,255,.55)"; g.fillRect(Math.round(x(si)) - .5, 0, 1, H); }
     // the level points
     const pts = [];
     film.forEach((e, i) => {
       if (!ME.levels.has(e.id)) return;
-      const py = y((lv[i] ?? mid) + evOf(e) + ownEv(e));
-      pts.push({ i, id: e.id, x: x(i), y: py });
-      g.beginPath(); g.arc(x(i), py, 4.5, 0, 7); g.fillStyle = "#0b0d11"; g.fill(); g.lineWidth = 1.5; g.strokeStyle = "rgba(138,182,255,1)"; g.stroke();
+      pts.push({ i, id: e.id, x: x(i), y: y((lv[i] ?? mid) + evOf(e) + ownEv(e)) });
     });
-    G = { film, x, per, pts, n, pad, W };
+    // (the lines kept, as they are now)
+    if (gunder.width !== gcv.width) gunder.width = gcv.width;
+    if (gunder.height !== gcv.height) gunder.height = gcv.height;
+    const u = gunder.getContext("2d"); u.clearRect(0, 0, gunder.width, gunder.height); u.drawImage(gcv, 0, 0);
+    G = { film, x, per, pts, n, pad, W, H, dpr, evs: EVS, level: L.level, even: L.even };
+    over(g, x, H);
     const measuring = L.total == null ? "Measuring the brightness…" : L.done < L.total ? `Measuring ${L.done.toLocaleString()} of ${L.total.toLocaleString()}` : "";
     tag.innerHTML = `<b>Exposure</b>${measuring ? " · " + measuring : ""}${L.error ? " · " + L.error : ""}${ME.levels.size ? ` · ${ME.levels.size} point${ME.levels.size === 1 ? "" : "s"}` : ""}${ME.even ? ` · evened over ${ME.even}` : ""}`;
+  }
+  // over the lines: the frame in front's mark, then the level points
+  function over(g, x, H) {
+    const sel = ME.frames[ME.sel], si = sel ? evs().at.get(sel.id) : undefined;
+    if (si != null) { g.fillStyle = "rgba(138,182,255,.55)"; g.fillRect(Math.round(x(si)) - .5, 0, 1, H); }
+    for (const p of G.pts) { g.beginPath(); g.arc(p.x, p.y, 4.5, 0, 7); g.fillStyle = "#0b0d11"; g.fill(); g.lineWidth = 1.5; g.strokeStyle = "rgba(138,182,255,1)"; g.stroke(); }
   }
   new ResizeObserver(() => graph()).observe(gbox);
   // the graph's picture under x, and the level point under (x, y)
@@ -15423,7 +15606,7 @@ void main() {
         : "Even exposure takes out flashes and jumps in brightness from picture to picture (a filter brighter than the next, stray light) and keeps slow changes; slide right to even more. Double-click the graph to add a level point, then drag it up or down.");
     $("mectr").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === (ME.ctr == null ? "" : ME.ctr ? "1" : "0"))));
     $("memos").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === (ME.mos || ""))));
-    const mp = new Set(ME.frames.filter(e => e.pass && ofCam(e)).map(e => e.pass)).size;
+    const mp = derived().passes;
     $("memosnote").textContent = ME.mos === "off" ? "No mosaics: every frame of a mosaic or a ring strip on its own, its color picture once a filter set is complete." : ME.mos === "tiles" || !ME.mos && !winWhole() && !winComplete() ? "Each mosaic builds up tile by tile."
       : ME.mos === "whole" || winWhole() && winComplete() ? `Each mosaic whole: a pass once, finished${mp ? ` (${mp.toLocaleString()} here)` : ""}, a mosaic movie once a lap.`
       : winWhole() ? "Default (as the camera windows): mosaic movies a lap at a time, mosaic passes tile by tile." : `Default (as the camera windows): mosaic passes once, finished${mp ? ` (${mp.toLocaleString()} here)` : ""}; mosaic movies tile by tile.`;
@@ -15633,7 +15816,7 @@ void main() {
   }
   function sideLook() {
     // (the sliders show the frame in front when it is one of them)
-    const sel = ownSel(), e = sel.find(x => x === ME.frames[ME.sel]) || sel[0], studio = !!STU(), fr = frameScope(), film = ME.frames.filter(kept).length;
+    const sel = ownSel(), e = sel.find(x => x === ME.frames[ME.sel]) || sel[0], studio = !!STU(), fr = frameScope(), film = derived().film.length;
     $("mescope").querySelectorAll("button").forEach(b => { const on = b.dataset.v === ME.scope; b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-checked", String(on)); });
     $("mescopen").textContent = film.toLocaleString();
     $("mescope").querySelector('[data-v="frames"]').firstChild.textContent = sel.length > 1 ? `${sel.length.toLocaleString()} picked` : "This frame";
@@ -15705,7 +15888,9 @@ void main() {
     front();
     if (a == null || b == null || b - a < 1) { quit(); ME.a = ME.b = null; ME.frames = []; card.classList.remove("loading"); strip(); render(); return; }
     if (ME.a !== a || ME.b !== b || r) {
-      quit(); stopPlay(); ME.a = a; ME.b = b; ME.undo = []; ME.sel = -1; ME.picked = new Set(); ME.none = false; ME.scope = "movie";
+      // (the frames of the stretch before are let go here, not when the new list is asked for: the recipe kept below
+      //  writes runs of removed frames by the stretch's list, and that must not be another stretch's)
+      quit(); stopPlay(); ME.a = a; ME.b = b; ME.frames = []; ME.undo = []; ME.sel = -1; ME.picked = new Set(); ME.none = false; ME.scope = "movie";
       take(r || recalled(a, b) || "");
       // (a link names its own camera; otherwise a closed camera window keeps its camera out, until Load ... too)
       const lc = liveCam(), named = r && /(^|&)cams=/.test(r);
@@ -15787,7 +15972,7 @@ void main() {
     if (!card.classList.contains("loading")) return;
     card.classList.remove("loading"); card.classList.add("grow");
     setTimeout(() => card.classList.remove("grow"), 400);
-    render(); prepUi(); fpsUi(); setTimeout(() => { paint(); graph(); const el = $("mestrip").querySelector(".meth.sel"); if (el) el.scrollIntoView({ block: "nearest" }); });
+    render(); prepUi(); fpsUi(); setTimeout(() => { paint(); graph(); reveal(ME.sel); });
     if (WM) WM.front(card);
   }
   // the listing's words: how far the frame server is through the stretch's frames (null: it has not said)
@@ -15868,7 +16053,7 @@ void main() {
   $("medl").addEventListener("click", download);
   $("metgall").addEventListener("click", () => change(() => { ME.targets = null; }));
   $("meflall").addEventListener("click", () => change(() => { ME.filters = null; }));
-  $("merestore").addEventListener("click", () => change(() => { ME.drop = new Set(); }));
+  $("merestore").addEventListener("click", () => change(() => { ME.drop = new Set(); ME.dropRuns = []; }));
   $("meshowout").addEventListener("change", e => { if (S) S.set("movieEdit.showOut", e.target.checked); else { ME.showOut = e.target.checked; render(); } });
   if (S) S.on("movieEdit.showOut", v => { ME.showOut = !!v; if (ME.frames.length) { render(); changed(); } });
   $("meundo").addEventListener("click", () => { undo(); paint(); });
@@ -15911,7 +16096,7 @@ void main() {
     const go2 = () => open(shared);
     if (ready()) go2(); else { const mo = new MutationObserver(() => { if (ready()) { mo.disconnect(); setTimeout(go2, 300); } }); mo.observe($("loading"), { attributes: true, attributeFilter: ["hidden"] }); }
   }
-  window.cassiniMovieEdit = { open, close, recipe, cut, holds, get state() { return ME; }, get loading() { return L; } };
+  window.cassiniMovieEdit = { open, close, recipe, cut, holds, reveal, visible, get state() { return ME; }, get loading() { return L; } };
 })();
 </script>
 <script>
@@ -17217,7 +17402,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"8e72e790bf57";
+  const BUILD = /*BUILD*/"0a5b8a9be667";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {

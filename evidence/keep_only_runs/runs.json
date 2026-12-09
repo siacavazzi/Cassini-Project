@@ -1,0 +1,119 @@
+{
+ "about": "ranges.cjs on the 2005 stretch (24,830 frames, NAC 18,569) of a cache-only copy of the public page, real Chrome 158: Keep only 200 frames, one put back and two more removed, undo, the link opened again, and an old link that names 600 removed frames one by one. \"before\" is the page with the Movie Editor speed change only, \"after\" adds this change. Two checks fail before: the link is too long for the server (414), and nothing is written shorter.",
+ "before": {
+  "checks": [
+   {
+    "ok": true,
+    "what": "Keep only 200 of 18,569: 18,369 removed, the recipe is 293,980 characters in 18369 word(s)"
+   },
+   {
+    "ok": true,
+    "what": "one frame put back, two more removed: 199 in the film, recipe 293,996 characters in 18370 words",
+    "drop": "N1483234075_1,N1483234130_1,N1483234191_1,N1483234215_1,N1483234232_1,N1483234250_1,N1483234267_1,N1483234300_1,N1483234\u2026"
+   },
+   {
+    "ok": true,
+    "what": "the film's plan with that cut has the editor's 199 frames",
+    "planned": 199
+   },
+   {
+    "ok": true,
+    "what": "four undos: nothing removed, no drop in the recipe"
+   },
+   {
+    "ok": false,
+    "what": "the link (330,826 characters) does not open: the server answers 414"
+   },
+   {
+    "ok": true,
+    "what": "an old link naming 600 removed frames (9,668 characters) opens to the same film: 17,969 frames",
+    "drop": 600
+   },
+   {
+    "ok": false,
+    "what": "and is written shorter from now on: 9,668 characters in 600 words"
+   },
+   {
+    "ok": true,
+    "what": "the film's plan with it has the same frames",
+    "planned": 17969
+   }
+  ],
+  "keep_only": {
+   "frames": 24830,
+   "film": 200,
+   "removed": 18369,
+   "recipeChars": 293980,
+   "words": 18369,
+   "sum": "200 of 18,569 NAC frames in the movie \u00b7 18,369 left out, hidden"
+  },
+  "link": {
+   "chars": 330826,
+   "status": 414
+  }
+ },
+ "after": {
+  "checks": [
+   {
+    "ok": true,
+    "what": "Keep only 200 of 18,569: 18,369 removed, the recipe is 130 characters in 2 word(s)"
+   },
+   {
+    "ok": true,
+    "what": "one frame put back, two more removed: 199 in the film, recipe 193 characters in 5 words",
+    "drop": "N1483234075_1..N1489695286_2,N1489731467_2..N1499402431_1,N1499493983_1,N1499660876_1,N1500020703_2..N1514754699_1"
+   },
+   {
+    "ok": true,
+    "what": "the film's plan with that cut has the editor's 199 frames",
+    "planned": 199
+   },
+   {
+    "ok": true,
+    "what": "four undos: nothing removed, no drop in the recipe"
+   },
+   {
+    "ok": true,
+    "what": "the link (299 characters) opens to the same 199 frames, 18,370 removed",
+    "status": 200,
+    "film": 199,
+    "drop": 18370,
+    "runs": 0
+   },
+   {
+    "ok": true,
+    "what": "and its recipe is the one it was opened with"
+   },
+   {
+    "ok": true,
+    "what": "an old link naming 600 removed frames (9,668 characters) opens to the same film: 17,969 frames",
+    "drop": 600
+   },
+   {
+    "ok": true,
+    "what": "and is written shorter from now on: 4,899 characters in 301 words"
+   },
+   {
+    "ok": true,
+    "what": "the film's plan with it has the same frames",
+    "planned": 17969
+   }
+  ],
+  "keep_only": {
+   "frames": 24830,
+   "film": 200,
+   "removed": 18369,
+   "recipeChars": 130,
+   "words": 2,
+   "sum": "200 of 18,569 NAC frames in the movie \u00b7 18,369 left out, hidden"
+  },
+  "link": {
+   "chars": 299
+  }
+ },
+ "tests": {
+  "web/test_cut_runs.py": "400 cuts of 1,200 made-up frames: the server and the page keep the same pictures, and every run keeps what its frames named one by one keep",
+  "web/test_plan_local.py": "on the Mac Mini with the mission data and the geometry cache: 76 of 76 plans the same on the server and the page (15,844 pictures), including for each of 4 stretches a cut written as runs (overlapping, the wrong way round and across cameras among them) and the same cut written as names. 68 of 68 on the base, which has no run cases",
+  "page tests": "web/test_movie_frame_edit_page.cjs and web/test_movie_levels_page.cjs on the cache-only page, base against this branch on the same server: the same checks pass (19 and 8) with the same numbers; the one check that fails on both needs the frame server's own export"
+ }
+}
