@@ -5106,7 +5106,36 @@ onmessage = async e => {
     const c = opt.cut || {};
     const drop = new Set(c.drop || []), targets = new Set(c.targets || []), filters = new Set(c.filters || []);
     if (!drop.size && !targets.size && !filters.size) return pics;
-    return pics.filter(e => !drop.has(e.id) && (!targets.size || targets.has(e.target || "UNKNOWN")) && (!filters.size || filters.has(e.filters)));
+    const gone = dropped(drop);
+    return pics.filter(e => !gone(e.id) && (!targets.size || targets.has(e.target || "UNKNOWN")) && (!filters.size || filters.has(e.filters)));
+  }
+  // whether a frame is one the cut removed by hand (export.dropped): a word is a frame's name, or a run FIRST..LAST,
+  // every frame of that camera (the name's first letter) named from FIRST to LAST as text compares
+  function dropped(words) {
+    const ids = new Set(), runs = {};
+    for (const w of words) {
+      const i = w.indexOf("..");
+      if (i < 0) { ids.add(w); continue; }
+      const a = w.slice(0, i), b = w.slice(i + 2);
+      if (a && b && a[0] === b[0] && a <= b) (runs[a[0]] || (runs[a[0]] = [])).push([a, b]);
+    }
+    const first = {}, last = {};
+    for (const cam in runs) {
+      const rs = runs[cam].sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0)), joined = [];
+      for (const [a, b] of rs) {
+        const end = joined[joined.length - 1];
+        if (end && a <= end[1]) { if (b > end[1]) end[1] = b; } else joined.push([a, b]);
+      }
+      first[cam] = joined.map(r => r[0]); last[cam] = joined.map(r => r[1]);
+    }
+    return id => {
+      if (ids.has(id)) return true;
+      const f = first[id[0]];
+      if (!f) return false;
+      let lo = 0, hi = f.length;   // (the last run starting at or before id)
+      while (lo < hi) { const m = (lo + hi) >> 1; if (f[m] <= id) lo = m + 1; else hi = m; }
+      return lo > 0 && id <= last[id[0]][lo - 1];
+    };
   }
   function timing(pics, fps) {
     const gaps = [];
@@ -14549,7 +14578,7 @@ void main() {
   // pictures its matching is believed over, 0 off, null as Settings > Movie has it), fedit (frame id -> the studio keys that
   // frame has over the movie's look, "ex:0.5,ct:0": a frame edited on its own);
   // lv: the frame server's measured brightness of each frame (EV) and Even out's change for each picture
-  const ME = { a: null, b: null, frames: [], pictures: "movie", loading: false, error: "", drop: new Set(), targets: null, filters: null, edit: "",
+  const ME = { a: null, b: null, frames: [], pictures: "movie", loading: false, error: "", drop: new Set(), dropRuns: [], targets: null, filters: null, edit: "",
     levels: new Map(), even: 0, ctr: null, mos: null, crop: null, crop2: null, nudge: new Map(), stab: null, fedit: new Map(), lv: { level: {}, even: {}, done: 0, total: null, ready: false, error: "" },
     sel: -1, anchor: -1, picked: new Set(), none: false, selOf: {}, showOut: !!opt("movieEdit.showOut", false), src: "movie", undo: [], playing: false, pending: null,
     scope: "movie", only: null };
@@ -14759,13 +14788,53 @@ void main() {
   const listOf = s => [...s].sort().join(",");
   // (the removed frames in order, kept until one is removed or put back: the film's pictures ask for the recipe
   //  several times a step, and after Keep only on a long stretch this list is most of it)
-  let dropOf = null, dropRev = -1, dropIs = "";
-  const dropList = () => { if (dropOf !== ME.drop || dropRev !== rev) { dropOf = ME.drop; dropRev = rev; dropIs = listOf(ME.drop); } return dropIs; };
+  // Written short: three or more of one camera's frames that follow each other in the order of their names are one
+  // word, first..last (Keep only on a long stretch removes thousands of frames; each written out, 200 kept of 24,830
+  // made a recipe of 294,000 characters, a link no server opens, and more than this device keeps: 2026-12-08). The
+  // frame server and the page's own plan read a run as every frame of that camera named from first to last
+  // (export.cut, plan-local.js cut), so a run is only written where every such frame of the stretch is removed. A
+  // removed frame the stretch does not list is written by its name, as before; so are ones and twos.
+  let dropOf = null, dropRev = -1, dropFrames = null, dropRunsOf = null, dropIs = "";
+  let namesOf = null, names = {};   // the stretch's frame names, each camera's in order (worked out once per list)
+  function dropList() {
+    if (dropOf === ME.drop && dropRev === rev && dropFrames === ME.frames && dropRunsOf === ME.dropRuns) return dropIs;
+    if (namesOf !== ME.frames) {
+      namesOf = ME.frames; names = {};
+      for (const e of ME.frames) (names[e.id[0]] || (names[e.id[0]] = [])).push(e.id);
+      for (const c in names) names[c].sort();
+    }
+    const words = ME.dropRuns.map(([a, b]) => `${a}..${b}`), listed = new Set();
+    for (const c in names) {
+      const ids = names[c];
+      for (let i = 0; i < ids.length;) {
+        if (!ME.drop.has(ids[i])) { i++; continue; }
+        let j = i; while (j + 1 < ids.length && ME.drop.has(ids[j + 1])) j++;
+        if (j - i >= 2) words.push(`${ids[i]}..${ids[j]}`); else for (let k = i; k <= j; k++) words.push(ids[k]);
+        for (let k = i; k <= j; k++) listed.add(ids[k]);
+        i = j + 1;
+      }
+    }
+    if (listed.size < ME.drop.size) for (const id of ME.drop) if (!listed.has(id)) words.push(id);
+    dropOf = ME.drop; dropRev = rev; dropFrames = ME.frames; dropRunsOf = ME.dropRuns;
+    return (dropIs = [...new Set(words)].sort().join(","));
+  }
+  // a recipe's runs, once the stretch's frames are listed: each of its camera's frames from first to last is removed
+  // (a run of a camera whose frames are not loaded, its window closed, waits as it is and is written as it came)
+  function dropRunsNow() {
+    if (!ME.dropRuns.length || !ME.frames.length) return;
+    const left = [];
+    for (const [a, b] of ME.dropRuns) {
+      let any = false;
+      for (const e of ME.frames) if (e.id[0] === a[0]) { any = true; if (e.id >= a && e.id <= b) ME.drop.add(e.id); }
+      if (!any) left.push([a, b]);
+    }
+    ME.dropRuns = left; rev++;
+  }
   function recipe() {
     if (ME.a == null) return "";
     const q = new URLSearchParams({ from: isoOf(ME.a), until: isoOf(ME.b), cams: camsOf() });
     if (ME.pictures !== "movie") q.set("pictures", ME.pictures);
-    if (ME.drop.size) q.set("drop", dropList());
+    if (ME.drop.size || ME.dropRuns.length) q.set("drop", dropList());
     if (ME.targets) q.set("targets", listOf(ME.targets));
     if (ME.filters) q.set("filters", listOf(ME.filters));
     if (ME.edit) q.set("edit", ME.edit);
@@ -14794,7 +14863,7 @@ void main() {
   function remember() {
     try {
       const all = JSON.parse(localStorage.getItem(STORE) || "{}"), key = `${isoOf(ME.a)}|${isoOf(ME.b)}`, r = recipe();
-      const empty = !ME.drop.size && !ME.targets && !ME.filters && !ME.edit && ME.pictures === "movie" && !ME.levels.size && !ME.even && ME.ctr == null && !ME.mos && !ME.crop && !ME.crop2 && !ME.nudge.size && ME.stab == null && !ME.fedit.size;
+      const empty = !ME.drop.size && !ME.dropRuns.length && !ME.targets && !ME.filters && !ME.edit && ME.pictures === "movie" && !ME.levels.size && !ME.even && ME.ctr == null && !ME.mos && !ME.crop && !ME.crop2 && !ME.nudge.size && ME.stab == null && !ME.fedit.size;
       if (empty) delete all[key]; else all[key] = { r, at: Date.now() };
       const keys = Object.keys(all).sort((x, y) => all[y].at - all[x].at); keys.slice(30).forEach(k => delete all[k]);
       localStorage.setItem(STORE, JSON.stringify(all));
@@ -14806,7 +14875,10 @@ void main() {
   // a recipe's edit over the editor (its times are the stretch's; the keep lists wait for the plan to check them)
   function take(r) {
     const q = new URLSearchParams(r || "");
-    ME.drop = new Set((q.get("drop") || "").split(",").filter(Boolean));
+    // (a run, first..last: export.cut's rule, a run of one camera with its first name not past its last)
+    const dropped = (q.get("drop") || "").split(",").filter(Boolean), run = w => { const i = w.indexOf(".."), a = w.slice(0, i), b = w.slice(i + 2); return a && b && a[0] === b[0] && a <= b ? [a, b] : null; };
+    ME.drop = new Set(dropped.filter(w => !w.includes("..")));
+    ME.dropRuns = dropped.filter(w => w.includes("..")).map(run).filter(Boolean);
     const set = k => q.get(k) ? new Set(q.get(k).split(",").filter(Boolean)) : null;
     ME.targets = set("targets"); ME.filters = set("filters"); ME.edit = q.get("edit") || "";
     ME.pictures = /^(movie|color|processed|raw)$/.test(q.get("pictures") || "") ? q.get("pictures") : "movie";
@@ -14824,7 +14896,7 @@ void main() {
     ME.fedit = new Map((q.get("fedit") || "").split("|").map(w => { const i = w.indexOf("~"); return i > 0 ? [w.slice(0, i), override(w.slice(i + 1))] : null; })
       .filter(a => a && a[1]));
   }
-  const snapshot = () => ({ pictures: ME.pictures, drop: new Set(ME.drop), targets: ME.targets && new Set(ME.targets), filters: ME.filters && new Set(ME.filters), edit: ME.edit, cams: camsOf(),
+  const snapshot = () => ({ pictures: ME.pictures, drop: new Set(ME.drop), dropRuns: ME.dropRuns, targets: ME.targets && new Set(ME.targets), filters: ME.filters && new Set(ME.filters), edit: ME.edit, cams: camsOf(),
     levels: new Map(ME.levels), even: ME.even, ctr: ME.ctr, mos: ME.mos, crop: ME.crop && ME.crop.slice(), crop2: ME.crop2 && ME.crop2.slice(), nudge: new Map(ME.nudge), stab: ME.stab, fedit: new Map(ME.fedit) });
   function change(fn) {
     ME.undo.push(snapshot()); if (ME.undo.length > 200) ME.undo.shift();
@@ -14843,7 +14915,7 @@ void main() {
   function undo() {
     const s = ME.undo.pop(); if (!s) return;
     const reload = s.pictures !== ME.pictures || s.mos !== ME.mos;
-    ME.drop = s.drop; ME.targets = s.targets; ME.filters = s.filters; ME.edit = s.edit; EX.state.cams = s.cams; ME.pictures = s.pictures;
+    ME.drop = s.drop; ME.dropRuns = s.dropRuns || []; ME.targets = s.targets; ME.filters = s.filters; ME.edit = s.edit; EX.state.cams = s.cams; ME.pictures = s.pictures;
     ME.levels = s.levels; ME.even = s.even; ME.ctr = s.ctr; ME.mos = s.mos; ME.crop = s.crop; ME.crop2 = s.crop2; ME.nudge = s.nudge; ME.stab = s.stab; ME.fedit = s.fedit;
     rev++; changed(); if (reload) return load();
     // undone back to the other camera: the strip shows that camera's frames, so does the frame in front
@@ -14894,6 +14966,7 @@ void main() {
     const has = (s, k) => s && [...s].some(v => ME.frames.some(e => (k === "target" ? e.target || "UNKNOWN" : e.filters) === v));
     if (ME.targets && !has(ME.targets, "target")) ME.targets = null;
     if (ME.filters && !has(ME.filters, "filters")) ME.filters = null;
+    dropRunsNow();
     oneCamera(); strip(); render(); levelsSoon(0); steadySoon(0);
     const keep = ME.frames[ME.sel] && ME.frames[ME.sel].id, at0 = keep ? ME.frames.findIndex(e => e.id === keep) : -1, at = at0 >= 0 && ofCam(ME.frames[at0]) ? at0 : -1;
     ME.sel = -1; ME.picked = new Set(); ME.none = false;
@@ -15063,7 +15136,7 @@ void main() {
       k => change(() => { ME.targets = tg.length > 1 ? new Set([k]) : null; }));
     chips($("mefilters"), fl.map(([k, n]) => [k, k, n]), k => !ME.filters || ME.filters.has(k), k => toggleKeep("filters", fl.map(x => x[0]), k),
       k => change(() => { ME.filters = fl.length > 1 ? new Set([k]) : null; }));
-    $("metgall").disabled = !ME.targets; $("meflall").disabled = !ME.filters; $("merestore").disabled = !ME.drop.size;
+    $("metgall").disabled = !ME.targets; $("meflall").disabled = !ME.filters; $("merestore").disabled = !ME.drop.size && !ME.dropRuns.length;
     $("medropped").textContent = ME.drop.size ? `${ME.drop.size.toLocaleString()} frame${ME.drop.size === 1 ? "" : "s"}` : "None. Pick a frame and press Delete.";
     $("meshowout").checked = ME.showOut;
     sideLevels();
@@ -15795,7 +15868,9 @@ void main() {
     front();
     if (a == null || b == null || b - a < 1) { quit(); ME.a = ME.b = null; ME.frames = []; card.classList.remove("loading"); strip(); render(); return; }
     if (ME.a !== a || ME.b !== b || r) {
-      quit(); stopPlay(); ME.a = a; ME.b = b; ME.undo = []; ME.sel = -1; ME.picked = new Set(); ME.none = false; ME.scope = "movie";
+      // (the frames of the stretch before are let go here, not when the new list is asked for: the recipe kept below
+      //  writes runs of removed frames by the stretch's list, and that must not be another stretch's)
+      quit(); stopPlay(); ME.a = a; ME.b = b; ME.frames = []; ME.undo = []; ME.sel = -1; ME.picked = new Set(); ME.none = false; ME.scope = "movie";
       take(r || recalled(a, b) || "");
       // (a link names its own camera; otherwise a closed camera window keeps its camera out, until Load ... too)
       const lc = liveCam(), named = r && /(^|&)cams=/.test(r);
@@ -15958,7 +16033,7 @@ void main() {
   $("medl").addEventListener("click", download);
   $("metgall").addEventListener("click", () => change(() => { ME.targets = null; }));
   $("meflall").addEventListener("click", () => change(() => { ME.filters = null; }));
-  $("merestore").addEventListener("click", () => change(() => { ME.drop = new Set(); }));
+  $("merestore").addEventListener("click", () => change(() => { ME.drop = new Set(); ME.dropRuns = []; }));
   $("meshowout").addEventListener("change", e => { if (S) S.set("movieEdit.showOut", e.target.checked); else { ME.showOut = e.target.checked; render(); } });
   if (S) S.on("movieEdit.showOut", v => { ME.showOut = !!v; if (ME.frames.length) { render(); changed(); } });
   $("meundo").addEventListener("click", () => { undo(); paint(); });
@@ -17307,7 +17382,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"6ea87db1007a";
+  const BUILD = /*BUILD*/"4e640341ebf5";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
