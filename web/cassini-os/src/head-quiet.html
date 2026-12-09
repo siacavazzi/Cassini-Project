@@ -3334,16 +3334,24 @@ function targetLabel(k) {
       // and a mosaic asked for (force=1) only where the build stores one (pubMosaic): a movie pass's mosaic is drawn
       // on request, never pre-built (cache completeness check 2026-12-04: 38 of 40 missing), so it stays the movie
       if (PUB && pass && !pubMosaic(w.k)) return;
-      const sz = size(), id = catalog.id[w.set >= 0 && !pass ? catalog.sets[w.set].use[0] : w.k], ask = `${id}:${sz}`;
-      // public: a frame its pass's list (/frames/movie/<id>.json) leaves out is no tile (a second exposure at a
-      // pointing), so the pre-build made no mosaic at it: not asked (the window keeps the frame, as on the 404). Until
-      // the list is here (passList asks for it, and asks again on its arrival) nothing is asked: a window that opened
-      // on a left-out frame asked its tile at once, a 404 at each size (Earth Smiled, W1752968082_1, 2026-12-09)
+      // public: a frame its pass's list (/frames/movie/<id>.json) leaves out (a second exposure at a pointing,
+      // stacked into the frame before it) has no tile of its own, so the pre-build made no mosaic at it: the pass's
+      // mosaic is asked at the newest frame the list has at or before it, as the frame server answers it (unit_of).
+      // Until the list is here (passList asks for it, and asks again on its arrival) nothing is asked: a window that
+      // opened on a left-out frame asked its tile at once, a 404 at each size (Earth Smiled, W1752968082_1, 2026-12-09)
+      const sz = size();
+      let id = catalog.id[w.set >= 0 && !pass ? catalog.sets[w.set].use[0] : w.k];
       if (PUB) {
         const info = passList(w.k);
         if (!info && listOut(w.k)) return;
-        if (info && !info.frames.some(f => f[0] === id)) { noMosaic = catalog.id[w.k]; return; }
+        if (info && !info.frames.some(f => f[0] === id)) {
+          const t = unix(w.k); let got = null;
+          for (const f of info.frames) { if (f[1] <= t + 1) got = f[0]; else break; }
+          if (!got) { noMosaic = catalog.id[w.k]; return; }
+          id = got;
+        }
       }
+      const ask = `${id}:${sz}`;
       const L = pass ? mLane.pass : mLane.other;
       if (ask === L.last) return;
       if (L.busy) { L.next = [w, pass, catalog]; return; }
