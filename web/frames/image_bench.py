@@ -17,7 +17,8 @@ farm's) and a scratch cache of its own, and each item is made in a fresh process
              a mosaic movie's last rolling picture, a movie's every frame (obs_mosaic.movie_webp) and, for a pass the
              page cannot even itself, its exposure-evened frames (prebuild.make_evened). An item with "mosaic_views"
              (frame numbers, 1 the first) on a toss-up pass that plays as a movie also gets the pass's mosaic view
-             at those frames, as the window's Mosaic choice shows it (obs_mosaic.mosaic_webp, force)
+             at those frames, as the window's Mosaic choice shows it (obs_mosaic.mosaic_webp, force); an item with
+             "rolling_views" on a mosaic movie also gets its rolling pictures at those frames (obs_mosaic.rolling_webp)
 A long pass's tiles are made first by several processes at once (obs_mosaic.plan, then obs_mosaic.tile over runs of
 tiles cut where a pointing starts, so no tile is registered to one another process is making), which is the same
 call the pre-build makes, only spread over the cores.
@@ -297,6 +298,12 @@ def work_resolve(args):
                         raise LookupError("mosaic_views: the pass is not a toss-up that plays as a movie")
                     if not all(isinstance(v, int) and 1 <= v <= len(u["frames"]) for v in views):
                         raise LookupError(f"mosaic_views: frame numbers from 1 to {len(u['frames'])}")
+                rolls = it.get("rolling_views")
+                if rolls:
+                    if u.get("kind") != "mosaic_movie":
+                        raise LookupError("rolling_views: the pass is not a mosaic movie")
+                    if not all(isinstance(v, int) and 1 <= v <= len(u["frames"]) for v in rolls):
+                        raise LookupError(f"rolling_views: frame numbers from 1 to {len(u['frames'])}")
         except Exception as e:   # noqa: BLE001  (reported, the rest go on)
             r["error"] = f"{type(e).__name__}: {e}"[:300]
         out["items"][it["name"]] = r
@@ -363,6 +370,11 @@ def _item_pictures(prebuild, om, fs, it, args, meta):
             prebuild.make_pass(u, args.cache, (SIZE,), within=(last[3], last[3]))
             if u.get("kind") == "mosaic_movie":
                 _write(args.out, "rolling.webp", om.rolling_webp(last[1], SIZE, args.cache, 1, wait=True), reports)
+                # the rolling pictures at the frames the item names (1 the first), as the window plays them: how
+                # the mosaic builds, not only where it ends
+                for v in it.get("rolling_views") or []:
+                    _write(args.out, f"rolling_at{v:03d}.webp",
+                           om.rolling_webp(frames[v - 1][1], SIZE, args.cache, 1, wait=True), reports)
             else:
                 _write(args.out, "mosaic.webp", om.mosaic_webp(last[1], SIZE, args.cache), reports)
                 full = _write(args.out, "mosaic_full.webp",
