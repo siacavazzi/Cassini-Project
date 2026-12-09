@@ -221,12 +221,13 @@ assert sorted(j for (slot, _), j in held.items() if slot == u["place"][0]) == [1
 assert sorted(j for (slot, _), j in om.set_laps(u, 11, want).items() if slot == u["place"][0]) == [6, 7, 8]
 drawn = lambda n: sorted(t["n"] for t in om.rolling_layout(u, n, cache)[1] if t["filter"] in want)
 assert drawn(11) == [0, 1, 2, 9, 10, 11], drawn(11)
-# the film opens in colour on its first place's whole set (frame 2), and the first lap builds place by place: the
-# second place comes in when its set is whole (frame 5), not before (colour_opening; the 2000 Jupiter portrait showed
-# its finished first lap from its first frame)
+# the film starts at its first place's whole colour set (frame 2; before it no picture, the window shows the frame),
+# and the first lap builds place by place: the second place comes in when its set is whole (frame 5), not before
+# (colour_opening; the 2000 Jupiter portrait showed its finished first lap from its first frame)
 assert om.colour_start(u, want, report) == 5
 assert om.colour_opening(u, want, report) == (2, 5)
-assert all(drawn(n) == [0, 1, 2] for n in range(5)), [drawn(n) for n in range(5)]
+assert om.rolling_layout(u, 0, cache) is None and om.rolling_layout(u, 1, cache) is None
+assert all(drawn(n) == [0, 1, 2] for n in range(2, 5)), [drawn(n) for n in range(2, 5)]
 assert drawn(5) == [0, 1, 2, 3, 4, 5], drawn(5)
 assert all(t["n"] in (0, 1, 2) for t in om.rolling_layout(u, 3, cache)[1]), "no grey panel of a place still coming in"
 # places lie over one another a whole set at a time: a raster taken a filter at a time across the places

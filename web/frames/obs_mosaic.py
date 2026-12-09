@@ -13521,14 +13521,16 @@ def rolling_layout(u, n, cache, laps=1, made_only=False, skipped=None, fade=(0, 
                 return None
             t = kept[j] = tile(u, j, cache, p["display_scale"])
         return t
-    # a colour pass opens in colour on its first place's whole colour set (colour_opening): the frames before it show
-    # that place, and until every place of its first lap has a whole set (colour_start) only the places whose set is
-    # whole are drawn, each coming in as its set completes, so the first lap builds place by place in colour. (Opening
-    # on the first lap's finished mosaic showed it from the pass's first frame: the 2000 Jupiter portrait, C23JU
-    # PORTRAIT, played one picture for 256 of its 269 frames, its first lap there all at once; Sam 12-08)
+    # a colour pass's mosaic starts at its first place's whole colour set (colour_opening): before it there is no
+    # picture (the server's 404 "no tile placed yet", and the window shows the frame as taken), and until every place
+    # of its first lap has a whole set (colour_start) only the places whose set is whole are drawn, each coming in as
+    # its set completes, so the first lap builds place by place in colour and nothing is shown before it was taken.
+    # (Opening on the first lap's finished mosaic showed it from the pass's first frame: the 2000 Jupiter portrait,
+    # C23JU PORTRAIT, played one picture for 256 of its 269 frames, 180 of them polarizer frames; Sam 12-08)
     first, whole = colour_opening(u, p["colour"], report) if p["colour"] else (0, 0)
     building = n < whole
-    n = max(n, first)
+    if building and n < first:
+        return None
     # a colour pass's colour filters at a place show the copies of its newest whole set (set_laps): a lap's first
     # colour copy waits for the others, so the three filters at a place, and which place lies over which, are the
     # same lap's
