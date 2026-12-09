@@ -334,7 +334,7 @@ go in one movie: a stretch with both cameras shows **NAC** and **WAC** tabs over
 frames, and the tab picked is the camera the movie is made from. Cameras,
 Targets and Filters chips leave out whole groups (click to leave one out, double-click to keep only it, so "only the
 Jupiter frames" is one double-click). **Pictures** picks what each frame shows: As in the movie (the camera windows'
-mosaics, color pictures and movie passes), Full color only (each three-filter set once, as its color picture), Every
+mosaics, color pictures and movie passes), Full color only (each color set once, three-filter or two-filter, as its color picture), Every
 frame processed (every filter on its own, stacked and calibrated, never put together) or Every frame raw (as Cassini
 took it). The list holds every frame of the stretch however long it is; a film holds up to 20,000 pictures
 (`CASSINI_EXPORT_MAX`). Left-out frames stay in the strip, dimmed. Taking a frame out never changes how

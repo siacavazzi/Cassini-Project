@@ -622,17 +622,23 @@ rep('  const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;\n',
 rep('function frame(now) {\n', 'document.addEventListener("cassini:away", e => { if (!e.detail.away) lastT = performance.now(); });\nfunction frame(now) {\n')
 
 # surface maps are decoded off the main thread (createImageBitmap) where the browser can, so a 2k or 4k map arriving
-# does not freeze the view while it decodes; a browser that cannot falls back to the plain loader
+# does not freeze the view while it decodes; a browser that cannot falls back to the plain loader. The decoded map
+# (8 MB at 2k, 18 maps) is given back once it is on the graphics card: the texture keeps only its size, which
+# coverage.html reads. (A lost graphics context drops every map and asks for it again: loadMap's drop.)
 rep('const texLoader = new THREE.TextureLoader();\n', """const texLoader = new THREE.TextureLoader();
 const bitmapLoader = typeof createImageBitmap === "function" && THREE.ImageBitmapLoader ? new THREE.ImageBitmapLoader().setOptions({ imageOrientation: "flipY", premultiplyAlpha: "none" }) : null;
 function loadTexture(url, onLoad, onError) {
   const plain = () => texLoader.load(url, onLoad, undefined, onError);
   if (!bitmapLoader) return plain();
-  bitmapLoader.load(url, bmp => { const t = new THREE.CanvasTexture(bmp); t.flipY = false; onLoad(t); }, undefined, plain);
+  bitmapLoader.load(url, bmp => {
+    const t = new THREE.CanvasTexture(bmp); t.flipY = false;
+    t.onUpdate = () => { t.onUpdate = null; t.image = { width: bmp.width, height: bmp.height }; bmp.close(); };
+    onLoad(t);
+  }, undefined, plain);
 }
 """)
-rep('  texLoader.load(dir + f + ".webp", t => {', '  loadTexture(dir + f + ".webp", t => {')
-rep('  }, undefined, () => console.warn("texture missing for " + name));', '  }, () => console.warn("texture missing for " + name));')
+rep('    texLoader.load(dir + f + ".webp", t => {', '    loadTexture(dir + f + ".webp", t => {')
+rep('    }, undefined, () => console.warn("texture missing for " + name));', '    }, () => console.warn("texture missing for " + name));')
 
 # HUD hook: studies can add their own read-outs (and the speed reads from the shared scale, any speed the slider sets)
 rep('''  $("mday").textContent = `Mission day ${fmtInt(Math.floor((ms - LAUNCH_MS) / 86400000))} · ${SPEEDS.find(s => s[0] === state.speed)[1]}${state.playing ? "" : " · paused"}`;''',

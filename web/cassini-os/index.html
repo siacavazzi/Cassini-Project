@@ -2507,7 +2507,7 @@ body.ambient.phone .amb-where { font-size: 18px; }
       <h4><span>Pictures</span></h4>
       <div class="mechips" id="mepics" role="group" aria-label="Pictures in the movie">
         <button class="galbtn" data-v="movie" title="As the camera windows show them: mosaics, color pictures, movie passes, processed frames">As in the movie</button>
-        <button class="galbtn" data-v="color" title="Only the full color pictures: each three-filter set once, as its color composite">Full color only</button>
+        <button class="galbtn" data-v="color" title="Only the color pictures: each color set once (three-filter or two-filter), as its color composite">Full color only</button>
         <button class="galbtn" data-v="processed" title="Every frame in every filter on its own, made by the pipeline (stacked, calibrated), never put together">Every frame, processed</button>
         <button class="galbtn" data-v="raw" title="Every frame in every filter as Cassini took it: nothing stacked, calibrated or put together">Every frame, raw</button>
       </div>
@@ -3890,8 +3890,16 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
     // over-exposed: t.partial), the last earlier placed frame of its filter that is not, nor over-exposed (t.over:
     // obs_mosaic.holds), else of any filter; with none before it, the first later one of its filter, else of any; n
     // when there is none
+    // (a frame at another view of a movie playing its main view, t.aside: what the main-view frame before it shows,
+    // the first after it at the pass's start)
     function heldOf(t, n) {
       const partial = new Set(t.partial || []), over = new Set(t.over || []), placed = new Set(t.n);
+      const aside = new Set(t.aside || []);
+      if (aside.has(n)) {
+        for (let j = n - 1; j >= 0; j--) if (!aside.has(j)) return heldOf(t, j);
+        for (let j = n + 1; j < t.filters.length; j++) if (!aside.has(j)) return heldOf(t, j);
+        return n;
+      }
       const whole = j => placed.has(j) && !partial.has(j) && !over.has(j);
       if (!partial.has(n)) return n;
       for (let j = n - 1; j >= 0; j--) if (t.filters[j] === t.filters[n] && whole(j)) return j;
@@ -5716,11 +5724,18 @@ onmessage = async e => {
   const strength = () => { const s = S(); return !s || !s.get("movies.colorSmooth") ? 0 : Math.max(0, Math.min(100, s.get("movies.colorSmoothStrength") ?? 100)) / 100; };
   const urls = [];
   const stats = { pictures: 0, moved: 0, ms: 0, last: null };
-  function pixels(im) {
+  // The picture's bytes, read through an ImageBitmap that is given back at once. Drawn straight from the <img> into
+  // this main-memory canvas, the browser keeps its own decoded copy of every picture read (4 MB for a 1024 px one):
+  // Chrome held about 120 of them, 500 MB, after a minute of playback, and decoded each on the main thread. The
+  // bytes read are the same (bench/page_memory_checks.cjs compares the two ways).
+  async function pixels(im) {
     const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height;
     if (!W || !H) return null;
     const c = document.createElement("canvas"); c.width = W; c.height = H;
-    const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0);
+    const g = c.getContext("2d", { willReadFrequently: true });
+    let bmp = null;
+    try { if (typeof createImageBitmap === "function") bmp = await createImageBitmap(im); } catch (e) {}   // (then as before)
+    try { g.drawImage(bmp || im, 0, 0); } finally { if (bmp) bmp.close(); }
     return { c, g, W, H, img: g.getImageData(0, 0, W, H) };
   }
   // a run of pictures: one per camera window, its color pictures' palettes by target, in mission time
@@ -5739,17 +5754,17 @@ onmessage = async e => {
       return i < 0 ? null : wanted(all.map(([, e]) => e.st), i, SPAN);
     };
     return {
-      // a picture looked ahead to (or one shown): its palette is kept for its neighbours
-      note(im, p) {
-        const g = groups.get(p.group);
-        if (g && g.has(p.id)) return;
-        const px = pixels(im);
-        if (px) note(p, palette(px.img.data, px.W, px.H));
+      // a picture looked ahead to (or one shown): its palette is kept for its neighbours (once its bytes are read)
+      async note(im, p) {
+        const had = () => { const g = groups.get(p.group); return !!g && g.has(p.id); };
+        if (had()) return;
+        const px = await pixels(im);
+        if (px && !had()) note(p, palette(px.img.data, px.W, px.H));
       },
       // the picture p as shown here: a new Image with its colors moved, or null when it stays as it is
       async apply(im, p) {
         const s = strength(), t0 = performance.now();
-        const px = pixels(im);
+        const px = await pixels(im);
         if (!px) return null;
         const own = palette(px.img.data, px.W, px.H);
         note(p, own);
@@ -6699,6 +6714,9 @@ function targetLabel(k) {
       });
     }
     for (const [o, src] of occluders) {
+      // (a moon made as a sphere takes its shape model when that arrives, after the page is up: the occluder takes it
+      // too. Left as the sphere, it sat at the model's largest radius and cut the orbit line short of the moon)
+      if (o.geometry !== src.geometry) o.geometry = src.geometry;
       src.updateMatrixWorld(true); o.matrix.copy(src.matrixWorld); o.matrixWorldNeedsUpdate = true;
       // bodies off stage (Venus after the cruise, Saturn's moons before it) must not block lines
       let vis = true; for (let n = src; n; n = n.parent) vis = vis && n.visible;
@@ -7998,10 +8016,13 @@ function targetLabel(k) {
     const noteAhead = (key, im) => {
       const w = nextViews.get(key);
       if (!csRun || !w || w.here || !colourPic(w) || !CS.strength()) return;
-      try { csRun.note(im, csOf(w)); } catch (e) { return; }
-      if (state.playing || !shown || shown.warm || !colourPic(shown) || csOf(shown).group !== csOf(w).group) return;
-      clearTimeout(csAgain);
-      csAgain = setTimeout(() => { if (!state.playing && want && shown && shownKey === want.key && colourPic(shown)) { shownKey = null; pump(); } }, 400);
+      const p = csOf(w);
+      // (its palette is in once its bytes are read, a moment later: colour-smooth.html's pixels)
+      csRun.note(im, p).then(() => {
+        if (state.playing || !shown || shown.warm || !colourPic(shown) || csOf(shown).group !== p.group) return;
+        clearTimeout(csAgain);
+        csAgain = setTimeout(() => { if (!state.playing && want && shown && shownKey === want.key && colourPic(shown)) { shownKey = null; pump(); } }, 400);
+      }, () => {});
     };
     function viewOf(k, et, sz) {
       // the processing level: Raw, the archive frame; Processed, the frame through the pipeline on its own; Color,
@@ -17452,7 +17473,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"4c13f6cd0ad9";
+  const BUILD = /*BUILD*/"23e63dcdd40f";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
@@ -18339,24 +18360,45 @@ const bitmapLoader = typeof createImageBitmap === "function" && THREE.ImageBitma
 function loadTexture(url, onLoad, onError) {
   const plain = () => texLoader.load(url, onLoad, undefined, onError);
   if (!bitmapLoader) return plain();
-  bitmapLoader.load(url, bmp => { const t = new THREE.CanvasTexture(bmp); t.flipY = false; onLoad(t); }, undefined, plain);
+  bitmapLoader.load(url, bmp => {
+    const t = new THREE.CanvasTexture(bmp); t.flipY = false;
+    t.onUpdate = () => { t.onUpdate = null; t.image = { width: bmp.width, height: bmp.height }; bmp.close(); };
+    onLoad(t);
+  }, undefined, plain);
 }
+// A body's map is fetched and decoded when the body is first in the scene (mapWanted, from the frame loop), not when
+// the page opens: Venus, Earth, the Moon, Jupiter and its moons are in it only during the cruise, and a decoded 2k
+// map is 8 MB here and 11 MB on the graphics card.
+const mapLoads = {};   // body -> { asked, ask(), drop() }
 function loadMap(name, uniforms) {
   const f = TEX_FILES[name]; if (!TEX_ON || !f) return;
   // Hyperion's and Venus's maps only exist up to 2k
   const dir = (name === "HYPERION" || name === "VENUS") && TEX_DIR.endsWith("4k/") ? "data/textures/2k/" : TEX_DIR;
-  loadTexture(dir + f + ".webp", t => {
-    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    t.wrapS = THREE.RepeatWrapping;
-    uniforms.map.value = t; uniforms.hasMap.value = 1;
-  }, () => console.warn("texture missing for " + name));
+  const w = mapLoads[name] = { asked: false };
+  w.ask = () => {
+    const mine = w.asked = {};   // (this asking: a map that arrives after a drop is another asking's, and is let go)
+    loadTexture(dir + f + ".webp", t => {
+      if (w.asked !== mine) { if (t.image && t.image.close) t.image.close(); t.dispose(); return; }
+      t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+      t.wrapS = THREE.RepeatWrapping;
+      uniforms.map.value = t; uniforms.hasMap.value = 1;
+    }, () => console.warn("texture missing for " + name));
+  };
+  // a lost graphics context takes the map with it: the body goes back to its plain look and asks again
+  w.drop = () => { if (uniforms.map.value) uniforms.map.value.dispose(); uniforms.map.value = null; uniforms.hasMap.value = 0; w.asked = false; };
 }
-// shape models: "CMS1", nvert, nidx, int16 xyz (fraction of max radius, body axes), uint16 uv, uint16/uint32 indices
+function mapWanted(name) { const w = mapLoads[name]; if (w && !w.asked) w.ask(); }
+renderer.domElement.addEventListener("webglcontextlost", () => { for (const name in mapLoads) mapLoads[name].drop(); });
+// shape models: "CMS1", nvert, nidx, int16 xyz (fraction of max radius, body axes), uint16 uv, uint16/uint32 indices.
+// The twelve are 2 MB, and the first view does not wait for them: they are asked at low priority, behind the
+// trajectory and the first pictures, and a moon made before its model is in is a sphere of its radii until then
+// (shapeIn). Waited for, they held the page back by the time the link takes to carry them (a second and a half at
+// 10 Mbit) for moons that are dots at most moments.
 async function loadShapes() {
   if (!TEX_ON) return;
   await Promise.all(Object.entries(SHAPES).map(async ([name, url]) => {
     try {
-      const r = await fetch(url); if (!r.ok) throw new Error(r.status);
+      const r = await fetch(url, { priority: "low" }); if (!r.ok) throw new Error(r.status);
       const s = atob((await r.text()).trim()), u = new Uint8Array(s.length);
       for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i);
       const dv = new DataView(u.buffer), nv = dv.getUint32(4, true), ni = dv.getUint32(8, true);
@@ -18368,10 +18410,18 @@ async function loadShapes() {
       g.setIndex(new THREE.BufferAttribute(ix, 1));
       g.computeVertexNormals();
       shapeGeom[name] = g;
+      shapeIn(name);
     } catch (err) { console.warn("shape model not loaded for " + name, err); }
   }));
 }
-const shapesLoading = loadShapes();
+// a moon made as a sphere takes its model once it is in (updateBodies sizes it by m.shape from its next frame on)
+function shapeIn(name) {
+  const m = meshes[name];
+  if (!m || m.shape) return;
+  m.mesh.geometry.dispose(); m.mesh.geometry = shapeGeom[name];
+  m.mat.uniforms.shape.value = 1; m.shape = true;
+}
+loadShapes();
 const RING_IN = 66900, RING_OUT = 140600;
 function ringTexture() {
   const N = 2048, c = document.createElement("canvas"); c.width = N; c.height = 1;
@@ -18427,11 +18477,72 @@ function buildSky() {
   skyMesh.matrix.copy(skyMesh.userData.basis);
   skyMesh.renderOrder = -1000; skyMesh.frustumCulled = false; skyMesh.visible = false;
   scene.add(skyMesh);
-  texLoader.load("data/textures/sky/sky_" + tier + ".webp", t => {
+  const url = "data/textures/sky/sky_" + tier + ".webp";
+  const up = t => { mat.uniforms.map.value = t; skyMesh.visible = true; starPts.visible = false; };
+  const whole = () => texLoader.load(url, t => {
     t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    mat.uniforms.map.value = t; skyMesh.visible = true; starPts.visible = false;
+    up(t);
   }, undefined, () => console.warn("sky map missing for " + tier));
+  // (8k only: a 4k map's upload is 32 MB, a 2k one's 8 MB, the size of a strip)
+  const strips = tier === "8k" && skyStripsOk();
+  let asking = null;   // (the sending under way: one a lost context cut short is another's, and is let go)
+  const load = () => {
+    if (!strips) return whole();
+    const mine = asking = {};
+    skyInStrips(url).then(t => { if (asking === mine) up(t); else t.dispose(); },
+      e => { if (asking === mine) { console.warn("sky map in strips failed (" + e + "): loading it whole"); whole(); } });
+  };
+  load();
+  // a lost graphics context takes a map sent in strips with it (its pixels are not kept here): the painted stars
+  // until it is up again
+  if (strips) renderer.domElement.addEventListener("webglcontextrestored", () => {
+    if (mat.uniforms.map.value) mat.uniforms.map.value.dispose();
+    mat.uniforms.map.value = null; skyMesh.visible = false; starPts.visible = true; load();
+  });
   if (window.cassiniSettings) cassiniSettings.on("view.skyBrightness", v => { uSkyGain.value = v; });
+}
+// The 8k map goes to the graphics card in strips, a strip a frame. Sent whole (one texImage2D of 8192 x 4096), Chrome
+// keeps the buffer it went through, as large as the map (128 MB), mapped in the page and in its GPU process for as
+// long as the page is open, and the page stands still for the length of the upload. Here the map is decoded off the
+// main thread, each strip goes through a buffer the size of a 2k surface map's, and the decoded map is given back
+// when the last strip is up. The pixels and mipmaps on the card are the same either way
+// (web/cassini-os/bench/page_memory_checks.cjs reads both back and compares them).
+const SKY_STRIP = 256;   // rows a strip: 8192 x 256 x 4 = 8 MB
+// whether createImageBitmap takes imageOrientation (a browser that ignores it would hang the sky upside down): asked
+// by handing it an option it has to read
+function skyStripsOk() {
+  if (typeof createImageBitmap !== "function" || typeof ImageData !== "function" || !renderer.capabilities.isWebGL2) return false;
+  let read = false;
+  try { createImageBitmap(new ImageData(1, 1), { get imageOrientation() { read = true; return "flipY"; } }).then(b => b.close(), () => {}); } catch (e) { return false; }
+  return read;
+}
+async function skyInStrips(url) {
+  THREE.DefaultLoadingManager.itemStart(url);   // (as a loader's: the page hears a map finishing through the manager)
+  let full = null;
+  try {
+    // (low priority, as the browser gives a picture a loader asks for: the first pictures and the year's files go
+    // ahead of the 10.6 MB map on a slow link; a fetch() is high priority unless told)
+    const res = await fetch(url, { priority: "low" });
+    if (!res.ok) throw new Error(res.status);
+    // (flipped here as a loader's texture is by UNPACK_FLIP_Y, which an ImageBitmap ignores: row 0 is the map's bottom)
+    full = await createImageBitmap(await res.blob(), { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "default" });
+    const W = full.width, H = full.height;
+    const t = new THREE.DataTexture(null, W, H, THREE.RGBAFormat, THREE.UnsignedByteType);
+    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.flipY = false; t.generateMipmaps = false;
+    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    t.needsUpdate = true; renderer.initTexture(t);   // its storage on the card: no pixels are sent
+    const at = new THREE.Vector2();
+    for (let y = 0; y < H; y += SKY_STRIP) {
+      const h = Math.min(SKY_STRIP, H - y), strip = await createImageBitmap(full, 0, y, W, h);
+      if (y + h >= H) t.generateMipmaps = true;   // (copyTextureToTexture then makes the mipmaps, once, after the last strip)
+      try { renderer.copyTextureToTexture(at.set(0, y), { image: strip }, t); } finally { strip.close(); }
+      await new Promise(requestAnimationFrame);   // the strip's buffer is free again by the next one
+    }
+    return t;
+  } finally {
+    if (full) full.close();
+    THREE.DefaultLoadingManager.itemEnd(url);
+  }
 }
 
 function makeSaturn(radii) {
@@ -18979,7 +19090,11 @@ function assemble(parts) {
   if (orbitLines) for (const n in orbitLines) orbitLines[n].userData.last = -1e99;
   lastTrailEt = -1e99;
   if ($("mlist").children.length) scrollMoments();
+  if (partIn) { partIn(); partIn = null; }
 }
+// the first part put together (the one under the opening moment): what the first view waits for (load)
+let partIn = null;
+const firstPart = new Promise(r => { partIn = r; });
 // load the years around y; calls made while loading only keep the latest year asked for, and a call made while
 // a download is under way does not wait for it: the chunk under the new moment goes first
 let yearsWake = null;   // ends the current wait when another year is asked for
@@ -19026,9 +19141,19 @@ function requestYears(y) {
 const yearReady = () => !mission || activeYears.includes(partOf(state.et));
 
 async function load(startEt) {
+  // the moments and the probe's track are asked for with the mission's file, not each after the answer before it (a
+  // round trip of the link apiece, with nothing else on it); each answer is used in its turn below
+  const momentsAsked = fetchJson("data/encounters.json");
+  const probeAsked = (async () => {
+    const r = await fetch("data/huygens.json");
+    if (!r.ok) return null;
+    const h = await r.json();
+    return { ...h, track: parseTrack(await fetchBuf(h.file)) };
+  })();
+  momentsAsked.catch(() => {}); probeAsked.catch(() => {});   // (heard below; a file that is missing is no unhandled error)
   try { mission = await fetchJson("data/mission.json"); } catch (err) { mission = null; }
   if (mission) {
-    bodies = mission.bodies; encounters = await fetchJson("data/encounters.json");
+    bodies = mission.bodies; encounters = await momentsAsked;
     coverage = [mission.coverage[0] + 1, mission.coverage[1] - 1];
     // a picture cache of some years only (Cassini OS: studyCoverage): the timeline and Moments keep to them, and a
     // start outside them moves to their first moment
@@ -19039,19 +19164,16 @@ async function load(startEt) {
       encounters = encounters.filter(e => inside(e.et));
       if (!inside(startEt)) startEt = (window.cassiniLandingIn && cassiniLandingIn(inside)) || (encounters.find(e => e.kind === "observation") || encounters[0] || { et: coverage[0] }).et;
     }
-    await requestYears(partOf(Math.min(coverage[1], Math.max(coverage[0], startEt))));
+    // the first view waits for the part under the opening moment only, as the view after a jump does: its neighbours
+    // (four months, 3 MB) are still downloaded right after it and added when they arrive (requestYears). Waiting for
+    // the whole job kept the page back by their download, 0.9 s at 30 Mbit. (A job that ends with nothing loaded
+    // ends the wait too: the error below.)
+    await Promise.race([requestYears(partOf(Math.min(coverage[1], Math.max(coverage[0], startEt)))), firstPart]);
     lastWantedYear = partOf(Math.min(coverage[1], Math.max(coverage[0], startEt)));
     if (!catalog) throw new Error("no mission year could be loaded");
   } else await loadYearFiles();
   // optional: the Huygens probe, separation to the day after landing (kept out of coverage)
-  try {
-    const r = await fetch("data/huygens.json");
-    if (r.ok) {
-      const h = await r.json();
-      probe = { ...h, track: parseTrack(await fetchBuf(h.file)) };
-    }
-  } catch (err) { console.warn("Huygens data not loaded", err); probe = null; }
-  await shapesLoading;
+  try { probe = await probeAsked; } catch (err) { console.warn("Huygens data not loaded", err); probe = null; }
   return startEt;
 }
 // the one-year layout (the artifact build): every file at once
@@ -19224,6 +19346,7 @@ function updateBodies() {
     const m = meshes[name], b = bodies[name];
     m.group.visible = present(name);
     if (!m.group.visible) continue;
+    mapWanted(name);
     relScene(name, m.group.position);
     const k = enlargeOf(name);
     if (name !== "SATURN") {
@@ -19582,6 +19705,7 @@ function updateTrail() {
 // lifted a hair above coarser ones (scaled with viewing distance) so the log depth buffer keeps
 // them in order; black pixels are "no data" and show the level below.
 let hmap = null;
+const HMAP_RANGE = 30, HMAP_ASK = 300;   // scene units from the landing site: where the map shows, and where its pictures are asked for
 const FP_SLOTS = 9;
 function enToBody(B, e, n, liftKm, out) {
   const R = B.R * 1000, x = B.up[0] * R + B.east[0] * e + B.north[0] * n, y = B.up[1] * R + B.east[1] * e + B.north[1] * n, z = B.up[2] * R + B.east[2] * e + B.north[2] * n;
@@ -19612,9 +19736,8 @@ function buildHuygensMap() {
     g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
     g.setIndex(ind);
-    const tex = loader.load(lv.file); tex.anisotropy = 4;
-    const mat = new THREE.ShaderMaterial({
-      uniforms: { map: { value: tex }, sunDir: uSun, uLift: hmap.lift, uIdx: { value: idx } },
+    const mat = new THREE.ShaderMaterial({   // (its picture comes when the camera nears the site: hmap.ask)
+      uniforms: { map: { value: null }, sunDir: uSun, uLift: hmap.lift, uIdx: { value: idx } },
       vertexShader: VHEAD + `uniform float uLift; uniform float uIdx; varying vec2 vUv; varying vec3 vN;
         void main(){ vec3 nrm = normalize(position); vUv = uv; vN = normalize(mat3(modelMatrix) * nrm);
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position + nrm * uLift * uIdx, 1.0);
@@ -19636,6 +19759,16 @@ function buildHuygensMap() {
     hmap.group.add(mesh);
   });
   hmap.levels = M.levels.length;
+  // The levels' pictures (twelve, 4.7 MB) are asked for when the camera first comes within HMAP_ASK of the site, not when
+  // the page opens: they took the connections the first pictures were waiting for, for a map that shows within
+  // HMAP_RANGE of one place on Titan. The map shows once every level has answered (a missing one stays the plain's tan).
+  hmap.ask = () => {
+    hmap.ask = null;
+    let left = M.levels.length;
+    const done = () => { if (!--left) hmap.shown = true; };
+    M.levels.forEach((lv, idx) => loader.load(lv.file, tex => { tex.anisotropy = 4; hmap.group.children[idx].material.uniforms.map.value = tex; done(); },
+      undefined, () => { console.warn("Huygens landing map missing: " + lv.file); done(); }));
+  };
   for (let k = 0; k < FP_SLOTS; k++) {
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(32 * 3), 3));
     const ln = new THREE.LineLoop(g, new THREE.LineBasicMaterial({ color: k ? 0x8ec9ff : 0xffe2a8, transparent: true, opacity: k ? 0.5 * (1 - k / FP_SLOTS) : 1, depthWrite: false }));
@@ -19647,9 +19780,15 @@ function updateHuygensMap() {
   if (!hmap) return;
   const tm = meshes.TITAN;
   hmap.group.quaternion.copy(tm.mesh.quaternion);
-  hmap.group.updateMatrixWorld();
+  // (Titan's own place first: before the first frame is drawn its world matrix is still the identity, which put the
+  // site at the scene's origin, beside the camera, and asked for the pictures at once wherever Titan was)
+  hmap.group.updateWorldMatrix(true, false);
   const site = hmap.site.clone().applyMatrix4(hmap.group.matrixWorld), d = camera.position.distanceTo(site);
-  hmap.group.visible = !state.enlarge && d < 30;
+  // (and not before the opening view is set: main's first update runs with the view still on Titan, the scene's
+  // origin, and the camera not yet placed, so it sits at Titan's centre whatever the moment. Once placed, the camera
+  // is never at the origin: it keeps controls.minDistance from the body it looks at)
+  if (hmap.ask && d < HMAP_ASK && camera.position.lengthSq() > 0) hmap.ask();
+  hmap.group.visible = !!hmap.shown && !state.enlarge && d < HMAP_RANGE;
   if (!hmap.group.visible) return;
   const lift = Math.max(2e-7, d * 2e-5);   // scene units per level
   hmap.lift.value = lift;
@@ -20426,9 +20565,10 @@ function frame(now) {
   const $ = id => document.getElementById(id);
   const FACTS = [{"text": "Cassini was the biggest spacecraft ever sent to another planet: 6.7 m tall, about two stories, and 5.6 metric tons at launch.", "source": "https://www.esa.int/Science_Exploration/Space_Science/Cassini-Huygens/Cassini-Huygens_factsheet2"}, {"text": "Cassini was too heavy to fly straight to Saturn. It spent nearly seven years getting there, slingshotting past Venus twice, then Earth, then Jupiter, to pick up speed.", "source": "https://science.nasa.gov/mission/cassini/the-journey/timeline/"}, {"text": "Cassini was the first spacecraft ever to orbit Saturn. To get captured, it fired its main engine for 96 minutes on arrival in July 2004.", "source": "https://science.nasa.gov/mission/cassini-huygens/"}, {"text": "Cassini had no solar panels. Three nuclear generators turned the heat of decaying plutonium-238 into electricity.", "source": "https://science.nasa.gov/mission/cassini/spacecraft/cassini-orbiter/"}, {"text": "Cassini spent 13 years orbiting Saturn, nearly half a Saturn year, long enough to watch the seasons change.", "source": "https://science.nasa.gov/mission/cassini/about-the-mission/"}, {"text": "In January 2005 the Huygens probe parachuted onto Titan. It is still the only landing ever made on a world in the outer solar system.", "source": "https://science.nasa.gov/mission/cassini/the-journey/timeline/"}, {"text": "After landing on Titan, Huygens ran on batteries and kept sending data for another 72 minutes.", "source": "https://science.nasa.gov/mission/cassini/the-journey/timeline/"}, {"text": "The small moon Enceladus is spraying water vapor and ice into space from warm cracks at its south pole. Cassini caught it in the act in 2005.", "source": "https://science.nasa.gov/mission/cassini/the-journey/timeline/"}, {"text": "Titan has lakes and seas on its surface, but they are liquid methane and other hydrocarbons, not water. Cassini mapped them by radar through the haze.", "source": "https://science.nasa.gov/mission/cassini-huygens/"}, {"text": "Saturn's north pole is ringed by a hexagon: a six-sided jet stream wider than the whole Earth.", "source": "https://science.nasa.gov/mission/cassini/the-journey/timeline/"}, {"text": "On 19 July 2013 Cassini hid in Saturn's shadow and photographed Earth as a tiny dot beyond the rings, while people back home were invited to wave at Saturn.", "source": "https://science.nasa.gov/mission/cassini/spacecraft/cassini-orbiter/imaging-science-subsystem/"}, {"text": "Every picture in the camera windows comes from one of Cassini's two cameras: the narrow-angle telephoto (NAC) and the wide-angle (WAC).", "source": "https://science.nasa.gov/mission/cassini/spacecraft/cassini-orbiter/imaging-science-subsystem/"}, {"text": "Giovanni Cassini found the big dark gap in Saturn's rings that still bears his name. Christiaan Huygens discovered Titan in 1655. The spacecraft and its probe are named after them.", "source": "https://www.esa.int/Science_Exploration/Space_Science/Cassini-Huygens/Cassini-Huygens_factsheet2"}, {"text": "Cassini found new moons hiding in and near the rings, among them Methone, Pallene, Daphnis, Anthe and Aegaeon.", "source": "https://science.nasa.gov/mission/cassini-huygens/"}, {"text": "In its last five months Cassini dived 22 times through the gap between Saturn and its rings, where no spacecraft had ever been.", "source": "https://science.nasa.gov/mission/cassini/grand-finale/overview/"}, {"text": "Cassini's ending was on purpose: it was steered into Saturn so it could never crash into Enceladus or Titan and contaminate them.", "source": "https://science.nasa.gov/mission/cassini/grand-finale/overview/"}, {"text": "Cassini kept sending science during its final plunge, for as long as its thrusters could keep the antenna pointed at Earth. The last signal reached Australia on 15 September 2017.", "source": "https://www.jpl.nasa.gov/news/nasas-cassini-spacecraft-ends-its-historic-exploration-of-saturn"}];
   const SHOW_AFTER = 300, MIN_SHOWN = 700, TIP_EVERY = 8000;
-  const root = $("loadscreen"), cv = root.querySelector("canvas"), status = root.querySelector(".ls-status"), tip = root.querySelector(".ls-tip");
+  const root = $("loadscreen"), status = root.querySelector(".ls-status"), tip = root.querySelector(".ls-tip");
+  let cv = root.querySelector("canvas");
   const slow = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let busySince = null, shownAt = 0, shown = false, hideTimer = 0, tipTimer = 0, raf = 0, lastT = 0;
+  let busySince = null, shownAt = 0, shown = false, hideTimer = 0, tipTimer = 0, raf = 0, lastT = 0, dropTimer = 0;
   let renderer = null, scene = null, cam = null, spin = null, modelJob = null;
   // a shuffled deck of facts, so each load shows a new one
   const deck = FACTS.map((f, i) => i);
@@ -20497,9 +20637,19 @@ function frame(now) {
     if (renderer || !window.THREE) return;
     renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
     renderer.setPixelRatio(1); renderer.setSize(cv.width, cv.height, false); renderer.setClearColor(0x000000, 0);
+    if (scene) return;   // (the model and its camera are kept across a drop)
     scene = new THREE.Scene(); spin = new THREE.Group(); spin.rotation.z = 0.08; scene.add(spin);
     cam = new THREE.PerspectiveCamera(14, cv.width / cv.height, 0.1, 40); cam.position.set(0, 1.2, 8); cam.lookAt(0, 0, 0);
     loadModel();
+  }
+  // The screen's own WebGL context is given back once it has been hidden a while: it held its drawing buffers (about
+  // 45 MB with multisampling) and a context of the few a page may have for as long as the page was open, to draw a
+  // model nobody sees. The next show makes it again, on a new canvas (one whose context was let go takes no other).
+  const DROP_AFTER = 5000;
+  function drop() {
+    if (!renderer || shown) return;
+    renderer.dispose(); renderer.forceContextLoss(); renderer = null;
+    const fresh = cv.cloneNode(false); cv.replaceWith(fresh); cv = fresh;
   }
   function draw(now) {
     raf = shown ? requestAnimationFrame(draw) : 0;
@@ -20510,7 +20660,7 @@ function frame(now) {
   }
 
   function show() {
-    shown = true; shownAt = performance.now(); clearTimeout(hideTimer);
+    shown = true; shownAt = performance.now(); clearTimeout(hideTimer); clearTimeout(dropTimer);
     root.hidden = false; requestAnimationFrame(() => root.classList.add("on"));
     setup(); showTip();
     clearInterval(tipTimer); tipTimer = setInterval(rotateTip, TIP_EVERY);
@@ -20520,6 +20670,7 @@ function frame(now) {
     shown = false; clearInterval(tipTimer);
     root.classList.remove("on");
     hideTimer = setTimeout(() => { root.hidden = true; }, 400);
+    clearTimeout(dropTimer); dropTimer = setTimeout(drop, DROP_AFTER);
   }
   // ---------- a slow load is reported to the frame server (POST /jumplog, kept in its jump-log.jsonl); not on the public site ----------
   // so a wait that only happens now and then can be looked into afterwards: each data file's timings (waiting for

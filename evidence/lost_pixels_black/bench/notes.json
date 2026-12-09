@@ -1,0 +1,23 @@
+{
+ "ringsFA-mosaic": "Black up where tiles' lost pixels had pulled it under the rings' sky; blind Fable: better (pink tile patches and the blown block gone)",
+ "earthsmiled-mosaic": "Black up a little (lost pixels under the sky out); blind Fable: better on the first run, the same on the rerun",
+ "ringmosaic04-mosaic": "Black up: ring gaps go black and the rings gain contrast; the 'light now black' is the lifted gaps. Blind Fable: better (faintest inner ring material close to crushed; noted)",
+ "storm143-mosaicmovie": "Scale nudged; no visible difference (blind Fable: same)",
+ "shadow-mosaic": "Scale nudged (largest change 19 levels); blind Fable: same",
+ "jupiter-atmos-mosaic": "Scale nudged; blind Fable: same",
+ "iapetus-mosaic": "Scale nudged; blind Fable: same",
+ "titan-cloud-mosaic": "Black up to the disc's darkest real pixels: terminator shading and blue limb haze return; the left tiles fade near black (the dark side). Blind Fable: better",
+ "june2004-mosaic": "The green-tinted sky (GRN pass black pulled under by lost lines, the 'June 2004 green square') goes black; blind Fable: better",
+ "enceladus144-mosaic": "Scale nudged; plume kept; blind Fable: same",
+ "halo024F-mosaicmovie": "Scale nudged; blind Fable: same",
+ "halo024C-mosaicmovie": "Scale nudged (clipped 7.31% -> 7.63%); blind Fable: same",
+ "rpx048-mosaicmovie": "Tile backgrounds slightly darker; blind Fable: same / slightly better",
+ "titan-s09-mosaicmovie": "Scale nudged; blind Fable: same",
+ "halo024D-mosaicmovie": "Scale nudged; blind Fable: same",
+ "featrak238-mosaicmovie": "Scale nudged; broken on both sides (blue/yellow block, a separate known defect); blind Fable: same",
+ "featmap238-mosaicmovie": "Gray tile slab in the sky above Saturn goes black (the 'light now black'); rings were already blown on main; blind Fable: better",
+ "approach00A-mosaicmovie": "Greenish-gray slab in the sky below the limb goes black; blind Fable: better",
+ "npoledyn095-mosaicmovie": "Empty-sky squares: black up, white down; still gray squares either way. Blind Fable: better on the rerun, main on the first run (low confidence both times)",
+ "iapetus025-mosaic": "Known trade-off. The lost pixels had widened the sky-noise margin, setting black above the sky (sky drawn at 0). With them out, black is at the sky plus the true margin and the sky draws at 1-3 levels, showing the tiles' faint grid; blind Fable prefers main (high). scene_dark: base unjudged (an all-zero picture), candidate judged; the mosaic-as-it-builds is dark on both sides",
+ "mimas015-mosaic": "Scale nudged; no pixel moved more than 8 levels"
+}
