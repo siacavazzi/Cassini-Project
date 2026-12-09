@@ -3395,7 +3395,7 @@ def _lost_out(iof, lbl, valid=None):
     less the bias and dark: below the sky (-5e-5 I/F in Jupiter 2000's satellite search, 8 to 20% of every frame), and
     the pass's black went to it, 2e-5 under a sky of empty space, so on gamma 3 over a faint pass's white that sky drew
     a flat mid gray (Sam 12-08: SATSRCHA000's mosaics a light-gray slab). The tiles leave those pixels out (their
-    alpha); the scale now does too. A frame that lost less than LOST_SHARE is as before: the black is the 1st percentile,
+    alpha); the scale now does too, for the lost pixels under that median. A frame that lost less than LOST_SHARE is as before: the black is the 1st percentile,
     which so few lost pixels can only nudge, and every summed frame counts its first and last columns as lost (0.4%), so
     without that floor nearly every pass's scale (and its tiles' names) would move by a hair and the whole mission be
     drawn again for nothing."""
@@ -3411,7 +3411,12 @@ def _lost_out(iof, lbl, valid=None):
     v = valid[::4, ::4]
     if not v.any() or 1 - v.mean() < LOST_SHARE:
         return q
-    q[~v] = np.median(q[v])
+    # (only the lost pixels under the rest's median: they are what dragged the black under the sky. A lost pixel above
+    # it (a line the decompressor garbled, a flat filled one) is left as it was, so this can only raise a black, never
+    # lower it under a sky the old scale put at black: Iapetus 025IA HILLSPHEF001 went from a black sky to one with its
+    # tiles' faint grid when they were taken out too)
+    med = np.median(q[v])
+    q[~v & (q < med)] = med
     return q
 
 

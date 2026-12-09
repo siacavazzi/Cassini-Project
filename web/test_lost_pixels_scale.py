@@ -39,6 +39,11 @@ assert np.array_equal(om._lost_out(sky, Label(np.ones((1024, 1024), bool))), sky
 assert np.array_equal(om._lost_out(iof, Label(None)), before)
 # a mask of another size (a summed frame's at the camera's size) is not used
 assert np.array_equal(om._lost_out(iof, Label(valid[::2, ::2])), before)
+# a lost pixel above the rest's median (a garbled line) is left as it was: the black can only go up
+bright = iof.copy()
+bright[880:900, :] = 5e-5
+got = om._lost_out(bright, Label(valid))
+assert np.array_equal(got[220:225], bright[::4, ::4][220:225]) and float(got[230, 0]) == float(np.median(bright[::4, ::4][valid[::4, ::4]]))
 # a frame that lost less than LOST_SHARE (a summed frame's first and last columns): exactly as before
 few = np.ones((1024, 1024), bool)
 few[:, :4] = False                         # 0.4% of the frame
