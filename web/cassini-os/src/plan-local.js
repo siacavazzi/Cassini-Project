@@ -453,7 +453,36 @@
     const c = opt.cut || {};
     const drop = new Set(c.drop || []), targets = new Set(c.targets || []), filters = new Set(c.filters || []);
     if (!drop.size && !targets.size && !filters.size) return pics;
-    return pics.filter(e => !drop.has(e.id) && (!targets.size || targets.has(e.target || "UNKNOWN")) && (!filters.size || filters.has(e.filters)));
+    const gone = dropped(drop);
+    return pics.filter(e => !gone(e.id) && (!targets.size || targets.has(e.target || "UNKNOWN")) && (!filters.size || filters.has(e.filters)));
+  }
+  // whether a frame is one the cut removed by hand (export.dropped): a word is a frame's name, or a run FIRST..LAST,
+  // every frame of that camera (the name's first letter) named from FIRST to LAST as text compares
+  function dropped(words) {
+    const ids = new Set(), runs = {};
+    for (const w of words) {
+      const i = w.indexOf("..");
+      if (i < 0) { ids.add(w); continue; }
+      const a = w.slice(0, i), b = w.slice(i + 2);
+      if (a && b && a[0] === b[0] && a <= b) (runs[a[0]] || (runs[a[0]] = [])).push([a, b]);
+    }
+    const first = {}, last = {};
+    for (const cam in runs) {
+      const rs = runs[cam].sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : x[1] < y[1] ? -1 : x[1] > y[1] ? 1 : 0)), joined = [];
+      for (const [a, b] of rs) {
+        const end = joined[joined.length - 1];
+        if (end && a <= end[1]) { if (b > end[1]) end[1] = b; } else joined.push([a, b]);
+      }
+      first[cam] = joined.map(r => r[0]); last[cam] = joined.map(r => r[1]);
+    }
+    return id => {
+      if (ids.has(id)) return true;
+      const f = first[id[0]];
+      if (!f) return false;
+      let lo = 0, hi = f.length;   // (the last run starting at or before id)
+      while (lo < hi) { const m = (lo + hi) >> 1; if (f[m] <= id) lo = m + 1; else hi = m; }
+      return lo > 0 && id <= last[id[0]][lo - 1];
+    };
   }
   function timing(pics, fps) {
     const gaps = [];
