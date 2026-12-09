@@ -39,6 +39,10 @@ assert np.array_equal(om._lost_out(sky, Label(np.ones((1024, 1024), bool))), sky
 assert np.array_equal(om._lost_out(iof, Label(None)), before)
 # a mask of another size (a summed frame's at the camera's size) is not used
 assert np.array_equal(om._lost_out(iof, Label(valid[::2, ::2])), before)
+# a frame that lost less than LOST_SHARE (a summed frame's first and last columns): exactly as before
+few = np.ones((1024, 1024), bool)
+few[:, :4] = False                         # 0.4% of the frame
+assert np.array_equal(om._lost_out(iof, Label(few)), before)
 # and the dark sky pass_scale measures the black on is the sky, not the lost band
 assert float(np.median(after[om._dark_sky(after)])) > 0
 print("ok")
