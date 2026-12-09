@@ -11637,13 +11637,24 @@ function targetLabel(k) {
         const n = { N: 0, W: 0 }; p.pictures.forEach(e => n[e.cam]++);
         // measured on the Mac Mini: about 0.065 MB a second of film at 1024 x 1072, 0.11 at 2048 x 1072, sound included
         // (a Full film, mostly a mosaic's dark sky, about half that a pixel: 3.6 MB for 19 s at 3078 x 3222)
-        const mb = p.frames ? Math.max(0.1, p.seconds * (0.03 + (p.full ? 0.017 : 0.035) * p.width * p.height / (1024 * 1072))) : 0;
+        // A film made in this browser (the public site) is bigger: its encoder is given a bitrate, not a quality.
+        // Measured in Chrome on a MacBook, 2026-12-08: at 1024 x 1072, 0.09 to 0.14 MB a second (25 to 33 MB for 4 min
+        // 37 s, 280 MB for 33 min); at 2048 x 1072, 0.15 (783 MB for 85 min). The line said a half to two thirds of it
+        const area = p.width * p.height / (1024 * 1072);
+        const mb = p.frames ? Math.max(0.1, p.seconds * (PUB() && !p.full ? 0.06 + 0.05 * area : 0.03 + (p.full ? 0.017 : 0.035) * area)) : 0;
+        // A long film made here: it is held in this browser's memory until it is saved, with the pictures on their way
+        // into it. Chrome's memory peaked at 3.3 GB for 1,373 pictures, 6.3 GB for 12,998 and 8.7 GB for 24,830 (the 85
+        // min film, 821 MB) on a 48 GB MacBook: about 3 GB and a quarter more for every 1,000 pictures (hereGB). Not
+        // tried on a computer with less, where the tab may stop part way with nothing saved, so from HERE_LONG
+        // pictures the plan says what it takes (and what this device has, where the browser tells: Chrome, up to 8 GB)
+        const dm = navigator.deviceMemory || 0, need = hereGB(p.count);
+        const long = PUB() && p.count >= HERE_LONG ? `<br><span class="warn">A long film: this browser makes it in memory, about ${need} GB for this one${dm && dm < 8 && dm < need ? ` (this device has about ${dm} GB)` : ""}. With less free the tab may stop part way and nothing is saved; a shorter stretch is safer.</span>` : "";
         const edited = window.cassiniMovieCut && window.cassiniMovieCut() ? " · edited in the Movie Editor" : "";
         // Boomerang: suggested (not turned on) for a film under BOOM_SUGGEST seconds of three pictures or more
         const suggest = !p.boomerang && !opt("export.boomerang", false) && p.count >= 3 && p.seconds < BOOM_SUGGEST;
         $("exboomw").classList.toggle("suggest", suggest);
         const boom = p.boomerang ? " · boomerang (forward, then back)" : suggest ? `<br><span class="tip">A short film: Boomerang plays it forward, then back, to linger on it.</span>` : "";
-        $("exsum").innerHTML = p.count ? `${p.count.toLocaleString()} pictures (NAC ${n.N.toLocaleString()}, WAC ${n.W.toLocaleString()}) · film ${fmtDur(p.seconds)} at ${p.width + (viewOn() ? viewPane(p) : 0)}×${p.height}${viewOn() ? " with the 3D view" : ""} · about ${mb.toFixed(mb < 10 ? 1 : 0)} MB${p.seconds > SOUND_MOST ? " · without sound (over 30 min)" : ""}${edited}${boom}${fullNote(p.full)}` : `<span class="warn">No pictures in this stretch.</span>`;
+        $("exsum").innerHTML = p.count ? `${p.count.toLocaleString()} pictures (NAC ${n.N.toLocaleString()}, WAC ${n.W.toLocaleString()}) · film ${fmtDur(p.seconds)} at ${p.width + (viewOn() ? viewPane(p) : 0)}×${p.height}${viewOn() ? " with the 3D view" : ""} · about ${mb.toFixed(mb < 10 ? 1 : 0)} MB${p.seconds > SOUND_MOST ? " · without sound (over 30 min)" : ""}${edited}${boom}${long}${fullNote(p.full)}` : `<span class="warn">No pictures in this stretch.</span>`;
         $("exgo").disabled = !p.count;
         if (PUB() && p.count && !(await videoCodec(p.width, p.height))) { $("exsum").innerHTML += `<br><span class="warn">${NO_CODEC}</span>`; $("exgo").disabled = true; }
       } catch (err) { $("exsum").innerHTML = `<span class="warn">${PUB() ? `Could not plan the film: ${err.message || err}` : `No frame server at ${FRAMES}.`}</span>`; }
@@ -11734,6 +11745,11 @@ function targetLabel(k) {
   // ~1.4 GB), so a longer film (a month of pictures) is saved silent, as the plan's summary says, instead of
   // taking the tab down with it
   const SOUND_MOST = 30 * 60;
+  // a film made here of this many pictures or more says what memory it takes before it starts (estimate)
+  const HERE_LONG = 8000, hereGB = n => Math.round(3 + n / 4000);
+  // a film that did not fit: the browser refuses the memory (a RangeError, "Array buffer allocation failed", "out of memory")
+  const NO_ROOM = "The film did not fit in this browser's memory. Try a shorter stretch, or one camera.";
+  const noRoom = err => err instanceof RangeError || /alloc|out of memory/i.test(String((err && err.message) || err));
   const BOOM_SUGGEST = 1;   // seconds: a film shorter than this has Boomerang suggested
   async function soundtrack(id, plan) {
     const snd = window.cassiniSound;
@@ -12291,12 +12307,16 @@ function targetLabel(k) {
       if (space) space.end();
       try { if (shown) shown.vf.close(); venc.close(); } catch (e) {}
       console.warn("export here", err);
-      setState(`Failed here: ${err.message || err}`, 0);
+      setState(noRoom(err) ? NO_ROOM : `Failed here: ${err.message || err}`, 0);
       return null;
     }
-    const blob = new Blob([lastHeld(target.buffer, lastHold / 1e6)], { type: "video/mp4" }), took = (performance.now() - t0) / 1000;
+    // (the film whole, once more: where a film too big for the browser's memory is refused when the making was not)
+    let blob;
+    try { blob = new Blob([lastHeld(target.buffer, lastHold / 1e6)], { type: "video/mp4" }); }
+    catch (err) { console.warn("export here", err); setState(noRoom(err) ? NO_ROOM : `Failed here: ${err.message || err}`, 0); return null; }
+    const took = (performance.now() - t0) / 1000;
     return { blob, took, audio: !!ac, made: { kinds, codec: vc.codec, audio: ac ? ac.codec : null, seconds: took, bytes: blob.size, frames: at, width: W, height: H, view: !!VW,
-      ...(viewEts ? { views: viewEts.length, viewOff: viewEts.reduce((m, [a, b]) => Math.max(m, Math.abs(a - b)), 0), viewSpan: viewEts.length ? Math.max(...viewEts.map(v => v[1])) - Math.min(...viewEts.map(v => v[1])) : 0 } : {}) } };
+      ...(viewEts ? { views: viewEts.length, viewOff: viewEts.reduce((m, [a, b]) => Math.max(m, Math.abs(a - b)), 0), viewSpan: viewEts.length ? viewEts.reduce((m, v) => Math.max(m, v[1]), -Infinity) - viewEts.reduce((m, v) => Math.min(m, v[1]), Infinity) : 0 } : {}) } };
   }
   // the soundtrack's AudioBuffer (soundtrack's, kept here instead of sent)
   async function soundOf(plan) {
@@ -17421,7 +17441,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"0917589b5137";
+  const BUILD = /*BUILD*/"317edbc6c4b3";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
