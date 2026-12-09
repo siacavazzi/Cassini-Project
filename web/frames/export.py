@@ -44,6 +44,7 @@ picture list, and handed to the job as a WAV, which ffmpeg adds as AAC.
   CASSINI_DATA=... python web/frames/export.py 2006-09-15T14:32 2006-09-15T17:12 --cams W --out shadow.mp4
 """
 import argparse
+import bisect
 import calendar
 import hashlib
 from collections import Counter
@@ -636,8 +637,45 @@ def cut(pics, opt):
     drop, targets, filters = set(c.get("drop", ())), set(c.get("targets", ())), set(c.get("filters", ()))
     if not (drop or targets or filters):
         return pics
-    return [e for e in pics if e["id"] not in drop and (not targets or (e["target"] or "UNKNOWN") in targets)
+    gone = dropped(drop)
+    return [e for e in pics if not gone(e["id"]) and (not targets or (e["target"] or "UNKNOWN") in targets)
             and (not filters or e["filters"] in filters)]
+
+
+def dropped(words):
+    """Whether a frame is one the cut removed by hand, from the cut's words: a frame's name, or a run FIRST..LAST,
+    which is every frame of that camera (the name's first letter) named from FIRST to LAST as text compares, the order
+    the frames were taken in. The Movie Editor writes three or more removed frames in a row as a run: Keep only on a
+    long stretch removes thousands, and their names one by one made an address no server opens (200 kept of 24,830: a
+    294,000-character cut; 2026-12-08). A run whose two names are of different cameras, or the wrong way round, means
+    nothing. plan-local.js reads the words the same way."""
+    ids, runs = set(), {}
+    for w in words:
+        a, sep, b = w.partition("..")
+        if not sep:
+            ids.add(w)
+        elif a and b and a[0] == b[0] and a <= b:
+            runs.setdefault(a[0], []).append((a, b))
+    first, last = {}, {}
+    for cam, rs in runs.items():        # (runs that overlap, as a hand-written address may have them: joined)
+        rs.sort()
+        joined = []
+        for a, b in rs:
+            if joined and a <= joined[-1][1]:
+                joined[-1] = (joined[-1][0], max(joined[-1][1], b))
+            else:
+                joined.append((a, b))
+        first[cam], last[cam] = [a for a, _ in joined], [b for _, b in joined]
+
+    def gone(i):
+        if i in ids:
+            return True
+        f = first.get(i[:1])
+        if not f:
+            return False
+        k = bisect.bisect_right(f, i) - 1
+        return k >= 0 and i <= last[i[:1]][k]
+    return gone
 
 
 def rate_of(fps):
