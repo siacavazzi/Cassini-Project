@@ -131,8 +131,9 @@ Routes:
                                a movie export's plan (web/frames/export.py): its pictures, when each shows in the
                                film, the film's length and size; nothing is made. Each picture's src is the address of
                                the picture the film shows for it (the Movie Editor shows and downloads it).
-                               &drop=ID,ID&targets=JUPITER,IO&filters=CL1/GRN,...: the Movie Editor's cut (frames taken
-                               out, only these targets and filter pairs kept); &edit=ex:0.3,sa:20,...: its look on every
+                               &drop=ID,ID,FIRST..LAST&targets=JUPITER,IO&filters=CL1/GRN,...: the Movie Editor's cut (frames
+                               taken out, FIRST..LAST every frame of that camera from one to the other; only these
+                               targets and filter pairs kept); &edit=ex:0.3,sa:20,...: its look on every
                                picture (a Cassini Studio recipe's color part, web/frames/studio_look.py);
                                &pictures=movie|color|processed|raw: what each frame shows (as the windows show it, full
                                color sets only, each frame processed alone, each frame raw); &list=1: every frame however
