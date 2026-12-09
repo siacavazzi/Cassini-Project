@@ -10,6 +10,8 @@
 //   - the wheel pans without changing the zoom; zoom out and in double and halve it; "Mission" fits the whole coverage
 //   - playback at 10 min/s crosses the 7-day stretch in 3 to 5 s of playback (the clock alone, 60 steps a second)
 //     and not in movie mode's or the body view's place (they keep their own rules)
+//   - the zoom stays put through page turns while following (as the body reel turns them), setView at the zoom
+//     (a gallery item, a link) and a visit to a body's view and back
 //   - the tooltip over a quiet stretch says how long it was
 //   - on a phone (390 px) a tap on the timeline moves the clock to the time under the finger, past squeezed stretches
 let pw; try { pw = require("playwright-core"); } catch (e) { pw = require("playwright"); }
@@ -95,6 +97,17 @@ const T = "2010-06-15T00:00:00";
   const tlOnly = await E(p, `(() => { let et = utcToEt("2010-06-13T14:00:00"); const e0 = et; for (let i = 0; i < 60; i++) et = studyAdvance(et, 1 / 60, 600); return et - e0; })()`);
   ok(Math.abs(tlOnly - 600) < 1, `"Timeline only": playback keeps its speed (${tlOnly.toFixed(1)} s in a second)`);
   await E(p, 'cassiniSettings.set("timeline.quiet", "both")');
+
+  // the zoom stays put: page turns while following (the body reel turns pages the same way), setView at the zoom
+  // (a gallery item's goTo), and a visit to a body's view and back
+  const keep = await E(p, `(async () => { setView(604800, utcToEt("${T}")); const z0 = tlSpanNow(), out = [];
+    for (let k = 0; k < 5; k++) { state.tlFollow = true; setTime(state.view[1] + 3600); keepNowInView(); out.push(tlSpanNow() / z0); }
+    setView(tlSpanNow(), state.et); out.push(tlSpanNow() / z0);
+    await cassiniBodyMode.enter("ENCELADUS"); await new Promise(r => setTimeout(r, 1500)); cassiniBodyMode.exit(); await new Promise(r => setTimeout(r, 300));
+    out.push(tlSpanNow() / z0); return out; })()`);
+  ok(keep.slice(0, 5).every(r => Math.abs(r - 1) < 1e-6), `on: five page turns keep the zoom (${keep.slice(0, 5).map(r => r.toFixed(3)).join(", ")})`);
+  ok(Math.abs(keep[5] - 1) < 1e-6, `on: setView at the zoom (a gallery item, a link) keeps it (${keep[5].toFixed(3)})`);
+  ok(Math.abs(keep[6] - 1) < 1e-6, `on: leaving a body's view restores the zoom it had (${keep[6].toFixed(3)})`);
 
   // the tooltip
   await E(p, `setView(604800, utcToEt("${T}")); state.tlFollow = true; drawTimeline()`);

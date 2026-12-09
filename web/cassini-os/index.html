@@ -10427,7 +10427,11 @@ function targetLabel(k) {
     // the mission clock follows the reel, so the 3D view shows where Cassini was
     setTime(utcToEt(new Date(s.t * 1000).toISOString()));
     const span = state.view[1] - state.view[0];
-    if (state.et < state.view[0] || state.et > state.view[1] - span * 0.05) setView(span, state.et + span * 0.4);
+    if (state.et < state.view[0] || state.et > state.view[1] - span * 0.05) {
+      // with quiet stretches squeezed (quiet.html) the page turns at the same zoom, now a tenth in from the left
+      if (typeof tlWarpOn === "function" && tlWarpOn()) { state.tlFollow = true; window.tlWarp.keepNow(); }
+      else setView(span, state.et + span * 0.4);
+    }
   }
   // a picture every 1/fps seconds, holding on one until the next has arrived; pictures the server can't make are cut
   function tick(now) {
@@ -12994,7 +12998,7 @@ function targetLabel(k) {
     if (window.cassiniMovie && window.cassiniMovie.on) window.cassiniMovie.stop();
     if (window.cassiniReel && window.cassiniReel.close) window.cassiniReel.close();
     setPlaying(false);
-    const span = state.view ? state.view[1] - state.view[0] : 6 * 3600;
+    const span = state.view ? (typeof tlSpanNow === "function" ? tlSpanNow() : state.view[1] - state.view[0]) : 6 * 3600;   // the zoom (with quiet stretches squeezed, the busy time across)
     setTime(et);
     if (mission) { lastWantedYear = partOf(state.et); await requestYears(lastWantedYear); }
     setTime(et); setView(span, et); updateBodies();
@@ -16259,7 +16263,7 @@ void main() {
   async function enter(n, how = {}) {
     n = String(n).toUpperCase();
     const first = !M.name;
-    if (first) M.saved = { span: state.view[1] - state.view[0] };
+    if (first) M.saved = { span: (typeof tlSpanNow === "function" ? tlSpanNow() : state.view[1] - state.view[0]) };   // the zoom, restored on the way out (quiet.html: the busy time across)
     M.name = n; M.data = null; M.perDay = null; M.sessions = []; M.cur = -2; M.rows = [];
     document.body.classList.add("bodymode");
     if (win.hidden || win.dataset.min) WM.restore(win); else WM.front(win);
@@ -17048,7 +17052,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"6bbbafd0f3fe";
+  const BUILD = /*BUILD*/"0f4bc7a30c17";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {

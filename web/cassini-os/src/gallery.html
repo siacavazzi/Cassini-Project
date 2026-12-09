@@ -566,7 +566,7 @@ body.phone #galtoast { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--app
     if (window.cassiniMovie && window.cassiniMovie.on) window.cassiniMovie.stop();
     if (window.cassiniReel && window.cassiniReel.close) window.cassiniReel.close();
     setPlaying(false);
-    const span = state.view ? state.view[1] - state.view[0] : 6 * 3600;
+    const span = state.view ? (typeof tlSpanNow === "function" ? tlSpanNow() : state.view[1] - state.view[0]) : 6 * 3600;   // the zoom (with quiet stretches squeezed, the busy time across)
     setTime(et);
     if (mission) { lastWantedYear = partOf(state.et); await requestYears(lastWantedYear); }
     setTime(et); setView(span, et); updateBodies();
