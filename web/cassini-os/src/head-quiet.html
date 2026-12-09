@@ -3423,6 +3423,8 @@ function targetLabel(k) {
     const colourText = (s, si) => `${KIND[s.kind]}: ${s.use.map(fname).join(" · ")}${made.has(si) ? ` · ${made.get(si)}` : ""}`;
     // how the server made the composite (its X-Composite header; the request is answered from the browser cache)
     function howMade(w) {
+      // (the set's key as the picture was asked for: more months loading before the answer renumber the sets)
+      const sk = w.set >= 0 ? setKey(w.set) : null;
       fetch(w.key).then(r => JSON.parse(r.headers.get("X-Composite") || "null"), () => null).then(rep => {
         if (!rep || shown !== w) return;
         const n = rep.aligned.filter(a => a === "not aligned" || a === "failed").length, stacked = rep.stacked.reduce((a, b) => a + b, 0) - rep.stacked.length;
@@ -3444,8 +3446,8 @@ function targetLabel(k) {
           left && kept === 2 && catalog.sets[w.set].use.length > 2 ? "TWO-FILTER COLOR · A FILTER COULD NOT BE CALIBRATED" : "";
         if (tag && shownKey === w.key) card.querySelector(".kindtag").textContent = tag;
         // (Color pictures only: a set drawn gray is skipped from now on, and the window moves off it at once)
-        if (tag.startsWith("BLACK AND WHITE") && !greySet(w.set)) {
-          greySets.add(setKey(w.set));
+        if (tag.startsWith("BLACK AND WHITE") && sk && !greySets.has(sk)) {
+          greySets.add(sk);
           if (colourOnly() && shownKey === w.key) { shownKey = null; lastK = -2; update(true); }
         }
         if (catalog.setOf[lastK] === w.set) field("colour").textContent = field("colour").title = colourText(catalog.sets[w.set], w.set);
