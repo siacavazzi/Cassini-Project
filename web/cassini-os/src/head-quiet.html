@@ -2151,7 +2151,22 @@ function targetLabel(k) {
   // With the switch off, P leaves an address as it is and every branch below is as before
   const PUB = window.cassiniPublic === true;
   const P = url => (window.cassiniPublicUrl ? window.cassiniPublicUrl(url) : url);
-  const sliceAsked = fetch(`${FRAMES}/frames/slices.json`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+  // (its revisions: the shards whose pictures a publish wrote over at the same address, asked with x=<rev> from now
+  // on so a browser's year-long copy is not shown; steady-local.html cassiniSetRevisions)
+  const sliceAsked = fetch(`${FRAMES}/frames/slices.json`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null)
+    .then(j => {
+      if (j && window.cassiniSetRevisions) {
+        window.cassiniSetRevisions(j.revisions);
+        // a picture already asked before the answer came (a link that opens straight on a window) is asked again
+        // at its revised address when it has one
+        if (PUB && j.revisions) for (const im of document.querySelectorAll("img[src]")) {
+          if (!im.src.startsWith(FRAMES + "/frames/")) continue;
+          const now = window.cassiniPublicUrl(im.src);
+          if (now !== im.src) im.src = now;
+        }
+      }
+      return j;
+    });
   let sliceDone;
   slice.ready = new Promise(r => { sliceDone = r; });
   window.studyCoverage = async whole => {
@@ -3230,22 +3245,6 @@ function targetLabel(k) {
       const c = catalog.cls[k], pol = /^P\d|^IRP/.test(catalog.f1[k]) || /^IRP/.test(catalog.f2[k]) ? " · polarizer" : "";
       return `<span class="swatch" style="background:${CLS[c][1]}"></span>${catalog.f1[k]}/${catalog.f2[k]}${nmOf(k) ? ` · ${Math.round(nmOf(k))} nm` : ""}${pol}`;
     };
-    // public: whether frame id (catalog index k's pass) is left out of its pass's list, once a list covering its time
-    // is here (true or false; undefined until then, asked for now, shared with the filmstrip)
-    function notTile(k, id) {
-      const o = `${cam}|${passOf(k)}`, t = unix(k);
-      const info = (passInfos.get(o) || []).find(i => t >= i.frames[0][1] - 1 && t <= i.frames[i.frames.length - 1][1] + 1);
-      if (info) return !info.frames.some(f => f[0] === id);
-      const ask = catalog.id[k];
-      if (!filmAsked.has(ask)) {
-        filmAsked.add(ask);
-        fetch(`${FRAMES}/frames/movie/${ask}.json`, { priority: "low" }).then(r => r.ok ? r.json() : null).then(i => {
-          if (!i || !i.frames || !i.frames.length) return;
-          i.key = o; passInfos.set(o, (passInfos.get(o) || []).concat([i]));
-        }).catch(() => {});
-      }
-      return undefined;
-    }
     function filmstrip(k) {
       if (k < 0 || !(playsMovie(k) || playsRolling(k)) || !S.get("movies.filmstrip")) { film.classList.remove("on"); filmInfo = null; return; }
       const o = `${cam}|${passOf(k)}`, t = unix(k);
@@ -3356,10 +3355,24 @@ function targetLabel(k) {
       // and a mosaic asked for (force=1) only where the build stores one (pubMosaic): a movie pass's mosaic is drawn
       // on request, never pre-built (cache completeness check 2026-12-04: 38 of 40 missing), so it stays the movie
       if (PUB && pass && !pubMosaic(w.k)) return;
-      const sz = size(), id = catalog.id[w.set >= 0 && !pass ? catalog.sets[w.set].use[0] : w.k], ask = `${id}:${sz}`;
-      // public: a frame its pass's list (/frames/movie/<id>.json) leaves out is no tile (a second exposure at a
-      // pointing), so the pre-build made no mosaic at it: not asked (the window keeps the frame, as on the 404)
-      if (PUB && notTile(w.k, id)) { noMosaic = catalog.id[w.k]; return; }
+      // public: a frame its pass's list (/frames/movie/<id>.json) leaves out (a second exposure at a pointing,
+      // stacked into the frame before it) has no tile of its own, so the pre-build made no mosaic at it: the pass's
+      // mosaic is asked at the newest frame the list has at or before it, as the frame server answers it (unit_of).
+      // Until the list is here (passList asks for it, and asks again on its arrival) nothing is asked: a window that
+      // opened on a left-out frame asked its tile at once, a 404 at each size (Earth Smiled, W1752968082_1, 2026-12-09)
+      const sz = size();
+      let id = catalog.id[w.set >= 0 && !pass ? catalog.sets[w.set].use[0] : w.k];
+      if (PUB) {
+        const info = passList(w.k);
+        if (!info && listOut(w.k)) return;
+        if (info && !info.frames.some(f => f[0] === id)) {
+          const t = unix(w.k); let got = null;
+          for (const f of info.frames) { if (f[1] <= t + 1) got = f[0]; else break; }
+          if (!got) { noMosaic = catalog.id[w.k]; return; }
+          id = got;
+        }
+      }
+      const ask = `${id}:${sz}`;
       const L = pass ? mLane.pass : mLane.other;
       if (ask === L.last) return;
       if (L.busy) { L.next = [w, pass, catalog]; return; }
@@ -3506,7 +3519,7 @@ function targetLabel(k) {
           // (processed frames off in Settings: the raw frame at 512, stored for every frame, first)
           // (at the window's own size: a channel the window has shown comes from the browser's cache, not the frames host)
           const tries = [...new Set([processes(q) ? shownFrameUrl(q) : frameUrl(catalog.id[q], 512),
-            ...(processes(q) ? [`${FRAMES}/frames/processed/${catalog.id[q]}.webp?size=256${window.cassiniLook()}${window.cassiniHdr ? window.cassiniHdr(256) : ""}`] : []),
+            ...(processes(q) ? [P(`${FRAMES}/frames/processed/${catalog.id[q]}.webp?size=256${window.cassiniLook()}${window.cassiniHdr ? window.cassiniHdr(256) : ""}`)] : []),
             frameUrl(catalog.id[q], 128)])];
           tile.innerHTML = `<img alt="" src="${tries[0]}" data-tries="${tries.slice(1).join(" ")}" onerror="const t = this.dataset.tries.split(' ').filter(Boolean); if (t.length) { this.dataset.tries = t.slice(1).join(' '); this.src = t[0]; } else this.style.visibility='hidden'">`;
         }
