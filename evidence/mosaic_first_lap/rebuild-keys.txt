@@ -6,6 +6,9 @@
 # Pictures: every rolling key the R2 ledger (cf-deploy/state-r2) holds for those frames, at 512 (~mode=rolling), 1024
 # (&size=1024) and full (&size=full): 17664 keys. Tables: each pass's kind.json (rolling runs) and its fade tables
 # (fade/l1_<W>x<H>.json, every size the ledger holds): 733 keys. 18397 keys in all; overwrite and purge.
+# Of the 5,920 frames, 1,169 (each pass's frames before its first place's whole colour set) get no picture: their
+# rolling keys turn from pictures into the 404 'no tile placed yet' marker (resolve.py _no_tile), the window showing
+# the frame; the other 4,751 are new pictures. Every key below is re-published either way.
 # Not changed: info.json, steady/*, maps/* and the alias shards (they come from layout(), which the rule does not use).
 # Not published today, check after the redraw: ENCELADUS_ISS_153EN_PLMMPMR001_PIE_N_0 (32 changed frames are
 # obs_mosaic.blank 404s; if the redraw makes pictures of them they are new keys, otherwise nothing to upload).
