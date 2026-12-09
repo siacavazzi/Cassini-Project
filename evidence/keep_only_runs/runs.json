@@ -113,6 +113,7 @@
  },
  "tests": {
   "web/test_cut_runs.py": "400 cuts of 1,200 made-up frames: the server and the page keep the same pictures, and every run keeps what its frames named one by one keep",
-  "web/test_plan_local.py": "on the Mac Mini with the mission data: 74 of 76 plans the same on the server and the page, including a cut written as runs and the same cut written as names for every stretch. The 2 that differ (Titan flyby T5 with pictures=color, and with whole=1 as well: 32 against 8 pictures) differ the same way without this change (66 of 68)"
+  "web/test_plan_local.py": "on the Mac Mini with the mission data and the geometry cache: 76 of 76 plans the same on the server and the page (15,844 pictures), including for each of 4 stretches a cut written as runs (overlapping, the wrong way round and across cameras among them) and the same cut written as names. 68 of 68 on the base, which has no run cases",
+  "page tests": "web/test_movie_frame_edit_page.cjs and web/test_movie_levels_page.cjs on the cache-only page, base against this branch on the same server: the same checks pass (19 and 8) with the same numbers; the one check that fails on both needs the frame server's own export"
  }
 }
