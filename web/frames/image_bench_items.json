@@ -140,6 +140,10 @@
   {"name": "iapetus025-mosaic", "kind": "pass", "frame": "N1529732820_1", "group": "hard", "watch": "Iapetus 2006 (025IA HILLSPHEF001): star streaks only before PR 678, the moon now"},
   {"name": "iapetusnav009-mosaic", "kind": "pass", "frame": "N1496459790_2", "group": "hard", "watch": "Iapetus 2005 nav frames (009SK OPNAV541): a small white highlight on the moon, a flat white cap, stays blank (PR 678 clip rule)"},
   {"name": "mimas015-mosaic", "kind": "pass", "frame": "N1506716999_1", "group": "hard", "watch": "Mimas 2005 (015OT SATELLORB033): the camera saturated 65% of the moon; its last picture stays blank (PR 678 clip rule)"},
-  {"name": "helene027-movie", "kind": "pass", "frame": "N1534483492_1", "group": "hard", "mosaic_views": [14], "watch": "Helene 2006 (027HE GEOLOG001): Mosaic view a clipped white crescent on the pass's scale; stays blank (PR 678 clip rule)"}
+  {"name": "helene027-movie", "kind": "pass", "frame": "N1534483492_1", "group": "hard", "mosaic_views": [14], "watch": "Helene 2006 (027HE GEOLOG001): Mosaic view a clipped white crescent on the pass's scale; stays blank (PR 678 clip rule)"},
+  {"name": "satsearch00-mosaic", "kind": "pass", "frame": "N1349326189_3", "group": "hard", "watch": "Jupiter 2000-10-04 C22JU SATSRCHA000 satellite search, 8 to 20% of every frame lost in downlink: empty sky black with stars, not a flat light-gray slab (lost pixels set the pass's black, #690)"},
+  {"name": "satsrchlb010-mosaic", "kind": "pass", "frame": "N1352990398_2", "group": "hard", "watch": "Jupiter 2000-11 C23JU SATSRCHLB010 satellite search beside Jupiter: lost pixels out of the black (#690); light from Jupiter's real stray light"},
+  {"name": "diffusrng005-mosaic", "kind": "pass", "frame": "N1472081402_1", "group": "hard", "watch": "Saturn 2004 000RI DIFFUSRNG005 diffuse rings: was near white (lost pixels set the black, #690), faint ring light and stars"},
+  {"name": "appsatsrc003-mosaic", "kind": "pass", "frame": "N1458056107_1", "group": "hard", "watch": "Saturn 2006 C43OT APPSATSRC003 approach satellite search, 12 tiles: dark sky with stars and moons, not gray (#690)"}
  ]
 }
