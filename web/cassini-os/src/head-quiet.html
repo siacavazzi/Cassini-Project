@@ -1267,11 +1267,11 @@ function targetLabel(k) {
   };
   let tlShown = { span: 0, follow: null };
   window.syncTimelineTools = () => {
-    const span = state.view[1] - state.view[0];
-    if (span !== tlShown.span) {
-      tlShown.span = span;
+    const span = typeof tlSpanNow === "function" ? tlSpanNow() : state.view[1] - state.view[0];
+    if (span !== tlShown.span || state.view[1] - state.view[0] !== tlShown.real) {
+      tlShown.span = span; tlShown.real = state.view[1] - state.view[0];
       if (document.activeElement !== $("tlzoom")) $("tlzoom").value = Math.round(tlValueOf(span));
-      $("tlspan").textContent = fmtTlSpan(span);
+      $("tlspan").textContent = fmtTlSpan(state.view[1] - state.view[0]);   // what the timeline shows (with quiet stretches squeezed, more than its zoom)
     }
     syncSpeedTool();
     if (state.tlFollow !== tlShown.follow) {
@@ -1410,8 +1410,8 @@ function targetLabel(k) {
     document.body.classList.toggle("warp-steps", v !== "slider");
     document.body.classList.toggle("warp-only", v === "warp");
   });
-  $("tlout").addEventListener("click", () => zoomTimeline((state.view[1] - state.view[0]) * 2));
-  $("tlin").addEventListener("click", () => zoomTimeline((state.view[1] - state.view[0]) / 2));
+  $("tlout").addEventListener("click", () => zoomTimeline(tlSpanNow() * 2));
+  $("tlin").addEventListener("click", () => zoomTimeline(tlSpanNow() / 2));
   $("tlnow").addEventListener("click", () => recenterTimeline());
 
   // previous / next moment
@@ -1587,6 +1587,7 @@ function targetLabel(k) {
   // grows more colourful the more filters they used; the bottom row says what kind of colour picture a stretch makes)
   const CLS = [["Clear", "#98a1ab"], ["Red", "#e0503c"], ["Green", "#4cb646"], ["Blue", "#4a7ee8"], ["IR / methane", "#b4468f"], ["UV", "#8c66f0"]];
   // the rows in pixels for a timeline h tall: two rows of moment names and the "Looking at" row only where there is room
+  window.cassiniTlAxis = h => lanes(h).nBase + 1;
   function lanes(h) {
     // (Sam 2026-12-07: shorter than the old timeline; below 100 px what Cassini looked at shares the moments' row)
     const big = h >= 100, rowH = big ? 13 : 12, mRows = h >= 118 ? 2 : h >= 64 ? 1 : 0, mTop = big ? 21 : 19;
@@ -2082,7 +2083,9 @@ function targetLabel(k) {
           const si = catalog.setOf[k]; if (si >= 0) sets[catalog.sets[si].kind]++;
         }
         const span = t1 - t0, when = `${new Date(etToMs((t0 + t1) / 2)).toISOString().slice(0, 16).replace("T", " ")} UTC ± ${fmtDur(span / 2)}`;
-        if (!n.N && !n.W) html = `<b>${when}</b><br>No pictures here${i1 <= 0 || xToEt(x, w) < loadedSpan[0] || xToEt(x, w) > loadedSpan[1] ? " (or this stretch isn't loaded yet; move the clock here to see its pictures)" : ""}`;
+        const quiet = window.tlWarp && tlWarp.words(xToEt(x, w));
+        if (quiet) html = quiet;
+        else if (!n.N && !n.W) html = `<b>${when}</b><br>No pictures here${i1 <= 0 || xToEt(x, w) < loadedSpan[0] || xToEt(x, w) > loadedSpan[1] ? " (or this stretch isn't loaded yet; move the clock here to see its pictures)" : ""}`;
         else {
           const top = [...tg].sort((a, b) => b[1] - a[1])[0][0];
           const cam = (k, nm) => n[k] ? `${fmtInt(n[k])} ${nm} picture${n[k] > 1 ? "s" : ""}, ${c[k].size > 1 ? `${c[k].size} filters (${[...c[k]].sort().map(q => FNAME[q].toLowerCase()).join(", ")})` : `one filter (${FNAME[[...c[k]][0]].toLowerCase()})`}` : "";

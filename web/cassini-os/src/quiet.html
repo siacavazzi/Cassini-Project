@@ -1,0 +1,264 @@
+<!--
+Quiet stretches (Sam 2026-12-08): long stretches with no pictures are squeezed on the timeline, and playback speeds
+through them, so the pictures, which are what a visitor came for, sit closer together.
+
+The rule, the same everywhere:
+- A quiet stretch is time with no pictures from the cameras that are on, at least MIN_GAP long. Inside the months that
+  are loaded the frames say where it starts and ends to the second; beyond them the frames per day (mission.json, or
+  the body view's own) do, a whole empty day at a time. In a body's view it is time without that body's pictures.
+- The timeline: a stretch is squeezed when it would be wider than KNEE pixels at the timeline's zoom (so what counts as
+  long follows the zoom: hours when the timeline shows a day, weeks when it shows years). It is drawn KNEE pixels wide
+  plus a little more the longer it is (LOG_PX for each e-fold), so a year still looks longer than a week. Everything
+  else keeps its true scale. A small dot sits in each squeezed stretch on the line between the camera lanes; pointing
+  at it says how long it was.
+- Playback: a stretch that would take more than PLAY_S seconds at the speed set is played in about PLAY_S seconds
+  (plus PLAY_LOG s for each e-fold longer), easing in and out, so the 3D view sweeps through it instead of cutting.
+  Movie mode (which already steps picture to picture), the body view (which leaps its gaps, bodymode.html), cutscenes,
+  ambient mode and a scrub are left alone.
+- The timeline keeps its usual API: state.view is still the first and last time on screen, etToX/xToEt map through the
+  squeeze (build.py routes the viewer's own through window.tlWarp), and every "span" a zoom control sets or reads is
+  the zoom of the unsqueezed time (seconds of busy time across the timeline).
+
+Setting timeline.quiet: "both" (default), "timeline", "off". The ?quiet= link parameter overrides it for one visit
+(off, timeline, both, and the prototype looks fixed / log / break).
+-->
+<script>
+(() => {
+  const S = window.cassiniSettings;
+  if (S) S.define({ key: "timeline.quiet", section: "Playback", label: "Squeeze quiet stretches", type: "choice", value: "both",
+    options: [["both", "Timeline and playback"], ["timeline", "Timeline only"], ["off", "Off"]],
+    hint: "Long stretches with no pictures take less room on the timeline, marked with a small dot (point at one to see how long it was), and playback speeds through them in a second or two. Off: the timeline and the clock keep the true time everywhere." });
+  const q = new URLSearchParams(location.search).get("quiet");
+  const LOOKS = { fixed: { knee: 14, log: 0, mark: "dot" }, log: { knee: 22, log: 7, mark: "dot" }, break: { knee: 22, log: 7, mark: "break" } };
+  const look = LOOKS[q] || LOOKS.log;
+  const mode = () => q === "off" || q === "timeline" || q === "both" ? q : q && LOOKS[q] ? "both" : (S ? S.get("timeline.quiet") : "both");
+  const MIN_GAP = 2 * 3600;          // shorter than two hours is never quiet
+  const KNEE = look.knee, LOG_PX = look.log;
+  const PLAY_S = 1.5, PLAY_LOG = 0.4;
+  const sq = L => L <= KNEE ? L : KNEE + LOG_PX * Math.log(L / KNEE);   // a stretch L px long at true scale, drawn
+  const tl = document.getElementById("tl");
+
+  // ---------- the quiet stretches ----------
+  let A = new Float64Array(0), B = new Float64Array(0), gKey = "", gVer = 0;
+  const bodyName = () => (window.cassiniBodyMode && cassiniBodyMode.name) || "";
+  function gaps() {
+    if (typeof catalog === "undefined" || !catalog || !catalog.sorted) return;
+    const F = (window.studyFramesPerDay && window.studyFramesPerDay()) || (typeof mission !== "undefined" && mission && mission.frames_per_day);
+    const body = bodyName(), cams = catalog.camsKey || "";
+    const key = [catalog.sorted.length, catalog.sorted[0], loadedSpan[0], loadedSpan[1], body, cams, F ? F.N.length : 0, F && F.start_et].join();
+    if (key === gKey) return;
+    gKey = key; gVer++;
+    const out = [];
+    const exact = !body;   // the body view: its own frames per day only
+    const lo = exact ? loadedSpan[0] : Infinity, hi = exact ? loadedSpan[1] : -Infinity;
+    // the days with no pictures, outside the loaded months
+    if (F && F.N.length) {
+      const n = F.N.length, cnt = d => (cams !== "W" ? F.N[d] : 0) + (cams !== "N" ? F.W[d] : 0);
+      for (let d = 0; d < n;) {
+        if (cnt(d) >= 0.5) { d++; continue; }
+        let e = d; while (e < n && cnt(e) < 0.5) e++;
+        const a = F.start_et + d * 86400, b = F.start_et + e * 86400;
+        if (a < lo) out.push([a, Math.min(b, lo)]);
+        if (b > hi) out.push([Math.max(a, hi), b]);
+        d = e;
+      }
+    }
+    // inside them, the frames themselves (the loaded months' edges count as a picture unless a quiet day touches them)
+    if (exact) {
+      const t = catalog.sorted, edge = [];
+      let prev = isFinite(lo) ? lo : null;
+      for (let i = 0; i < t.length; i++) {
+        const v = t[i]; if (v < lo || v > hi) continue;
+        if (prev !== null && v - prev > MIN_GAP) (prev === lo ? edge : out).push([prev, v]);
+        prev = v;
+      }
+      if (prev !== null && isFinite(hi) && hi - prev > MIN_GAP) edge.push([prev, hi]);
+      for (const g of edge) if (out.some(o => o[1] === g[0] || o[0] === g[1])) out.push(g);
+    }
+    out.sort((x, y) => x[0] - y[0]);
+    const m = [];
+    for (const g of out) { const l = m[m.length - 1]; if (l && g[0] <= l[1]) l[1] = Math.max(l[1], g[1]); else m.push(g.slice()); }
+    const keep = m.filter(g => g[1] - g[0] >= MIN_GAP);
+    A = Float64Array.from(keep, g => g[0]); B = Float64Array.from(keep, g => g[1]);
+  }
+  // the first stretch ending after t
+  const firstEndingAfter = t => { let l = 0, h = A.length; while (l < h) { const k = (l + h) >> 1; if (B[k] <= t) l = k + 1; else h = k; } return l; };
+
+  // ---------- the layout at a zoom of s seconds a pixel ----------
+  // phi(t): pixels from the start of time; P[i]: pixels saved by the stretches before stretch i
+  let L = { s: 0, ver: -1, P: new Float64Array(1) };
+  function layout(s) {
+    if (L.s === s && L.ver === gVer) return L;
+    const P = new Float64Array(A.length + 1);
+    for (let i = 0; i < A.length; i++) { const g = (B[i] - A[i]) / s; P[i + 1] = P[i] + g - sq(g); }
+    return L = { s, ver: gVer, P };
+  }
+  function phi(t, Lo = L) {
+    const s = Lo.s, i = firstEndingAfter(t);
+    if (i < A.length && t > A[i]) { const g = (B[i] - A[i]) / s; return A[i] / s - Lo.P[i] + sq(g) * (t - A[i]) / (B[i] - A[i]); }
+    return t / s - Lo.P[i];
+  }
+  function phiInv(p, Lo = L) {
+    const s = Lo.s;
+    let l = 0, h = A.length;   // the first stretch starting after p
+    while (l < h) { const k = (l + h) >> 1; if (A[k] / s - Lo.P[k] <= p) l = k + 1; else h = k; }
+    const i = l - 1;
+    if (i < 0) return p * s;
+    const pa = A[i] / s - Lo.P[i], g = (B[i] - A[i]) / s, w = sq(g);
+    if (p < pa + w) return A[i] + (p - pa) / w * (B[i] - A[i]);
+    return B[i] + (p - pa - w) * s;
+  }
+  // the zoom that fits a to b into w pixels
+  function solve(a, b, w) {
+    const lin = (b - a) / w;
+    const width = s => { const Lo = layout(s); return phi(b, Lo) - phi(a, Lo); };
+    let lo = Math.log(lin) - 20, hi = Math.log(lin);
+    if (width(lin) >= w - 0.01) return lin;
+    for (let k = 0; k < 50; k++) { const m = (lo + hi) / 2; if (width(Math.exp(m)) > w) lo = m; else hi = m; }
+    return Math.exp(hi);
+  }
+
+  // ---------- keeping the layout in step with state.view ----------
+  let C = { a: NaN, b: NaN, w: 0, ver: -1, s: 0, pa: 0 };
+  const on = () => mode() !== "off" && tl && tl.clientWidth > 0 && typeof catalog !== "undefined" && !!catalog && !!catalog.sorted;
+  function sync(w) {
+    gaps();
+    const [a, b] = state.view;
+    if (a === C.a && b === C.b && w === C.w && gVer === C.ver) { layout(C.s); return; }
+    const s = solve(a, b, w);
+    layout(s);
+    C = { a, b, w, ver: gVer, s, pa: phi(a) };
+  }
+  const minS = w => TL_MIN_SPAN / w;
+  // the widest zoom: the whole coverage across the timeline
+  const maxS = w => solve(coverage[0], coverage[1], w);
+  // a new view starting at pixel pa of the layout at zoom s, kept inside the coverage
+  function place(pa, s, w, follow) {
+    layout(s);
+    const p0 = phi(coverage[0]), p1 = phi(coverage[1]);
+    if (p1 - p0 <= w) pa = p0;
+    else pa = Math.max(p0, Math.min(p1 - w, pa));
+    const a = Math.max(coverage[0], phiInv(pa)), b = Math.min(coverage[1], phiInv(pa + w));
+    state.view = [a, b];
+    C = { a, b, w, ver: gVer, s, pa: phi(a) };
+    if (follow !== undefined) state.tlFollow = follow;
+  }
+  const width = () => tl.clientWidth;
+
+  const W = window.tlWarp = {
+    on,
+    // the viewer's etToX / xToEt
+    x(et, w) { sync(w); return phi(et) - C.pa; },
+    t(x, w) { sync(w); return phiInv(C.pa + x); },
+    // the zoom as a span: the busy time across the whole timeline
+    scaleSpan() { const w = width(); sync(w); return C.s * w; },
+    setView(span, center) {
+      const w = width(); sync(w);
+      const s = Math.min(maxS(w), Math.max(minS(w), Math.min(span, coverage[1] - coverage[0]) / w));
+      layout(s); place(phi(center) - w / 2, s, w, true); return true;
+    },
+    zoom(span, at, f) {
+      const w = width(); sync(w);
+      const s = Math.min(maxS(w), Math.max(minS(w), span / w));
+      if (at === undefined) {
+        const fn = (phi(state.et) - C.pa) / w;
+        if (state.tlFollow && fn >= 0 && fn <= 1) { at = state.et; f = fn; } else { at = phiInv(C.pa + w / 2); f = 0.5; }
+      }
+      layout(s); place(phi(at) - f * w, s, w);
+    },
+    pan(px) { const w = width(); sync(w); place(C.pa + px, C.s, w, false); },
+    keepNow() {
+      if (!state.tlFollow) return;
+      const w = width(); sync(w);
+      const x = phi(state.et) - C.pa;
+      if (x > w * 0.95 || x < 0) place(phi(state.et) - w * 0.1, C.s, w, true);
+    },
+    recenter() { const w = width(); sync(w); place(phi(state.et) - w / 2, C.s, w, true); },
+    // the ends of the squeezed stretches on screen, as Date milliseconds (the timeline's date marks)
+    ends(w) {
+      if (!on()) return [];
+      sync(w);
+      const out = [];
+      for (let i = firstEndingAfter(state.view[0]); i < A.length && A[i] < state.view[1]; i++)
+        if ((B[i] - A[i]) / C.s > KNEE + 0.5 && B[i] < state.view[1]) out.push(Math.round(etToMs(B[i]) / 1000) * 1000);
+      return out;
+    },
+    // true when et lies inside a stretch squeezed at the timeline's zoom (its date marks are left out there)
+    squeezed(et) { if (!on()) return false; const r = W.at(et); return !!r && (r[1] - r[0]) / C.s > KNEE + 0.5 && et > r[0] && et < r[1]; },
+    // the quiet stretch at et: [start, end], or null
+    at(et) { gaps(); const i = firstEndingAfter(et); return i < A.length && et >= A[i] ? [A[i], B[i]] : null; },
+    // the squeezed stretches on screen, drawn over the lanes: a light veil and a dot (or a break mark)
+    draw(g, w, h) {
+      if (!on()) return;
+      sync(w);
+      const t0 = state.view[0], t1 = state.view[1];
+      const y = (typeof window.cassiniTlAxis === "function" ? window.cassiniTlAxis(h) : Math.round(h * 0.62));
+      let lastDot = -1e9;
+      for (let i = firstEndingAfter(t0); i < A.length && A[i] < t1; i++) {
+        const gpx = (B[i] - A[i]) / C.s; if (gpx <= KNEE + 0.5) continue;   // not squeezed at this zoom
+        const xa = phi(A[i]) - C.pa, xb = phi(B[i]) - C.pa, xm = (xa + xb) / 2;
+        if (xb - xa >= 4) { g.fillStyle = "rgba(150,172,205,0.045)"; g.fillRect(xa + 1, 18, xb - xa - 2, h - 18); }
+        if (xm - lastDot < 9 || xm < -4 || xm > w + 4) continue;
+        lastDot = xm;
+        if (look.mark === "break") {
+          g.strokeStyle = "rgba(200,210,224,0.75)"; g.lineWidth = 1.2; g.beginPath();
+          for (const dx of [-2, 2]) { g.moveTo(xm + dx - 2, y + 5); g.lineTo(xm + dx + 2, y - 5); }
+          g.stroke();
+        } else {
+          g.fillStyle = "rgba(14,16,20,0.9)"; g.beginPath(); g.arc(xm, y, 3.6, 0, 2 * Math.PI); g.fill();
+          g.fillStyle = "rgba(200,210,224,0.85)"; g.beginPath(); g.arc(xm, y, 2.2, 0, 2 * Math.PI); g.fill();
+        }
+      }
+    },
+    // words for the tooltip over a quiet stretch
+    words(et) {
+      const r = W.at(et); if (!r) return "";
+      const d = r[1] - r[0], f = ms => { const x = new Date(etToMs(ms)); return `${MONTHS[x.getUTCMonth()]} ${x.getUTCDate()}${x.getUTCFullYear() !== new Date(etToMs(r[1])).getUTCFullYear() ? ", " + x.getUTCFullYear() : ""} ${x.toISOString().slice(11, 16)}`; };
+      const squeezed = on() && d / C.s > KNEE + 0.5;
+      return `<b>Quiet: ${fmtDur(d)} without pictures</b><br>${f(r[0])} to ${f(r[1])} UTC${squeezed ? "<br>Squeezed on the timeline" + (mode() === "both" ? "; playback speeds through it" : "") : ""}`;
+    },
+  };
+
+  // ---------- playback: through a quiet stretch in a second or two ----------
+  // the clock's rate at q (0..1 through the stretch) is speed + (R - speed) sin(pi q); R is solved so the whole
+  // stretch takes T seconds of playback
+  const peakCache = new Map();
+  function peak(g, speed, T) {
+    const k = g + "|" + speed; if (peakCache.has(k)) return peakCache.get(k);
+    // the seconds it takes: g/pi times the integral of 1 / (a + b sin x) over 0..pi, which is 2 ln((b + r) / a) / r with
+    // r = sqrt(b^2 - a^2) for b > a
+    const time = R => { const a = speed, b = R - speed; if (b <= a * 1.0001) return g / R * 1.5; const r = Math.sqrt(b * b - a * a); return g / Math.PI * 2 * Math.log((b + r) / a) / r; };
+    let lo = speed * 2.1, hi = g * 40;
+    for (let n = 0; n < 60; n++) { const m = Math.sqrt(lo * hi); if (time(m) > T) lo = m; else hi = m; }
+    if (peakCache.size > 200) peakCache.clear();
+    peakCache.set(k, hi); return hi;
+  }
+  let speeding = null;
+  const base = window.studyAdvance;
+  window.studyAdvance = (et, dt, speed) => {
+    const n = base ? base(et, dt, speed) : et + dt * speed;
+    speeding = null;
+    if (mode() !== "both" || state.dragging || bodyName() || (window.cassiniMovie && cassiniMovie.on)
+        || (window.cassiniCutscene && cassiniCutscene.active) || (window.cassiniAmbient && cassiniAmbient.on) || n <= et) return n;
+    gaps();
+    let i = firstEndingAfter(et);
+    if (i >= A.length || A[i] > n) return n;          // no stretch reached
+    let t = et, left = dt;
+    if (A[i] > et) { left = Math.max(0, (n - A[i]) / speed); t = A[i]; }   // reached it during this frame
+    const g = B[i] - A[i], took = g / speed;
+    if (took <= PLAY_S * 2) return n;
+    const T = PLAY_S + PLAY_LOG * Math.log(took / (PLAY_S * 2)), R = peak(g, speed, T);
+    const h = 1 / 240;
+    while (left > 1e-9 && t < B[i]) { const st = Math.min(h, left), r = speed + (R - speed) * Math.sin(Math.PI * (t - A[i]) / g); t += r * st; left -= st; }
+    if (t >= B[i]) t = B[i] + left * speed;
+    speeding = [A[i], B[i]];
+    return Math.max(n, t);
+  };
+  const hud = window.studyHud;
+  window.studyHud = ms => {
+    hud(ms);
+    if (speeding && state.playing && state.et > speeding[0] && state.et < speeding[1]) $("mday").textContent += ` · speeding through ${fmtDur(speeding[1] - speeding[0])} without pictures`;
+  };
+  if (S) S.on("timeline.quiet", () => { C.a = NaN; if (typeof drawTimeline === "function" && typeof catalog !== "undefined" && catalog) { if (W.on()) W.recenter(); else recenterTimeline(); drawTimeline(); } });
+})();
+</script>
