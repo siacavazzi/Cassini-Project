@@ -75,6 +75,7 @@ import hmac
 import http.client
 import json
 import os
+import re
 import sqlite3
 import subprocess
 import sys
@@ -98,6 +99,32 @@ with open(os.path.join(PUBLIC, "headers.json")) as _fh:
 BUDGET = HEADERS["storage"]["metadata_budget_bytes"]
 MARKER_BODY_MAX = 512
 FAMILIES = tuple(keys.KEYS["families"]["list"])
+# the families whose pictures a browser keeps a year at one address (Cache-Control immutable): a picture written over
+# at the same key (a redraw under the same picture versions) is named in the manifest's revisions. Tables are kept five
+# minutes, and archive frames never change
+REVISED_FAMILIES = tuple(f for f in FAMILIES if f not in ("table", "archive"))
+SHARD_ID = re.compile(r"([NW])(\d{5})\d{5}_\d+")
+REV_EPOCH = datetime.datetime(2026, 1, 1, tzinfo=datetime.timezone.utc)
+
+
+def shards_of(key):
+    """The frame shards a key names (keys.json shard_rule: camera letter and the clock's first five digits, N15000),
+    every frame id in it; ["*"] for a key that names no frame. The page (steady-local.html cassiniPublicUrl) reads its
+    address the same way, so a URL whose key was written over is in at least one of the shards revised."""
+    got = sorted({m.group(1) + m.group(2) for m in SHARD_ID.finditer(key)})
+    return got or ["*"]
+
+
+def rev_of(publish_id):
+    """A manifest's revision: the seconds from 2026-01-01 to its publish time, base 36 (a few letters, larger for every
+    later publish)."""
+    at = datetime.datetime.strptime(publish_id[:16], "%Y%m%dT%H%M%SZ").replace(tzinfo=datetime.timezone.utc)
+    n, out = max(0, int((at - REV_EPOCH).total_seconds())), ""
+    while True:
+        n, d = divmod(n, 36)
+        out = "0123456789abcdefghijklmnopqrstuvwxyz"[d] + out
+        if not n:
+            return out
 ROUTE = {r["id"]: r for r in keys.POLICY["routes"]}
 
 # what prebuild makes, at the sizes policy.json builds (a size here that a route does not build would be snapped by
@@ -344,16 +371,55 @@ class Ledger:
                 self.db.execute("ALTER TABLE answers ADD COLUMN code TEXT")
             except sqlite3.OperationalError:
                 pass   # (another worker added it meanwhile)
+        # the shards whose pictures a publish wrote over at the same key (other bytes or metadata where an earlier
+        # publish had put an object): family, tag, shard -> the revision (rev_of) of the manifest that first named it
+        # (NULL until that manifest is written). See revisions().
+        self.db.execute("CREATE TABLE IF NOT EXISTS rewrites (family TEXT, tag TEXT, shard TEXT, rev TEXT, "
+                        "PRIMARY KEY (family, tag, shard))")
         self.lock = threading.Lock()
 
     @staticmethod
     def digest(custom):
         return hashlib.sha256(compact(dict(sorted(custom.items()))).encode()).hexdigest()[:16]
 
-    def matches(self, key, md5, ctype, custom):
+    def row(self, key):
+        """(md5, content type, metadata digest) the ledger holds for key, or None."""
         with self.lock:
-            row = self.db.execute("SELECT md5, ctype, meta FROM held WHERE key=?", (key,)).fetchone()
-        return row == (md5, ctype, self.digest(custom))
+            return self.db.execute("SELECT md5, ctype, meta FROM held WHERE key=?", (key,)).fetchone()
+
+    def matches(self, key, md5, ctype, custom):
+        return self.row(key) == (md5, ctype, self.digest(custom))
+
+    def note_rewrite(self, key):
+        """key is being written over (an object was there with other bytes or metadata): its shards are marked for the
+        next manifest's revisions (pending until stamp_rewrites)."""
+        family, _, rest = key.partition("/")
+        tag = rest.partition("/")[0]
+        if family not in REVISED_FAMILIES or not tag:
+            return
+        with self.lock:
+            self.db.executemany("INSERT OR REPLACE INTO rewrites VALUES (?,?,?,NULL)",
+                                [(family, tag, sh) for sh in shards_of(key)])
+            self.db.commit()
+
+    def stamp_rewrites(self, rev):
+        """Gives every pending rewrite this manifest's revision."""
+        with self.lock:
+            self.db.execute("UPDATE rewrites SET rev=? WHERE rev IS NULL", (rev,))
+            self.db.commit()
+
+    def revisions(self, tags):
+        """{family: {rev: "shard shard ..."}} of the shards written over under the families' current tags (a family
+        whose tag changed has new keys, so no browser holds any of its pictures: nothing to carry). Stamped ones only."""
+        out = {}
+        with self.lock:
+            rows = self.db.execute("SELECT family, tag, shard, rev FROM rewrites WHERE rev IS NOT NULL "
+                                   "ORDER BY family, rev, shard").fetchall()
+        for family, tag, shard, rev in rows:
+            if tags.get(family) == tag:
+                fam = out.setdefault(family, {})
+                fam[rev] = (fam[rev] + " " + shard) if rev in fam else shard
+        return out
 
     def has(self, key):
         """Whether an earlier publish to this target put key there (under the same tag: keys carry it)."""
@@ -452,11 +518,17 @@ def store(target, ledger, objects, verify=False, fresh=False, uploader=None):
     out = []
     for key, data, ctype, custom, role in objects:
         digest = md5_hex(data)
-        same = ledger.matches(key, digest, ctype, custom) if ledger and not verify else False
+        had = ledger.row(key) if ledger else None
+        same = had == (digest, ctype, ledger.digest(custom)) if ledger and not verify else False
         if not same:
             held = None if fresh and ledger and not verify else target.held(key)
             same = held is not None and held[0] == digest and held[1] == ctype and held[2] == custom
             if not same:
+                if ledger and (had is not None or held is not None):
+                    # (written over at the same key: a browser may hold the old picture at this address for a year;
+                    # the manifest's revisions tell the page to ask it at a new one. Marked before the put: a put
+                    # that then fails costs a refetch, never a stale picture)
+                    ledger.note_rewrite(key)
                 if uploader is not None:
                     uploader.submit(_put, target, ledger, key, data, ctype, custom, digest)
                 else:
@@ -1043,6 +1115,18 @@ def manifest(publish_id, commit, versions, tags, slices_answer, version, counts)
             "counts": counts}
 
 
+def with_revisions(slices_answer, state, tags, publish_id):
+    """The slices answer with revisions: {family: {rev: "shard shard ..."}}, every shard whose pictures a publish to
+    this target wrote over at the same key under the families' current tags, by the revision of the manifest that first
+    named it (this one stamps the run's own). The page asks a picture in a revised shard with x=<rev> (the latest of its
+    shards'): a new address for the browser, the same key for the Worker (keys.json drops x), so a browser holding the
+    old picture for a year asks again, and every picture in a shard never written over keeps its address and its
+    cached copy. Rides on /frames/slices.json, which the page asks once at load, so it costs no request."""
+    ledger = Ledger(os.path.join(state, "ledger.sqlite"))
+    ledger.stamp_rewrites(rev_of(publish_id))
+    return dict(slices_answer, revisions=ledger.revisions(tags))
+
+
 def published_slices(cache, versions, spans):
     """/frames/slices.json for what was published: what the cache covers (slices.covered) cut to the stretch asked."""
     import slices
@@ -1156,7 +1240,10 @@ def main(argv=None):
     s = summary(recs)
     site = os.path.abspath(args.site) if args.site else None
     on_timeline = stretches_with(state, spans, tags) if args.add else spans
-    man = manifest(publish_id, commit, versions, tags, published_slices(cache, versions, on_timeline),
+    answer = published_slices(cache, versions, on_timeline)
+    if not args.dry_run and not args.no_manifest:
+        answer = with_revisions(answer, state, tags, publish_id)
+    man = manifest(publish_id, commit, versions, tags, answer,
                    json.loads(json.dumps(frame_server.site_version(site), default=str)),
                    {"total": s["total"], "families": s["families"], "by_year": s["by_year"]})
     man_key = keys.KEYS["manifest"]["key_format"].format(publish_id=publish_id)
@@ -1236,12 +1323,13 @@ def manifest_only(args, cache, state, target_spec, publish_id, commit, versions,
         raise SystemExit(f"the last run in {state} published {last.get('cache')} to {last.get('target')}, not this")
     spans = [tuple(s) for s in last["spans"]] if last.get("spans") else None
     site = os.path.abspath(args.site) if args.site else None
-    man = manifest(publish_id, commit, versions, tags, published_slices(cache, versions, spans),
+    if last.get("tags") != tags:
+        raise SystemExit("the picture versions (family tags) changed since the run: publish again first")
+    man = manifest(publish_id, commit, versions, tags, with_revisions(published_slices(cache, versions, spans), state, tags,
+                                                                      publish_id),
                    json.loads(json.dumps(frame_server.site_version(site), default=str)),
                    {"total": last["total"], "families": last["families"], "by_year": last["by_year"]})
     man_key = keys.KEYS["manifest"]["key_format"].format(publish_id=publish_id)
-    if last.get("tags") != tags:
-        raise SystemExit("the picture versions (family tags) changed since the run: publish again first")
     store(make_target(target_spec), None, [(man_key, json.dumps(man, indent=1).encode(), "application/json", {}, "manifest")])
     last["manifest_key"] = man_key
     write_json(os.path.join(state, "published.json"), last)

@@ -2148,7 +2148,22 @@ function targetLabel(k) {
   // With the switch off, P leaves an address as it is and every branch below is as before
   const PUB = window.cassiniPublic === true;
   const P = url => (window.cassiniPublicUrl ? window.cassiniPublicUrl(url) : url);
-  const sliceAsked = fetch(`${FRAMES}/frames/slices.json`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+  // (its revisions: the shards whose pictures a publish wrote over at the same address, asked with x=<rev> from now
+  // on so a browser's year-long copy is not shown; steady-local.html cassiniSetRevisions)
+  const sliceAsked = fetch(`${FRAMES}/frames/slices.json`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null)
+    .then(j => {
+      if (j && window.cassiniSetRevisions) {
+        window.cassiniSetRevisions(j.revisions);
+        // a picture already asked before the answer came (a link that opens straight on a window) is asked again
+        // at its revised address when it has one
+        if (PUB && j.revisions) for (const im of document.querySelectorAll("img[src]")) {
+          if (!im.src.startsWith(FRAMES + "/frames/")) continue;
+          const now = window.cassiniPublicUrl(im.src);
+          if (now !== im.src) im.src = now;
+        }
+      }
+      return j;
+    });
   let sliceDone;
   slice.ready = new Promise(r => { sliceDone = r; });
   window.studyCoverage = async whole => {
@@ -3498,7 +3513,7 @@ function targetLabel(k) {
           // (processed frames off in Settings: the raw frame at 512, stored for every frame, first)
           // (at the window's own size: a channel the window has shown comes from the browser's cache, not the frames host)
           const tries = [...new Set([processes(q) ? shownFrameUrl(q) : frameUrl(catalog.id[q], 512),
-            ...(processes(q) ? [`${FRAMES}/frames/processed/${catalog.id[q]}.webp?size=256${window.cassiniLook()}${window.cassiniHdr ? window.cassiniHdr(256) : ""}`] : []),
+            ...(processes(q) ? [P(`${FRAMES}/frames/processed/${catalog.id[q]}.webp?size=256${window.cassiniLook()}${window.cassiniHdr ? window.cassiniHdr(256) : ""}`)] : []),
             frameUrl(catalog.id[q], 128)])];
           tile.innerHTML = `<img alt="" src="${tries[0]}" data-tries="${tries.slice(1).join(" ")}" onerror="const t = this.dataset.tries.split(' ').filter(Boolean); if (t.length) { this.dataset.tries = t.slice(1).join(' '); this.src = t[0]; } else this.style.visibility='hidden'">`;
         }

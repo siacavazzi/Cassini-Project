@@ -316,7 +316,7 @@ body.cutscene #mcov, body.ambient #mcov { display: none; }
     for (const r of rows) {
       const li = document.createElement("li"), d = new Date(etToMs(r.et)).toISOString();
       const filt = [r.f1, r.f2].filter(f => f && !/^CL\d$/.test(f)).join(" + ") || "clear";
-      li.innerHTML = `<button title="${r.obs || ""} · ${r.id}">${F ? `<img alt="" loading="lazy" src="${F.frames}/frames/${r.id}.webp?size=128" onerror="this.style.visibility='hidden'">` : "<span></span>"}
+      li.innerHTML = `<button title="${r.obs || ""} · ${r.id}">${F ? `<img alt="" loading="lazy" src="${window.cassiniPublicUrl ? window.cassiniPublicUrl(`${F.frames}/frames/${r.id}.webp?size=128`) : `${F.frames}/frames/${r.id}.webp?size=128`}" onerror="this.style.visibility='hidden'">` : "<span></span>"}
         <span class="d">${d.slice(0, 10)} <small>${d.slice(11, 16)} UTC</small></span><span class="r">${fmtRes(r.res_m)}</span>
         <span class="s">${r.cam === "W" ? "Wide-angle" : "Narrow-angle"} · ${filt} · from ${Math.round(r.range_km).toLocaleString("en-US")} km</span></button>`;
       li.querySelector("button").addEventListener("click", () => {
