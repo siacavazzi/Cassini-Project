@@ -280,6 +280,11 @@ study = study.replace("<script>\n// ---------- Cassini OS chrome", filmsteady[fi
 
 # per-body camera windows (bodywin.html, a setting): its style joins the head's and its script runs after the chrome
 # script, whose camera feed and window manager it reuses
+# quiet stretches squeezed on the timeline and sped through in playback (quiet.html): its script runs after the
+# chrome script (it wraps studyAdvance and studyHud, and the viewer reaches it as window.tlWarp)
+quiet = open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])), "quiet.html")).read()
+study += quiet[quiet.index("<script>"):quiet.index("</script>") + 9] + "\n"
+
 bodywin = open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])), "bodywin.html")).read()
 bpart = lambda tag: bodywin[bodywin.index(f"<{tag}"):bodywin.index(f"</{tag}>") + len(tag) + 3]
 assert study.count("</style>\n</head>") == 1
@@ -677,11 +682,60 @@ t2 = t2.replace('  drawUnloadedBars(g, w, h);\n', '  if (!window.studyBars) draw
 assert t2.count('  // encounters\n') == 1 and t2.count('  // now\n') == 1
 t2 = t2.replace('  // encounters\n', '  if (window.studyTlMoments) window.studyTlMoments(g, w, h); else {\n  // encounters\n')
 t2 = t2.replace('  // now\n', '  }\n  // now\n')
+# quiet stretches (quiet.html, window.tlWarp): the zoom's ticks follow the busy time's scale, a date label never
+# overlaps the one before and grid lines a squeezed stretch packs together are drawn once, and the squeezed
+# stretches get their marks under the now line
+for a, b in [
+  ('  const span = state.view[1] - state.view[0];\n  // ticks\n', '  const span = tlSpanNow();\n  // ticks\n'),
+  ('''  for (const t of marks) {
+    const dd = new Date(t), x = etToX(utcToEt(dd.toISOString().slice(0, 19)), w);
+    g.fillStyle = THEME.grid; g.fillRect(Math.round(x), 0, 1, h);
+    const lab = step >= 30 * 86400 ? (dd.getUTCMonth() ? MONTHS[dd.getUTCMonth()] : String(dd.getUTCFullYear()))
+      : step < 86400 && (dd.getUTCHours() || dd.getUTCMinutes()) ? dd.toISOString().slice(11, 16) : `${MONTHS[dd.getUTCMonth()]} ${dd.getUTCDate()}`;
+    g.fillStyle = THEME.text; g.fillText(lab, x + 4, 5);
+  }
+''', '''  // where pictures start again after a squeezed stretch: a date mark of its own (no grid line: its veil shows the edge)
+  const ends = window.tlWarp ? tlWarp.ends(w) : [];
+  if (ends.length) { for (const t of ends) marks.push(t); marks.sort((a, b) => a - b); }
+  let gridX = -1e9, labX = -1e9, labDay = "", labText = "", labYear = 0;
+  for (const t of marks) {
+    const dd = new Date(t), et = utcToEt(dd.toISOString().slice(0, 19)), x = etToX(et, w), end = ends.length && ends.includes(t);
+    if (!end) {
+      if (x - gridX < 3 || (window.tlWarp && tlWarp.squeezed(et))) continue;   // packed together in a squeezed stretch
+      gridX = x;
+      g.fillStyle = THEME.grid; g.fillRect(Math.round(x), 0, 1, h);
+    }
+    const day = `${MONTHS[dd.getUTCMonth()]} ${dd.getUTCDate()}`;
+    const yr = dd.getUTCFullYear(), lab = end ? (step >= YEAR ? String(yr) : step < 86400 && day === labDay ? dd.toISOString().slice(11, 16) : labYear && yr !== labYear ? `${day}, ${yr}` : day)
+      : step >= 30 * 86400 ? (dd.getUTCMonth() ? MONTHS[dd.getUTCMonth()] : String(dd.getUTCFullYear()))
+      : step < 86400 && (dd.getUTCHours() || dd.getUTCMinutes()) ? dd.toISOString().slice(11, 16) : day;
+    if (x + 4 < labX || lab === labText) continue;   // never over the label before, nor the same words twice
+    g.fillStyle = THEME.text; g.fillText(lab, x + 4, 5); labX = x + 4 + g.measureText(lab).width + 8; labDay = day; labText = lab; labYear = yr;
+  }
+'''),
+  ('  }\n  // now\n', '  }\n  if (window.tlWarp) tlWarp.draw(g, w, h);\n  // now\n'),
+  ]:
+    assert t2.count(a) == 1, a
+    t2 = t2.replace(a, b)
 script = script.replace(tl, '''function barRect(g, x, y, w, h) {
   if (THEME.barStyle !== "dots") { g.fillRect(x, y, w, h); return; }
   for (let yy = Math.round(y + h); yy > y; yy -= 3) g.fillRect(x, yy - 2, w, 2);
 }
 ''' + t2)
+# quiet stretches (quiet.html): the timeline's time-to-pixel mapping and every way the view moves go through
+# window.tlWarp while it squeezes; "span" (the zoom) is then the busy time across the timeline
+rep('function etToX(et, w) { return ', 'const tlWarpOn = () => !!(window.tlWarp && tlWarp.on());\nconst tlSpanNow = () => tlWarpOn() ? tlWarp.scaleSpan() : state.view[1] - state.view[0];\nfunction etToX(et, w) { if (tlWarpOn()) return tlWarp.x(et, w); return ')
+rep('function xToEt(x, w) { return ', 'function xToEt(x, w) { if (tlWarpOn()) return tlWarp.t(x, w); return ')
+rep('function setView(span, center = state.et) { ', 'function setView(span, center = state.et) { if (tlWarpOn() && tlWarp.setView(span, center)) return; ')
+rep('function keepNowInView() {\n  if (!state.tlFollow) return;\n', 'function keepNowInView() {\n  if (!state.tlFollow) return;\n  if (tlWarpOn()) return tlWarp.keepNow();\n')
+rep('function recenterTimeline() { ', 'function recenterTimeline() { if (tlWarpOn()) return tlWarp.recenter(); ')
+rep('function zoomTimeline(span, at, f) {\n', 'function zoomTimeline(span, at, f) {\n  if (tlWarpOn()) return tlWarp.zoom(span, at, f);\n')
+rep('function panTimeline(dt) { ', 'function panTimeline(dt) { if (tlWarpOn()) return tlWarp.pan(dt / (state.view[1] - state.view[0]) * tl.clientWidth); ')
+rep('  if (tlPan) {\n    const span = tlPan.view[1] - tlPan.view[0], dt = -(e.clientX - tlPan.x) / tl.clientWidth * span;',
+    '  if (tlPan && tlWarpOn()) { tlWarp.pan(-(e.clientX - (tlPan.lx ?? tlPan.x))); tlPan.lx = e.clientX; }\n  else if (tlPan) {\n    const span = tlPan.view[1] - tlPan.view[0], dt = -(e.clientX - tlPan.x) / tl.clientWidth * span;')
+rep('  const span = state.view[1] - state.view[0];\n  const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? w : 1;',
+    '  const span = tlSpanNow();\n  const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? w : 1;')
+rep('    panTimeline(d * unit / w * span);\n', '    if (tlWarpOn()) tlWarp.pan(d * unit); else panTimeline(d * unit / w * span);\n')
 # real Cassini: NASA's Cassini-Huygens model (NASA 3D Resources), Draco-decoded, shipped as base64 text
 rep('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>\n',
     '<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>\n<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>\n')
