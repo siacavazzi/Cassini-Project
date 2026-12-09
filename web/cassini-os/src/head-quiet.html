@@ -2148,7 +2148,10 @@ function targetLabel(k) {
   // With the switch off, P leaves an address as it is and every branch below is as before
   const PUB = window.cassiniPublic === true;
   const P = url => (window.cassiniPublicUrl ? window.cassiniPublicUrl(url) : url);
-  const sliceAsked = fetch(`${FRAMES}/frames/slices.json`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null);
+  // (its revisions: the shards whose pictures a publish wrote over at the same address, asked with x=<rev> from now
+  // on so a browser's year-long copy is not shown; steady-local.html cassiniSetRevisions)
+  const sliceAsked = fetch(`${FRAMES}/frames/slices.json`, { cache: "no-store" }).then(r => r.ok ? r.json() : null).catch(() => null)
+    .then(j => { if (j && window.cassiniSetRevisions) window.cassiniSetRevisions(j.revisions); return j; });
   let sliceDone;
   slice.ready = new Promise(r => { sliceDone = r; });
   window.studyCoverage = async whole => {

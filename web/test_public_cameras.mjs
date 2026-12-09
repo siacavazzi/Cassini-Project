@@ -83,6 +83,33 @@ for (const u of [`${F}/frames/color.webp?ids=${R},${G},${B}&size=512&channel=1`,
   n++;
   if (!K.canonical("GET", P(u)).refused) fail(u, `the page's ${P(u)} hides a refusal`);
 }
+// 4. revisions (slices.json, web/frames/publish.py with_revisions): a picture of a shard a publish wrote over is asked
+// with x=<rev>, under the same key; nothing else changes address
+{
+  const before = new Map([...fixtures, ...CAMERA].map(u => [u, P(u)]));
+  window.cassiniSetRevisions({ pass: { "k1": "N15000", "k3": "N15000 W17000" }, composite: { "k2": "N15000" }, frame: { "k0": "N16000" },
+    table: { "k9": "N15000" }, archive: { "k9": "N15000" } });
+  const asks = [
+    [`${F}/frames/movie/${N}.webp?size=1024`, "k3"], [`${F}/frames/mosaic/${N}.webp?size=512`, "k3"],
+    [`${F}/frames/color.webp?ids=${R},${G},${B}&size=1024&center=1`, "k2"], [`${F}/frames/${N}.webp?size=512`, ""],
+    [`${F}/frames/processed/${N}.webp?size=512`, ""], [`${F}/frames/movie/${N}.json`, ""], [`${F}/frames/${N}.png`, ""],
+    [`${F}/frames/mosaic/${N}.webp?warm=1`, ""], [`${F}/frames/movie/${N}.steady.json?center=1&color=0`, ""],
+    [`${F}/frames/N1600000000_1.webp?size=512`, "k0"], [`${F}/frames/movie/W1700000000_1.webp?size=512`, "k3"],
+    [`${F}/frames/color.webp?ids=W1700000000_1,${N}&size=512`, "k2"]];
+  for (const [u, x] of asks) {
+    n++;
+    const out = P(u), got = K.canonical("GET", out), had = before.get(u) ?? P(u.replace(/x=[^&#]*/, ""));
+    const xs = new URL(out).searchParams.get("x") || "";
+    if (xs !== x) fail(u, `x=${xs}, want ${x || "none"}: ${out}`);
+    if (P(out) !== out) fail(u, `with a revision, not canonical: ${out} -> ${P(out)}`);
+    if (!got.refused && (got.key ?? got.part_key) !== (K.canonical("GET", u).key ?? K.canonical("GET", u).part_key)) fail(u, `a revision changed the key: ${got.key}`);
+  }
+  // a later revision for a shard wins; an older listed later does not
+  window.cassiniSetRevisions({ pass: { "zz": "N15000", "k1": "N15000" } });
+  n++; if (new URL(P(`${F}/frames/movie/${N}.webp?size=1024`)).searchParams.get("x") !== "zz") fail(N, "the latest revision does not win");
+  window.cassiniSetRevisions(null);
+  for (const [u, out] of before) if (P(u) !== out) fail(u, "with no revisions, the address changed");
+}
 // with the switch off, nothing changes
 window.cassiniPublic = false;
 for (const u of CAMERA) if (window.cassiniPublicUrl(u) !== u) fail(u, "changed with the public switch off");

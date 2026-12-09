@@ -997,6 +997,53 @@ def test_stretches(tmp):
     check(publish.stretches_with(state, None, a) is None, "a whole-mission run's timeline is the whole mission")
 
 
+def test_revisions(tmp):
+    """A picture written over at the same key (a redraw under the same picture versions) names its shard in the
+    manifest's revisions; a new key, the same bytes again, a table or a family whose tag changed does not."""
+    m = publish.Mirror(os.path.join(tmp, "rev-mirror"))
+    state = os.path.join(tmp, "rev-state")
+    led = publish.Ledger(os.path.join(state, "ledger.sqlite"))
+    tags = {"pass": "t00000000000a", "frame": "t00000000000b", "table": "t00000000000c", "composite": "t00000000000d"}
+    movie = "pass/t00000000000a/frames/movie/N1500060789_2.webp~size=1024"
+    other = "pass/t00000000000a/frames/movie/N1600000000_1.webp~size=1024"
+    frame = "frame/t00000000000b/frames/W1500100000_1.webp"
+    table = "table/t00000000000c/pass/x/info.json"
+    color = "composite/t00000000000d/frames/color.webp~ids=N1500000000_1,W1700000000_1&size=1024"
+    for k in (movie, other, frame, table, color):
+        publish.store(m, led, [(k, b"v174", "image/webp", {}, "whole")])
+    a = "20261209T120000Z-abcdef1"
+    check(publish.with_revisions({"spans": None}, state, tags, a)["revisions"] == {},
+          "a first publish revises nothing (every key was new)")
+    publish.store(m, led, [(movie, b"v174", "image/webp", {}, "whole")])
+    check(publish.with_revisions({"spans": None}, state, tags, a)["revisions"] == {}, "the same bytes again revise nothing")
+    publish.store(m, led, [(movie, b"redrawn", "image/webp", {}, "whole")])
+    publish.store(m, led, [(table, b"new table", "application/json", {}, "whole")])
+    publish.store(m, led, [(color, b"redrawn", "image/webp", {}, "whole")])
+    b = "20261210T120000Z-abcdef2"
+    rb = publish.rev_of(b)
+    got = publish.with_revisions({"spans": None}, state, tags, b)
+    check(got["spans"] is None and got["revisions"] == {"pass": {rb: "N15000"}, "composite": {rb: "N15000 W17000"}},
+          "an overwritten picture names its shard (every frame id in its key) under the family, at this publish's revision; "
+          "tables are left out")
+    # the ledger lost (or a new state folder): the target's own copy says the key was there
+    led2 = publish.Ledger(os.path.join(tmp, "rev-state2", "ledger.sqlite"))
+    publish.store(m, led2, [(frame, b"redrawn", "image/webp", {}, "whole")])
+    c = "20261211T120000Z-abcdef3"
+    rc = publish.rev_of(c)
+    got2 = publish.with_revisions({"spans": None}, os.path.join(tmp, "rev-state2"), tags, c)
+    check(got2["revisions"] == {"frame": {rc: "W15001"}}, "an object the ledger does not know but the target holds counts")
+    publish.store(m, led, [(movie, b"redrawn again", "image/webp", {}, "whole")])
+    publish.store(m, led, [(other, b"redrawn", "image/webp", {}, "whole")])
+    got = publish.with_revisions({"spans": None}, state, tags, c)
+    check(got["revisions"]["pass"] == {rc: "N15000 N16000"}, "a shard written over again takes the later revision")
+    check(got["revisions"]["composite"] == {rb: "N15000 W17000"}, "a shard not written over again keeps its revision")
+    check(publish.with_revisions({"spans": None}, state, {**tags, "pass": "t0000000000ff"}, c)["revisions"].get("pass") is None,
+          "a family under a new tag carries none (its pictures have new keys)")
+    check(publish.rev_of("20260101T000000Z-x") == "0" and publish.rev_of(b) < publish.rev_of(c)
+          and len(publish.rev_of("20301231T235959Z-x")) <= 6, "revisions are short and grow with the publish time")
+    check(publish.shards_of("thumb/t1/frames/thumb.webp~size=256") == ["*"], "a key with no frame id is shard *")
+
+
 # ---------- on a real cache and mirror ----------
 def test_mirror_of_cache(cache, mirror, server):
     state = mirror.rstrip("/") + ".state"
@@ -1151,6 +1198,7 @@ def main():
         test_pass_units(tmp)
         test_manifest()
         test_stretches(tmp)
+        test_revisions(tmp)
         test_need_geometry(tmp)
         cache, mirror = os.environ.get("CASSINI_PUBLISH_CACHE"), os.environ.get("CASSINI_PUBLISH_MIRROR")
         if cache and mirror:

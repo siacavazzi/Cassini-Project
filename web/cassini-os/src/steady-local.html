@@ -701,11 +701,47 @@
         const [read, dflt] = params[k], val = read(v);
         if (val !== dflt) out.push([k, val]);
       }
+      const x = revisionOf(path, by, bare);
+      if (x) out.push(["x", x]);
       out.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
       if (by && by in q) out.unshift([by, q[by]]);
       return head + (out.length ? "?" + out.map(([k, v]) => `${k}=${enc(v)}`).join("&") : "") + frag;
     };
   };
+  // A picture redrawn under the same picture versions is written over at its same R2 key, and a browser keeps a
+  // picture a year at one address (Cache-Control immutable). The publisher names the frame shards it wrote over, per
+  // family, in /frames/slices.json's revisions ({family: {rev: "N15000 W15001 ..."}}, web/frames/publish.py
+  // with_revisions); a picture of such a shard is asked with x=<rev>, the latest of its shards' (rev: base 36, larger
+  // for a later publish). The Worker drops x from the key (keys.json), so the address is new to the browser and the
+  // object the same; every picture of a shard never written over keeps its address and the copy the browser holds.
+  // The shards are every frame id in the address, as the publisher reads them from the key; "*" when it names none.
+  // Tables (JSON) are kept five minutes and archive frames never change: no revision. Set as the page loads
+  // (cassiniSetRevisions); an address made before then has none.
+  const FAMILY = [[/^\/frames\/color\.webp$/, "composite"], [/^\/frames\/thumb\.webp$/, "thumb"], [/^\/frames\/processed\/[^/]+\.webp$/, "processed"],
+    [/^\/frames\/(movie|mosaic)\/[^/]+\.webp$/, "pass"], [/^\/frames\/[NW]\d{10}_\d+\.webp$/, "frame"]];
+  let revisions = null;   // family -> Map(shard -> rev)
+  window.cassiniSetRevisions = got => {
+    revisions = null;
+    if (!got || typeof got !== "object") return;
+    for (const [family, byRev] of Object.entries(got)) {
+      if (!byRev || typeof byRev !== "object") continue;
+      const m = new Map();
+      for (const [rev, list] of Object.entries(byRev)) {
+        if (!/^[0-9a-z]{1,12}$/.test(rev) || typeof list !== "string") continue;
+        for (const sh of list.split(" ")) if (sh && (!m.has(sh) || parseInt(m.get(sh), 36) < parseInt(rev, 36))) m.set(sh, rev);
+      }
+      if (m.size) (revisions = revisions || {})[family] = m;
+    }
+  };
+  function revisionOf(path, by, bare) {
+    if (!revisions || by === "warm") return "";
+    const f = FAMILY.find(([re]) => re.test(path)), m = f && revisions[f[1]];
+    if (!m) return "";
+    const ids = bare.match(/[NW]\d{10}_\d+/g), shards = ids ? ids.map(id => id.slice(0, 6)) : ["*"];
+    let best = "";
+    for (const sh of shards) { const r = m.get(sh); if (r && (!best || parseInt(r, 36) > parseInt(best, 36))) best = r; }
+    return best;
+  }
   window.cassiniPublicUrlMaker = PUBLIC_URL;
   // the address to ask: canonical with the public switch on, as built with it off (nothing changes then)
   const PUB = () => window.cassiniPublic === true;
