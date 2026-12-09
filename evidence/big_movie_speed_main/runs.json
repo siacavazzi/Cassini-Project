@@ -1,0 +1,97 @@
+{
+ "about": "A 194-picture film (2017-04-20 to 2017-04-22, NAC, 1024 px, no sound) made in the browser by main's own page, before (main d580d29e) and after (this change), served by one frame server on the Mac Mini (main d580d29e, an empty scratch cache filled by making the film once first: 6 min while the server made the pictures). Real Chrome 158 on the MacBook, driven through the Export window by film_main.cjs. Runs in the order before, after, before2, after2, before3, after3. The first before (76 s) ran right after the cache was filled and is listed but not used in the summary.",
+ "runs": {
+  "before": {
+   "film_made_s": 75.8,
+   "pictures": 194,
+   "kinds": {
+    "movie": 52,
+    "mosaic": 74,
+    "same picture as before": 23,
+    "processed": 2,
+    "held behind mosaic": 1
+   },
+   "bytes": 1767373,
+   "requests": 238,
+   "steady_tables": 53,
+   "page_errors": 0
+  },
+  "before2": {
+   "film_made_s": 13.7,
+   "pictures": 194,
+   "kinds": {
+    "movie": 52,
+    "mosaic": 74,
+    "same picture as before": 23,
+    "processed": 2,
+    "held behind mosaic": 1
+   },
+   "bytes": 1767373,
+   "requests": 239,
+   "steady_tables": 53,
+   "page_errors": 0
+  },
+  "before3": {
+   "film_made_s": 14.1,
+   "pictures": 194,
+   "kinds": {
+    "movie": 52,
+    "mosaic": 74,
+    "same picture as before": 23,
+    "processed": 2,
+    "held behind mosaic": 1
+   },
+   "bytes": 1767373,
+   "requests": 239,
+   "steady_tables": 53,
+   "page_errors": 0
+  },
+  "after": {
+   "film_made_s": 1.9,
+   "pictures": 194,
+   "kinds": {
+    "movie": 52,
+    "mosaic": 74,
+    "same picture as before": 23,
+    "processed": 2,
+    "held behind mosaic": 1
+   },
+   "bytes": 1767373,
+   "requests": 237,
+   "steady_tables": 53,
+   "page_errors": 0
+  },
+  "after2": {
+   "film_made_s": 1.8,
+   "pictures": 194,
+   "kinds": {
+    "movie": 52,
+    "mosaic": 74,
+    "same picture as before": 23,
+    "processed": 2,
+    "held behind mosaic": 1
+   },
+   "bytes": 1767373,
+   "requests": 236,
+   "steady_tables": 53,
+   "page_errors": 0
+  },
+  "after3": {
+   "film_made_s": 1.7,
+   "pictures": 194,
+   "kinds": {
+    "movie": 52,
+    "mosaic": 74,
+    "same picture as before": 23,
+    "processed": 2,
+    "held behind mosaic": 1
+   },
+   "bytes": 1767373,
+   "requests": 239,
+   "steady_tables": 53,
+   "page_errors": 0
+  }
+ },
+ "same_film": "ffmpeg -fps_mode passthrough -f framemd5 of all six films is identical (104 encoded frames), and all six files are 1,767,373 bytes",
+ "tests": "web/test_export_here.py (plain and BOOM=1) and web/test_export_no_repeats.py pass"
+}
