@@ -300,7 +300,7 @@ SPIN = {"SATURN": (60268, 10.66), "JUPITER": (71492, 9.925), "EARTH": (6378, 23.
 QUALITY = 95         # WebP quality of every picture sent; its folders carry it (frame_server.QUALITY)
 
 _units = {}           # (target, obs, cam) -> [unit dicts]
-_lock = threading.Lock()
+_lock = threading.RLock()   # re-entrant: folder() (sky_turned, view_turn) takes it and is itself called under it
 _unit_locks = {}
 _warming = set()
 _background = threading.Semaphore(1)   # background work (passes made ahead) runs one at a time, so it never
@@ -1770,7 +1770,8 @@ def folder(u, cache):
               + (POLARIZED if _polarized_pass(u) else "")
               + (REPOINTED if _repointed(u) else "")
               + (ALTERNATING if u.get("alternating") else "")
-              + (SATURN_TAG if saturn_look(u) and calibration.look() == "balanced" else ""))
+              + (SATURN_TAG if saturn_look(u) and calibration.look() == "balanced" else "")
+              + (NORTH_SKY if sky_turned(u) else ""))
     return os.path.join(cache, f"{VERSIONS[calibration.style()]}{calibration.variant()}-q{QUALITY}", "_".join(map(str, u["key"])) + suffix)
 
 
@@ -3385,6 +3386,40 @@ def undrawn_blacks(blacks, drawn, tops):
     return {f: max(v, least) if f not in drawn and tops.get(f, np.inf) <= least else v for f, v in blacks.items()}
 
 
+LOST_SHARE = 0.01   # (_lost_out) the share of a frame lost in downlink from which pass_scale leaves those pixels out
+
+
+def _lost_out(iof, lbl, valid=None):
+    """(pass_scale) A frame's quarter size picture (I/F, float32) with the pixels it lost in downlink (valid: the merge's
+    own mask, else the label's, label.valid_mask) set to the median of the rest. Calibrated, a lost pixel is a zero DN
+    less the bias and dark: below the sky (-5e-5 I/F in Jupiter 2000's satellite search, 8 to 20% of every frame), and
+    the pass's black went to it, 2e-5 under a sky of empty space, so on gamma 3 over a faint pass's white that sky drew
+    a flat mid gray (Sam 12-08: SATSRCHA000's mosaics a light-gray slab). The tiles leave those pixels out (their
+    alpha); the scale now does too, for the lost pixels under that median. A frame that lost less than LOST_SHARE is as before: the black is the 1st percentile,
+    which so few lost pixels can only nudge, and every summed frame counts its first and last columns as lost (0.4%), so
+    without that floor nearly every pass's scale (and its tiles' names) would move by a hair and the whole mission be
+    drawn again for nothing."""
+    q = iof[::4, ::4].astype(np.float32)
+    try:
+        if valid is None:
+            valid = lbl.valid_mask()
+        valid = np.asarray(valid, bool)
+    except Exception:   # noqa: BLE001  (no label mask: the picture as it is)
+        return q
+    if valid.shape != iof.shape[:2] or valid.all():
+        return q
+    v = valid[::4, ::4]
+    if not v.any() or 1 - v.mean() < LOST_SHARE:
+        return q
+    # (only the lost pixels under the rest's median: they are what dragged the black under the sky. A lost pixel above
+    # it (a line the decompressor garbled, a flat filled one) is left as it was, so this can only raise a black, never
+    # lower it under a sky the old scale put at black: Iapetus 025IA HILLSPHEF001 went from a black sky to one with its
+    # tiles' faint grid when they were taken out too)
+    med = np.median(q[v])
+    q[~v & (q < med)] = med
+    return q
+
+
 # ---------- a mosaic as it builds is as bright as what it holds so far (Sam, 12-07) ----------
 # A pass is drawn on one display scale (pass_scale), whose white is its brightest frame's top. A mosaic is shown as it
 # builds (so_far's picture at each tile), on the finished mosaic's scale: one that goes from dark ground to bright
@@ -4085,10 +4120,10 @@ def pass_scale(frames, u, drawn=None, true_colour=False, sky_tops=None, lit_leve
             else:
                 lbl, iof, _ = stacking.load_hdr(fr[0], gap)
                 ok = None
-            # (only the quarter size picture kept, the frame's size and its exposure: pass_scale's long exposures; and
-            # the frame's own top, frame_top, for may_follow)
-            got = None if iof is None else (iof[::4, ::4].astype(np.float32), iof.shape, _exposure(lbl),
-                                            frame_top(lbl, iof, ok) if frame_tops is not None else None)
+            # (only the quarter size picture kept, with the pixels lost in downlink left out (_lost_out), the frame's
+            # size and its exposure: pass_scale's long exposures; and the frame's own top, frame_top, for may_follow)
+            got = None if iof is None else (_lost_out(iof, lbl, ok), iof.shape,
+                                            _exposure(lbl), frame_top(lbl, iof, ok) if frame_tops is not None else None)
             if got is not None:
                 # (the share of the frame the camera saturated, for the Saturn look's headroom: saturn_clipped)
                 clip = whole[4] if whole is not None and not note.get("differ") and len(whole) > 4 else None
@@ -8099,7 +8134,9 @@ def filter_mosaic(u, p, f, tiles, rect, cache, ref=None, tag="", every=None):
     k = p["k"]
     W, H = math.ceil(rect[2] * k), math.ceil(rect[3] * k)
 
-    roll = (u["key"], calibration.mode(), f, tuple(round(v) for v in rect)) if tag and _rolling.get() and not balanced else None
+    # (a colour mosaic movie's first lap building, rolling_layout's "first_lap", grows apart from the rest)
+    roll = ((u["key"], calibration.mode(), f, tuple(round(v) for v in rect), any(t.get("first_lap") for t in tiles))
+            if tag and _rolling.get() and not balanced else None)
     drew = {}
 
     def make():
@@ -8845,7 +8882,106 @@ def _onto_frame(colour, grey):
                           borderMode=cv2.BORDER_CONSTANT, borderValue=0)
 
 
-def tinted_frame(colour, grey, gamma=2.2, same=False, body=None, speck=False):
+TINT_TOP = 0.80         # linear: the most a channel of a frame drawn in one set hue reaches over the frame's own grey (room left for S2's sharpening, which drew the 0.97 cap's warm limb red at 255 on m-janus10)
+TINT_SET_MOVE = 10.0   # canvas px: a colour set whose bodies the movie moves further than this between its filters
+#                        (_per_body_planes) is tinted with one hue measured on the set as Full color registers it
+#                        (set_hue), not per pixel: its channels do not line up, and per pixel their misregistration came out
+#                        as colour (Dione 141DI MUTUALEVE002 with Tethys passing: R/B 1.22 on Dione against Full color's 1.07)
+
+
+SET_HUE_DISK = 0.9      # of the target's radius: set_hue measures the set's colour on its disk this far in
+SET_HUE_LIT = 0.25      # of the disk's bright end (99th percentile): its lit pixels
+SET_HUE_LEAST = 100     # lit pixels: fewer on the disk, and the set's frames play grey (a speck's)
+
+
+def true_colour_set(used):
+    """Whether a colour set's filters (red to blue) are a true colour set, as plan's display scale takes one (three,
+    GRN in the middle, a true blue last): only those take one hue for a set whose bodies moved (set_hue). In a false
+    colour set (methane bands, IR, UV) the colour from pixel to pixel is the data: 196SA STORMW014's MT3/CB2/MT2 storm
+    rider, Saturn 19 px between its filters, came out one flat hue."""
+    used = list(used or [])
+    return len(used) == 3 and used[1] == "GRN" and used[2] in reel.TRUE_BLUES
+
+
+def set_moves(moved):
+    """The furthest the movie moved any body of a colour set's planes (_per_body_planes' {name: [[dx, dy] or None]}),
+    canvas px."""
+    return max((math.hypot(*d) for v in (moved or {}).values() if isinstance(v, list) for d in v if d), default=0.0)
+
+
+def tint_hue(drawn, gamma):
+    """tinted_frame's hue (linear, over Rec. 709 luminance) that draws a frame on gamma in the colour drawn (R, G, B over
+    their mean, as drawn: set_hue)."""
+    g = float(gamma) if not isinstance(gamma, str) else 2.2
+    lin = np.power(np.maximum(np.asarray(drawn, np.float64), 1e-6), g)
+    return (lin / float(lin @ np.asarray([0.2126, 0.7152, 0.0722]))).astype(np.float32)
+
+
+_set_hues = {}   # set ids -> set_hue's answer
+
+
+SET_HUE_REACH = 3   # filter cycles either side: a set Full color cannot register takes the hue of the nearest one that it
+#                     can (set_hue_near), so a pass does not flicker between colour and grey frames (m-janus10)
+
+
+def set_hue_near(u, js):
+    """set_hue of the colour set of frames js (one a filter), or of the nearest set made of each filter's frames that
+    many cycles earlier or later (0, -1, +1, ... SET_HUE_REACH) that registers; None when none does."""
+    frames = u["frames"]
+    if not js:
+        return None
+    by = {}
+    for j, fr in enumerate(frames):
+        by.setdefault(fr[2], []).append(j)
+    pos = [(by[frames[j][2]], by[frames[j][2]].index(j)) for j in js]
+    for c in [0] + [d for k in range(1, SET_HUE_REACH + 1) for d in (-k, k)]:
+        if not all(0 <= i + c < len(lst) for lst, i in pos):
+            continue
+        got = set_hue(u, [frames[lst[i + c]][1] for lst, i in pos])
+        if got is not None:
+            return got
+    return None
+
+
+def set_hue(u, ids):
+    """The one colour (R, G, B each over their mean, as drawn) of a colour set's lit pixels, measured on the set drawn as
+    Full color draws it (color_image.load_aligned: its channels registered on the pictures, every body on its own),
+    or None when that registration leaves a channel unplaced or fails on a body (then the movie draws the set's frames
+    grey) or the set has no three channels or too little lit."""
+    key = tuple(ids)
+    if key in _set_hues:
+        return _set_hues[key]
+    got = None
+    try:
+        path = {fr[1]: fr[0] for fr in u["frames"]}
+        if len(ids) == 3 and all(i in path for i in ids):
+            imgs, valid, lbl, report = color_image.load_aligned([path[i] for i in ids])
+            if len(imgs) == 3 and not report.get("per_body_failed") and not color_image.unaligned(report.get("aligned") or []):
+                # (as drawn: each channel over the pixel's mean, so the movie's frame, drawn on its own gamma,
+                # comes out in the same colour Full color shows, tint_hue)
+                disp = np.stack([(im[..., 0] if im.ndim == 3 else im).astype(np.float32) / 255 for im in imgs], -1)
+                y = disp.mean(axis=2)
+                ok = np.asarray(valid, bool) & (disp.min(axis=2) > 0)
+                # (on the target's own disk where SPICE puts it, SET_HUE_DISK of its radius in: 028MI PHOTOM001's set
+                # is mostly Saturn behind Mimas, and all that was lit took Saturn's hue, a blue Mimas)
+                disk = color_image._still_disk(lbl, disp.shape[:2]) if lbl is not None else None
+                if disk is not None:
+                    yy, xx = np.ogrid[:disp.shape[0], :disp.shape[1]]
+                    ok &= (xx - disk[0]) ** 2 + (yy - disk[1]) ** 2 <= (SET_HUE_DISK * disk[2]) ** 2
+                if ok.sum() >= SET_HUE_LEAST:
+                    lit = ok & (y > SET_HUE_LIT * float(np.percentile(y[ok], 99)))
+                    if lit.sum() >= SET_HUE_LEAST:
+                        got = np.median(disp[lit] / y[lit][:, None], axis=0).astype(np.float32)
+    except Exception as e:   # noqa: BLE001  (no registered set: grey, as a set whose registration fails)
+        print(f"No registered hue for the set {ids}: {e}", flush=True)
+        got = None
+    if len(_set_hues) > 256:
+        _set_hues.clear()
+    _set_hues[key] = got
+    return got
+
+
+def tinted_frame(colour, grey, gamma=2.2, same=False, body=None, speck=False, one_hue=None):
     """A movie frame's own picture (grey: RGBA, its first channel the frame on the pass's display scale) drawn in the
     colour of a colour set (colour: colour_picture's RGBA on the same canvas): in linear light, the set's hue (each
     channel over its luminance) times the frame's brightness, brought to the set's over the lit part both cover. Where
@@ -8914,6 +9050,11 @@ def tinted_frame(colour, grey, gamma=2.2, same=False, body=None, speck=False):
     # no hue at all: drawn in gray, its brightness matched as any other
     if speck:
         hue = np.ones(3, np.float32)
+    elif one_hue is not None:
+        # (one_hue: a set whose bodies moved apart between its filters (set_hue): its own channels do not line up, and
+        # per pixel their hue is their misregistration, pink and green streaks on Dione in 141DI MUTUALEVE002; the
+        # whole frame takes the one hue measured on the set as Full color registers it)
+        hue = np.asarray(one_hue, np.float32)
     own = rgb / np.maximum(y, 1e-6)[..., None]
     # how far a pixel's hue strays from the set's mean, its largest per channel: past TINT_TRUST it fades to the mean,
     # gone at TINT_HUE (a channel lit where the others are not, the set's channels apart on a limb against the frame's
@@ -8931,11 +9072,21 @@ def tinted_frame(colour, grey, gamma=2.2, same=False, body=None, speck=False):
     frame_lit = np.clip(g / max(TINT_DARK * top_g, 1e-6), 0, 1)[..., None]
     # (and only where the frame itself is lit: its dark sky takes no hue from the set's cosmic rays and hot pixels)
     w = (seen * trust)[..., None] * frame_lit
-    if speck:
-        w = np.zeros_like(w)   # (a speck: gray, no hue of the set's at any pixel)
+    if speck or one_hue is not None:
+        w = np.zeros_like(w)   # (a speck: gray, no hue of the set's at any pixel; one_hue: that hue at every pixel)
     rest = hue[None, None, :] * frame_lit + (1 - frame_lit)
     h = own * w + rest * (1 - w)
-    out = np.clip(h * (g * match)[..., None], 0, 1)
+    out = h * (g * match)[..., None]
+    if one_hue is not None:
+        # (one hue over the whole frame: where it would take a channel past TINT_TOP, the pixel's hue fades toward
+        # its own grey, as a bright highlight loses its colour, instead of one channel cutting at white: Janus's warm
+        # set hue (1.20 red) drew 5.7% of m-janus10's evened frame 23 red at 255, its own picture there under white)
+        lum = (g * match)[..., None].astype(np.float32)
+        top = out.max(axis=2, keepdims=True)
+        room = np.maximum(lum, TINT_TOP)
+        share = np.where(top > room, (room - lum) / np.maximum(top - lum, 1e-6), 1.0)
+        out = lum + (out - lum) * np.clip(share, 0, 1)
+    out = np.clip(out, 0, 1)
     # where the frame clipped (a clear frame over-exposed on the planet behind the body it was exposed for) its
     # brightness says nothing: the set's own picture there, fading in from CLIP_FROM, so no flat white blotch
     clip = np.clip(cv2.GaussianBlur(near, (0, 0), max(4 * TINT_BLUR, TINT_FEATHER * side)), 0, 1) * ca
@@ -11265,7 +11416,12 @@ def _unturn(a, turn, middle, w, h):
 
 
 RING_REACH = 140500   # km from Saturn's centre: the F ring's outer edge; a Saturn pass whose frames reach this far shows
-                     # Saturn's rings, which take Saturn's north as their up (body_in_view)
+                     # Saturn's rings (body_in_view)
+NORTH_SKY = "_nq1"   # the folder suffix, after all the others, of a pass that shows no body (body_in_view) and that
+                     # pass_turn now turns a whole quarter or more from the camera's own axes (sky_turned): until
+                     # 2026-12-07 such a pass kept the camera's axes, a quarter or half turn from the pictures round it
+                     # (2004-05-08 APPSATSRC016). Its tiles, plan, movie and mosaic, and its stills' folder
+                     # (frame_server.centre_folder), go under names of their own; every other pass keeps its own
 
 
 def body_in_view(target, cam, places):
@@ -11283,6 +11439,34 @@ def body_in_view(target, cam, places):
     return False
 
 
+_sky_turned = {}   # pass key -> sky_turned's answer
+
+
+def sky_turned(u):
+    """True for a pass u that shows no body (body_in_view) and whose pictures pass_turn turns a whole quarter or
+    more from the camera's own axes, as such a pass was drawn before 2026-12-07: the passes whose pictures that rule
+    changed, named apart (NORTH_SKY)"""
+    key = (tuple(u.get("key") or ()), len(u.get("frames") or ()), u.get("last"))
+    with _lock:
+        if key in _sky_turned:
+            return _sky_turned[key]
+    placed = [fr for fr in u.get("frames") or () if len(fr) > 7 and fr[7]]
+    got = False
+    if placed and u.get("key") and not shows_body(u):
+        m = mean_turn([fr[1] for fr in placed])
+        got = m is not None and quarter_of(view_turn(u), m) != 0
+    with _lock:
+        if len(_sky_turned) > 100000:
+            _sky_turned.clear()
+        _sky_turned[key] = got
+    return got
+
+
+NEIGHBOUR_HOURS = 12.0   # a pass that shows no body faces as the nearest pass that does, the same camera's, taken
+                         # within this many hours before or after it (body_neighbour_turn)
+NEIGHBOUR_STEPS = 600    # frames looked through on each side for that pass
+
+
 def pass_turn(u=None, frame_id=None, target=None, cam=None):
     """The pass's orientation (degrees, as reel.north_angles: the turn that would put celestial north up), which
     every picture of the pass (a camera window's still, a movie's or mosaic's tile) is turned short of
@@ -11296,31 +11480,101 @@ def pass_turn(u=None, frame_id=None, target=None, cam=None):
     the top: m less the multiple of 90 nearest it, so a picture is never turned more than 45 degrees from north up
     and never by an angle that cuts its corners (Sam 2026-11-08: square, untilted pictures, but many planets and moons
     came out sideways). North is SPICE's celestial north; the Saturn system's bodies and rings have their north within
-    about 7 degrees of it, Jupiter within about 25. A pass that shows no body (body_in_view: sky, stars, a target
-    off the frames) keeps the camera's axes (m). 0.0 (north up) when the geometry cache has none of its frames.
-    target, cam: frame_id's (from the index when not given)."""
+    about 7 degrees of it, Jupiter within about 25.
+    A pass that shows no body (body_in_view: sky, stars, a target off its frames, a moon named while the camera looks
+    at Saturn's storms) is turned the whole quarter that makes it face as the nearest pass that shows one, the same
+    camera's within NEIGHBOUR_HOURS (body_neighbour_turn), so it faces the way the pictures round it do; with no such
+    pass, the quarter nearest north up as above (Sam 2026-12-07: 2004-05-08's APPSATSRC016 moon search, Saturn just
+    off its frames, kept the camera's own axes and came out a quarter turn from the approach movie round it; storm
+    watch frames filed under Titan or a small moon came out upside down between Saturn's). Matching the neighbour,
+    not north, keeps a pass whose camera axes sit near 45 degrees from flipping against its neighbours.
+    0.0 (north up) when the geometry cache has none of its frames. target, cam: frame_id's (from the index when not
+    given)."""
     if u:
         placed = [fr for fr in u["frames"] if fr[7]]
-        places = [(fr[5], fr[6], fr[7]) for fr in placed]
-        ids = [fr[1] for fr in placed]
+        ids, places = [fr[1] for fr in placed], [(fr[5], fr[6], fr[7]) for fr in placed]
         target, cam = (u.get("key") or (None, None, None))[0], (u.get("key") or (None, None, None))[2]
+        span = (placed[0][3], placed[-1][3]) if placed else None
     else:
         ids = [frame_id]
         g = reel.geometry([frame_id]).get(frame_id)
         places = [tuple(g[:3])] if g and g[2] else []
-        if target is None:
-            try:
-                idx, row = _row_of()
-                r = idx.iloc[row[frame_id]]
+        span = None
+        try:
+            idx, row = _row_of()
+            r = idx.iloc[row[frame_id]]
+            span = (float(r["seconds_1970"]),) * 2
+            if target is None:
                 target, cam = r["TARGET_NAME"], "N" if r["INSTRUMENT_ID"] == "ISSNA" else "W"
-            except Exception:   # noqa: BLE001  (no index, or a frame not in it: no body known)
-                target = None
+        except Exception:   # noqa: BLE001  (no index, or a frame not in it: no body known, no neighbours)
+            pass
     m = mean_turn(ids)
     if m is None:
         return 0.0
-    if not body_in_view(target, cam, places):
-        return m
+    if not body_in_view(target, cam, places) and span and cam:
+        nb = body_neighbour_turn(cam, span, (u or {}).get("key"))
+        if nb is not None:
+            return round(m - 90.0 * round((m - nb) / 90.0), 2)
     return round(m - 90.0 * round(m / 90.0), 2)
+
+
+def shows_body(u):
+    """True when pass u's placed frames show its target (body_in_view)"""
+    return body_in_view(u["key"][0], u["key"][2], [(fr[5], fr[6], fr[7]) for fr in u["frames"] if fr[7]])
+
+
+_neighbour_turns = {}   # (camera, span, pass key) -> body_neighbour_turn's answer
+
+
+def body_neighbour_turn(cam, span, own_key=None):
+    """The turn (as pass_turn's, the quarter nearest north up) of the nearest pictures in time to span (its first
+    and last times, seconds) that show a body, the same camera's (N or W), within NEIGHBOUR_HOURS before or after it:
+    the run of that observation's frames next to each other that show their target (body_in_view, one frame at a
+    time from the geometry cache), their camera axes (mean_turn) snapped; None when there are none. Worked out from
+    the index and the geometry cache alone, not from the neighbour's pass (units), which would ask its own
+    neighbours in turn."""
+    key = (cam, span, tuple(own_key) if own_key else None)
+    with _lock:
+        if key in _neighbour_turns:
+            return _neighbour_turns[key]
+    idx, row = _row_of()
+    inst = "ISSNA" if cam == "N" else "ISSWA"
+    ts = idx["seconds_1970"].to_numpy()
+    cams, ids = idx["INSTRUMENT_ID"].to_numpy(), idx["id"].to_numpy()
+    targets, obs = idx["TARGET_NAME"].to_numpy(), idx["OBSERVATION_ID"].to_numpy()
+    own = (own_key[0], own_key[1]) if own_key else None
+
+    def shows(k):
+        g = reel.geometry([ids[k]]).get(ids[k])
+        return bool(g and g[2]) and body_in_view(targets[k], cam, [tuple(g[:3])])
+
+    best = None
+    for step, start in ((-1, int(np.searchsorted(ts, span[0], "left")) - 1), (1, int(np.searchsorted(ts, span[1], "right")))):
+        edge = span[0] if step < 0 else span[1]
+        k, looked = start, 0
+        while 0 <= k < len(ts) and looked < NEIGHBOUR_STEPS and abs(ts[k] - edge) <= NEIGHBOUR_HOURS * 3600:
+            if cams[k] == inst and (targets[k], obs[k]) != own:
+                looked += 1
+                if shows(k):
+                    if best is None or abs(ts[k] - edge) < best[0]:
+                        run, j = [ids[k]], k + step
+                        while 0 <= j < len(ts) and len(run) < 50 and abs(ts[j] - ts[k]) <= NEIGHBOUR_HOURS * 3600:
+                            if cams[j] == inst:
+                                if (targets[j], obs[j]) != (targets[k], obs[k]) or not shows(j):
+                                    break
+                                run.append(ids[j])
+                            j += step
+                        m = mean_turn(run)
+                        if m is not None:
+                            best = (abs(ts[k] - edge), round(m - 90.0 * round(m / 90.0), 2))
+                    break
+            k += step
+    got = best[1] if best else None
+    with _lock:
+        if len(_neighbour_turns) > 100000:
+            _neighbour_turns.clear()
+        _neighbour_turns[key] = got
+    return got
 
 
 def mean_turn(ids):
@@ -11477,12 +11731,18 @@ def centre_view(frame_id):
         if axes is not None:
             hit["axes"] = axes   # the camera's own axes over the pass (mean_turn)
         places = [(fr[5], fr[6], fr[7]) for fr in u["frames"] if fr[7]] if found else [tuple(g[:3])]
-        if not half and not hit.get("north") and axes is not None and body_in_view(target, cam, places):
-            # a ring or spoke pass, or sky beside its body (the camera's own orientation is the steady one): each
-            # still turned by a whole quarter only (square_turn: the pass's, so they face as its movie and mosaic
-            # do, unless the camera rolled north past 45 degrees from the top); a sky pass that shows no body is
-            # shown as it is
-            hit["quarter"] = quarter_of(hit["turn"], axes)
+        if not half and not hit.get("north") and axes is not None:
+            # a ring or spoke pass, or sky beside its body or with no body at all (the camera's own orientation is
+            # the steady one): each still turned by a whole quarter only (square_turn: the pass's, so they face as
+            # its movie and mosaic do, unless the camera rolled north past 45 degrees from the top). A pass that
+            # shows no body is turned too where pass_turn turns it from the camera's axes, so it faces as the pictures
+            # round it (2004-05-08 APPSATSRC016), its stills in a folder of their own (NORTH_SKY,
+            # frame_server.centre_folder); one it leaves on the camera's axes is shown as it is, as before
+            q = quarter_of(hit["turn"], axes)
+            if body_in_view(target, cam, places):
+                hit["quarter"] = q
+            elif q:
+                hit.update(quarter=q, sky=True)
         with _lock:
             _centre_views[key] = hit
     # the frame's own disk of the body (full resolution pixels), so centred knows whether the frame cuts it
@@ -12787,6 +13047,15 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
                 if not speck and not body.any():
                     body = None
 
+            one_hue, greyed = None, False
+            if tint and moved and set_moves(moved) > TINT_SET_MOVE and true_colour_set(used):
+                # (a set whose bodies moved apart between its filters, past TINT_SET_MOVE: one hue, measured on the set
+                # registered as Full color registers it (set_hue); grey when that registration fails)
+                drawn_hue = set_hue_near(u, [got[f] for f in used if f in got])
+                greyed = drawn_hue is None
+                rep["set_hue"] = "grey" if greyed else [round(float(v), 3) for v in drawn_hue]
+                one_hue = None if greyed else tint_hue(drawn_hue, gamma)
+
             def in_colour():
                 on = planes
                 if tint and not moved:
@@ -12800,13 +13069,15 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
                     made = _shade_rgb(made, gain, gamma)
                 if tint:
                     # frame n's own picture in the set's colour (set_shown): its brightness and detail, the set's hue
-                    made = tinted_frame(made, shown, gamma, tint == "near", body, speck)
+                    made = tinted_frame(made, shown, gamma, tint == "near", body, speck or greyed, one_hue)
                 return made
             # (the next frames of the filter cycle show this frame in this set again: the same planes, frame and
             # numbers, so the picture as it was made for the frame before, _as_before)
             rgba = _as_before("colour", in_colour, [*planes, away, shown, body],
                               (folder(u, cache), u["key"], p["display_scale"], list(used), tint, bool(moved),
-                               gain if late else None, gamma, speck))
+                               gain if late else None, gamma, speck)
+                              + ((greyed, None if one_hue is None else tuple(round(float(v), 6) for v in one_hue))
+                                 if (greyed or one_hue is not None) else ()))
             rep["color"] = used
             rep["ids"] = [newest[f]["id"] for f in used]
             if tint:
@@ -13429,8 +13700,9 @@ ROLLING_RUNS_KEEP = 64
 
 def _runs_path(u, cache, laps, fade):
     fade = fade_style(*fade)
-    # (r2: runs join pictures made the same, _same_pictures, 12-01; a pass's older runs file is worked out again)
-    return os.path.join(folder(u, cache), f"rolling-runs-{LAP_RULE}-r2-l{laps}-f{fade[0]}p{fade[1]}.json")
+    # (r2: runs join pictures made the same, _same_pictures, 12-01; r3: a colour pass's first lap builds place by place,
+    # colour_opening, 12-08; a pass's older runs file is worked out again)
+    return os.path.join(folder(u, cache), f"rolling-runs-{LAP_RULE}-r3-l{laps}-f{fade[0]}p{fade[1]}.json")
 
 
 def keep_rolling_runs(u, cache, laps=1, fade=(0, 0)):
@@ -13481,15 +13753,12 @@ def kept_rolling_runs(u, cache, laps=1, fade=(0, 0)):
     pass, a style it did not draw). Only read: nothing is laid out."""
     if cache is None or u.get("kind") != "mosaic_movie":
         return None
-    path = _runs_path(u, cache, laps, fade)
-    # (a cache built before r2 keeps its runs by layout name alone, read until the pre-build works them out again)
-    for p in (path, path.replace(f"{LAP_RULE}-r2-", f"{LAP_RULE}-")):
-        try:
-            with open(p) as fh:
-                return json.load(fh)
-        except (OSError, ValueError):
-            continue
-    return None
+    # (a runs file of an older rule, r2 or before, is not read: the pre-build works the runs out again)
+    try:
+        with open(_runs_path(u, cache, laps, fade)) as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return None
 
 
 def _rolling_runs_of(u, cache, laps, fade, there):
@@ -14229,11 +14498,23 @@ def colour_start(u, colour, report=None):
     where, lap = slots(u), lap_of(u)
     # (looked for over its first two laps: a slot the second lap does not complete either is not waited for, and the
     # pass's later tiles are not made for it)
+    return colour_opening(u, colour, report)[1]
+
+
+def colour_opening(u, colour, report=None):
+    """(the first frame by which one place of a colour mosaic movie's first lap has a whole colour set, colour_start):
+    between the two the first lap's places come in one by one as their sets complete (rolling_layout). (0, 0) for a
+    pass that is not in colour, or whose first lap's slots never complete."""
+    if not colour or len(colour) < 2 or not u["frames"]:
+        return 0, 0
+    where, lap = slots(u), lap_of(u)
+    # (looked for over its first two laps: a slot the second lap does not complete either is not waited for, and the
+    # pass's later tiles are not made for it)
     upto = max(j for j in range(len(lap)) if lap[j] <= 2)
     best, first = _whole_sets(u, upto, colour, report)
     lap1 = {where[j] for j, fr in enumerate(u["frames"]) if lap[j] == 1 and where[j] is not None and fr[2] in colour}
     need = [first[slot] for slot in lap1 if slot in first]
-    return max(need) if need else 0
+    return (min(need), max(need)) if need else (0, 0)
 
 
 CLIP_UNDER = 0.05   # of a frame: (clipped_under) a mosaic movie's tile the camera saturated over this much, and OVER_STEP
@@ -14303,12 +14584,21 @@ def rolling_layout(u, n, cache, laps=1, made_only=False, skipped=None, fade=(0, 
                 return None
             t = kept[j] = tile(u, j, cache, p["display_scale"])
         return t
-    # a colour pass opens on its first whole colour picture (colour_start): the frames before it show it
-    n = max(n, colour_start(u, p["colour"], report)) if p["colour"] else n
+    # a colour pass's mosaic starts at its first place's whole colour set (colour_opening): before it there is no
+    # picture (the server's 404 "no tile placed yet", and the window shows the frame as taken), and until every place
+    # of its first lap has a whole set (colour_start) only the places whose set is whole are drawn, each coming in as
+    # its set completes, so the first lap builds place by place in colour and nothing is shown before it was taken.
+    # (Opening on the first lap's finished mosaic showed it from the pass's first frame: the 2000 Jupiter portrait,
+    # C23JU PORTRAIT, played one picture for 256 of its 269 frames, 180 of them polarizer frames; Sam 12-08)
+    first, whole = colour_opening(u, p["colour"], report) if p["colour"] else (0, 0)
+    building = n < whole
+    if building and n < first:
+        return None
     # a colour pass's colour filters at a place show the copies of its newest whole set (set_laps): a lap's first
     # colour copy waits for the others, so the three filters at a place, and which place lies over which, are the
     # same lap's
     held = set_laps(u, n, p["colour"], report)
+    built = {slot for slot, _ in held} if building else None
     # ... and each place's set lies over or under another's as a whole, by the frame that completed it, so where two
     # places overlap all three filters show the same place (by frame alone, a set taken a filter at a time across the
     # places, every place's RED then every place's GRN, could lay one place's RED over the other's and its GRN under)
@@ -14328,6 +14618,8 @@ def rolling_layout(u, n, cache, laps=1, made_only=False, skipped=None, fade=(0, 
             continue
         if key in held and j > held[key]:
             continue
+        if built is not None and where[j] not in built:
+            continue   # (a place of the first lap whose colour set is not whole yet: not in the picture yet)
         t = report(j)
         if t is None:
             if skipped is not None:
@@ -14367,6 +14659,10 @@ def rolling_layout(u, n, cache, laps=1, made_only=False, skipped=None, fade=(0, 
     for t in tiles:
         g = lap_gain(u, p, cache, t["n"], report, made_only, skipped)
         t = dict(t, gain=g, gamma=gamma, base=t["n"] in base) if g != 1.0 else dict(t, base=t["n"] in base)
+        if built is not None:
+            # (a picture of the first lap building: what it is grown from, _roll, is kept apart from the pictures from
+            # colour_start on, so the first of those is drawn whole and the rest grow from it as before, byte for byte)
+            t["first_lap"] = True
         if t["filter"] in used or t["base"]:
             t["drawn"] = True
         out.append(t)
