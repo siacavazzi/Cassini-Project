@@ -240,6 +240,10 @@ Setting timeline.quiet: "both" (default), "timeline", "off". The ?quiet= link pa
     speeding = null;
     if (mode() !== "both" || state.dragging || bodyName() || (window.cassiniMovie && cassiniMovie.on)
         || (window.cassiniCutscene && cassiniCutscene.active) || (window.cassiniAmbient && cassiniAmbient.on) || n <= et) return n;
+    // a moment jumped to (the viewer's jump: cassiniMomentHold) plays at the speed its jump set, pictures or not:
+    // the approach and the hours after a flyby are what was asked for
+    const hold = window.cassiniMomentHold;
+    if (hold && et >= hold[0] && et < hold[1]) return Math.min(n, Math.max(hold[1], et));
     gaps();
     let i = firstEndingAfter(et);
     if (i >= A.length || A[i] > n) return n;          // no stretch reached

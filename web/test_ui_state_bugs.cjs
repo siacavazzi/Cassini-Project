@@ -1,4 +1,5 @@
 // State bugs found by the UI audit (2026-12-10): each check drives the page into the state that went wrong.
+//   1. jumping to a moment inside a long stretch without pictures: playback sped past it in a second or two
 //   2. a catalog file that fails to load was asked for again by every redraw of the timeline
 //   3. a highlight drag whose pointer the browser cancels went on following the pointer
 //   4. I and O moved the film's marks under the Movie Editor while it was in front
@@ -28,6 +29,24 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) process
   const shot = async (p, name) => { if (shots) await p.screenshot({ path: `${shots}/${name}.png` }); };
 
   let p = await open("t=2005-06-21T07:15:00&view=follow&speed=600&play=0"), r;
+
+  // ---- 1. a moment inside a long stretch without pictures is not sped past ----
+  // (the Titan flyby of 2006-08-18 lies in 35 h without pictures: the quiet-stretch speed-up passed it 1.6 s after the jump)
+  r = await p.evaluate(async () => {
+    const e = encounters.find(e => e.kind === "flyby" && e.body === "TITAN" && Math.abs(e.et - utcToEt("2006-08-18T17:50:00")) < 3600);
+    if (!e) return { skip: true };
+    await jump(e);
+    const at = [];
+    for (let i = 0; i < 2; i++) { await new Promise(r => setTimeout(r, 2500)); at.push((state.et - e.et) / 3600); }
+    setPlaying(false);
+    return { at, speed: state.speed, mday: document.getElementById("mday").textContent };
+  });
+  if (r.skip) console.log("SKIP moment in a quiet stretch: no Titan flyby on 2006-08-18 in this data");
+  else {
+    ok(r.at[1] < 0, `5 s after jumping to a flyby in a quiet stretch the clock is still before it (${r.at.map(v => v.toFixed(2)).join(", ")} h from closest approach at ${r.speed} s/s)`);
+    ok(!/speeding through/.test(r.mday), `the status line does not say it is speeding (${r.mday.slice(0, 90)})`);
+  }
+  await shot(p, "1-moment-in-quiet");
 
   // ---- 2. a catalog file that fails is not asked for again at once ----
   r = await p.evaluate(() => {
