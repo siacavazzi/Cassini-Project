@@ -1,4 +1,4 @@
-FAIL 5 s after jumping to a flyby in a quiet stretch the clock is still before it (3.81, 3.81 h from closest approach at 600 s/s)
+FAIL 5 s after jumping to a flyby in a quiet stretch the clock is still before it (4.89, 5.07 h from closest approach at 600 s/s)
 SKIP moments open on their pictures: this data has no pics_et (run web/replay/moment_pictures.py on it)
 FAIL a catalog file that fails is asked for once in a second, not by every redraw (40 requests for 41 calls)
 FAIL the file is known to have failed (failed null)
@@ -6,7 +6,7 @@ PAGEERROR Failed to execute 'setPointerCapture' on 'Element': No active pointer 
 PASS dragging on the timeline highlights a stretch (26028 s)
 FAIL after the pointer is cancelled the highlight no longer follows it (end moved 228851 s)
 PASS the Movie Editor is open and in front
-FAIL I and O leave the film's marks alone while the editor is in front (, -> 209209172.3757155,209209172.3757155)
+FAIL I and O leave the film's marks alone while the editor is in front (, -> 209213734.90000004,209213734.90000004)
 FAIL E does not open the Export window over the editor
 PASS a link with cut= opens the Movie Editor
 FAIL Copy link gives a link with one cut= (2): http://127.0.0.1:8931/?t=2005-06-21T07:15:00&view=follow&speed=600&play=0&cut=from%3D2005-06-21T06:00:00%26until%3D2005-06-21T09:00:00&cut=from%3D2005-06-21T06%

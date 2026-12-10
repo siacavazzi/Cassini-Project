@@ -1,4 +1,4 @@
-SKIP moment in a quiet stretch: no Titan flyby on 2006-08-18 in this data
+PASS 5 s after jumping to a flyby in a quiet stretch the clock is still before it (-2.80, -2.60 h from closest approach at 600 s/s)
 PASS a SATURN flyby with pictures 10.6 h before it opens a minute before them (0.0 s off)
 PASS no never-photographed pass is in the moments (0)
 FAIL a catalog file that fails is asked for once in a second, not by every redraw (2 requests for 41 calls)
@@ -10,6 +10,6 @@ PASS the Movie Editor is open and in front
 PASS I and O leave the film's marks alone while the editor is in front (, -> ,)
 PASS E does not open the Export window over the editor
 PASS a link with cut= opens the Movie Editor
-PASS Copy link gives a link with one cut= (1): http://127.0.0.1:8934/?t=2005-06-21T07:15:00&view=follow&speed=600&play=0&cut=from%3D2005-06-21T06%253A00%253A00%26until%3D2005-06-21T09%253A00%253A00%26cams%3D
+PASS Copy link gives a link with one cut= (1): http://127.0.0.1:8935/?t=2005-06-21T07:15:00&view=follow&speed=600&play=0&cut=from%3D2005-06-21T06%253A00%253A00%26until%3D2005-06-21T09%253A00%253A00%26cams%3D
 PASS cut= leaves the address when the editor closes (?t=2005-06-21T07:15:00&view=follow&speed=600&play=0)
 PASS no page errors (0)
