@@ -18,7 +18,7 @@ from bench_checks import Result, check
 SAME = 2   # levels: two pictures within this everywhere are one picture (an encoder's rounding)
 
 
-@check("editor_steps", kinds=("movie", "mosaic_movie"), default=True, worse_by=0.0,
+@check("editor_steps", kinds=("movie", "mosaic_movie", "mosaic"), default=("movie", "mosaic_movie"), worse_by=0.0,
        about="stepping the pass in the Movie Editor shows the same picture again (Sam 12-10: never repeat frames)")
 def editor_steps(p, limit=0):
     got = p.collected("editor_steps") or {}
@@ -60,14 +60,16 @@ def _editor_list(ctx):
     """The commit's editor list of the item's pass: the pass's frame number each step shows, and for a mosaic movie
     the commit's run of it (None: a frame of no run)."""
     import importlib
+    # (at the size the item's pictures are made: the plan knows a movie frame's picture from the report beside it,
+    # obs_mosaic.movie_shown; a mosaic movie's item counts as a mosaic, so it names this check)
     u = ctx.unit
-    if u is None or not u.get("frames"):
+    if u is None or not u.get("frames") or not (u.get("movie") or u.get("kind") == "mosaic_movie"):
         return None
     export = importlib.import_module("export")
     iso = lambda s: time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(s))
     first, last = float(u["frames"][0][3]), float(max(u.get("last") or 0, u["frames"][-1][3]))
     opt = export.options({"from": [iso(first - 1)], "until": [iso(last + 1)], "cams": [u["key"][2]], "pictures": ["movie"],
-                          "list": ["1"], "size": ["512"], "fps": ["auto"]})
+                          "list": ["1"], "size": [str(ctx.size)], "fps": ["auto"]})
     pics = export.plan(opt, ctx.cache)["pictures"]
     steps = []
     for e in pics:
@@ -87,5 +89,5 @@ ITEMS = [
     {"name": "jupiter-rmov-steps", "kind": "pass", "frame": "N1355252812_1", "group": "hard",
      "watch": "Jupiter turning, 2000 approach mosaic movie (C23RI RMOV001 NAC, 373 frames, 66 pictures): the Movie "
               "Editor stepped the same picture again and again (Sam 12-10); editor_steps",
-     "checks": {"repeat_frames": False, "odd_frame": False}},
+     "checks": {"editor_steps": True, "repeat_frames": False, "odd_frame": False}},
 ]
