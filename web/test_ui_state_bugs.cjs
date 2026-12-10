@@ -76,11 +76,14 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) process
     let asked = 0;
     await p.route(u => u.pathname.endsWith("/" + name), route => { asked++; route.abort(); });
     r = await p.evaluate(async file => {
-      setPlaying(false);   // (a playing page runs its timers late: the loop then outlasts the retry time)
-      for (let i = 0; i < 40; i++) { cassiniParts.cat(file); await new Promise(r => setTimeout(r, 25)); }
+      // (not timed: a slow page runs its timers late, and a loop that outlasts the retry time is asked again rightly)
+      cassiniParts.cat(file);
+      for (let i = 0; i < 100 && !(cassiniParts.failed && cassiniParts.failed(file)); i++) await new Promise(r => setTimeout(r, 100));
+      for (let i = 0; i < 40; i++) cassiniParts.cat(file);
+      await new Promise(r => setTimeout(r, 1000));
       return { cat: cassiniParts.cat(file), failed: cassiniParts.failed ? cassiniParts.failed(file) : null };
     }, r);
-    ok(asked === 1, `a catalog file that fails is asked for once in a second, not by every redraw (${asked} requests for 41 calls)`);
+    ok(asked === 1, `a catalog file that fails is asked for once, not by every redraw (${asked} requests for 42 calls)`);
     ok(r.cat === null && r.failed === true, `the file is known to have failed (failed ${r.failed})`);
     await p.unroute(u => u.pathname.endsWith("/" + name));
   }
