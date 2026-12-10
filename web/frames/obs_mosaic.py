@@ -2013,7 +2013,11 @@ def _filters(u):
     # never play, and it stayed grey. Janus ISS_059JA_GEOLOG001_PRIME takes RED and BL1 once each, side by side, and
     # GRN only in its two UV3, GRN, IR1, IR3 sets: its counts made it true colour, and none of its 49 frames was in
     # colour. Such a movie takes the colours of its sets (_set_colour), as a movie its counts make grey does
-    if u.get("kind") == "movie" and (colour is None or not any(set(colour) <= {f for f, _ in run} for run in colour_sets(frames))):
+    # A mosaic movie its counts make grey takes its sets' colours too: the 2001 outbound Jupiter ring movies (C24RI
+    # RMOVOUT017 and its kin) take BL1, CB2, MT2 and GRN sets, 32 of each, on Jupiter's disk between 144 clear frames
+    # of the ring beside it; no colour filter reached a quarter of the clear count and every frame was grey (Sam 12-10)
+    if (u.get("kind") == "movie" and (colour is None or not any(set(colour) <= {f for f, _ in run} for run in colour_sets(frames)))
+            or u.get("kind") == "mosaic_movie" and colour is None):
         mine = _set_colour(frames, count, nms)
         if mine is not None or colour is None:
             colour = mine
@@ -2113,8 +2117,8 @@ def _one_paired(u):
 
 
 def _set_coloured(u):
-    """Whether the pass is a movie _set_colour colours (folder: its own folder, SET_COLOUR)."""
-    if u.get("kind") != "movie":
+    """Whether the pass is a movie or mosaic movie _set_colour colours (folder: its own folder, SET_COLOUR)."""
+    if u.get("kind") not in ("movie", "mosaic_movie"):
         return False
     if "set_colour" not in u:
         _filters(u)
@@ -2241,7 +2245,6 @@ def footprint(u, angle, ref, aside=()):
 
 
 ASIDE_SHARE = 0.25   # of the frames of the filter taken most: a filter with fewer never sets where the pass points (_aside)
-ASIDE_AGAIN = 2      # frames: a filter taken at least this often counts with the others pointed with it at the disk (_aside)
 
 
 def _aside(frames, u, share=ASIDE_SHARE, disk=True):
@@ -2263,24 +2266,7 @@ def _aside(frames, u, share=ASIDE_SHARE, disk=True):
     most = max(len(v) for v in far.values())
     near = min(m for f, m in med.items() if len(far[f]) >= share * most)
     radius = RADIUS.get(u["key"][0], 0) / (u["z"] * IFOV[u["key"][2]]) if disk and u["z"] else 0
-    aside = {f for f, m in med.items() if m > near + FRAME / 2 and m > radius}
-    if not radius:
-        return aside
-    # ... and filters taken again and again (ASIDE_AGAIN) pointed at the body's disk within half a frame of each other
-    # count together (a colour set's filters share their pointings), putting aside a filter every frame of which lies
-    # wholly off the disk. The 2001 outbound Jupiter ring movies (C24RI RMOVOUT017 and its kin) take BL1, CB2, MT2 and
-    # GRN on Jupiter's disk, 32 frames each, between 144 clear frames 1416 px out on the ring (the disk 647 px): each
-    # colour filter fell short of a quarter of the clear frames, none set where the pass points, the clear frames
-    # were not put aside, and the movies played grey (Sam 12-10). A filter taken once still counts alone (the one
-    # frame each of RED, UV2, IR2... of a ring phase pass, VIMS_C24RI_RPHASE120L, or of the polarizers of Tethys'
-    # 00ATE GLOCOL001, would put aside what the pass takes again and again), and frames over the limb stay (Saturn's
-    # 101SA AURORA001 clear and IR1 frames on its pole, Iapetus' 049IA ORSHIRES001 clear scan along the limb)
-    def counted(f, m):
-        if m > radius or len(far[f]) < ASIDE_AGAIN:
-            return len(far[f])
-        return sum(len(far[g]) for g in med if abs(med[g] - m) <= FRAME / 2 and len(far[g]) >= ASIDE_AGAIN)
-    near = min(m for f, m in med.items() if counted(f, m) >= share * most)
-    return aside | {f for f, m in med.items() if m > near + FRAME / 2 and min(far[f]) - FRAME / 2 > radius}
+    return {f for f, m in med.items() if m > near + FRAME / 2 and m > radius}
 
 
 # filter sets with a colour mapping of their own, looked up before the general rule in colour_of: frozenset of the
