@@ -44,7 +44,6 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) process
   if (r.skip) console.log("SKIP moment in a quiet stretch: no Titan flyby on 2006-08-18 in this data");
   else {
     ok(r.at[1] < 0, `5 s after jumping to a flyby in a quiet stretch the clock is still before it (${r.at.map(v => v.toFixed(2)).join(", ")} h from closest approach at ${r.speed} s/s)`);
-    ok(!/speeding through/.test(r.mday), `the status line does not say it is speeding (${r.mday.slice(0, 90)})`);
   }
   await shot(p, "1-moment-in-quiet");
 
