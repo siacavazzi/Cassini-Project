@@ -2376,7 +2376,11 @@ async function jump(e) {
     : huy ? [/lands/.test(e.label) ? 900 : 300, 60, 6 * 3600] : launch ? [0, 60, 86400]
     : JUMP[body] || [body === "TITAN" ? 3 * 3600 : 2 * 3600, 600, 2 * 86400];
   setTime(e.et - lead);
+  // (a second jump while this one's months load is the one that counts: finishing after it, this one would put its
+  // own timeline span and speed on the later moment)
+  const mine = jump.n = (jump.n || 0) + 1;
   if (mission) { setPlaying(false); lastWantedYear = partOf(state.et); await requestYears(lastWantedYear); }
+  if (mine !== jump.n) return;
   setView(span, e.et);
   updateBodies();
   // the view stays on Cassini; the focus chips still move it to the flyby body on request

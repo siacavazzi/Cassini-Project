@@ -147,7 +147,11 @@ body.phone #hllist { grid-template-columns: 1fr; }
       else if (!w.hidden && e.kind !== "milestone" && !(window.cassiniPin && cassiniPin.editing())) { w.hidden = true; H.tucked.push(w); }
     }
     if (window.cassiniWM) window.cassiniWM.syncMenu();
+    // (another highlight picked while this one's months load: that one's, not this one's end, is what Play watches;
+    // this one's end is earlier than the later pick's clock, so it stopped the moment it started)
+    const mine = H.run = (H.run || 0) + 1;
     await jump(e);
+    if (mine !== H.run) return;
     H.left = e.end_et + 60; H.jumping = false;
   }
   function stop() { H.auto = false; H.one = false; untuck(); mark(); }
