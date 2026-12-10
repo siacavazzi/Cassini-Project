@@ -496,7 +496,12 @@
           if (as != null) { shown = `movie|${runs[as] || as}`; fold = last[e.cam] === shown; }
         }
       }
-      if (fold) { if (kept[e.cam]) (kept[e.cam].same || (kept[e.cam].same = [])).push(e.id); continue; }
+      if (fold) {
+        // named on the camera's picture before, with its target and filters for the cut (export.shown_once)
+        const k = kept[e.cam];
+        if (k) { (k.same || (k.same = [])).push(e.id); (k._kinds || (k._kinds = [])).push([e.target, e.filters]); }
+        continue;
+      }
       last[e.cam] = shown; kept[e.cam] = e;
       out.push(e);
     }
@@ -519,9 +524,15 @@
   function cut(pics, opt) {
     const c = opt.cut || {};
     const drop = new Set(c.drop || []), targets = new Set(c.targets || []), filters = new Set(c.filters || []);
-    if (!drop.size && !targets.size && !filters.size) return pics;
-    const gone = dropped(drop);
-    return pics.filter(e => !gone(e.id) && (!targets.size || targets.has(e.target || "UNKNOWN")) && (!filters.size || filters.has(e.filters)));
+    // a picture with frames folded into it stays when it or any of them is of a kept target and filter pair (export.cut)
+    const gone = drop.size ? dropped(drop) : () => false, out = [];
+    for (const e of pics) {
+      const kinds = [[e.target, e.filters]].concat(e._kinds || []);
+      delete e._kinds;
+      if (gone(e.id)) continue;
+      if (kinds.some(([t, f]) => (!targets.size || targets.has(t || "UNKNOWN")) && (!filters.size || filters.has(f)))) out.push(e);
+    }
+    return out;
   }
   // whether a frame is one the cut removed by hand (export.dropped): a word is a frame's name, or a run FIRST..LAST,
   // every frame of that camera (the name's first letter) named from FIRST to LAST as text compares

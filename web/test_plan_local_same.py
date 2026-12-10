@@ -6,7 +6,8 @@ picture once (Sam, 2026-12-10: stepping Jupiter's 2000 approach movie in the edi
 again, 373 frames for 66 pictures). The page reads the passes' kind tables (obs_mosaic.kind_of: rolling_same,
 movie_same, mosaic_steps) and pass lists, the server obs_mosaic's runs and reports; both are fed the same made-up
 passes here, with repeat exposures the passes leave out, frames of no run, and both cameras, and must keep the same
-frames, each naming the same frames folded into it.
+frames, each naming the same frames folded into it; and the editor's cut after it (by name, target, filters) keeps the
+same pictures, a picture staying when it or a frame folded into it is of a kept target and filter pair.
 
   python web/test_plan_local_same.py
 """
@@ -66,7 +67,8 @@ pics = []
 for u in passes:
     try_kind = {"mosaic_movie": "rolling", "movie": "movie", "mosaic": "mosaic"}[u["kind"]]
     for fid in u["all"]:
-        e = {"id": fid, "cam": fid[0], "t": float(int(fid[1:-2])), "try": [[try_kind, fid], ["processed", fid]]}
+        e = {"id": fid, "cam": fid[0], "t": float(int(fid[1:-2])), "try": [[try_kind, fid], ["processed", fid]],
+             "target": rng.choice(["JUPITER", "IO", None]), "filters": rng.choice(["CL1/CL2", "CL1/IR1", "BL1/CL2"])}
         if u["kind"] == "mosaic":
             e["pass"] = "|".join(map(str, u["key"]))
         pics.append(e)
@@ -92,8 +94,20 @@ obs_mosaic._plan_if_made = lambda u, cache: {}
 obs_mosaic.mosaic_steps = lambda u, p: u["steps"]
 for tiles in (False, True):
     opt = {"size": 1024, "movie": {"complete": tiles}}
-    want = export.shown_once([dict(e) for e in pics], opt, cache="cache")
-    want = [[e["id"], e.get("same") or []] for e in want]
+    folded = export.shown_once([dict(e) for e in pics], opt, cache="cache")
+    want = [[e["id"], e.get("same") or []] for e in folded]
+    CUTS = [{"filters": ["CL1/IR1"]}, {"targets": ["IO"]}, {"targets": ["UNKNOWN"], "filters": ["CL1/CL2"]},
+            {"drop": [want[3][0], want[-1][0]], "filters": ["BL1/CL2"]}, {"drop": [want[5][0]]}]
+    want_cut = []
+    for c in CUTS:
+        got_c = export.cut([dict(e, _kinds=list(e.get("_kinds", []))) for e in folded], {"cut": c})
+        assert not any("_kinds" in e for e in got_c)
+        want_cut.append([e["id"] for e in got_c])
+    # a picture whose own frame the cut would take out, kept for a frame folded into it
+    by_id = {e["id"]: e for e in folded}
+    for_folded = sum(1 for c, ids in zip(CUTS, want_cut) if c.get("filters") for i in ids
+                     if by_id[i]["filters"] not in c["filters"])
+    assert for_folded > 5, f"only {for_folded} pictures kept for a folded frame"
 
     # ---- the page: plan-local.js shownOnce over the kind tables and pass lists the page reads ----
     tables = {}
@@ -110,7 +124,8 @@ for tiles in (False, True):
             n = u["listed"][fid]
             tables[fid] = {"table": t, "listed": ids[n] if n >= 0 else None}
     job = tempfile.NamedTemporaryFile("w", suffix=".json", delete=False)
-    json.dump({"pics": pics, "tables": tables, "opt": {"movie": {"complete": tiles, "laps": 1, "fade": 0, "trail": 0}}}, job)
+    json.dump({"pics": pics, "tables": tables, "cuts": CUTS,
+               "opt": {"movie": {"complete": tiles, "laps": 1, "fade": 0, "trail": 0}}}, job)
     job.close()
     NODE = r"""
     const fs = require('fs'), vm = require('vm');
@@ -119,10 +134,18 @@ for tiles in (False, True):
     vm.runInNewContext(fs.readFileSync(file, 'utf8'), { module: m, globalThis: {}, console }, { filename: file });
     const job = JSON.parse(fs.readFileSync(jobFile, 'utf8'));
     m.exports.shownOnce(job.pics, job.opt, async id => job.tables[id].table, async id => job.tables[id].listed)
-      .then(out => console.log(JSON.stringify(out.map(e => [e.id, e.same || []]))));
+      .then(out => console.log(JSON.stringify({
+        same: out.map(e => [e.id, e.same || []]),
+        cut: job.cuts.map(c => m.exports._.cut(out.map(e => Object.assign({}, e, { _kinds: (e._kinds || []).slice() })), { cut: c })
+          .map(e => { if ("_kinds" in e) throw new Error("_kinds left on " + e.id); return e.id; }))
+      })));
     """
-    got = json.loads(subprocess.run(["node", "-e", NODE, PLAN_JS, job.name], capture_output=True, text=True, check=True).stdout)
+    res = json.loads(subprocess.run(["node", "-e", NODE, PLAN_JS, job.name], capture_output=True, text=True, check=True).stdout)
     os.unlink(job.name)
+    got = res["same"]
+    for c, g, w in zip(CUTS, res["cut"], want_cut):
+        assert g == w, f"tiles={tiles} cut {c}: page keeps {len(g)}, server {len(w)}"
+    print(f"  cuts after the fold keep {[len(w) for w in want_cut]} of {len(want)} pictures; page = server")
     assert got == want, f"tiles={tiles}: page {len(got)} pictures, server {len(want)}; first difference " + \
         str(next(((a, b) for a, b in zip(got, want) if a != b), None))
     folded = sum(len(s) for _, s in want)

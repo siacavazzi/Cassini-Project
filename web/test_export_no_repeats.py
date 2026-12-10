@@ -123,6 +123,22 @@ try:
     assert [(e["id"], e.get("same")) for e in got] == [("W0_1", ["W0x_1", "W1_1"]), ("W3_1", None), ("W6_1", ["W6x_1", "W7_1"])], got
     # the plan folds before the cut, so a picture taken out takes the frames folded into it (none comes back)
     assert export.cut(got, {"cut": {"drop": ["W0_1"]}}) == got[1:]
+    # a filter or target cut keeps a picture when it or a frame folded into it passes (they play as it), and
+    # judges a picture by its own frames only: W0_1 is clear, W1_1 folded into it is IR1, W6_1/W7_1 are clear
+    filt = {"W0_1": "CL1/CL2", "W0x_1": "CL1/CL2", "W1_1": "CL1/IR1", "W3_1": "CL1/CL2", "W6_1": "CL1/CL2",
+            "W6x_1": "CL1/CL2", "W7_1": "CL1/CL2"}
+    def made():
+        q = [{"id": i, "cam": "W", "t": float(T0 + k), "target": "JUPITER", "filters": filt[i],
+              "try": [("rolling", i), ("processed", i)]}
+             for k, i in enumerate(["W0_1", "W0x_1", "W1_1", "W3_1", "W6_1", "W6x_1", "W7_1"])]
+        return export.shown_once(q, {"size": 1024, "movie": {}}, cache="cache")
+    assert [e["id"] for e in export.cut(made(), {"cut": {"filters": ["CL1/IR1"]}})] == ["W0_1"]
+    assert [e["id"] for e in export.cut(made(), {"cut": {"filters": ["CL1/CL2"]}})] == ["W0_1", "W3_1", "W6_1"]
+    assert [e["id"] for e in export.cut(made(), {"cut": {"targets": ["SATURN"]}})] == []
+    assert [e["id"] for e in export.cut(made(), {"cut": {"targets": ["JUPITER"], "filters": ["CL1/IR1"], "drop": ["W0_1"]}})] == []
+    # the cut's note on folded frames never reaches the plan
+    assert not any("_kinds" in e for e in export.cut(made(), {"cut": {"filters": ["CL1/IR1"]}}))
+    assert not any("_kinds" in e for e in export.cut(made(), {}))
 finally:
     obs_mosaic._plan_if_made, obs_mosaic.plan, obs_mosaic._tiles, obs_mosaic.rolling_layout, obs_mosaic.unit_of = saved
 

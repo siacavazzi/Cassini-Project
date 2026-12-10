@@ -590,6 +590,9 @@ def shown_once(pics, opt, cache):
         k = kept.get(e["cam"])
         if k is not None:
             k.setdefault("same", []).append(e["id"])
+            # (its target and filters too, so the editor's cut keeps the picture when a frame folded into it is of a
+            # kept target and filter pair: cut, which drops this note)
+            k.setdefault("_kinds", []).append((e.get("target"), e.get("filters")))
     for e in pics:
         kind, arg = e["try"][0]
         shown = None
@@ -655,14 +658,20 @@ def shown_once(pics, opt, cache):
 def cut(pics, opt):
     """The plan's pictures the movie editor keeps: not dropped by hand, of a kept target and filter pair. Taking a
     frame out never changes how the others are made (a mosaic still has every tile, a composite every channel); its
-    picture is only not shown, and the film's timing closes over the gap."""
+    picture is only not shown, and the film's timing closes over the gap. A picture with frames folded into it
+    (shown_once's "same") stays when it or any of those frames is of a kept target and filter pair, since they play as
+    it; dropping it by name drops them with it."""
     c = opt.get("cut") or {}
     drop, targets, filters = set(c.get("drop", ())), set(c.get("targets", ())), set(c.get("filters", ()))
-    if not (drop or targets or filters):
-        return pics
-    gone = dropped(drop)
-    return [e for e in pics if not gone(e["id"]) and (not targets or (e["target"] or "UNKNOWN") in targets)
-            and (not filters or e["filters"] in filters)]
+    out = []
+    gone = dropped(drop) if drop else (lambda _id: False)
+    for e in pics:
+        kinds = [(e.get("target"), e.get("filters"))] + e.pop("_kinds", [])
+        if gone(e["id"]):
+            continue
+        if any((not targets or (t or "UNKNOWN") in targets) and (not filters or f in filters) for t, f in kinds):
+            out.append(e)
+    return out
 
 
 def dropped(words):
