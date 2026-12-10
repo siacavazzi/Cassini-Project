@@ -1084,7 +1084,11 @@ def verdict(rows):
     unexplained = [r["name"] for r in collateral if not r["note"]]
     worse_out = [r["name"] for r in collateral if r["worse"] and not r["note"]]
     worse_target = [r["name"] for r in changed if r["target"] and r["worse"]]
-    still = [r["name"] for r in rows if r["target"] and r["status"] == "identical"]
+    # (a target whose pictures stay as they were is better when a check it failed on the base now passes: a fix of
+    # what the window does with the pictures, the Movie Editor's steps, editor_steps; its eyes judge that)
+    fixed_target = [r["name"] for r in rows if r["target"] and r["status"] == "identical"
+                    and any(v["verdict"] == "fixed" for v in (r.get("checks") or {}).values())]
+    still = [r["name"] for r in rows if r["target"] and r["status"] == "identical" and r["name"] not in fixed_target]
     no_seams = [r["name"] for r in rows if r.get("seam_missing")]
     fails = []
     if still and not all(r["target"] for r in rows):   # (--target all: a picture it leaves alone is no failure)
@@ -1097,7 +1101,7 @@ def verdict(rows):
         fails.append(f"changed outside the target, unexplained: {', '.join(unexplained)}")
     if check_fails:
         fails.append(f"checks the candidate now fails (base passed): {', '.join(check_fails)}")
-    v = "FAIL" if fails else ("NEEDS EYES" if changed else "PASS (nothing changed)")
+    v = "FAIL" if fails else ("NEEDS EYES" if changed or fixed_target else "PASS (nothing changed)")
     return {"verdict": v, "fails": fails, "identical": sum(r["status"] == "identical" for r in rows),
             "changed": [r["name"] for r in changed], "collateral": [r["name"] for r in collateral],
             "worse_target": worse_target, "unbuilt": unbuilt, "items": len(rows), "no_seams": no_seams,
