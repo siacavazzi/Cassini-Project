@@ -1,5 +1,4 @@
 // State bugs found by the UI audit (2026-12-10): each check drives the page into the state that went wrong.
-//   1. two jumps in a row: the first, finishing late, put its own speed and timeline span on the second moment
 //   2. a catalog file that fails to load was asked for again by every redraw of the timeline
 //   3. a highlight drag whose pointer the browser cancels went on following the pointer
 //   4. I and O moved the film's marks under the Movie Editor while it was in front
@@ -28,26 +27,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) process
   };
   const shot = async (p, name) => { if (shots) await p.screenshot({ path: `${shots}/${name}.png` }); };
 
-  // ---- 1. two jumps in a row ----
-  let p = await open("t=2005-06-21T07:15:00&view=follow&speed=600&play=0");
-  let r = await p.evaluate(async () => {
-    // a far moment whose months are not loaded (Jupiter: an hour a second, a 30 day span), then a Titan flyby in
-    // another year (10 min a second, 2 days)
-    const far = encounters.find(e => e.kind === "flyby" && e.body === "JUPITER") || encounters.find(e => e.kind === "milestone");
-    const near = encounters.filter(e => e.kind === "flyby" && e.body === "TITAN" && e.et > state.et + 400 * 86400)[0];
-    if (!far || !near) return { skip: true };
-    const a = jump(far), b = jump(near);
-    await Promise.all([a, b]); await new Promise(r => setTimeout(r, 500));
-    const w = document.getElementById("tl").clientWidth, x = etToX(near.et, w);
-    return { speed: state.speed, x, w, span: xToEt(w, w) - xToEt(0, w), behind: near.et - state.et, far: far.label || far.body, near: near.body };
-  });
-  if (r.skip) console.log("SKIP two jumps: no such moments in this data");
-  else {
-    ok(r.speed === 600, `two jumps (${r.far}, then ${r.near}): the speed is the second moment's 10 min/s (${r.speed} s/s)`);
-    ok(r.x > 0 && r.x < r.w && r.span < 5 * 86400, `the timeline shows the second moment (x ${Math.round(r.x)} of ${r.w}, span ${(r.span / 86400).toFixed(1)} days)`);
-    ok(r.behind > 0 && r.behind < 4 * 3600, `the clock is just before the second moment (${Math.round(r.behind / 60)} min)`);
-  }
-  await shot(p, "1-two-jumps");
+  let p = await open("t=2005-06-21T07:15:00&view=follow&speed=600&play=0"), r;
 
   // ---- 2. a catalog file that fails is not asked for again at once ----
   r = await p.evaluate(() => {

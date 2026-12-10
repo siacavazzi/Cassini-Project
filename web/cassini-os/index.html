@@ -11762,6 +11762,8 @@ function targetLabel(k) {
     clearTimeout(X.poll);
     const id = job.id;
     if (!X.job || X.job.id !== id) return;
+    // done or failed: Export can be pressed again while the plan shown is still this stretch's
+    if (job.state === "done" || job.state === "failed") $("exgo").disabled = !(X.plan && X.plan.count && X.planKey === params());
     if (job.state === "done") return done(job);
     if (job.state === "failed") return setState(`Failed: ${job.error || "see the server log"}`, 0);
     const frac = job.total ? job.done / job.total : 0;
@@ -17525,7 +17527,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"7278dd3935f2";
+  const BUILD = /*BUILD*/"ccd6a4ffd7ed";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {

@@ -421,6 +421,8 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
     clearTimeout(X.poll);
     const id = job.id;
     if (!X.job || X.job.id !== id) return;
+    // done or failed: Export can be pressed again while the plan shown is still this stretch's
+    if (job.state === "done" || job.state === "failed") $("exgo").disabled = !(X.plan && X.plan.count && X.planKey === params());
     if (job.state === "done") return done(job);
     if (job.state === "failed") return setState(`Failed: ${job.error || "see the server log"}`, 0);
     const frac = job.total ? job.done / job.total : 0;
