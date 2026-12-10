@@ -14517,6 +14517,12 @@ def colour_opening(u, colour, report=None):
     return (min(need), max(need)) if need else (0, 0)
 
 
+OPENING_CAP = 20   # frames: (rolling_layout) a colour mosaic movie whose first whole colour set comes later than this
+                   # builds in grey until then rather than show no mosaic (4 of the 376 redrawn mosaic movies, 12-10:
+                   # C23JU PORTRAIT 182 frames, C23JU ATMOS02C 30, 00ASA 2X2MOVIEB003 29, 038SA HILTATMAB002 23;
+                   # the next is 16)
+
+
 CLIP_UNDER = 0.05   # of a frame: (clipped_under) a mosaic movie's tile the camera saturated over this much, and OVER_STEP
                     # times as much as the median of the picture's other tiles of its filter, goes under them
 
@@ -14592,13 +14598,17 @@ def rolling_layout(u, n, cache, laps=1, made_only=False, skipped=None, fade=(0, 
     # C23JU PORTRAIT, played one picture for 256 of its 269 frames, 180 of them polarizer frames; Sam 12-08)
     first, whole = colour_opening(u, p["colour"], report) if p["colour"] else (0, 0)
     building = n < whole
-    if building and n < first:
+    # ... but a pass whose first whole colour set comes more than OPENING_CAP frames in builds its mosaic before then
+    # in grey, place by place as each is taken (opening_grey), rather than leave the window on the frames as taken for
+    # most of the pass (the 2000 Jupiter portrait, C23JU PORTRAIT: no mosaic for 182 of its 269 frames; Sam 12-10)
+    grey_open = building and n < first and first > OPENING_CAP
+    if building and n < first and not grey_open:
         return None
     # a colour pass's colour filters at a place show the copies of its newest whole set (set_laps): a lap's first
     # colour copy waits for the others, so the three filters at a place, and which place lies over which, are the
     # same lap's
-    held = set_laps(u, n, p["colour"], report)
-    built = {slot for slot, _ in held} if building else None
+    held = {} if grey_open else set_laps(u, n, p["colour"], report)
+    built = {slot for slot, _ in held} if building and not grey_open else None
     # ... and each place's set lies over or under another's as a whole, by the frame that completed it, so where two
     # places overlap all three filters show the same place (by frame alone, a set taken a filter at a time across the
     # places, every place's RED then every place's GRN, could lay one place's RED over the other's and its GRN under)
@@ -14651,7 +14661,8 @@ def rolling_layout(u, n, cache, laps=1, made_only=False, skipped=None, fade=(0, 
         return None
     rect = view_rect(p, tiles)
     colour = p["colour"]
-    used = colour if colour and all(count.get(f) for f in colour) else [p["grey"] if count.get(p["grey"]) else max(count, key=count.get)]
+    used = colour if colour and all(count.get(f) for f in colour) and not grey_open else \
+        [p["grey"] if count.get(p["grey"]) else max(count, key=count.get)]
     base = rolling_base(u, p, tiles, used)
     gamma = p["display_scale"].get("gamma", 2.2)
     # copies of the tile dicts, since the pass's record keeps the originals
@@ -14659,7 +14670,7 @@ def rolling_layout(u, n, cache, laps=1, made_only=False, skipped=None, fade=(0, 
     for t in tiles:
         g = lap_gain(u, p, cache, t["n"], report, made_only, skipped)
         t = dict(t, gain=g, gamma=gamma, base=t["n"] in base) if g != 1.0 else dict(t, base=t["n"] in base)
-        if built is not None:
+        if built is not None or grey_open:
             # (a picture of the first lap building: what it is grown from, _roll, is kept apart from the pictures from
             # colour_start on, so the first of those is drawn whole and the rest grow from it as before, byte for byte)
             t["first_lap"] = True
@@ -14668,7 +14679,7 @@ def rolling_layout(u, n, cache, laps=1, made_only=False, skipped=None, fade=(0, 
         out.append(t)
     tiles = out
     drawn = [t for t in tiles if t.get("drawn")]
-    ids = hashlib.sha1((LAP_RULE + ":" + ",".join((f"{t['n']}x{t['gain']}" if "gain" in t else str(t["n"])) + ("u" if t["n"] in low else "")
+    ids = hashlib.sha1((LAP_RULE + ("o" if grey_open else "") + ":" + ",".join((f"{t['n']}x{t['gain']}" if "gain" in t else str(t["n"])) + ("u" if t["n"] in low else "")
                                                   for t in drawn)).encode()).hexdigest()[:12]
     if not fade[0]:
         return p, tiles, rect, count, used, f"lap-{laps}-{ids}"
