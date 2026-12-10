@@ -1659,7 +1659,13 @@ def _judge_kind(u):
             return
         u["drift"], u["pair"] = True, False
         return
-    if kind == "mosaic" and not u["pair"] and (_stare(u) or _ring_held(u)):
+    held = kind == "mosaic" and not u["pair"] and _ring_held(u)
+    if held and len({f[2] for f in u["frames"]}) == len(u["frames"]):
+        # one filter set of the one view (262RI_CPLTSTRKF001's sets of five filters, drawn as four panels of one
+        # view): its frames and colour sets, as _one_view's are
+        u["drift"], u["pair"] = True, False
+        return
+    if kind == "mosaic" and not u["pair"] and (held or _stare(u)):
         # a time-lapse of one view (or the rings held in view while Saturn's centre slides by, _ring_held): a movie
         # held on its own view, as a feature track is (track_places: each frame
         # where the one before it is, as the pictures line up), so every frame is drawn whole in the window; held on
