@@ -292,6 +292,9 @@
     },
     // the pass kind table of a frame (obs_mosaic.kind_of: lap_ends), the windows' warm=1 answer
     kind: id => fetchJson(`${FRAMES}/frames/mosaic/${id}.webp?warm=1`),
+    // the pass list of a frame's pass (obs_mosaic's pass: its frames, [id, seconds, filters] each), the windows'
+    // movie list; a repeat exposure the pass leaves out is in its pass but not in this list
+    passList: id => fetchJson(`${FRAMES}/frames/movie/${id}.json`),
   };
   const got = new Map();   // month key -> its catalog's promise, kept (a failed one is asked again next time)
   const catalogOf = m => {
@@ -337,11 +340,25 @@
     const passKind = q => { const p = passRow(q); return p ? p[0] || null : null; };
     const tossup = q => { const p = passRow(q); return !!(p && p[5]); };
     const passOf = q => { const p = passRow(q); return p ? `${targets[q]}|${p[1]}|${R[q].cam}|${p[2]}` : null; };
+    // the pass kind table of a frame's pass (obs_mosaic.kind_of), asked once a pass; null when it cannot be had
     const kinds = new Map();
-    const lapEnds = async q => {
+    const tableOf = q => {
       const k = String(R[q].pass);
-      if (!kinds.has(k)) kinds.set(k, Promise.resolve().then(() => API.source.kind(ids[q])).then(j => new Set(j.lap_ends || []), () => null));
+      if (!kinds.has(k)) kinds.set(k, Promise.resolve().then(() => API.source.kind(ids[q])).catch(() => null));
       return kinds.get(k);
+    };
+    const lapEnds = async q => { const j = await tableOf(q); return j ? new Set(j.lap_ends || []) : null; };
+    // the frame a frame of a pass plays as (obs_mosaic.unit_of: the pass's newest listed frame at it): itself, or for
+    // a repeat exposure the pass leaves out (stacked into the frame before), that frame; null when it cannot be told
+    const lists = new Map();
+    const listedAt = async q => {
+      const k = String(R[q].pass);
+      if (!lists.has(k)) lists.set(k, Promise.resolve().then(() => API.source.passList(ids[q])).then(j => (j && j.frames) || null).catch(() => null));
+      const fr = await lists.get(k);
+      if (!fr || !fr.length) return null;
+      let at = null;
+      for (const f of fr) { if (f[0] === ids[q]) return f[0]; if (f[1] <= t[q] + 1) at = f[0]; }
+      return at;
     };
     // _lap_end: True when the frame finishes a lap, or when that cannot be told
     const lapEnd = async q => { const e = await lapEnds(q); return e === null ? true : e.has(ids[q]); };
@@ -420,6 +437,14 @@
       out.push(e);
     }
     if (mv.complete) out = completeMosaics(out);
+    // a frame that plays as the picture before is not a picture of its own, in the film nor in the Movie Editor's list
+    // (Sam 12-10); folded before the cut, so taking a picture out takes its folded frames too
+    const rowOf = new Map();
+    for (let q = lo; q < hi; q++) rowOf.set(ids[q], q);
+    for (let q = lo - 1; q >= 0 && q > lo - 65; q--) if (!rowOf.has(ids[q])) rowOf.set(ids[q], q);
+    const qOf = id => (rowOf.has(id) ? rowOf.get(id) : ids.indexOf(id));
+    out = await shownOnce(out, opt, id => { const q = qOf(id); return q >= 0 && R[q].pass >= 0 ? tableOf(q) : null; },
+      id => { const q = qOf(id); return q >= 0 && R[q].pass >= 0 ? listedAt(q) : null; });
     out = cut(out, opt);
     const max = API.source.maxPictures || 0;
     if (max && out.length > max && !opt.list)
@@ -434,6 +459,48 @@
       frames: out.reduce((s, e) => s + e.frames, 0), rate, width: width(opt), height: height(opt) };
     if (forward) p.boomerang = forward;
     return p;
+  }
+
+  // export.shown_once, from the passes' kind tables (obs_mosaic.kind_of, what the windows' movie mode plays by): the
+  // plan's pictures without a frame that plays as the same picture as its camera's picture before it, each kept frame
+  // naming the frames folded into it ("same"). A movie frame by movie_same (with colour, as the film draws movies: its
+  // run's first frame), at no trail; a mosaic pass played tile by tile by mosaic_steps; a mosaic movie's frame by
+  // rolling_same (the time-lapse's style: one lap, no fade, as the pre-build kept it). A frame whose table is not had
+  // stays, as on the frame server a frame whose picture is not made yet stays. A repeat exposure the pass leaves out
+  // (stacked into the frame before) plays as the pass's newest listed frame (listed(id), obs_mosaic.unit_of), as the
+  // frame server and the windows draw it: never a step of a mosaic, and a movie or mosaic movie frame of that run.
+  async function shownOnce(pics, opt, table, listed) {
+    const m = opt.movie, tiles = !(m.complete || m.whole);
+    const out = [], last = {}, kept = {};
+    // every pass's table asked at once (one each), not one after another as the loop reaches them
+    for (const e of pics) if (["mosaic", "rolling", "movie"].includes(e.try[0][0])) { const j = table(e.try[0][1]); if (j && j.catch) j.catch(() => {}); }
+    for (const e of pics) {
+      const [kind, arg] = e.try[0];
+      let shown = null, fold = false;
+      if (kind === "mosaic" && tiles && e.pass) {
+        const j = await table(arg);
+        if (j && j.mosaic && !j.movie && j.kind !== "mosaic_movie") {
+          shown = `${e.pass}|mosaic`;
+          fold = !!j.mosaic_steps && !j.mosaic_steps.includes(arg) && last[e.cam] === shown;
+        }
+      } else if (kind === "rolling" && (m.laps || 1) === 1 && !m.fade) {
+        const j = await table(arg);
+        if (j && j.rolling_same) {
+          const as = arg in j.rolling_same ? arg : await listed(arg), run = as != null ? j.rolling_same[as] : undefined;
+          if (run !== undefined) { shown = `rolling|${run}`; fold = last[e.cam] === shown; }
+        }
+      } else if (kind === "movie" && !m.trail) {
+        const j = await table(arg);
+        if (j) {
+          const runs = (j.movie_same && j.movie_same["1"]) || {}, as = arg in runs ? arg : await listed(arg);
+          if (as != null) { shown = `movie|${runs[as] || as}`; fold = last[e.cam] === shown; }
+        }
+      }
+      if (fold) { if (kept[e.cam]) (kept[e.cam].same || (kept[e.cam].same = [])).push(e.id); continue; }
+      last[e.cam] = shown; kept[e.cam] = e;
+      out.push(e);
+    }
+    return out;
   }
 
   function completeMosaics(pics) {
@@ -535,7 +602,7 @@
     if (kind === "processed") return `/frames/processed/${arg}.webp`;
     return `/frames/${arg}.webp`;
   }
-  const KEEP = ["id", "cam", "t", "target", "filters", "obs", "nm", "set", "set_nm", "at", "hold", "frames", "skipped", "pass", "back"];
+  const KEEP = ["id", "cam", "t", "target", "filters", "obs", "nm", "set", "set_nm", "at", "hold", "frames", "skipped", "pass", "back", "same"];
   function publicPlan(p) {
     const pics = p.pictures.map(e => {
       const o = {};
@@ -549,6 +616,9 @@
   const API = {
     source: dataSource,
     frames: FRAMES,
+    // export.shown_once on plan entries, from tables (table(id) -> a frame's pass kind table, listed(id) -> the frame
+    // it plays as): what plan() folds with, for web/test_plan_local_same.py
+    shownOnce,
     // the plan as /export/plan.json answers it, or {error} (a bad option, a size the page does not make, no data)
     async plan(q, tell) {
       try { return publicPlan(await plan(options(q || {}), tell)); } catch (e) { return { error: String(e && e.message || e) }; }
