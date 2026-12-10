@@ -46,6 +46,19 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) process
     ok(r.at[1] < 0, `5 s after jumping to a flyby in a quiet stretch the clock is still before it (${r.at.map(v => v.toFixed(2)).join(", ")} h from closest approach at ${r.speed} s/s)`);
   }
   await shot(p, "1-moment-in-quiet");
+  // (data with moment_pictures.py's fields) a flyby whose pictures are hours from it opens a minute before them, and
+  // a pass the cameras never took is not in the list
+  r = await p.evaluate(async () => {
+    const e = encounters.find(e => e.kind === "flyby" && e.pics_et != null && e.pics_et < e.et);
+    if (!e) return { skip: true };
+    await jump(e); setPlaying(false);
+    return { off: state.et - (e.pics_et - 60), hours: (e.et - e.pics_et) / 3600, body: e.body, hidden: encounters.filter(e => e.hide).length };
+  });
+  if (r.skip) console.log("SKIP moments open on their pictures: this data has no pics_et (run web/replay/moment_pictures.py on it)");
+  else {
+    ok(Math.abs(r.off) < 5, `a ${r.body} flyby with pictures ${r.hours.toFixed(1)} h before it opens a minute before them (${r.off.toFixed(1)} s off)`);
+    ok(r.hidden === 0, `no never-photographed pass is in the moments (${r.hidden})`);
+  }
 
   // ---- 2. a catalog file that fails is not asked for again at once ----
   r = await p.evaluate(() => {

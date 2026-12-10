@@ -10322,24 +10322,30 @@ function targetLabel(k) {
   window.studyAdvance = (et, dt, speed) => {
     const n = base ? base(et, dt, speed) : et + dt * speed;
     speeding = null;
+    // (the holds are the jump's alone: moving the clock by hand lets them go, so coming back here later speeds as usual)
+    if (state.dragging && window.cassiniMomentHold) window.cassiniMomentHold = null;
     if (mode() !== "both" || state.dragging || bodyName() || (window.cassiniMovie && cassiniMovie.on)
         || (window.cassiniCutscene && cassiniCutscene.active) || (window.cassiniAmbient && cassiniAmbient.on) || n <= et) return n;
-    // a moment jumped to (the viewer's jump: cassiniMomentHold) plays at the speed its jump set, pictures or not:
-    // the approach and the hours after a flyby are what was asked for
-    const hold = window.cassiniMomentHold;
-    if (hold && et >= hold[0] && et < hold[1]) return Math.min(n, Math.max(hold[1], et));
+    // a moment jumped to (the viewer's jump: cassiniMomentHold, stretches [from, until]) plays at the speed its jump
+    // set, pictures or not: its pictures hours before a flyby, the flyby itself. Between and after them the quiet
+    // time is sped through as anywhere, up to the next hold
+    const holds = window.cassiniMomentHold || [];
+    for (const h of holds) if (et >= h[0] && et < h[1]) return Math.min(n, Math.max(h[1], et));
     gaps();
     let i = firstEndingAfter(et);
     if (i >= A.length || A[i] > n) return n;          // no stretch reached
+    let a = A[i], b = B[i];
+    for (const h of holds) { if (h[1] <= et) a = Math.max(a, h[1]); else if (h[0] > et) b = Math.min(b, h[0]); }
+    if (b <= a) return n;
     let t = et, left = dt;
-    if (A[i] > et) { left = Math.max(0, (n - A[i]) / speed); t = A[i]; }   // reached it during this frame
-    const g = B[i] - A[i], took = g / speed;
+    if (a > et) { left = Math.max(0, (n - a) / speed); t = a; }   // reached it during this frame
+    const g = b - a, took = g / speed;
     if (took <= PLAY_S * 2) return n;
     const T = PLAY_S + PLAY_LOG * Math.log(took / (PLAY_S * 2)), R = peak(g, speed, T);
     const h = 1 / 240;
-    while (left > 1e-9 && t < B[i]) { const st = Math.min(h, left), r = speed + (R - speed) * Math.sin(Math.PI * (t - A[i]) / g); t += r * st; left -= st; }
-    if (t >= B[i]) t = B[i] + left * speed;
-    speeding = [A[i], B[i]];
+    while (left > 1e-9 && t < b) { const st = Math.min(h, left), r = speed + (R - speed) * Math.sin(Math.PI * (t - a) / g); t += r * st; left -= st; }
+    if (t >= b) t = b + left * speed;
+    speeding = [a, b];
     return Math.max(n, t);
   };
   const hud = window.studyHud;
@@ -16948,10 +16954,14 @@ void main() {
     li.dataset.et = e.et; li.dataset.body = x.body; li.dataset.type = x.type;
     if (TYPE[x.type]) li.style.setProperty("--c", TYPE[x.type].c);
     const d = new Date(etToMs(e.et)), cams = { N: "NAC", W: "WAC", NW: "NAC + WAC" };
-    const s = e.kind === "milestone" ? d.toISOString().slice(11, 16) + " UTC"
+    let s = e.kind === "milestone" ? d.toISOString().slice(11, 16) + " UTC"
       : e.kind === "flyby" ? `${fmtInt(e.altitude_km)} km · ${e.speed_km_s.toFixed(1)} km/s`
       : e.kind === "observation" ? `${fmtInt(e.frames)} pictures${e.rgb_sets ? ` · ${e.rgb_sets} in color` : ""} · ${fmtSpan(e.end_et - e.et)}`
       : [cams[e.cam], e.steps ? `${fmtInt(e.steps)} steps` : "", `${fmtInt(e.frames)} pictures`, e.color ? "color" : "", x.len ? fmtSpan(x.len) : ""].filter(Boolean).join(" · ");
+    // (moment_pictures.py: no picture was taken within half a day of it, so it plays in the 3D view alone; or its
+    // pictures are hours from it, where a jump opens)
+    if (e.no_pics) s += " · 3D view only, no pictures";
+    else if (e.pics_et != null && (e.kind === "flyby" || e.kind === "milestone")) { const h = Math.abs(e.et - (e.pics_et > e.et ? e.pics_et : e.pics_end)) / 3600; s += ` · pictures ${h < 10 ? h.toFixed(1) : Math.round(h)} h ${e.pics_et > e.et ? "after" : "before"}`; }
     const n = Math.min(5, Math.max(1, Math.round(x.score / 20)));
     const right = x.score ? `<span class="sc" title="How good its pictures are, one to five stars (photo score ${Math.round(x.score)})">${"★".repeat(n) + "·".repeat(5 - n)}</span>`
       : `<span class="ty">${x.potential && x.type !== "movie" ? "potential" : ""}</span>`;
@@ -17531,7 +17541,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"6d044e304fd3";
+  const BUILD = /*BUILD*/"994c051095e1";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
@@ -19211,7 +19221,8 @@ async function load(startEt) {
   momentsAsked.catch(() => {}); probeAsked.catch(() => {});   // (heard below; a file that is missing is no unhandled error)
   try { mission = await fetchJson("data/mission.json"); } catch (err) { mission = null; }
   if (mission) {
-    bodies = mission.bodies; encounters = await momentsAsked;
+    // (hide: a pass of a small moon the cameras never took, moment_pictures.py: not a moment)
+    bodies = mission.bodies; encounters = (await momentsAsked).filter(e => !e.hide);
     coverage = [mission.coverage[0] + 1, mission.coverage[1] - 1];
     // a picture cache of some years only (Cassini OS: studyCoverage): the timeline and Moments keep to them, and a
     // start outside them moves to their first moment
@@ -20495,10 +20506,17 @@ async function jump(e) {
   const [lead, speed, span] = session ? [60, SPEEDS.map(s => s[0]).filter(v => v >= 60).find(v => (e.end_et - e.et) / v <= 90) || 3600, Math.max(3 * 3600, 2 * (e.end_et - e.et))]
     : huy ? [/lands/.test(e.label) ? 900 : 300, 60, 6 * 3600] : launch ? [0, 60, 86400]
     : JUMP[body] || [body === "TITAN" ? 3 * 3600 : 2 * 3600, 600, 2 * 86400];
-  setTime(e.et - lead);
-  // the moment's own stretch, played at the speed set here even where no pictures were taken (quiet.html: a flyby
-  // inside a long stretch without pictures was sped past within a second or two of jumping to it)
-  window.cassiniMomentHold = [e.et - lead - 1, session ? e.end_et + 60 : e.et + Math.max(lead, 3600)];
+  // a flyby or milestone whose pictures were taken hours from it (moment_pictures.py: at most Titan flybys the radar
+  // had closest approach and the cameras the approach and departure) opens a minute before those pictures, not on
+  // empty camera windows at closest approach
+  const pics = !session && e.pics_et != null;
+  setTime(pics ? e.pics_et - 60 : e.et - lead);
+  // the moment's own stretches, played at the speed set here even where no pictures were taken (quiet.html: a flyby
+  // inside a long stretch without pictures was sped past within a second or two of jumping to it): its pictures,
+  // and the moment itself; the hours between them are still sped through
+  window.cassiniMomentHold = session ? [[e.et - lead - 1, e.end_et + 60]]
+    : pics ? [[e.pics_et - 61, e.pics_end + 60], [e.et - 1800, e.et + 1800]]
+    : [[e.et - lead - 1, e.et + Math.max(lead, 3600)]];
   // (a second jump while this one's months load is the one that counts: finishing after it, this one would put its
   // own timeline span and speed on the later moment)
   const mine = jump.n = (jump.n || 0) + 1;

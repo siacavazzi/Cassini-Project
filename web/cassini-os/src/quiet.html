@@ -238,24 +238,30 @@ Setting timeline.quiet: "both" (default), "timeline", "off". The ?quiet= link pa
   window.studyAdvance = (et, dt, speed) => {
     const n = base ? base(et, dt, speed) : et + dt * speed;
     speeding = null;
+    // (the holds are the jump's alone: moving the clock by hand lets them go, so coming back here later speeds as usual)
+    if (state.dragging && window.cassiniMomentHold) window.cassiniMomentHold = null;
     if (mode() !== "both" || state.dragging || bodyName() || (window.cassiniMovie && cassiniMovie.on)
         || (window.cassiniCutscene && cassiniCutscene.active) || (window.cassiniAmbient && cassiniAmbient.on) || n <= et) return n;
-    // a moment jumped to (the viewer's jump: cassiniMomentHold) plays at the speed its jump set, pictures or not:
-    // the approach and the hours after a flyby are what was asked for
-    const hold = window.cassiniMomentHold;
-    if (hold && et >= hold[0] && et < hold[1]) return Math.min(n, Math.max(hold[1], et));
+    // a moment jumped to (the viewer's jump: cassiniMomentHold, stretches [from, until]) plays at the speed its jump
+    // set, pictures or not: its pictures hours before a flyby, the flyby itself. Between and after them the quiet
+    // time is sped through as anywhere, up to the next hold
+    const holds = window.cassiniMomentHold || [];
+    for (const h of holds) if (et >= h[0] && et < h[1]) return Math.min(n, Math.max(h[1], et));
     gaps();
     let i = firstEndingAfter(et);
     if (i >= A.length || A[i] > n) return n;          // no stretch reached
+    let a = A[i], b = B[i];
+    for (const h of holds) { if (h[1] <= et) a = Math.max(a, h[1]); else if (h[0] > et) b = Math.min(b, h[0]); }
+    if (b <= a) return n;
     let t = et, left = dt;
-    if (A[i] > et) { left = Math.max(0, (n - A[i]) / speed); t = A[i]; }   // reached it during this frame
-    const g = B[i] - A[i], took = g / speed;
+    if (a > et) { left = Math.max(0, (n - a) / speed); t = a; }   // reached it during this frame
+    const g = b - a, took = g / speed;
     if (took <= PLAY_S * 2) return n;
     const T = PLAY_S + PLAY_LOG * Math.log(took / (PLAY_S * 2)), R = peak(g, speed, T);
     const h = 1 / 240;
-    while (left > 1e-9 && t < B[i]) { const st = Math.min(h, left), r = speed + (R - speed) * Math.sin(Math.PI * (t - A[i]) / g); t += r * st; left -= st; }
-    if (t >= B[i]) t = B[i] + left * speed;
-    speeding = [A[i], B[i]];
+    while (left > 1e-9 && t < b) { const st = Math.min(h, left), r = speed + (R - speed) * Math.sin(Math.PI * (t - a) / g); t += r * st; left -= st; }
+    if (t >= b) t = b + left * speed;
+    speeding = [a, b];
     return Math.max(n, t);
   };
   const hud = window.studyHud;

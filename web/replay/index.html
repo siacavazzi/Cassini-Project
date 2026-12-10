@@ -1136,7 +1136,8 @@ async function load(startEt) {
   momentsAsked.catch(() => {}); probeAsked.catch(() => {});   // (heard below; a file that is missing is no unhandled error)
   try { mission = await fetchJson("data/mission.json"); } catch (err) { mission = null; }
   if (mission) {
-    bodies = mission.bodies; encounters = await momentsAsked;
+    // (hide: a pass of a small moon the cameras never took, moment_pictures.py: not a moment)
+    bodies = mission.bodies; encounters = (await momentsAsked).filter(e => !e.hide);
     coverage = [mission.coverage[0] + 1, mission.coverage[1] - 1];
     // a picture cache of some years only (Cassini OS: studyCoverage): the timeline and Moments keep to them, and a
     // start outside them moves to their first moment
@@ -2375,10 +2376,17 @@ async function jump(e) {
   const [lead, speed, span] = session ? [60, SPEEDS.map(s => s[0]).filter(v => v >= 60).find(v => (e.end_et - e.et) / v <= 90) || 3600, Math.max(3 * 3600, 2 * (e.end_et - e.et))]
     : huy ? [/lands/.test(e.label) ? 900 : 300, 60, 6 * 3600] : launch ? [0, 60, 86400]
     : JUMP[body] || [body === "TITAN" ? 3 * 3600 : 2 * 3600, 600, 2 * 86400];
-  setTime(e.et - lead);
-  // the moment's own stretch, played at the speed set here even where no pictures were taken (quiet.html: a flyby
-  // inside a long stretch without pictures was sped past within a second or two of jumping to it)
-  window.cassiniMomentHold = [e.et - lead - 1, session ? e.end_et + 60 : e.et + Math.max(lead, 3600)];
+  // a flyby or milestone whose pictures were taken hours from it (moment_pictures.py: at most Titan flybys the radar
+  // had closest approach and the cameras the approach and departure) opens a minute before those pictures, not on
+  // empty camera windows at closest approach
+  const pics = !session && e.pics_et != null;
+  setTime(pics ? e.pics_et - 60 : e.et - lead);
+  // the moment's own stretches, played at the speed set here even where no pictures were taken (quiet.html: a flyby
+  // inside a long stretch without pictures was sped past within a second or two of jumping to it): its pictures,
+  // and the moment itself; the hours between them are still sped through
+  window.cassiniMomentHold = session ? [[e.et - lead - 1, e.end_et + 60]]
+    : pics ? [[e.pics_et - 61, e.pics_end + 60], [e.et - 1800, e.et + 1800]]
+    : [[e.et - lead - 1, e.et + Math.max(lead, 3600)]];
   // (a second jump while this one's months load is the one that counts: finishing after it, this one would put its
   // own timeline span and speed on the later moment)
   const mine = jump.n = (jump.n || 0) + 1;
