@@ -11471,11 +11471,11 @@ function targetLabel(k) {
   async function planOf(key) {
     if (PUB()) {
       if (!PL() || !PL().plan) return { ok: false, error: NO_PLAN };
-      try { const p = await PL().plan(optionsOf(key)); return p && !p.error ? { ok: true, plan: p } : { ok: false, error: (p && p.error) || "The page cannot plan that film." }; }
+      try { const p = await PL().plan(optionsOf(key)); return p && !p.error ? { ok: true, plan: p } : { ok: false, error: window.cassiniPlain(p && p.error, "The page cannot plan that film.") }; }
       catch (err) { return { ok: false, error: window.cassiniPlain(err, "The page cannot plan that film.") }; }
     }
     const r = await fetch(`${FRAMES}/export/plan.json?${key}`), p = await r.json();
-    return r.ok ? { ok: true, plan: p } : { ok: false, error: p.error || "The server cannot plan that film." };
+    return r.ok ? { ok: true, plan: p } : { ok: false, error: window.cassiniPlain(p.error, "The server cannot plan that film.") };
   }
   // Even out's change for each picture of a film (export.py levels "even"): the page's own on the public site
   // (levels-local.js, over the plan's pictures), else measured by the frame server (/export/levels.json), asked again
@@ -17483,7 +17483,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"456bf4df5fde";
+  const BUILD = /*BUILD*/"203fb391cd29";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
