@@ -105,12 +105,12 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
     D({ key: "export.boomerang", label: "Boomerang", type: "toggle", value: false,
         hint: "The film plays forward, then back to its first picture: twice as long, good for a movie of a few frames. Suggested when a film would last under a second." });
     D({ key: "export.hdr", label: "HDR film", type: "toggle", value: false,
-        hint: "The film as HDR video (HEVC, HDR10): the bright parts the usual film rolls off at white (lit rings, bright limbs, glare) shine brighter than white on an HDR screen (an iPhone, a recent Mac or TV). Made by the frame server; plays as the usual film's brightness on other screens only where the player tone maps it, so keep it off for films meant for anywhere." });
+        hint: "The film as HDR video (HEVC, HDR10): the bright parts the usual film rolls off at white (lit rings, bright limbs, glare) shine brighter than white on an HDR screen (an iPhone, a recent Mac or TV). Made by the server; plays as the usual film's brightness on other screens only where the player tone maps it, so keep it off for films meant for anywhere." });
     D({ key: "export.view", label: "3D view beside the pictures", type: "toggle", value: false,
         hint: "The film gets a square pane beside the pictures with the 3D view at the moment of each picture: Cassini, its camera cones, the bodies, orbits and labels, drawn the way the page draws them (the view as you have set it: the follow camera, or your own). Made in this browser; the page's view jumps along while it is made." });
     D({ key: "export.caption", label: "Captions", type: "toggle", value: true, hint: "A strip under each camera with the time, target, filters and kind of picture." });
     D({ key: "export.local", label: "Make films on this computer", type: "toggle", value: true,
-        hint: "The film is put together and encoded by this browser from the pictures the frame server already has (and the movie steps worked out here), so making it costs the server nothing but the pictures. Off, or at sizes above 1024, Mosaics at full resolution or in a browser that cannot encode video, the frame server makes it." });
+        hint: "The film is put together and encoded by this browser from the pictures the server already has (and the movie steps worked out here), so making it costs the server nothing but the pictures. Off, or at sizes above 1024, Mosaics at full resolution or in a browser that cannot encode video, the server makes it." });
   }
   const opt = (k, d) => (S && S.get(k) !== undefined ? S.get(k) : d);
   const setOpt = (k, v) => { if (S) S.set(k, v); };

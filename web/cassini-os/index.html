@@ -3132,7 +3132,7 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
       stops: [1, 2, 3, 5, 10, 20, 30, 50, 100, 200, 300, 500, 1000], format: v => `${v} ${+v === 1 ? "picture" : "pictures"}`,
       hint: "How many of the latest pictures leave a footprint. Only pictures that land on a body count." });
   D({ key: "view.footprintPictures", section: "View", label: "Pictures in the footprints", type: "toggle", value: false,
-      hint: "With Picture footprints on, the newest footprints show the pictures themselves, laid on the body where the camera saw them: the frame server's processed frame (as in the camera windows, not centered), stretched over the footprint ray by ray, so each part of the picture sits where it looked. Newest on top; older ones fade." });
+      hint: "With Picture footprints on, the newest footprints show the pictures themselves, laid on the body where the camera saw them: the processed picture (as in the camera windows, not centered), stretched over the footprint ray by ray, so each part of the picture sits where it looked. Newest on top; older ones fade." });
   D({ key: "view.footprintPictureCount", section: "View", label: "Pictures laid down", type: "range", log: true, value: 20, min: 1, max: 100,
       stops: [1, 2, 3, 5, 10, 20, 30, 50, 100], format: v => `${v} ${+v === 1 ? "picture" : "pictures"}`,
       hint: "How many of the newest footprints show their picture. Each one is a picture to load, so more is slower." });
@@ -9713,7 +9713,7 @@ function targetLabel(k) {
   // pictures straight back. All the way right = always load.
   if (SETTINGS) SETTINGS.define({ key: "playback.picturesUpTo", section: "Playback", label: "Load pictures up to", type: "range", log: true,
       value: 86400, min: 60, max: cassiniSpeed.max, stops: cassiniSpeed.stops.filter(v => v >= 60), format: v => v >= cassiniSpeed.max ? "any speed" : cassiniSpeed.label(v),
-      hint: "Faster than this, the camera windows stop loading pictures (no frame server keeps up) and the timeline plays at the full speed; they show the picture of the moment again as soon as you slow down, pause or scrub. The time warp arrows and the speed slider's track are dimmer past this point. All the way right = always load." });
+      hint: "Faster than this, the camera windows stop loading pictures (the connection cannot keep up) and the timeline plays at the full speed; they show the picture of the moment again as soon as you slow down, pause or scrub. The time warp arrows and the speed slider's track are dimmer past this point. All the way right = always load." });
   function picturesCap() { return +S.get("playback.picturesUpTo") || 86400; }
   function tooFast() {
     const cap = picturesCap();
@@ -11446,12 +11446,12 @@ function targetLabel(k) {
     D({ key: "export.boomerang", label: "Boomerang", type: "toggle", value: false,
         hint: "The film plays forward, then back to its first picture: twice as long, good for a movie of a few frames. Suggested when a film would last under a second." });
     D({ key: "export.hdr", label: "HDR film", type: "toggle", value: false,
-        hint: "The film as HDR video (HEVC, HDR10): the bright parts the usual film rolls off at white (lit rings, bright limbs, glare) shine brighter than white on an HDR screen (an iPhone, a recent Mac or TV). Made by the frame server; plays as the usual film's brightness on other screens only where the player tone maps it, so keep it off for films meant for anywhere." });
+        hint: "The film as HDR video (HEVC, HDR10): the bright parts the usual film rolls off at white (lit rings, bright limbs, glare) shine brighter than white on an HDR screen (an iPhone, a recent Mac or TV). Made by the server; plays as the usual film's brightness on other screens only where the player tone maps it, so keep it off for films meant for anywhere." });
     D({ key: "export.view", label: "3D view beside the pictures", type: "toggle", value: false,
         hint: "The film gets a square pane beside the pictures with the 3D view at the moment of each picture: Cassini, its camera cones, the bodies, orbits and labels, drawn the way the page draws them (the view as you have set it: the follow camera, or your own). Made in this browser; the page's view jumps along while it is made." });
     D({ key: "export.caption", label: "Captions", type: "toggle", value: true, hint: "A strip under each camera with the time, target, filters and kind of picture." });
     D({ key: "export.local", label: "Make films on this computer", type: "toggle", value: true,
-        hint: "The film is put together and encoded by this browser from the pictures the frame server already has (and the movie steps worked out here), so making it costs the server nothing but the pictures. Off, or at sizes above 1024, Mosaics at full resolution or in a browser that cannot encode video, the frame server makes it." });
+        hint: "The film is put together and encoded by this browser from the pictures the server already has (and the movie steps worked out here), so making it costs the server nothing but the pictures. Off, or at sizes above 1024, Mosaics at full resolution or in a browser that cannot encode video, the server makes it." });
   }
   const opt = (k, d) => (S && S.get(k) !== undefined ? S.get(k) : d);
   const setOpt = (k, v) => { if (S) S.set(k, v); };
@@ -17483,7 +17483,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"203fb391cd29";
+  const BUILD = /*BUILD*/"2182c18d84a6";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {

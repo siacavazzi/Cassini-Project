@@ -68,14 +68,14 @@ One rule now covers every failure message: the page shows plain words ("Cannot r
 | Loading screen when the mission data fails | Could not load the trajectory files: <error text> | Could not load the mission. Check your connection and reload the page. |
 | Settings > Export > Mosaics at full resolution | …Extra work on the frame server, made only when asked for… | …Extra work for the server, made only when asked for… |
 
-## Not changed: these have a row in your wording worksheet, so they are yours to reword
+## Worksheet rows: only the words "frame server" swapped (Sam 12-10 "go ahead"); the rest of each row is untouched and still yours to reword
 
-| Row | Setting | Developer words in it |
-|---|---|---|
-| S-197 | Playback > Load pictures up to | "(no frame server keeps up)" |
-| S-213 | Picture footprints | "the frame server's processed frame" |
-| S-328 | Export > HDR film | "Made by the frame server" (HDR is hidden on the public site) |
-| S-332 | Export > Make films on this computer | "the pictures the frame server already has… the frame server makes it" |
+| Row | Setting | Old | New |
+|---|---|---|---|
+| S-197 | Playback > Load pictures up to | (no frame server keeps up) | (the connection cannot keep up) |
+| S-213 | Picture footprints | the frame server's processed frame | the processed picture |
+| S-328 | Export > HDR film | Made by the frame server; | Made by the server; |
+| S-332 | Export > Make films on this computer | the pictures the frame server already has… the frame server makes it. | the pictures the server already has… the server makes it. |
 
 ## Left as is on purpose
 
