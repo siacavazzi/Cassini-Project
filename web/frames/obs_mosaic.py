@@ -14661,8 +14661,13 @@ def rolling_layout(u, n, cache, laps=1, made_only=False, skipped=None, fade=(0, 
         return None
     rect = view_rect(p, tiles)
     colour = p["colour"]
-    used = colour if colour and all(count.get(f) for f in colour) and not grey_open else \
-        [p["grey"] if count.get(p["grey"]) else max(count, key=count.get)]
+    if grey_open:
+        # (the opening in grey draws the filter that covers the most places so far, the pass's grey filter on a tie:
+        # the portrait's first BL1 is one place at frame 180, its CB3 nine; a polarizer's frames only if nothing else)
+        plain = [f for f in count if not _polarizer(f)] or list(count)
+        used = [max(plain, key=lambda f: (count[f], f == p["grey"]))]
+    else:
+        used = colour if colour and all(count.get(f) for f in colour) else [p["grey"] if count.get(p["grey"]) else max(count, key=count.get)]
     base = rolling_base(u, p, tiles, used)
     gamma = p["display_scale"].get("gamma", 2.2)
     # copies of the tile dicts, since the pass's record keeps the originals
