@@ -29,7 +29,7 @@ enc = [
 ]
 R = {"TITAN": 2575, "METHONE": 1.5, "ENCELADUS": 252}
 n = mp.add(enc, [slim(pics[:20]), slim(pics[20:])], R)
-A, B, C, D, E, F, G, M, N, O, T, P = enc
+A, B, C, D, E, F, G, M, N, T, P, O = enc
 fails = 0
 def ok(c, m):
     global fails
