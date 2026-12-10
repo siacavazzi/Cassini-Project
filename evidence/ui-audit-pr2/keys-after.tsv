@@ -1,0 +1,37 @@
+window	key	what changed
+Settings	f	-
+Settings	h	-
+Settings	m	-
+Settings	,	-
+Settings	.	-
+Settings	Space	-
+Gallery	f	-
+Gallery	h	-
+Gallery	m	-
+Gallery	,	-
+Gallery	.	-
+Gallery	Space	-
+Studio	f	-
+Studio	h	-
+Studio	m	-
+Studio	,	-
+Studio	.	-
+Studio	Space	-
+About	f	-
+About	h	-
+About	m	-
+About	,	-
+About	.	-
+About	Space	-
+Movie Editor	f	-
+Movie Editor	h	-
+Movie Editor	m	-
+Movie Editor	,	-
+Movie Editor	.	-
+Movie Editor	Space	-
+None	f	full: 0 -> 1; front: dock -> imgcard
+None	h	hl: false -> true; front: dock -> hlcard
+None	m	movie: false -> true
+None	,	speed: 600 -> 60
+None	.	speed: 600 -> 3600
+None	Space	playing: false -> true

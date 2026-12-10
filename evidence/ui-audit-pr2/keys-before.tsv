@@ -1,0 +1,37 @@
+window	key	what changed
+Settings	f	full: 0 -> 1; front: settings -> imgcard
+Settings	h	hl: false -> true; front: settings -> hlcard
+Settings	m	movie: false -> true
+Settings	,	speed: 600 -> 60
+Settings	.	speed: 600 -> 3600
+Settings	Space	playing: false -> true
+Gallery	f	full: 0 -> 1; front: galcard -> imgcard
+Gallery	h	hl: false -> true; front: galcard -> hlcard
+Gallery	m	movie: false -> true
+Gallery	,	speed: 600 -> 60
+Gallery	.	speed: 600 -> 3600
+Gallery	Space	playing: false -> true
+Studio	f	full: 0 -> 1; front: stucard -> imgcard
+Studio	h	hl: false -> true; front: stucard -> hlcard
+Studio	m	movie: false -> true
+Studio	,	speed: 600 -> 60
+Studio	.	speed: 600 -> 3600
+Studio	Space	playing: false -> true
+About	f	full: 0 -> 1; front: about -> imgcard
+About	h	hl: false -> true; front: about -> hlcard
+About	m	movie: false -> true
+About	,	speed: 600 -> 60
+About	.	speed: 600 -> 3600
+About	Space	playing: false -> true
+Movie Editor	f	full: 0 -> 1; front: mecard -> imgcard
+Movie Editor	h	hl: false -> true; front: mecard -> hlcard
+Movie Editor	m	movie: false -> true
+Movie Editor	,	speed: 600 -> 60
+Movie Editor	.	speed: 600 -> 3600
+Movie Editor	Space	playing: false -> true
+None	f	full: 0 -> 1; front: dock -> imgcard
+None	h	hl: false -> true; front: dock -> hlcard
+None	m	movie: false -> true
+None	,	speed: 600 -> 60
+None	.	speed: 600 -> 3600
+None	Space	playing: false -> true
