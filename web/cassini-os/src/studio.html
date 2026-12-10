@@ -161,7 +161,7 @@ body.phone .stufoot .galbtn { padding: 6px 10px; }
         <div class="stunote">Drag the corners or edges of the frame on the picture, or drag inside it to move it.</div>
       </div>
       <div class="stupane" data-pane="mosaic" hidden>
-        <div class="stunote" style="margin-top:8px">Drag a pointing's outline to move its tiles, or pick one and nudge it with the arrow keys. The frame server puts the mosaic together again through the pipeline after each change.</div>
+        <div class="stunote" style="margin-top:8px">Drag a pointing's outline to move its tiles, or pick one and nudge it with the arrow keys. The mosaic is put together again after each change.</div>
         <div id="stumossel">No pointing picked</div>
         <div class="stuchips">
           <button class="galbtn" id="stumoshide" disabled>Hide</button>
@@ -639,7 +639,7 @@ void main() {
     $("stumoshide").disabled = !q; $("stumoshide").textContent = q && m.hide.has(q.n) ? "Show" : "Hide";
     $("stumosback").disabled = !q || !(m.moves[q.n] && (m.moves[q.n][0] || m.moves[q.n][1]));
     $("stumosall").disabled = !Object.keys(m.moves).length && !m.hide.size;
-    $("stumosnote").textContent = m.busy ? "The frame server is putting the mosaic together…" : Object.keys(m.moves).length || m.hide.size ? `${Object.keys(m.moves).length} moved, ${m.hide.size} hidden. Reset the mosaic brings back the frame server's own.` : "";
+    $("stumosnote").textContent = m.busy ? "Putting the mosaic together…" : Object.keys(m.moves).length || m.hide.size ? `${Object.keys(m.moves).length} moved, ${m.hide.size} hidden. Reset the mosaic brings back the original.` : "";
   }
   // made again by the frame server, then the edit goes on as before
   let mosT = 0, mosAsk = 0;
@@ -649,14 +649,14 @@ void main() {
       const m = st.mos; if (!m) return;
       const ask = ++mosAsk, src = mosSrc(); m.busy++; mosDraw();
       try {
-        const r = await fetch(GAL().fullUrl(src)); if (!r.ok) throw new Error(`the frame server said ${r.status}`);
+        const r = await fetch(GAL().fullUrl(src)); if (!r.ok) throw new Error(r.status);
         const blob = await r.blob(), bmp = await createImageBitmap(blob);
         if (ask !== mosAsk || st.mos !== m) { if (bmp.close) bmp.close(); return; }
         if (st.bmp && st.bmp.close) st.bmp.close();
         st.bmp = bmp; st.src = blob; st.W = bmp.width; st.H = bmp.height; R.upload(bmp, st.W, st.H);
         st.item = Object.assign({}, st.item, { src });
         changed(); draw();
-      } catch (e) { toast(`Could not make the mosaic again: ${e.message || e}`); }
+      } catch (e) { toast(window.cassiniPlain(e, "Could not make the mosaic again.")); }
       finally { m.busy--; mosDraw(); }
     }, 250);
   }
@@ -786,7 +786,7 @@ void main() {
       if (!isMovie() && !st.look) mosOpen(st.item);
     } catch (e) {
       console.warn("studio open", e); wait(null); unload();
-      $("stuempty").textContent = `Could not open that ${opts.kind === "movie" ? "film" : "picture"}: ${e.message || e}`; $("stuempty").hidden = false;
+      $("stuempty").textContent = window.cassiniPlain(e, `Could not open that ${opts.kind === "movie" ? "film" : "picture"}.`); $("stuempty").hidden = false;
     }
   }
   function close() {
@@ -868,7 +868,7 @@ void main() {
       const [a, b] = trimOf();
       wait(`Making the film · ${fmtT(b - a)} long, it plays through once. Keep this tab in front.`, 0, () => { cancelled = true; });
       return await movieBlob(f => wait(`Making the film · ${Math.round(f * 100)}%. Keep this tab in front.`, f, () => { cancelled = true; }));
-    } catch (e) { console.warn("studio", e); toast(`Could not make the ${isMovie() ? "film" : "picture"}: ${e.message || e}`); return null; }
+    } catch (e) { console.warn("studio", e); toast(window.cassiniPlain(e, `Could not make the ${isMovie() ? "film" : "picture"}.`)); return null; }
     finally { st.busy = false; wait(null); }
   }
   // Save to Gallery: a new item beside the original (or the edited item it was opened from, replaced)
