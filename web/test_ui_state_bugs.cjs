@@ -76,6 +76,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) process
     let asked = 0;
     await p.route(u => u.pathname.endsWith("/" + name), route => { asked++; route.abort(); });
     r = await p.evaluate(async file => {
+      setPlaying(false);   // (a playing page runs its timers late: the loop then outlasts the retry time)
       for (let i = 0; i < 40; i++) { cassiniParts.cat(file); await new Promise(r => setTimeout(r, 25)); }
       return { cat: cassiniParts.cat(file), failed: cassiniParts.failed ? cassiniParts.failed(file) : null };
     }, r);
