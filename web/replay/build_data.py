@@ -572,7 +572,7 @@ def build_mission(args):
     n_targets = write_targets(out, slims, day0, bodies)
     # where each flyby's and milestone's pictures are (moment_pictures.py): the page opens a moment on them
     import moment_pictures
-    moment_pictures.add(enc, slims)
+    moment_pictures.add(enc, slims, moment_pictures.radii_of(bodies))
     json.dump(enc, open(os.path.join(out, "encounters.json"), "w"))
     if args.huygens:
         export_huygens(args.huygens, years, out)

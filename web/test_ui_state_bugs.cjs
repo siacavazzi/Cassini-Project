@@ -33,7 +33,9 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) process
   // ---- 1. a moment inside a long stretch without pictures is not sped past ----
   // (the Titan flyby of 2006-08-18 lies in 35 h without pictures: the quiet-stretch speed-up passed it 1.6 s after the jump)
   r = await p.evaluate(async () => {
-    const e = encounters.find(e => e.kind === "flyby" && e.body === "TITAN" && Math.abs(e.et - utcToEt("2006-08-18T17:50:00")) < 3600);
+    // (data with moment_pictures.py's fields: a close flyby with no pictures at all; older data: that Titan flyby)
+    const e = encounters.find(e => e.kind === "flyby" && e.no_pics && e.altitude_km < 5000 && e.body !== "SATURN")
+      || encounters.find(e => e.kind === "flyby" && e.body === "TITAN" && Math.abs(e.et - utcToEt("2006-08-18T17:50:00")) < 3600);
     if (!e) return { skip: true };
     await jump(e);
     const at = [];
@@ -41,7 +43,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) process
     setPlaying(false);
     return { at, speed: state.speed, mday: document.getElementById("mday").textContent };
   });
-  if (r.skip) console.log("SKIP moment in a quiet stretch: no Titan flyby on 2006-08-18 in this data");
+  if (r.skip) console.log("SKIP moment in a quiet stretch: no such flyby in this data");
   else {
     ok(r.at[1] < 0, `5 s after jumping to a flyby in a quiet stretch the clock is still before it (${r.at.map(v => v.toFixed(2)).join(", ")} h from closest approach at ${r.speed} s/s)`);
   }
@@ -63,10 +65,12 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) process
   // ---- 2. a catalog file that fails is not asked for again at once ----
   r = await p.evaluate(() => {
     // a month far from the clock's, so its file is not loaded
-    const f = cassiniParts.files(utcToEt("2010-03-01T00:00:00"), utcToEt("2010-03-20T00:00:00"))[0];
+    // (years from the clock, which the checks above moved)
+    const at = state.et + (state.et < utcToEt("2011-01-01T00:00:00") ? 4 : -4) * 365 * 86400;
+    const f = cassiniParts.files(at, at + 19 * 86400)[0];
     return f ? f.file : null;
   });
-  if (!r) console.log("SKIP failing catalog file: no file for 2010-03");
+  if (!r) console.log("SKIP failing catalog file: no file four years from the clock");
   else {
     const name = r.split("/").pop();
     let asked = 0;

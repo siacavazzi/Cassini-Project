@@ -16960,8 +16960,10 @@ void main() {
       : [cams[e.cam], e.steps ? `${fmtInt(e.steps)} steps` : "", `${fmtInt(e.frames)} pictures`, e.color ? "color" : "", x.len ? fmtSpan(x.len) : ""].filter(Boolean).join(" · ");
     // (moment_pictures.py: no picture was taken within half a day of it, so it plays in the 3D view alone; or its
     // pictures are hours from it, where a jump opens)
-    if (e.no_pics) s += " · 3D view only, no pictures";
-    else if (e.pics_et != null && (e.kind === "flyby" || e.kind === "milestone")) { const h = Math.abs(e.et - (e.pics_et > e.et ? e.pics_et : e.pics_end)) / 3600; s += ` · pictures ${h < 10 ? h.toFixed(1) : Math.round(h)} h ${e.pics_et > e.et ? "after" : "before"}`; }
+    // (short: the row is narrow; a flyby's speed gives way to it)
+    const lead = e.kind === "flyby" ? `${fmtInt(e.altitude_km)} km` : s;
+    if (e.no_pics) s = `${lead} · 3D view only`;
+    else if (e.pics_et != null && e.kind === "flyby") { const h = Math.abs(e.et - (e.pics_et > e.et ? e.pics_et : e.pics_end)) / 3600; s = `${lead} · pictures ${h < 10 ? h.toFixed(1) : Math.round(h)} h ${e.pics_et > e.et ? "after" : "before"}`; }
     const n = Math.min(5, Math.max(1, Math.round(x.score / 20)));
     const right = x.score ? `<span class="sc" title="How good its pictures are, one to five stars (photo score ${Math.round(x.score)})">${"★".repeat(n) + "·".repeat(5 - n)}</span>`
       : `<span class="ty">${x.potential && x.type !== "movie" ? "potential" : ""}</span>`;
@@ -17541,7 +17543,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"994c051095e1";
+  const BUILD = /*BUILD*/"49e0cac85945";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {

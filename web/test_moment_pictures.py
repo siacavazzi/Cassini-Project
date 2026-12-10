@@ -23,10 +23,13 @@ enc = [
     {"kind": "flyby", "body": "TITAN", "et": 7000 * H, "altitude_km": 1000, "utc": "G"},
     {"kind": "milestone", "label": "Huygens lands on Titan", "et": 8000 * H, "utc": "M"},
     {"kind": "milestone", "label": "Something", "et": 5000 * H + 6 * H, "utc": "N"},
+    {"kind": "flyby", "body": "TITAN", "et": 10000 * H, "altitude_km": 7926, "utc": "T"},
+    {"kind": "milestone", "label": "At pictures", "et": 1000 * H + 300, "utc": "P"},
     {"kind": "observation", "et": 9000 * H, "end_et": 9001 * H, "utc": "O", "no_pics": True},
 ]
-n = mp.add(enc, [slim(pics[:20]), slim(pics[20:])])
-A, B, C, D, E, F, G, M, N, O = enc
+R = {"TITAN": 2575, "METHONE": 1.5, "ENCELADUS": 252}
+n = mp.add(enc, [slim(pics[:20]), slim(pics[20:])], R)
+A, B, C, D, E, F, G, M, N, O, T, P = enc
 fails = 0
 def ok(c, m):
     global fails
@@ -39,9 +42,11 @@ ok(E.get("hide") is True, "a far pass of a small moon with no picture of it with
 ok(F.get("no_pics") is True and "hide" not in F, "a close flyby with no pictures stays, 3D view only")
 ok(G.get("no_pics") is True, "pictures 20 h away are not the flyby's: 3D view only")
 ok(M.get("no_pics") is True, "a milestone with no pictures: 3D view only")
-ok(N.get("pics_et") == 5000 * H + 3 * H, "a milestone counts every picture")
+ok(N.get("no_pics") is True and "pics_et" not in N, "a milestone with pictures only hours away: 3D view only, not opened on them")
+ok(not any(k in P for k in ("pics_et", "no_pics", "hide")), "a milestone with pictures at it (of anything) is left as it is")
+ok(T.get("no_pics") is True and "hide" not in T, "a Titan flyby at 8,000 km (3 radii) with no pictures stays, 3D view only")
 ok("no_pics" not in O, "other kinds are left alone (a stale field is cleared)")
-ok(n == {"pics": 3, "no_pics": 3, "hide": 1}, f"counts {n}")
-n2 = mp.add(enc, [slim(pics)])
+ok(n == {"pics": 2, "no_pics": 5, "hide": 1}, f"counts {n}")
+n2 = mp.add(enc, [slim(pics)], R)
 ok(n2 == n, "running it again gives the same")
 sys.exit(1 if fails else 0)
