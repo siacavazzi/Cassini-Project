@@ -1,5 +1,5 @@
 FAIL 5 s after jumping to a flyby in a quiet stretch the clock is still before it (3.81, 3.81 h from closest approach at 600 s/s)
-PASS the status line does not say it is speeding (Mission day 3,229 · 10 min/s · paused)
+SKIP moments open on their pictures: this data has no pics_et (run web/replay/moment_pictures.py on it)
 FAIL a catalog file that fails is asked for once in a second, not by every redraw (40 requests for 41 calls)
 FAIL the file is known to have failed (failed null)
 PAGEERROR Failed to execute 'setPointerCapture' on 'Element': No active pointer with the given id is found.
