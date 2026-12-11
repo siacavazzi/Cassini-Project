@@ -99,6 +99,16 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
   // frames host build.py wrote (the Worker), then the page's own origin (a frame server serving the page), then the
   // frame server on this computer, as every camera window has always chosen it.
   window.cassiniPublic = /*PUBLIC*/false;
+  // What a visitor reads when something fails: plain words, never an exception's own text, a status code or an
+  // address (those go to the console). cassiniPlain(err, fallback): a lost connection or an answer that is not what
+  // was asked for (a page where JSON was expected) reads "Cannot reach the server"; a message the page wrote for
+  // people (a sentence: a capital first, a full stop last, no code) is kept; anything else reads as the fallback.
+  window.cassiniPlain = (err, fallback) => {
+    const m = String((err && err.message) || err || "").trim();
+    if (err) console.warn(fallback || "failed", err);
+    if (/fetch|network|load failed|JSON|^\d{3}$|https?:/i.test(m)) return "Cannot reach the server. Try again in a moment.";
+    return /^[A-Z][^'"`<>{}=_\/\\]*[.!]$/.test(m) ? m : fallback || "Something went wrong. Try again in a moment.";
+  };
   window.cassiniFrames = (() => {
     const q = new URLSearchParams(location.search).get("frames"), host = /*FRAMES_HOST*/"";
     if (q) return q.replace(/\/$/, "");
@@ -124,7 +134,7 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
   const SECTIONS = ["Interface", "Cameras", "Processing", "Playback", "View", "Movie", "Data"];   // sections other code adds go after these
   const NOTES = {
     Cameras: "These settings choose what the camera windows show and how long. How each picture is made is under Processing.",
-    Processing: "Each step the pictures go through, in the order they run. With everything on you see the mission's pictures processed; turn a step off to see what it does. A picture with a step off is made the first time it is asked for (a few seconds); with everything on it comes from the cache at once.",
+    Processing: "Each step the pictures go through, in the order they run. With everything on you see the mission's pictures processed; turn a step off to see what it does. A picture with a step off is made the first time it is asked for (a few seconds); with everything on it is ready at once.",
     Data: "Window positions and these settings are kept in this browser only."
   };
   let saved = {};
@@ -541,7 +551,7 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
       stops: [1, 2, 3, 5, 10, 20, 30, 50, 100, 200, 300, 500, 1000], format: v => `${v} ${+v === 1 ? "picture" : "pictures"}`,
       hint: "How many of the latest pictures leave a footprint. Only pictures that land on a body count." });
   D({ key: "view.footprintPictures", section: "View", label: "Pictures in the footprints", type: "toggle", value: false,
-      hint: "With Picture footprints on, the newest footprints show the pictures themselves, laid on the body where the camera saw them: the frame server's processed frame (as in the camera windows, not centered), stretched over the footprint ray by ray, so each part of the picture sits where it looked. Newest on top; older ones fade." });
+      hint: "With Picture footprints on, the newest footprints show the pictures themselves, laid on the body where the camera saw them: the processed picture (as in the camera windows, not centered), stretched over the footprint ray by ray, so each part of the picture sits where it looked. Newest on top; older ones fade." });
   D({ key: "view.footprintPictureCount", section: "View", label: "Pictures laid down", type: "range", log: true, value: 20, min: 1, max: 100,
       stops: [1, 2, 3, 5, 10, 20, 30, 50, 100], format: v => `${v} ${+v === 1 ? "picture" : "pictures"}`,
       hint: "How many of the newest footprints show their picture. Each one is a picture to load, so more is slower." });

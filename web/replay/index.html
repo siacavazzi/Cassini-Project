@@ -2460,7 +2460,7 @@ function frame(now) {
   try {
     start = await load(start);
   } catch (err) {
-    $("loading").textContent = "Could not load the trajectory files: " + err.message;
+    console.warn("mission data not loaded", err); $("loading").textContent = "Could not load the mission. Check your connection and reload the page.";
     return;
   }
   setTime(start);

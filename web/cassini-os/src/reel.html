@@ -85,7 +85,7 @@ body.phone #reelcard:not(.full) { width: calc(100% - 16px) !important; left: 8px
       bodies = (await r.json()).filter(b => b.frames >= 20);
       const pick = (state.focus && state.focus !== "CASSINI" && bodies.find(b => b.target === state.focus)) ? state.focus : "ENCELADUS";
       $("rlbody").innerHTML = bodies.map(b => `<option value="${b.target}"${b.target === pick ? " selected" : ""}>${titleCase(b.target)} · ${fmtInt(b.frames)} frames</option>`).join("");
-    } catch (e) { $("rlbody").innerHTML = "<option>No frame server</option>"; $("rlmsg").innerHTML = "<b>No signal</b><br>The body reels come from the frame server"; }
+    } catch (e) { $("rlbody").innerHTML = "<option>Cannot reach the server</option>"; $("rlmsg").innerHTML = "<b>No signal</b><br>Cannot reach the server"; }
   }
 
   // ---- pictures: fetched ahead of the play head; the server makes each one the first time it is asked ----
@@ -185,7 +185,7 @@ body.phone #reelcard:not(.full) { width: calc(100% - 16px) !important; left: 8px
         const r = await fetch(`${FRAMES}/reel/${target}.json`); if (!r.ok) throw new Error(r.status);
         R.shots = (await r.json()).shots; R.target = target; R.buf.clear();
         document.querySelector(".rlwells").classList.toggle("one", !R.shots.some(s => s.cam === "W"));
-      } catch (e) { $("rlmsg").innerHTML = "<b>No pictures</b><br>The frame server has no reel for " + titleCase(target); return; }
+      } catch (e) { $("rlmsg").innerHTML = "<b>No pictures</b><br>There is no reel for " + titleCase(target); return; }
     }
     $("rlpos").max = R.shots.length - 1;
     const n = R.shots.length, colour = R.shots.filter(s => s.kind !== "bw").length;

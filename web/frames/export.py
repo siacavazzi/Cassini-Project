@@ -494,9 +494,11 @@ def plan(opt, cache=None, work=False, progress=None):
         out.append(e)
     if opt["movie"].get("complete"):
         out = complete_mosaics(out)
+    # a frame that plays as the picture before is not a picture of its own, in the film nor in the Movie Editor's list
+    # (Sam 12-10: stepping a mosaic movie in the editor showed the same picture again and again, Jupiter's approach
+    # movie 373 frames for 66 pictures); folded before the cut, so taking a picture out takes its folded frames too
+    out = shown_once(out, opt, cache)
     out = cut(out, opt)
-    if not opt.get("list"):
-        out = shown_once(out, opt, cache)
     if MAX_PICTURES and len(out) > MAX_PICTURES and not opt.get("list"):
         raise OverflowError(f"{len(out):,} pictures: an export holds at most {MAX_PICTURES:,}; pick a shorter stretch")
     tell(int(hi - lo), int(hi - lo), "frames")
@@ -571,16 +573,26 @@ def shown_once(pics, opt, cache):
     one before it): it is not a picture of its own, and the film's timing closes over it as over a frame cut by hand
     (Sam, 2026-11-17: "We should never, ever, ever, ever, ever be repeating frames like that"). Known from the reports
     the cache keeps beside the movie pictures (obs_mosaic.movie_shown); a frame whose picture is not made yet stays,
-    and render shows a picture its pane already shows by holding it, never again. The Movie Editor's list keeps every
-    frame. A mosaic pass played tile by tile steps as movie mode does (obs_mosaic.mosaic_steps), and a mosaic movie
-    passes over a frame whose tile changes nothing on screen (obs_mosaic.rolling_runs)."""
+    and render shows a picture its pane already shows by holding it, never again. A mosaic pass played tile by tile steps as movie mode does (obs_mosaic.mosaic_steps), and a mosaic movie
+    passes over a frame whose tile changes nothing on screen (obs_mosaic.rolling_runs). The Movie Editor's list folds
+    the same frames (Sam 12-10: stepping a mosaic movie showed one picture again and again); a kept frame names the
+    frames folded into it ("same"), which the film never shows apart from it."""
     if cache is None:
         return pics
     import obs_mosaic
     m = {**MOVIE, **opt.get("movie", {})}
     size = max(SIZES) if big(opt) else min(opt["size"], max(SIZES))
-    out, last, steps_of = [], {}, {}
+    out, last, steps_of, kept = [], {}, {}, {}
     tiles = not (m.get("complete") or m.get("whole"))
+
+    def fold(e):
+        # the frame plays as its camera's picture before: named on that picture's entry
+        k = kept.get(e["cam"])
+        if k is not None:
+            k.setdefault("same", []).append(e["id"])
+            # (its target and filters too, so the editor's cut keeps the picture when a frame folded into it is of a
+            # kept target and filter pair: cut, which drops this note)
+            k.setdefault("_kinds", []).append((e.get("target"), e.get("filters")))
     for e in pics:
         kind, arg = e["try"][0]
         shown = None
@@ -599,7 +611,11 @@ def shown_once(pics, opt, cache):
                         p = obs_mosaic._plan_if_made(u, cache)
                         steps_of[k] = set(obs_mosaic.mosaic_steps(u, p)) if p is not None else None
                     shown = (k, "mosaic")
-                    if steps_of[k] is not None and found[1] not in steps_of[k] and last.get(e["cam"]) == shown:
+                    # (a repeat exposure the pass leaves out, stacked into the frame before: the mosaic of its pass's
+                    # newest listed frame, found[1], again; never a step)
+                    own = u["frames"][found[1]][1] == arg
+                    if steps_of[k] is not None and (not own or found[1] not in steps_of[k]) and last.get(e["cam"]) == shown:
+                        fold(e)
                         continue
             except Exception as err:   # a pass the cache cannot answer for: the frame stays
                 print(f"export: mosaic steps of {arg}: {type(err).__name__}: {err}", flush=True)
@@ -612,10 +628,15 @@ def shown_once(pics, opt, cache):
                     k = ("rolling", tuple(found[0]["key"]))
                     if k not in steps_of:
                         steps_of[k] = obs_mosaic.rolling_runs(found[0], cache, m["laps"], (m.get("fade", 0), m.get("persist", 0)))
+                    # (a repeat exposure the pass leaves out plays as the pass's newest listed frame, found[1]: the
+                    # rolling picture the frame server draws for it, obs_mosaic.rolling_webp by unit_of)
                     run = steps_of[k].get(arg)
+                    if run is None:
+                        run = steps_of[k].get(found[0]["frames"][found[1]][1])
                     if run is not None:
                         shown = (k, run)
                         if last.get(e["cam"]) == shown:
+                            fold(e)
                             continue
             except Exception as err:   # a pass the cache cannot answer for: the frame stays
                 print(f"export: rolling runs of {arg}: {type(err).__name__}: {err}", flush=True)
@@ -626,8 +647,10 @@ def shown_once(pics, opt, cache):
             except Exception as err:   # a pass the cache cannot answer for: the frame stays
                 print(f"export: shown picture of {arg}: {type(err).__name__}: {err}", flush=True)
             if shown is not None and last.get(e["cam"]) == shown:
+                fold(e)
                 continue
         last[e["cam"]] = shown
+        kept[e["cam"]] = e
         out.append(e)
     return out
 
@@ -635,14 +658,20 @@ def shown_once(pics, opt, cache):
 def cut(pics, opt):
     """The plan's pictures the movie editor keeps: not dropped by hand, of a kept target and filter pair. Taking a
     frame out never changes how the others are made (a mosaic still has every tile, a composite every channel); its
-    picture is only not shown, and the film's timing closes over the gap."""
+    picture is only not shown, and the film's timing closes over the gap. A picture with frames folded into it
+    (shown_once's "same") stays when it or any of those frames is of a kept target and filter pair, since they play as
+    it; dropping it by name drops them with it."""
     c = opt.get("cut") or {}
     drop, targets, filters = set(c.get("drop", ())), set(c.get("targets", ())), set(c.get("filters", ()))
-    if not (drop or targets or filters):
-        return pics
-    gone = dropped(drop)
-    return [e for e in pics if not gone(e["id"]) and (not targets or (e["target"] or "UNKNOWN") in targets)
-            and (not filters or e["filters"] in filters)]
+    out = []
+    gone = dropped(drop) if drop else (lambda _id: False)
+    for e in pics:
+        kinds = [(e.get("target"), e.get("filters"))] + e.pop("_kinds", [])
+        if gone(e["id"]):
+            continue
+        if any((not targets or (t or "UNKNOWN") in targets) and (not filters or f in filters) for t, f in kinds):
+            out.append(e)
+    return out
 
 
 def dropped(words):
@@ -1593,7 +1622,8 @@ def public_plan(p):
     """The plan as the page gets it: what shows when, and the best picture each may be (mosaic, color or
     processed); tries: every picture to make, best first, as [kind, address], which the page follows when it makes
     the film itself (export.html: a film made on this computer)."""
-    keep = ("id", "cam", "t", "target", "filters", "obs", "nm", "set", "set_nm", "at", "hold", "frames", "skipped", "pass", "back")
+    keep = ("id", "cam", "t", "target", "filters", "obs", "nm", "set", "set_nm", "at", "hold", "frames", "skipped", "pass", "back",
+            "same")
     pics = [dict({k: e[k] for k in keep if k in e}, first=e["try"][0][0], src=source(*e["try"][0]),
                  tries=[[k, source(k, a)] for k, a in e["try"]]) for e in p["pictures"]]
     return dict(p, pictures=pics)
