@@ -552,6 +552,11 @@ body.phone #mestripin { grid-template-columns: repeat(auto-fill, 72px); grid-aut
   // the next kept frame after frame i (-1: none)
   const nextKept = i => { const D = derived(), k = firstAt(D.filmIdx, i + 1); return k < D.filmIdx.length ? D.filmIdx[k] : -1; };
   function oneCamera() {
+    // a stretch with one camera's frames only is that camera's movie, whatever camera the stretch before was (the
+    // movie's camera, EX.state.cams, outlives a stretch: a NAC stretch, then a WAC-only one with both windows open,
+    // kept every frame out as "camera" and the editor found nothing to show; Sam 12-10, 2006-03-21)
+    const one = ME.frames.length && !both() ? ME.frames[0].cam : null;
+    if (one) { if (!camsOf().includes(one)) EX.state.cams = one; return; }
     if (!both() || camsOf().length === 1) return;
     const n = c => ME.frames.filter(e => e.cam === c).length;
     EX.state.cams = n("N") >= n("W") ? "N" : "W";
@@ -935,7 +940,10 @@ body.phone #mestripin { grid-template-columns: repeat(auto-fill, 72px); grid-aut
     if (!ME.frames.length && !ME.loading && !ME.error && ME.only) side();
     $("mecard").querySelector(".meside").hidden = !ME.frames.length;
     const n = derived().film.length, all = derived().cam;
-    $("mesum").textContent = ME.frames.length ? `${n.toLocaleString()} of ${all.toLocaleString()} ${both() ? (camsOf() === "N" ? "NAC " : "WAC ") : ""}frames in the movie${!ME.showOut && all > n ? ` · ${(all - n).toLocaleString()} left out, hidden` : ""}` : "";
+    // (a frame that plays as the picture before is folded into it by the plan, export.shown_once: each listed frame is
+    // a picture of its own, and stepping never shows one picture twice; Sam 12-10)
+    const folded = ME.frames.reduce((s, e) => s + (ofCam(e) && e.same ? e.same.length : 0), 0);
+    $("mesum").textContent = ME.frames.length ? `${n.toLocaleString()} of ${all.toLocaleString()} ${both() ? (camsOf() === "N" ? "NAC " : "WAC ") : ""}frames in the movie${!ME.showOut && all > n ? ` · ${(all - n).toLocaleString()} left out, hidden` : ""}${folded ? ` · ${folded.toLocaleString()} more play as the picture before them` : ""}` : "";
     $("meundo").disabled = !ME.undo.length;
     $("meexport").disabled = $("mecopy").disabled = ME.a == null;
     $("mepics").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === ME.pictures)));
