@@ -296,6 +296,32 @@ def test_pointing_jitter_judged_on_pairs_both_sides_match(tmp_path):
     assert r["pointing_jitter"]["verdict"] in ("pass", "fixed"), r["pointing_jitter"]
 
 
+def test_black_frames(tmp_path):
+    # a black picture between pictures that show the scene fails (080RF's Saturn frames drawn black); a held frame
+    # playing the picture before it, a speck's light curve and a movie going dark to its end pass
+    black = disk(r=1, rgb=(0, 0, 0))
+    lit = [disk(120 + 4 * j) for j in range(5)]
+    frames = {"frame000.webp": lit[0], "frame001.webp": black, "frame002.webp": black, "frame003.webp": lit[3]}
+    r = judge(str(tmp_path / "a"), MOVIE, frames, MOVIE_META)["black_frames"]
+    assert not r["ok"] and r["value"] == 2, r
+    frames = {"frame000.webp": lit[0], "frame001.webp": lit[1], "frame002.webp": lit[2], "frame003.webp": lit[3]}
+    r = judge(str(tmp_path / "b"), MOVIE, frames, MOVIE_META)["black_frames"]
+    assert r["ok"] and r["value"] == 0, r
+    speck = [disk(128 + j, r=2, rgb=(200, 200, 200)) for j in range(4)]
+    frames = {"frame000.webp": speck[0], "frame001.webp": black, "frame002.webp": speck[2], "frame003.webp": speck[3]}
+    r = judge(str(tmp_path / "c"), MOVIE, frames, MOVIE_META)["black_frames"]
+    assert r["ok"], r
+    frames = {"frame000.webp": lit[0], "frame001.webp": lit[1], "frame002.webp": black, "frame003.webp": black}
+    r = judge(str(tmp_path / "d"), MOVIE, frames, MOVIE_META)["black_frames"]
+    assert r["ok"], r
+    # a black picture between flat gray squares (the Io eclipse movies' empty colour frames) is no black among the scene
+    gray = np.zeros((256, 256, 4), np.uint8)
+    gray[..., :3], gray[..., 3] = 41, 255
+    frames = {"frame000.webp": gray, "frame001.webp": black, "frame002.webp": gray}
+    r = judge(str(tmp_path / "e"), MOVIE, frames, MOVIE_META)["black_frames"]
+    assert r["ok"], r
+
+
 if __name__ == "__main__":
     import pathlib
     n = 0
