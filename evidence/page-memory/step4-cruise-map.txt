@@ -1,0 +1,111 @@
+Cruise map check: a plain static server (python3 -m http.server, 127.0.0.1, over an ssh tunnel) serving the Mini's
+wt-view-half/web/cassini-os read only (its replay data covers 1997-2017; no /frames/ routes, so no pictures).
+load_memory.cjs at 5c8dc7a9, SEEN=1 PLAY_SECS=0 SETTLE_SECS=0 NO_BREAKDOWN=1 RUNS=1, ?view=jupiter.
+
+### jupiter-cruise-before 22:02:46
+load 1: up in 2824 ms, first picture none ms; 54 requests and 13.7 MB before it was up, 97 requests and 35.4 MB in all; script 2.46 s
+memory:
+  loaded     heap 17.2 MB, textures 14 = 197 MB, canvases 52.8 MB, pictures 38 = 2 MB decoded, renderer 645.1 MB, GPU process 265.4 MB
+by kind (requests, MB sent, before the page was up):
+  sky map                   1    10.6 MB  0
+  tracks and pointing      19     8.1 MB  19
+  spacecraft models         4     4.8 MB  1
+  Huygens landing maps     12     4.7 MB  0
+  surface maps             24     2.9 MB  2
+  shape models             12     1.9 MB  12
+  page                      1     1.6 MB  1
+  data json                 5     0.5 MB  5
+  scripts (other host)      3     0.1 MB  3
+  other                    14     0.1 MB  9
+  fonts (other host)        1       0 MB  1
+  tables                    1       0 MB  1
+SUMMARY up 2824 ms, first picture null ms, script 2.46 s, 97 requests 35.4 MB; loaded: heap 17.2 textures 197 renderer 645.1 gpu 265.4 MB
+no page errors
+the console's warnings and errors (2):
+  error: Failed to load resource: the server responded with a status of 404 (File not found)
+  error: Failed to load resource: the server responded with a status of 501 (Unsupported method ('POST'))
+### jupiter-late-before 22:03:33
+load 1: up in 1096 ms, first picture none ms; 61 requests and 14.3 MB before it was up, 114 requests and 34.2 MB in all; script 3.02 s
+memory:
+  loaded     heap 13.5 MB, textures 23 = 250.7 MB, canvases 52.8 MB, pictures 41 = 2 MB decoded, renderer 553.6 MB, GPU process 263.8 MB
+  jumped     heap 18.9 MB, textures 28 = 304 MB, canvases 52.8 MB, pictures 38 = 2 MB decoded, renderer 670.2 MB, GPU process 291.3 MB
+by kind (requests, MB sent, before the page was up):
+  sky map                   1    10.6 MB  0
+  tracks and pointing      11     6.6 MB  11
+  spacecraft models         4     4.8 MB  1
+  Huygens landing maps     12     4.7 MB  0
+  surface maps             29     3.2 MB  17
+  shape models             12     1.9 MB  12
+  page                      1     1.6 MB  1
+  data json                 5     0.5 MB  5
+  scripts (other host)      3     0.1 MB  3
+  other                    14     0.1 MB  9
+  fonts (other host)        1       0 MB  1
+  tables                    2       0 MB  1
+  pictures                 19       0 MB  0
+SUMMARY up 1096 ms, first picture null ms, script 3.02 s, 114 requests 34.2 MB; loaded: heap 13.5 textures 250.7 renderer 553.6 gpu 263.8 MB; jumped: heap 18.9 textures 304 renderer 670.2 gpu 291.3 MB
+no page errors
+the console's warnings and errors (2):
+  error: Failed to load resource: the server responded with a status of 404 (File not found)
+  error: Failed to load resource: the server responded with a status of 501 (Unsupported method ('POST'))
+### jupiter-cruise-after 22:04:20
+load 1: up in 1014 ms, first picture none ms; 65 requests and 16.7 MB before it was up, 95 requests and 35.4 MB in all; script 2.04 s
+memory:
+  loaded     heap 17.4 MB, textures 14 = 197 MB, canvases 52.8 MB, pictures 38 = 2 MB decoded, renderer 430.8 MB, GPU process 130 MB
+by kind (requests, MB sent, before the page was up):
+  sky map                   1    10.6 MB  0
+  tracks and pointing      19     8.1 MB  19
+  spacecraft models         4     4.8 MB  2
+  Huygens landing maps     12     4.7 MB  0
+  surface maps             23     2.8 MB  12
+  shape models             12     1.9 MB  12
+  page                      1     1.6 MB  1
+  data json                 5     0.5 MB  5
+  scripts (other host)      3     0.1 MB  3
+  other                    13     0.1 MB  9
+  fonts (other host)        1       0 MB  1
+  tables                    1       0 MB  1
+SUMMARY up 1014 ms, first picture null ms, script 2.04 s, 95 requests 35.4 MB; loaded: heap 17.4 textures 197 renderer 430.8 gpu 130 MB
+no page errors
+the console's warnings and errors (2):
+  error: Failed to load resource: the server responded with a status of 404 (File not found)
+  error: Failed to load resource: the server responded with a status of 501 (Unsupported method ('POST'))
+### jupiter-late-after 22:05:07
+load 1: up in 1213 ms, first picture none ms; 50 requests and 13.9 MB before it was up, 108 requests and 33.4 MB in all; script 2.47 s
+memory:
+  loaded     heap 13.7 MB, textures 23 = 250.7 MB, canvases 52.8 MB, pictures 41 = 2 MB decoded, renderer 379.5 MB, GPU process 129.7 MB
+  jumped     heap 19 MB, textures 28 = 304 MB, canvases 52.8 MB, pictures 38 = 2 MB decoded, renderer 467.4 MB, GPU process 161.1 MB
+by kind (requests, MB sent, before the page was up):
+  sky map                   1    10.6 MB  0
+  tracks and pointing      11     6.6 MB  11
+  spacecraft models         4     4.8 MB  2
+  Huygens landing maps     12     4.7 MB  0
+  surface maps             23     2.4 MB  5
+  shape models             12     1.9 MB  12
+  page                      1     1.6 MB  1
+  data json                 5     0.5 MB  5
+  scripts (other host)      3     0.1 MB  3
+  other                    14     0.1 MB  9
+  fonts (other host)        1       0 MB  1
+  tables                    2       0 MB  1
+  pictures                 19       0 MB  0
+SUMMARY up 1213 ms, first picture null ms, script 2.47 s, 108 requests 33.4 MB; loaded: heap 13.7 textures 250.7 renderer 379.5 gpu 129.7 MB; jumped: heap 19 textures 304 renderer 467.4 gpu 161.1 MB
+no page errors
+the console's warnings and errors (2):
+  error: Failed to load resource: the server responded with a status of 404 (File not found)
+  error: Failed to load resource: the server responded with a status of 501 (Unsupported method ('POST'))
+### end 22:05:53
+
+The static server's log, the jupiter map requests after each run's mark (local time, 1 s resolution):
+127.0.0.1 - - [01/Dec/2026 17:02:46] "GET /__mark__jupiter-cruise-before HTTP/1.1" 404 -
+127.0.0.1 - - [01/Dec/2026 17:02:50] "GET /data/textures/2k/jupiter.webp HTTP/1.1" 200 -
+127.0.0.1 - - [01/Dec/2026 17:02:50] "GET /data/textures/1k/jupiter.webp HTTP/1.1" 200 -
+127.0.0.1 - - [01/Dec/2026 17:03:33] "GET /__mark__jupiter-late-before HTTP/1.1" 404 -
+127.0.0.1 - - [01/Dec/2026 17:03:35] "GET /data/textures/2k/jupiter.webp HTTP/1.1" 200 -
+127.0.0.1 - - [01/Dec/2026 17:03:35] "GET /data/textures/1k/jupiter.webp HTTP/1.1" 200 -
+127.0.0.1 - - [01/Dec/2026 17:04:20] "GET /__mark__jupiter-cruise-after HTTP/1.1" 404 -
+127.0.0.1 - - [01/Dec/2026 17:04:22] "GET /data/textures/2k/jupiter.webp HTTP/1.1" 200 -
+127.0.0.1 - - [01/Dec/2026 17:04:22] "GET /data/textures/1k/jupiter.webp HTTP/1.1" 200 -
+127.0.0.1 - - [01/Dec/2026 17:05:08] "GET /__mark__jupiter-late-after HTTP/1.1" 404 -
+127.0.0.1 - - [01/Dec/2026 17:05:10] "GET /data/textures/1k/jupiter.webp HTTP/1.1" 200 -
+127.0.0.1 - - [01/Dec/2026 17:05:37] "GET /data/textures/2k/jupiter.webp HTTP/1.1" 200 -

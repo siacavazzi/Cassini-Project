@@ -17,7 +17,8 @@ farm's) and a scratch cache of its own, and each item is made in a fresh process
              a mosaic movie's last rolling picture, a movie's every frame (obs_mosaic.movie_webp) and, for a pass the
              page cannot even itself, its exposure-evened frames (prebuild.make_evened). An item with "mosaic_views"
              (frame numbers, 1 the first) on a toss-up pass that plays as a movie also gets the pass's mosaic view
-             at those frames, as the window's Mosaic choice shows it (obs_mosaic.mosaic_webp, force)
+             at those frames, as the window's Mosaic choice shows it (obs_mosaic.mosaic_webp, force); an item with
+             "rolling_views" on a mosaic movie also gets its rolling pictures at those frames (obs_mosaic.rolling_webp)
 A long pass's tiles are made first by several processes at once (obs_mosaic.plan, then obs_mosaic.tile over runs of
 tiles cut where a pointing starts, so no tile is registered to one another process is making), which is the same
 call the pre-build makes, only spread over the cores.
@@ -70,6 +71,7 @@ INPUTS = ("CASSINI_DATA", "CASSINI_KERNELS", "CASSINI_GEOMETRY_CACHE", "CASSINI_
 SHARD_FROM = 40     # tiles: a pass with more is tiled by several processes first
 SHARD_MIN = 12      # tiles: the least a process is given
 SIZE = 1024
+SCRATCH = os.path.expanduser(os.environ.get("CASSINI_SCRATCH", "~/claude-scratch"))   # the disposable zone (CLAUDE.md)
 MIN_FREE_GB = float(os.environ.get("CASSINI_BENCH_MIN_FREE_GB", "60"))   # a build will not start under this much free disk
 TOOL_VERSION = "bench-v3"   # bump when what a result holds or how it is built changes (older results are rebuilt); v2: a private geometry cache per build; v3: checks' collected data, items' "colors"
 
@@ -139,7 +141,7 @@ def machine_config(name="local"):
             cfg = json.load(fh).get("hosts", {}).get(name, {})
     if name == "local":
         cfg.setdefault("python", sys.executable)
-        cfg.setdefault("root", os.path.expanduser("~/cassini-build/image-bench"))
+        cfg.setdefault("root", os.path.join(SCRATCH, "image-bench"))
         env = {k: os.environ[k] for k in INPUTS if os.environ.get(k)}
         env.update({k: os.path.expanduser(v) for k, v in cfg.get("env", {}).items()})
         cfg["env"] = env
@@ -296,6 +298,12 @@ def work_resolve(args):
                         raise LookupError("mosaic_views: the pass is not a toss-up that plays as a movie")
                     if not all(isinstance(v, int) and 1 <= v <= len(u["frames"]) for v in views):
                         raise LookupError(f"mosaic_views: frame numbers from 1 to {len(u['frames'])}")
+                rolls = it.get("rolling_views")
+                if rolls:
+                    if u.get("kind") != "mosaic_movie":
+                        raise LookupError("rolling_views: the pass is not a mosaic movie")
+                    if not all(isinstance(v, int) and 1 <= v <= len(u["frames"]) for v in rolls):
+                        raise LookupError(f"rolling_views: frame numbers from 1 to {len(u['frames'])}")
         except Exception as e:   # noqa: BLE001  (reported, the rest go on)
             r["error"] = f"{type(e).__name__}: {e}"[:300]
         out["items"][it["name"]] = r
@@ -362,6 +370,11 @@ def _item_pictures(prebuild, om, fs, it, args, meta):
             prebuild.make_pass(u, args.cache, (SIZE,), within=(last[3], last[3]))
             if u.get("kind") == "mosaic_movie":
                 _write(args.out, "rolling.webp", om.rolling_webp(last[1], SIZE, args.cache, 1, wait=True), reports)
+                # the rolling pictures at the frames the item names (1 the first), as the window plays them: how
+                # the mosaic builds, not only where it ends
+                for v in it.get("rolling_views") or []:
+                    _write(args.out, f"rolling_at{v:03d}.webp",
+                           om.rolling_webp(frames[v - 1][1], SIZE, args.cache, 1, wait=True), reports)
             else:
                 _write(args.out, "mosaic.webp", om.mosaic_webp(last[1], SIZE, args.cache), reports)
                 full = _write(args.out, "mosaic_full.webp",
@@ -1002,21 +1015,27 @@ def check_row(it, bd, cd, bm=None, cm=None):
     each side's pictures, then pass / fixed / known / REGRESSION / error."""
     bc = checks_module()
     out = {}
-    b = bc.judge(bd, it, bm) if bd else {}
-    c = bc.judge(cd, it, cm)
+    b = bc.judge(bd, it, bm, other=(cd, cm)) if bd else {}
+    c = bc.judge(cd, it, cm, other=(bd, bm) if bd else None)
     for name in sorted(set(b) | set(c)):
         out[name] = {"base": b.get(name), "cand": c.get(name), "verdict": bc.verdict(name, b.get(name), c.get(name))}
     return out
 
 
-def compare(base_dir, cand_dir, out, targets=(), notes=None, log=print, procs=None):
+def compare(base_dir, cand_dir, out, targets=(), notes=None, log=print, procs=None, only=None):
     """The report: summary.json, report.md and index.html in out, with a sheet for every changed picture (the
-    items measured side by side over the free cores)."""
+    items measured side by side over the free cores). only: the items a scoped run built (--items), so the items it
+    left out on purpose are not counted as not built."""
     os.makedirs(os.path.join(out, "sheets"), exist_ok=True)
     B, C = (json.load(open(os.path.join(d, "build.json"))) for d in (base_dir, cand_dir))
     notes = notes or {}
     items = load_items()
     names = {it["name"] for it in items}
+    if only:
+        unknown = sorted(set(only) - names)
+        if unknown:
+            raise SystemExit(f"--items name items not in image_bench_items.json: {', '.join(unknown)}")
+        items = [it for it in items if it["name"] in only]
     targets = set(targets)
     unknown = sorted((targets - {"all"}) - names) + sorted(set(notes) - names)
     if unknown:
@@ -1065,7 +1084,11 @@ def verdict(rows):
     unexplained = [r["name"] for r in collateral if not r["note"]]
     worse_out = [r["name"] for r in collateral if r["worse"] and not r["note"]]
     worse_target = [r["name"] for r in changed if r["target"] and r["worse"]]
-    still = [r["name"] for r in rows if r["target"] and r["status"] == "identical"]
+    # (a target whose pictures stay as they were is better when a check it failed on the base now passes: a fix of
+    # what the window does with the pictures, the Movie Editor's steps, editor_steps; its eyes judge that)
+    fixed_target = [r["name"] for r in rows if r["target"] and r["status"] == "identical"
+                    and any(v["verdict"] == "fixed" for v in (r.get("checks") or {}).values())]
+    still = [r["name"] for r in rows if r["target"] and r["status"] == "identical" and r["name"] not in fixed_target]
     no_seams = [r["name"] for r in rows if r.get("seam_missing")]
     fails = []
     if still and not all(r["target"] for r in rows):   # (--target all: a picture it leaves alone is no failure)
@@ -1078,7 +1101,7 @@ def verdict(rows):
         fails.append(f"changed outside the target, unexplained: {', '.join(unexplained)}")
     if check_fails:
         fails.append(f"checks the candidate now fails (base passed): {', '.join(check_fails)}")
-    v = "FAIL" if fails else ("NEEDS EYES" if changed else "PASS (nothing changed)")
+    v = "FAIL" if fails else ("NEEDS EYES" if changed or fixed_target else "PASS (nothing changed)")
     return {"verdict": v, "fails": fails, "identical": sum(r["status"] == "identical" for r in rows),
             "changed": [r["name"] for r in changed], "collateral": [r["name"] for r in collateral],
             "worse_target": worse_target, "unbuilt": unbuilt, "items": len(rows), "no_seams": no_seams,
@@ -1212,7 +1235,7 @@ def main():
         p.add_argument("--keep-cache", action="store_true")
         p.add_argument("--keep-worktree", action="store_true", help="keep the commit's checkout after the build")
         p.add_argument("--items", help="only these items (comma separated)")
-        p.add_argument("--root", help="where worktrees, scratch caches and results go (default ~/cassini-build/image-bench)")
+        p.add_argument("--root", help="where worktrees, scratch caches and results go (default ~/claude-scratch/image-bench, or $CASSINI_SCRATCH/image-bench)")
         p.add_argument("--python", help="the Python with the pipeline's packages (default: this one)")
         p.add_argument("--hosts", default="local", help="local,mini: split the items between this Mac and the Mini")
         if name == "build":
@@ -1227,6 +1250,7 @@ def main():
     c.add_argument("base")
     c.add_argument("candidate")
     c.add_argument("--out", required=True)
+    c.add_argument("--items", help="only these items (comma separated): a scoped run's, the rest left out of the report")
     c.add_argument("--target", default="")
     c.add_argument("--notes")
     k = sub.add_parser("check", help="judge one results folder with the checks (no base): every item's check results")
@@ -1245,7 +1269,8 @@ def main():
         REPO = os.environ["CASSINI_BENCH_REPO"]
     if args.cmd == "compare":
         notes = json.load(open(args.notes)) if args.notes else {}
-        s = compare(args.base, args.candidate, args.out, set(filter(None, args.target.split(","))), notes)
+        s = compare(args.base, args.candidate, args.out, set(filter(None, args.target.split(","))), notes,
+                    only=set(args.items.split(",")) if args.items else None)
         sys.exit(1 if s["verdict"] == "FAIL" else 0)
     if args.cmd == "check":
         sys.exit(check_result(args.result, set(args.items.split(",")) if args.items else None, args.json))
@@ -1277,7 +1302,7 @@ def main():
     cand = build_commit(args.candidate, hosts, cfg, names, args.slots, args.keep_cache, log, args.keep_worktree)
     out = args.out or os.path.join(cfg["root"], "reports", f"{os.path.basename(base)[:12]}-{os.path.basename(cand)[:12]}")
     notes = json.load(open(args.notes)) if args.notes else {}
-    s = compare(base, cand, out, set(filter(None, args.target.split(","))), notes, log)
+    s = compare(base, cand, out, set(filter(None, args.target.split(","))), notes, log, only=names)
     log(f"done in {(time.time() - t0) / 60:.1f} min: {s['verdict']}")
     sys.exit(1 if s["verdict"] == "FAIL" else 0)
 

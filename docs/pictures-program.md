@@ -23,14 +23,14 @@ The mosaic, color science, and drill-down plans, built together on the `pictures
 - **Cache versions.** Every display change bumps the version of the cache it affects (`color-v*`, `proc-v*`, `obs-v*`) so stale pictures are rebuilt.
 - **American spelling** in all user-facing text.
 - **Rebuild `web/cassini-os/index.html`** (`python web/cassini-os/src/build.py`) and commit it whenever the viewer changes.
-- **Disk rule.** Anything over 1 GB (worktrees, caches, scratch renders) lives on `/Volumes/LaCie/claude_scratch_spk/`; the Mini keeps 50 GB free; never `~/dev/scratch`.
-- **Preview servers** run from a worktree on the LaCie with their own `--cache` on the LaCie, the same `CASSINI_DATA`, `CASSINI_KERNELS` and `CASSINI_GEOMETRY_CACHE` as live, in their own tmux session. Ports are listed per phase below. Since #131, start every preview with `--usage off` (or `CASSINI_USAGE=off`): the default folder `~/Documents/cassini-usage` is the live site's, and a preview would add its own visits and pictures to Sam's /stats/ counts.
+- **Disk rule.** Anything over 1 GB (worktrees, caches, scratch renders) lives in the scratch zone on a Mini drive, `/Volumes/SAM_IAC_PHOTO/claude-scratch/<thread>/` (the T7), or `/Volumes/LaCie/claude-scratch/<thread>/` when the T7 is short (see CLAUDE.md, "Scratch zone"); the Mini keeps 50 GB free; never `~/dev/scratch`. The older `/Volumes/LaCie/claude_scratch_spk/` is from before the scratch zone: don't add to it.
+- **Preview servers** run from a worktree in the scratch zone with their own `--cache` there, the same `CASSINI_DATA`, `CASSINI_KERNELS` and `CASSINI_GEOMETRY_CACHE` as live, in their own tmux session. Ports are listed per phase below. Since #131, start every preview with `--usage off` (or `CASSINI_USAGE=off`): the default folder `~/Documents/cassini-usage` is the live site's, and a preview would add its own visits and pictures to Sam's /stats/ counts.
 
 ## Preview recipe (every port)
 
-1. Worktree on the LaCie: `git -C ~/dev/Cassini-Project worktree add /Volumes/LaCie/claude_scratch_spk/wt-<name> <branch>`.
+1. Worktree in the scratch zone: `git -C ~/dev/Cassini-Project worktree add /Volumes/SAM_IAC_PHOTO/claude-scratch/<thread>/wt-<name> <branch>`.
 2. **Replay data.** `web/replay/data` and the site's `data` are generated and not in git, so a fresh worktree has none and the page stops with "trajectory data could not be loaded". Symlink every untracked data file and folder from the live checkout (`~/dev/Cassini-Project/web/cassini-os/data` and `~/dev/Cassini-Project/web/replay/data`, whichever the site serves) into the worktree, keeping the branch's own tracked files (textures, models). Phase 5 writes its own rebuilt data folder instead. **After folding main in (since #110):** main tracks body mesh files under `web/replay/data`, so the merge turns a symlinked `web/replay/data` into a real folder holding only those meshes; `mission.json` and the rest vanish and the page falls back to asking for `bodies.json` (404). Fix: symlink each missing entry from `~/dev/Cassini-Project/web/replay/data` into that folder, keep the tracked meshes, delete nothing.
-3. Server in its own tmux session with the live environment, `--port <port> --cache /Volumes/LaCie/claude_scratch_spk/cache-<name>`.
+3. Server in its own tmux session with the live environment, `--port <port> --cache /Volumes/SAM_IAC_PHOTO/claude-scratch/<thread>/cache-<name>`.
 4. **Check before posting a link:** `/health` answers ok; `/data/mission.json`, the tracks, attitude and month chunk for the linked `?t=` moment all return 200; a frame returns a real picture; and the page itself, opened at the exact link in headless Chromium on the Mini, shows the scene with no error overlay and no failed `data/` requests in the console. A link that has not passed this check is not posted.
 5. After every push to the branch: check out the new head, restart the server if `frame_server.py` changed, and run the check again.
 
@@ -105,6 +105,14 @@ found nothing that closes it.
   to calibrated I/F.
 - **Mosaic scale is one per-pass object** (`pass_scale`, seam offsets and gains). A later edit to a mosaic changes that
   object once, and every tile follows.
+- **A mosaic as it builds is as bright as what it holds so far; its scale does not move** (`obs_mosaic.step_gains`,
+  `so_far`). A mosaic whose scene changes brightness (dark ground then bright ice, dim rings then the planet) is not
+  shown on the finished mosaic's white from its first tile: the picture so far is brightened by one gain, never past the
+  top of what it holds (nor, for its first two pictures, of its third), and brought down to a brighter tile in even steps over the pictures
+  before it lands, so no picture is shown over 1.3 times the next (no step, no pumping: the gain never rises). The tiles stay on the pass's one scale, the finished
+  mosaic is the same picture, and a mosaic of one brightness is untouched to the bit. No picture is lifted past its
+  frames' own stills (a night side stays a night side). A movie's frames keep the pass's scale; its exposure evening
+  rolls its brightness. The image benchmark's `scene_dark`, `scene_bright` and `scene_step` checks hold this.
 
 ## Phases in order
 

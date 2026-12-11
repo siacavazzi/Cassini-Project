@@ -40,9 +40,10 @@
   const $ = id => document.getElementById(id);
   const FACTS = /*FACTS*/[];
   const SHOW_AFTER = 300, MIN_SHOWN = 700, TIP_EVERY = 8000;
-  const root = $("loadscreen"), cv = root.querySelector("canvas"), status = root.querySelector(".ls-status"), tip = root.querySelector(".ls-tip");
+  const root = $("loadscreen"), status = root.querySelector(".ls-status"), tip = root.querySelector(".ls-tip");
+  let cv = root.querySelector("canvas");
   const slow = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let busySince = null, shownAt = 0, shown = false, hideTimer = 0, tipTimer = 0, raf = 0, lastT = 0;
+  let busySince = null, shownAt = 0, shown = false, hideTimer = 0, tipTimer = 0, raf = 0, lastT = 0, dropTimer = 0;
   let renderer = null, scene = null, cam = null, spin = null, modelJob = null;
   // a shuffled deck of facts, so each load shows a new one
   const deck = FACTS.map((f, i) => i);
@@ -111,9 +112,19 @@
     if (renderer || !window.THREE) return;
     renderer = new THREE.WebGLRenderer({ canvas: cv, alpha: true, antialias: true });
     renderer.setPixelRatio(1); renderer.setSize(cv.width, cv.height, false); renderer.setClearColor(0x000000, 0);
+    if (scene) return;   // (the model and its camera are kept across a drop)
     scene = new THREE.Scene(); spin = new THREE.Group(); spin.rotation.z = 0.08; scene.add(spin);
     cam = new THREE.PerspectiveCamera(14, cv.width / cv.height, 0.1, 40); cam.position.set(0, 1.2, 8); cam.lookAt(0, 0, 0);
     loadModel();
+  }
+  // The screen's own WebGL context is given back once it has been hidden a while: it held its drawing buffers (about
+  // 45 MB with multisampling) and a context of the few a page may have for as long as the page was open, to draw a
+  // model nobody sees. The next show makes it again, on a new canvas (one whose context was let go takes no other).
+  const DROP_AFTER = 5000;
+  function drop() {
+    if (!renderer || shown) return;
+    renderer.dispose(); renderer.forceContextLoss(); renderer = null;
+    const fresh = cv.cloneNode(false); cv.replaceWith(fresh); cv = fresh;
   }
   function draw(now) {
     raf = shown ? requestAnimationFrame(draw) : 0;
@@ -124,7 +135,7 @@
   }
 
   function show() {
-    shown = true; shownAt = performance.now(); clearTimeout(hideTimer);
+    shown = true; shownAt = performance.now(); clearTimeout(hideTimer); clearTimeout(dropTimer);
     root.hidden = false; requestAnimationFrame(() => root.classList.add("on"));
     setup(); showTip();
     clearInterval(tipTimer); tipTimer = setInterval(rotateTip, TIP_EVERY);
@@ -134,6 +145,7 @@
     shown = false; clearInterval(tipTimer);
     root.classList.remove("on");
     hideTimer = setTimeout(() => { root.hidden = true; }, 400);
+    clearTimeout(dropTimer); dropTimer = setTimeout(drop, DROP_AFTER);
   }
   // ---------- a slow load is reported to the frame server (POST /jumplog, kept in its jump-log.jsonl); not on the public site ----------
   // so a wait that only happens now and then can be looked into afterwards: each data file's timings (waiting for

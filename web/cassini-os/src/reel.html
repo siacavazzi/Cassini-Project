@@ -85,7 +85,7 @@ body.idle .rlwell { border-color: transparent; box-shadow: 0 6px 30px rgba(0,0,0
       bodies = (await r.json()).filter(b => b.frames >= 20);
       const pick = (state.focus && state.focus !== "CASSINI" && bodies.find(b => b.target === state.focus)) ? state.focus : "ENCELADUS";
       $("rlbody").innerHTML = bodies.map(b => `<option value="${b.target}"${b.target === pick ? " selected" : ""}>${titleCase(b.target)} · ${fmtInt(b.frames)} frames</option>`).join("");
-    } catch (e) { $("rlbody").innerHTML = "<option>No frame server</option>"; $("rlmsg").innerHTML = "<b>No signal</b><br>The body reels come from the frame server"; }
+    } catch (e) { $("rlbody").innerHTML = "<option>Cannot reach the server</option>"; $("rlmsg").innerHTML = "<b>No signal</b><br>Cannot reach the server"; }
   }
 
   // ---- pictures: fetched ahead of the play head; the server makes each one the first time it is asked ----
@@ -141,7 +141,11 @@ body.idle .rlwell { border-color: transparent; box-shadow: 0 6px 30px rgba(0,0,0
     // the mission clock follows the reel, so the 3D view shows where Cassini was
     setTime(utcToEt(new Date(s.t * 1000).toISOString()));
     const span = state.view[1] - state.view[0];
-    if (state.et < state.view[0] || state.et > state.view[1] - span * 0.05) setView(span, state.et + span * 0.4);
+    if (state.et < state.view[0] || state.et > state.view[1] - span * 0.05) {
+      // with quiet stretches squeezed (quiet.html) the page turns at the same zoom, now a tenth in from the left
+      if (typeof tlWarpOn === "function" && tlWarpOn()) { state.tlFollow = true; window.tlWarp.keepNow(); }
+      else setView(span, state.et + span * 0.4);
+    }
   }
   // a picture every 1/fps seconds, holding on one until the next has arrived; pictures the server can't make are cut
   function tick(now) {
@@ -181,7 +185,7 @@ body.idle .rlwell { border-color: transparent; box-shadow: 0 6px 30px rgba(0,0,0
         const r = await fetch(`${FRAMES}/reel/${target}.json`); if (!r.ok) throw new Error(r.status);
         R.shots = (await r.json()).shots; R.target = target; R.buf.clear();
         document.querySelector(".rlwells").classList.toggle("one", !R.shots.some(s => s.cam === "W"));
-      } catch (e) { $("rlmsg").innerHTML = "<b>No pictures</b><br>The frame server has no reel for " + titleCase(target); return; }
+      } catch (e) { $("rlmsg").innerHTML = "<b>No pictures</b><br>There is no reel for " + titleCase(target); return; }
     }
     $("rlpos").max = R.shots.length - 1;
     const n = R.shots.length, colour = R.shots.filter(s => s.kind !== "bw").length;
@@ -230,7 +234,6 @@ body.idle .rlwell { border-color: transparent; box-shadow: 0 6px 30px rgba(0,0,0
   }, true);
   window.addEventListener("keydown", e => { if (!R.open && (e.key === "b" || e.key === "B") && !e.metaKey && !e.ctrlKey && e.target === document.body) open(); });
   $("play").addEventListener("click", () => { if (R.open) setReelPlaying(false); }, true);
-  const go = $("gomenu");
-  if (go) { const li = document.createElement("li"); li.innerHTML = '<button id="goreel">Play a Body…<span class="kbd">B</span></button>'; go.prepend(li); li.querySelector("button").addEventListener("click", open); }
+  if (window.cassiniTools) cassiniTools(45, '<button id="goreel">Play a Body…<span class="kbd">B</span></button>', open);
 })();
 </script>

@@ -1,0 +1,189 @@
+<!-- The desk for Cassini OS: the parts that make the desktop one calm place (the desktop simplification, 2026-12).
+     build.py splices the style into the head, the three elements into #app and the script after the dock's.
+       the shelf        along the bottom of a desktop the timeline has no title bar and sits on the dock as one
+                        shelf (body.shelf): it is part of the desk, not a window to lose. With the dock off or on a
+                        side, and on a phone, the timeline is the window it was
+       the mode pill    one line in the menu bar that says which mode the page is in and how to leave it:
+                        "Saturn only" (a world's view, bodymode.html), "Highlight 9 of 28" (highlights.html) or
+                        "Movie mode" (movie.html). No pill: the whole mission, playing freely
+       Go to a Date     Go > Go to a Date… (D): a date and, if wanted, a time; the clock goes there, paused
+       Keyboard         Help > Keyboard Shortcuts: the keys, on one card
+     window.cassiniDesk = { date(), keys() } -->
+<style>
+/* ---- the shelf: timeline on top, dock below, one piece ---- */
+body.shelf #dock .titlebar { display: none; }
+body.shelf #dock { left: 50% !important; right: auto !important; top: auto !important; transform: translateX(-50%) !important; height: auto !important;
+  width: min(980px, calc(100% - 20px)) !important; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--appdockh, 0px) + 5px) !important;
+  border-radius: 14px 14px 0 0; border-bottom-color: transparent; box-shadow: 0 -4px 28px rgba(0,0,0,.35); }
+body.shelf #dock.zoomed { width: min(1420px, calc(100% - 20px)) !important; }
+body.shelf #dock .toolbar { padding-top: 9px; }
+body.shelf #appdock { width: min(980px, calc(100% - 20px)); max-width: none; justify-content: center; border-radius: 0 0 14px 14px; border-top-color: rgba(255,255,255,.07); box-shadow: 0 10px 28px rgba(0,0,0,.45); }
+body.shelf:has(#dock.zoomed) #appdock { width: min(1420px, calc(100% - 20px)); }
+/* (the timeline cannot be closed there, so the Window menu does not list it; with the dock in reach the menu bar needs no gear) */
+body.shelf #menubar li:has(> [data-win="dock"]) { display: none; }
+body.has-dock:not(.phone) #sgear { display: none; }
+
+/* ---- the mode pill ---- */
+#modepill { display: flex; align-items: center; gap: 9px; height: 18px; margin-left: 14px; padding: 0 3px 0 10px; min-width: 0; border-radius: 10px; border: 1px solid rgba(138,182,255,.5);
+  background: rgba(138,182,255,.12); font-size: 12px; color: #fff; white-space: nowrap; }
+#modepill[hidden] { display: none; }
+#modepill .mk { all: unset; font-weight: 500; cursor: default; }
+#modepill .mk:focus-visible { outline: 1px solid var(--q-accent); outline-offset: 2px; border-radius: 3px; }
+#modepill .md { color: var(--q-dim); overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#modepill .mx { all: unset; flex: none; padding: 0 9px; height: 14px; line-height: 14px; border-radius: 8px; background: rgba(138,182,255,.26); font-size: 11px; cursor: default; }
+#modepill .mx:hover, #modepill .mx:focus-visible { background: rgba(138,182,255,.5); }
+body.phone #modepill, body.hasfull #modepill { display: none; }
+@media (max-width: 1180px) { body.inmode #mread { display: none; } }
+@media (max-width: 900px) { #modepill .md { display: none; } }
+
+/* ---- Go to a Date, Keyboard Shortcuts: small cards under the menu bar ---- */
+.deskcard { position: absolute; z-index: 1500; top: calc(env(safe-area-inset-top, 0px) + 34px); left: 50%; transform: translateX(-50%); box-sizing: border-box; width: min(360px, calc(100% - 20px)); padding: 14px 16px 14px;
+  background: var(--q-panel); -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); border: 1px solid var(--q-line); border-radius: 12px; box-shadow: 0 14px 40px rgba(0,0,0,.6); font: 12.5px/1.4 var(--ui); color: var(--q-text); }
+.deskcard[hidden] { display: none; }
+.deskcard h2 { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: #fff; }
+.deskcard .dx { all: unset; position: absolute; top: 8px; right: 10px; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; color: var(--q-dim); font-size: 15px; cursor: default; }
+.deskcard .dx:hover, .deskcard .dx:focus-visible { background: rgba(255,255,255,.1); color: #fff; }
+#godate .drow { display: flex; gap: 8px; align-items: center; }
+#godate input { font: inherit; color: var(--q-text); background: rgba(255,255,255,.06); border: 1px solid var(--q-line); border-radius: 6px; padding: 4px 7px; color-scheme: dark; min-width: 0; }
+#godate input:focus-visible { outline: none; border-color: var(--q-accent); }
+#gdday { flex: 1; }
+#gdgo { all: unset; padding: 5px 14px; border-radius: 12px; background: rgba(138,182,255,.26); border: 1px solid rgba(138,182,255,.45); color: #fff; cursor: default; }
+#gdgo:hover, #gdgo:focus-visible { background: rgba(138,182,255,.45); }
+#godate .dnote { margin: 9px 0 0; font-size: 11px; color: var(--q-dim); }
+#godate .dnote.bad { color: #f2c46d; }
+#deskkeys { width: min(430px, calc(100% - 20px)); }
+#deskkeys dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; align-items: baseline; }
+#deskkeys dt { justify-self: start; font: 11px/1 var(--hudf, monospace); color: #fff; padding: 3px 7px; border-radius: 5px; border: 1px solid var(--q-line); background: rgba(255,255,255,.05); white-space: nowrap; }
+#deskkeys dd { margin: 0; color: var(--q-text); }
+body.idle .deskcard { opacity: 0; pointer-events: none; }
+</style>
+
+<div id="modepill" hidden role="status"><button class="mk" type="button"></button><span class="md"></span><button class="mx" type="button"></button></div>
+<div class="deskcard" id="godate" role="dialog" aria-label="Go to a date" hidden>
+  <button class="dx" type="button" aria-label="Close">×</button>
+  <h2>Go to a date</h2>
+  <div class="drow"><input type="date" id="gdday" aria-label="Date"><input type="time" id="gdtime" aria-label="Time (UTC), optional" title="Time (UTC), optional"><button id="gdgo" type="button">Go</button></div>
+  <p class="dnote" id="gdnote"></p>
+</div>
+<div class="deskcard" id="deskkeys" role="dialog" aria-label="Keyboard shortcuts" hidden>
+  <button class="dx" type="button" aria-label="Close">×</button>
+  <h2>Keyboard shortcuts</h2>
+  <dl></dl>
+</div>
+
+<script>
+// ---------- the desk: the shelf, the mode pill, Go to a Date, Keyboard Shortcuts (desk.html) ----------
+(function () {
+  const $ = id => document.getElementById(id);
+  const body = document.body, phone = () => body.classList.contains("phone");
+
+  // ---- the shelf ----
+  const tl = $("dock");
+  function shelf() {
+    const on = body.classList.contains("has-dock") && body.classList.contains("dock-bottom") && !phone();
+    if (on === body.classList.contains("shelf")) return;
+    body.classList.toggle("shelf", on);
+    // a timeline that was put away while it was a window comes back: on the shelf there is no way to put it away
+    if (on && tl && (tl.hidden || tl.dataset.min || tl.classList.contains("shaded"))) { tl.classList.remove("shaded"); if (window.cassiniWM) cassiniWM.restore(tl); }
+  }
+  new MutationObserver(shelf).observe(body, { attributes: true, attributeFilter: ["class"] });
+  shelf();
+
+  // ---- the mode pill ----
+  const pill = $("modepill"), bar = $("menubar");
+  // in the menu bar; on a phone it is a bar of its own over the controls (phone.html), outside the menu bar, whose
+  // blur would hold a fixed box inside it
+  function seat() {
+    const host = phone() ? $("app") || body : bar;
+    if (!host || pill.parentNode === host) return;
+    if (host === bar) bar.insertBefore(pill, bar.querySelector(".menuright")); else host.appendChild(pill);
+  }
+  seat();
+  const tc = n => n.charAt(0) + n.slice(1).toLowerCase();
+  let shown = "", leave = null, more = null;
+  function mode() {
+    const M = window.cassiniMovie, H = window.cassiniHighlights, B = window.cassiniBodyMode;
+    if (M && M.on) {
+      const n = +(+M.fps()).toFixed(1);
+      return ["Movie mode", `pictures only, ${n} a second`, "Leave", () => M.stop(), null];
+    }
+    const h = H && H.state, e = h && (h.auto || h.one) ? h.list[h.i] : null;
+    if (e) return [`Highlight ${h.i + 1} of ${h.list.length}`, e.label, "Stop", () => H.stop(true), () => H.open()];
+    if (B && B.name) return [`${tc(B.name)} only`, `every ${tc(B.name)} picture, nothing in between`, "Back to the whole mission", () => B.exit(), null];
+    return null;
+  }
+  function sync() {
+    seat();
+    const m = mode(), key = m ? m.slice(0, 3).join("|") : "";
+    if (key === shown) return;
+    shown = key; pill.hidden = !m; body.classList.toggle("inmode", !!m);
+    if (!m) return;
+    pill.dataset.mode = /^Highlight/.test(m[0]) ? "highlight" : /^Movie/.test(m[0]) ? "movie" : "world";   // (a phone shows it for a highlight only, phone.html)
+    pill.querySelector(".mk").textContent = m[0];
+    pill.querySelector(".md").textContent = m[1];
+    pill.querySelector(".mx").textContent = m[2] + " ✕";
+    leave = m[3]; more = m[4];
+    pill.querySelector(".mk").title = more ? "Show the highlights" : "";
+  }
+  pill.querySelector(".mx").addEventListener("click", e => { e.stopPropagation(); if (leave) leave(); sync(); });
+  pill.querySelector(".mk").addEventListener("click", e => { e.stopPropagation(); if (more) more(); });
+  ["cassini:highlight", "cassini:bodymode", "cassini:movie"].forEach(t => document.addEventListener(t, () => setTimeout(sync, 0)));
+  setInterval(sync, 250);
+
+  // ---- small cards ----
+  const cards = [$("godate"), $("deskkeys")];
+  const close = () => cards.forEach(c => { c.hidden = true; });
+  cards.forEach(c => {
+    c.querySelector(".dx").addEventListener("click", close);
+    c.addEventListener("click", e => e.stopPropagation());
+    // keys typed in a card are the card's (Space, M, comma and the rest drive the viewer elsewhere)
+    c.addEventListener("keydown", e => { if (e.key === "Escape") { close(); return; } e.stopPropagation(); });
+  });
+  document.addEventListener("click", close);
+  addEventListener("keydown", e => { if (e.key === "Escape") close(); });
+
+  // ---- Go to a Date ----
+  const day = $("gdday"), time = $("gdtime"), note = $("gdnote");
+  const iso = et => new Date(etToMs(et)).toISOString();
+  const pretty = et => { const d = new Date(etToMs(et)); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+  function date() {
+    close();
+    const from = iso(coverage[0]).slice(0, 10), to = iso(coverage[1]).slice(0, 10);
+    day.min = from; day.max = to; day.value = iso(state.et).slice(0, 10); time.value = "";
+    note.className = "dnote"; note.textContent = `Cassini's pictures here run from ${pretty(coverage[0])} to ${pretty(coverage[1])}. Times are UTC.`;
+    $("godate").hidden = false; day.focus();
+  }
+  function go() {
+    if (!day.value) { note.className = "dnote bad"; note.textContent = "Pick a date first."; return; }
+    const et = utcToEt(`${day.value}T${time.value || "12:00"}:00`);
+    if (!(et >= coverage[0] && et <= coverage[1])) { note.className = "dnote bad"; note.textContent = `That is outside the mission here: ${pretty(coverage[0])} to ${pretty(coverage[1])}.`; return; }
+    // a world's view skips the days without its pictures, so the mission's own clock takes over for a date
+    if (window.cassiniBodyMode && cassiniBodyMode.name) cassiniBodyMode.exit();
+    if (window.cassiniHighlights) cassiniHighlights.stop(true);
+    setPlaying(false); setTime(et); keepNowInView();
+    close();
+  }
+  $("gdgo").addEventListener("click", go);
+  [day, time].forEach(i => i.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); go(); } }));
+
+  // ---- Keyboard Shortcuts ----
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform || ""), cmd = mac ? "⌘" : "Ctrl ";
+  const KEYS = [
+    ["Space", "Play or pause"], [", and .", "Slower and faster"], [`${cmd}[ and ${cmd}]`, "Previous and next moment"], ["D", "Go to a date"],
+    ["H", "Highlights"], ["M", "Movie mode: pictures only (← and → step one picture)"], ["F", "The front picture, full screen"], ["G", "Add the picture to the Gallery"],
+    ["E", "Save a movie"], ["A", "Screensaver"], ["S", "Sound on or off"], [`${cmd}M`, "Show all moons"], [`⇧${cmd}C`, "Copy a link to this moment"], [`${cmd},`, "Settings"], ["Esc", "Close, or leave a mode"]
+  ];
+  function keys() {
+    close();
+    const hide = k => (k === "E" && !$("goexport")) || (k === "G" && !$("gogallery")) || (k === "A" && !$("goambient")) || (k === "H" && !(window.cassiniHighlights && cassiniHighlights.state.list.length));
+    $("deskkeys").querySelector("dl").innerHTML = KEYS.filter(([k]) => !hide(k)).map(([k, t]) => `<dt>${k}</dt><dd>${t}</dd>`).join("");
+    $("deskkeys").hidden = false; $("deskkeys").querySelector(".dx").focus();
+  }
+  // D opens Go to a Date (not while typing, with a modifier, or under a card or full view)
+  addEventListener("keydown", e => {
+    if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || e.target !== body) return;
+    if ((e.key === "d" || e.key === "D") && !(window.cassiniAmbient && cassiniAmbient.on) && !(window.cassiniCutscene && cassiniCutscene.active)) { e.preventDefault(); date(); }
+  });
+  window.cassiniDesk = { date, keys, sync };
+})();
+</script>

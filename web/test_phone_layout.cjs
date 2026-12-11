@@ -77,7 +77,9 @@ const at = async (page, t, wait = 1200) => { await page.evaluate(e => setTime(e)
   await page.tap("#phgrab"); await page.waitForTimeout(500);
   ok(Math.abs((await box(page, "#dock")).h - d0.h) < 2, "and closes them again");
   await page.tap("#speedtool"); await page.waitForTimeout(400);
-  ok(await page.evaluate("document.getElementById('dock').classList.contains('phmore')") && (await shown(page, "#warp") || await shown(page, "#speed")), "a tap on the speed opens the controls, where the speed is set");
+  ok(await page.evaluate("document.getElementById('dock').classList.contains('phmore')") && (await shown(page, "#spup") || await shown(page, "#warp") || await shown(page, "#speed")), "a tap on the speed opens the controls, where the speed is set");
+  const mv = await box(page, "#movie"), mvName = await box(page, "#movie span");
+  ok(mv.h >= 30 && mvName.w > 40 && mv.x + mv.w <= (await page.evaluate("innerWidth")), "the open drawer names its Movie mode switch, and the switch is a finger tall");
   // the open drawer's timeline is taller, and its canvas is drawn at that height (not stretched)
   const tlShape = () => page.evaluate("(t => ({ css: t.clientHeight, drawn: t.height / t.width * t.clientWidth }))(document.getElementById('tl'))");
   const tlOpen = await tlShape();
@@ -167,10 +169,10 @@ const at = async (page, t, wait = 1200) => { await page.evaluate(e => setTime(e)
   ok(await shown(page, "#sgear") && await shown(page, "#ssound") && await page.evaluate("[...document.querySelectorAll('#menubar .menu:not(.app) > button')].every(b => getComputedStyle(b).display === 'none')"),
     "it shows the Cassini OS button, the sound and Settings; the desktop's row of menus is folded into that button");
   await tap("#menubar .menu.app > button");
-  ok(await inside(page, "#menubar li button") && await shown(page, '[data-act="about"]') && await shown(page, "#gomovie") && await shown(page, "#hlall") && await shown(page, '[data-win="imgcard"]'),
+  ok(await inside(page, "#menubar li button") && await shown(page, '[data-act="about"]') && await shown(page, "#gomovie") && await shown(page, '[data-act="godate"]') && await shown(page, '[data-win="imgcard"]'),
     "a tap opens one menu with every menu's items in it, each inside the screen");
-  ok(!(await shown(page, "#gomovieedit")) && !(await shown(page, "#goexport")) && !(await shown(page, '#gomenu [data-act="go"]')) && !(await shown(page, "#hlmenu [data-n]")),
-    "the Movie Editor and Export Movie are left to the desktop; the worlds and the highlights are not listed twice");
+  ok(!(await shown(page, "#gomovieedit")) && !(await shown(page, "#goexport")) && !(await shown(page, '#gomenu [data-act="go"]')) && !(await shown(page, '[data-act="worlds"]')) && !(await shown(page, '[data-act="keys"]')) && !(await shown(page, '[data-act="tidy"]')),
+    "the Movie Editor and Export Movie are left to the desktop; the worlds (a tab), the keyboard's keys and Tidy Up Windows are not listed");
   await tap('[data-act="about"]', 900);
   ok(!(await page.evaluate("!!document.querySelector('.menu.open')")) && await shown(page, "#about"), "an item closes the menu and does its job (About opens)");
   let sh = await box(page, "#about");
@@ -186,20 +188,29 @@ const at = async (page, t, wait = 1200) => { await page.evaluate(e => setTime(e)
     `the bar at the bottom is five named tabs that fit, with no sideways scrolling (${tabNames.join(", ")})`);
   ok(Math.abs(tabs.x) < 1 && Math.abs(tabs.w - vw) < 1 && Math.abs(tabs.b - ih2) < 1, "the tab bar runs along the bottom edge, the full width");
   // each tab is a screen of its own, with its name and no close button; one at a time
+  // (Highlights is the first list of the desktop's Moments window; a phone keeps it a tab of its own: the same window
+  // on that list, under the name Highlights and without the window's tabs)
+  const hlUp = () => page.evaluate("(m => !m.hidden && !m.classList.contains('closed') && m.dataset.tab === 'hl' && !document.getElementById('hlpane').hidden)(document.getElementById('moments'))");
+  const momTitle = () => page.evaluate("(t => getComputedStyle(t).fontSize === '0px' ? getComputedStyle(t, '::before').content.replace(/\"/g, '') : [...t.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim())(document.querySelector('#moments > .titlebar'))");
   await tap('#appdock [data-key="app:highlights"]', 900);
-  ok(await shown(page, "#hlcard") && !(await shown(page, "#about")), "the Highlights tab opens Highlights and puts About away: one screen at a time");
-  sh = await box(page, "#hlcard");
-  ok(isScreen(sh) && !(await shown(page, "#hlcard > .titlebar .close")) && /Highlights/.test(await page.textContent("#hlcard > .titlebar")), "Highlights is a screen of its own: edge to edge, its name at the top, no window buttons");
-  ok(await inside(page, "#hllist li button, #hllist .hlt, #hllist .hlw"), "no highlight is cut off at the side");
+  ok(await hlUp() && !(await shown(page, "#about")), "the Highlights tab opens Highlights and puts About away: one screen at a time");
+  sh = await box(page, "#moments");
+  ok(isScreen(sh) && !(await shown(page, "#moments > .titlebar .close")) && (await momTitle()) === "Highlights" && !(await shown(page, "#mtabs")) && !(await shown(page, "#mlist")),
+    "Highlights is a screen of its own: edge to edge, its name at the top, no window buttons and none of Moments' tabs or lists");
+  ok(await page.evaluate("document.querySelector('#appdock [data-key=\"app:highlights\"]').classList.contains('open') && !document.querySelector('#appdock [data-key=\"app:moments\"]').classList.contains('open')"),
+    "the Highlights tab is the lit one, not Moments");
+  ok(await inside(page, "#hllist li button, #hllist .hlt, #hllist .hlw") && await shown(page, "#hllist .hlw"), "each highlight has its sentence, and none is cut off at the side");
   await tap('#appdock [data-key="app:highlights"]', 700);
-  ok(!(await shown(page, "#hlcard")), "the same tab again goes back to the view");
+  ok(!(await hlUp()) && await page.evaluate("document.getElementById('moments').classList.contains('closed')"), "the same tab again goes back to the view");
   await tap('#appdock [data-key="app:highlights"]', 900);
   await tap("#hllist li:nth-child(8) button", 2500);
-  ok(!(await shown(page, "#hlcard")) && await shown(page, "#hlbar") && await inside(page, "#hlbar, #hlbar *"), "a tap on a highlight plays it: the screen steps aside and a line over the controls says what is playing");
-  const bar = await box(page, "#hlbar"), dk2 = await box(page, "#dock");
-  ok(bar.b <= dk2.y + 1 && /Dione/.test(await page.textContent("#hlbar .hbt")), "that line sits just over the drawer and names the highlight");
+  ok(!(await hlUp()) && await shown(page, "#modepill") && await inside(page, "#modepill, #modepill *"), "a tap on a highlight plays it: the screen steps aside and a line over the controls says what is playing");
+  const bar = await box(page, "#modepill"), dk2 = await box(page, "#dock");
+  ok(bar.b <= dk2.y + 1 && bar.y > dk2.y - 80 && /Highlight 8 of/.test(await page.textContent("#modepill .mk")) && /Dione/.test(await page.textContent("#modepill .md")), "that line sits just over the drawer and names the highlight");
   ok(Math.abs(dk2.b - tabs.y) < 2 && Math.abs(dk2.x) < 1 && Math.abs(dk2.w - vw) < 1, "the drawer sits on the tab bar, the full width");
-  await tap("#hlbarstop");
+  const stop = await box(page, "#modepill .mx");
+  await tap("#modepill .mx");
+  ok(stop.h >= 28 && !(await shown(page, "#modepill")), `its Stop is ${Math.round(stop.h)} px tall and ends the highlight`);
   await tap("#play", 300);
   // Worlds: a screen of every body; one tap is that world's view, Cassini brings the mission back
   await tap('#appdock [data-key="app:bodies"]', 900);
@@ -214,6 +225,13 @@ const at = async (page, t, wait = 1200) => { await page.evaluate(e => setTime(e)
   await tap('#appdock [data-key="app:moments"]');
   ok(await page.evaluate("!document.getElementById('moments').classList.contains('closed')") && await inside(page, "#moments, #moments button") && isScreen(await box(page, "#moments")) && !(await shown(page, "#moments > .titlebar .close")),
     "the Moments tab opens Moments as a screen of its own, with no window buttons");
+  const mt = await page.evaluate(() => [...document.querySelectorAll("#mtabs button")].filter(b => getComputedStyle(b).display !== "none").map(b => b.firstChild.textContent.trim()).join(","));
+  ok((await momTitle()) === "Moments" && mt === "Flybys,Everything" && await shown(page, "#mlist") && !(await shown(page, "#hlpane")), `Moments has its own two lists (${mt}); Highlights is not a third one there, it has its tab`);
+  await tap('#mtabs [data-tab="fly"]', 400);
+  await tap('#appdock [data-key="app:highlights"]', 600);
+  await tap('#appdock [data-key="app:moments"]', 600);
+  ok(await page.evaluate("document.getElementById('moments').dataset.tab") === "fly", "Moments comes back on the list it was left on (Flybys), after a look at Highlights");
+  await tap('#mtabs [data-tab="all"]', 400);
   const mq = await box(page, "#mq");
   ok(mq.w > vw * .5 && await page.evaluate("parseFloat(getComputedStyle(document.getElementById('mq')).fontSize)") >= 16 && await shown(page, "#mmore") && !(await shown(page, "#mtypes")), `the search is ${Math.round(mq.w)} px wide in 16 px type, and the filters are behind Filters`);
   await tap("#mmore", 400);
@@ -259,7 +277,7 @@ const at = async (page, t, wait = 1200) => { await page.evaluate(e => setTime(e)
   ok(await roles(page) === "none,none" && !(await shown(page, "#phcap")) && !(await shown(page, "#phnote")), "sideways: the pictures are stacked down the left edge, with no notes");
   ok(await shown(page, "#phgrab") && !(await shown(page, "#prev")) && await shown(page, "#play") && await page.evaluate("!camera.view || !camera.view.enabled"), "sideways: the short drawer, and no shift of the view");
   await page.tap('#appdock [data-key="app:highlights"]'); await page.waitForTimeout(900);
-  const lh = await box(page, "#hlcard"), ln = await box(page, "#imgcard");
+  const lh = await box(page, "#moments"), ln = await box(page, "#imgcard");
   ok(lh.x >= ln.x + ln.w && lh.h > 150 && lh.x + lh.w <= await page.evaluate("innerWidth"), `sideways: Highlights is a screen beside the pictures (${Math.round(lh.w)} by ${Math.round(lh.h)} px)`);
   const lt = await box(page, "#appdock"), lih = await page.evaluate("innerHeight");
   ok(lt.x >= ln.x + ln.w && Math.abs(lt.b - lih) < 1 && lh.b <= lt.y + 1, "sideways: the tab bar is along the bottom, beside the pictures, and the screen ends at it");

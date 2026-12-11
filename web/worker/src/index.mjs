@@ -140,11 +140,15 @@ function downloadName(ans, path) {
 }
 
 // ---- the stores -----------------------------------------------------------------------------------------------------
-async function answerR2(env, ans, route, cache, origin, ctx, note) {
+// a picture from the Cache API when the colo holds it for this publish, else from R2 (pub: the manifest's publish_id,
+// as readText keeps tables). A picture redrawn under the same family tags (a fix with no version bump) is overwritten
+// at the same key, so a colo copy kept under an earlier publish must not answer for it: a new manifest starts the
+// colo's picture copies afresh, one R2 read each, and the same publish keeps hitting them.
+async function answerR2(env, ans, route, cache, origin, ctx, note, pub) {
   const keys = [ans.key, ...ans.fallback];
   for (let i = 0; i < keys.length; i++) {
     const key = keys[i];
-    const cacheKey = new Request(`${origin}/__r2/${encodeURIComponent(key)}`);
+    const cacheKey = new Request(`${origin}/__r2/${pub ? encodeURIComponent(pub) + "/" : ""}${encodeURIComponent(key)}`);
     if (cache) {
       const hit = await cache.match(cacheKey);
       if (hit) {
@@ -294,7 +298,7 @@ async function answer(request, env, ctx, note) {
   if (ans.store === "table") return answerTable(env, ans, manifest.publish_id || env.MANIFEST_KEY, cache, url.origin, ctx, note);
 
   // r2
-  let res = await answerR2(env, ans, ROUTES[ans.route], cache, url.origin, ctx, note);
+  let res = await answerR2(env, ans, ROUTES[ans.route], cache, url.origin, ctx, note, manifest.publish_id || env.MANIFEST_KEY);
   if (!res) { note.outcome = "miss"; return text(404, "No picture published at this address\n"); }
   if (res.status === 200) {
     const etag = res.headers.get("ETag");

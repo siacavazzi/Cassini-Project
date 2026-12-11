@@ -5,6 +5,7 @@ stretches every recorded phase covers; a cache without a record, or a whole-miss
 
   python web/test_prebuild_slices.py
 """
+import io
 import json
 import os
 import sys
@@ -79,6 +80,34 @@ def main():
     assert [n for n, _ in got] == ["SATURN_A_N_0"], got   # across New Year: whole; the 2003 pass not
     ok += 1
 
+    # count for a slice: the same share, with the index listed a few times in all, not once for every set (asked one
+    # set at a time, a slice's count of the real mission ran past 20 minutes)
+    asked = [0]
+
+    def counted_index():
+        asked[0] += 1
+        return fake_index()
+    sets = [[IDS[k], IDS[k + 1]] for k in range(0, 14, 2)]
+    was = prebuild.frame_ids, prebuild.page_sets, prebuild.mosaic_passes, prebuild.movie_passes, sys.argv, sys.stdout
+    prebuild.reel.load_index = counted_index
+    prebuild.frame_ids, prebuild.page_sets = lambda: list(IDS), lambda: sets
+    prebuild.mosaic_passes, prebuild.movie_passes = lambda: PASSES[:1], lambda: PASSES[1:]
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            os.environ["CASSINI_DATA"] = d
+            sys.argv, sys.stdout = ["prebuild.py", "count", "--cache", os.path.join(d, "cache"), "--years", "2004"], io.StringIO()
+            prebuild.main()
+            said = json.loads(sys.stdout.getvalue().strip().splitlines()[-1])
+    finally:
+        prebuild.frame_ids, prebuild.page_sets, prebuild.mosaic_passes, prebuild.movie_passes, sys.argv, sys.stdout = was
+        prebuild.reel.load_index = fake_index
+    in_2004 = [s for s in sets if any(year_of(i) == 2004 for i in s)]
+    assert said == {"frames": sum(year_of(i) == 2004 for i in IDS), "sets": len(in_2004), "set_frames": 2 * len(in_2004),
+                    "mosaic_passes": 1, "mosaic_frames": 2, "movie_passes": 0, "movie_frames": 0}, said
+    assert len(in_2004) == 6 and asked[0] <= 3, (len(in_2004), asked[0])
+    print("count for 2004:", said, "the index listed", asked[0], "times")
+    ok += 1
+
     with tempfile.TemporaryDirectory() as d:
         os.environ["CASSINI_DATA"] = d
         cache, status = os.path.join(d, "cache"), os.path.join(d, "status")
@@ -127,7 +156,7 @@ def main():
         assert slices.covered(cache, mine) == {"spans": None, "phases": {}}
         json.dumps(slices.covered(cache, mine))
         ok += 1
-    print(f"{ok} of 3 ok")
+    print(f"{ok} of 4 ok")
 
 
 if __name__ == "__main__":

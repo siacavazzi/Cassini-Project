@@ -27,3 +27,14 @@ assert kinds(stare) == [("movie", 30)], kinds(stare)
 assert stare[0]["repeat_gap"] < om.mosaic_benchmark.REPEAT_GAP
 assert not bad, bad
 print("ok")
+
+# an alternating movie playing its main view (obs_mosaic._aside_views, Sam 12-01, the 2013 hexagon map): a frame at
+# the other view shows what the main-view frame before it shows (the first after it at the start), so it plays as one
+# picture with it and is stepped over, never shown again later
+import obs_mosaic as _om  # noqa: E402
+_f = ["CB2", "BL1", "CB3", "VIO", "RED", "CB2", "BL1"]
+_aside = {0, 5}
+_held = [_om.held_of(_f, j, lambda i: False, lambda i: True, _aside) for j in range(len(_f))]
+assert _held == [1, 1, 2, 3, 4, 4, 6], _held
+assert _om.held_of(_f, 5, lambda i: i == 4, lambda i: i != 4, _aside) == _om.held_of(_f, 4, lambda i: i == 4, lambda i: i != 4, _aside)
+print("aside views ok")

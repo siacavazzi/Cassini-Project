@@ -145,7 +145,7 @@ if __name__ == "__main__":
                 {"mos": "off"}, {"sets": "0"}, {"complete": "1"}, {"fps": "12"}, {"cams": "W"}, {"cams": "N", "boom": "1"},
                 {"list": "1", "boom": "1"}, {"size": "512", "caption": "0"}, {"whole": "1", "pictures": "color"},
                 {"mos": "off", "sets": "0", "pictures": "movie", "fps": "7.9"}]
-    runs = []
+    runs, pics_of = [], {}
     for name, (a, b) in STRETCHES.items():
         for v in VARIANTS:
             q = {"from": iso(a), "until": iso(b), "cams": "NW", "fps": "auto", "size": "1024", **v}
@@ -153,17 +153,39 @@ if __name__ == "__main__":
         # a cut: the stretch's two commonest targets kept, its first three frames dropped, one filter pair taken out
         p = export.plan(export.options({k: [v] for k, v in runs[-len(VARIANTS)]["q"].items()}))
         pics = p["pictures"]
+        pics_of[name] = pics
         if pics:
             tg = sorted({e["target"] for e in pics}, key=lambda x: -sum(e["target"] == x for e in pics))[:2]
             fl = sorted({e["filters"] for e in pics})
             runs.append({"name": name, "q": {**runs[-len(VARIANTS)]["q"], "targets": ",".join(x.lower() for x in tg),
                                               "drop": ",".join(e["id"] for e in pics[:3]), "filters": ",".join(fl[1:] or fl)}})
+            # the cut's runs (FIRST..LAST: every frame of that camera named from one to the other, export.dropped): a
+            # run of each camera, another that overlaps it, one the wrong way round and one across cameras (both mean
+            # nothing), and a single name. The same film as the plan with those frames named one by one
+            by = {c: sorted({e["id"] for e in pics if e["id"][0] == c}) for c in "NW"}
+            words, gone = [pics[-1]["id"]], {pics[-1]["id"]}
+            for ids in by.values():
+                if len(ids) >= 8:
+                    words += [f"{ids[1]}..{ids[4]}", f"{ids[3]}..{ids[6]}", f"{ids[6]}..{ids[2]}"]
+                    gone |= set(ids[1:7])
+            if by["N"] and by["W"]:
+                words.append(f"{by['N'][0]}..{by['W'][-1]}")
+            base = runs[-len(VARIANTS) - 1]["q"]
+            runs.append({"name": name, "q": {**base, "drop": ",".join(words)}})
+            runs.append({"name": name, "q": {**base, "drop": ",".join(sorted(gone))}, "same_film_as_before": True})
 
     # the server's answers
     want = []
     for r in runs:
         opt = export.options({k: [v] for k, v in r["q"].items()})
         want.append(norm(export.public_plan(export.plan(opt))))
+
+    # a cut written as runs removes the frames it names from first to last, and no others
+    for i, r in enumerate(runs):
+        if r.get("same_film_as_before"):
+            ids = [[e["id"] for e in w["pictures"]] for w in want[i - 1:i + 1]]
+            assert ids[0] == ids[1] and len(ids[0]) < len(pics_of[r["name"]]), f"{r['name']}: a cut's runs {runs[i - 1]['q']['drop']} kept {len(ids[0])} pictures, the same frames by name {len(ids[1])}"
+    print(f"cut runs: {sum(1 for r in runs if r.get('same_film_as_before'))} stretches, each the same film as its frames named one by one")
 
     job = os.path.join(tmp, "job.json")
     json.dump({"parts": parts, "kinds": kinds, "runs": runs}, open(job, "w"))

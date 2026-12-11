@@ -46,7 +46,7 @@ body.phone #menubar:has(.menu.app.open) :is(.menu.app > button, .menuright) { po
 body.phone .menu li button { padding: 9px 12px 9px 6px; font-size: 15px; line-height: 1.3; border-radius: 8px; white-space: normal; }
 body.phone .menu li button::before { flex: none; width: 18px; }
 body.phone .menu li :is(.kbd, .sep), body.phone .menu li.sep { display: none; }
-body.phone .menu li:has(> :is([data-act="span"], [data-act="prev"], [data-act="next"], [data-act="go"], [data-win="dock"], [data-win="moments"], #goexport, #gomovieedit, #hlshow, #gogallery)), body.phone #hlmenu li:has(> button[data-n]) { display: none; }
+body.phone .menu li:has(> :is([data-act="span"], [data-act="prev"], [data-act="next"], [data-act="go"], [data-win="dock"], [data-win="moments"], [data-act="worlds"], [data-act="keys"], [data-act="tidy"], #goexport, #gomovieedit, #gogallery)) { display: none; }
 body.phone #gplay { display: none; }
 body.phone #ssound { width: 30px; height: 30px; margin: 0; }
 body.phone #mclock, body.phone #mread { display: none; }
@@ -203,7 +203,7 @@ body.phone .win:not(.camwin, #dock, #bodymenu) > .titlebar { height: 46px; flex:
 body.phone .win:not(.camwin, #dock) > .titlebar .lights { left: auto; right: 8px; top: 7px; }
 body.phone .win:not(.camwin, #dock) > .titlebar .lights :is(.min, .zoom) { display: none; }
 body.phone .win:not(.camwin, #dock) > .titlebar .lights .close { width: 32px; height: 32px; background: rgba(255,255,255,.1); color: var(--q-text); font: 400 22px/1 var(--ui); }
-body.phone :is(#moments, #hlcard, #galcard) > .titlebar .lights { display: none; }
+body.phone :is(#moments, #galcard) > .titlebar .lights { display: none; }
 body.phone .win:not(.camwin, #dock) > .titlebar :is(.fullbtn, .flagbtn, .galadd, .winopt) { transform: translate(-44px, 13px); }   /* a window's own buttons: beside the close button */
 body.phone #mlist button { height: 54px; grid-template-columns: 64px minmax(0, 1fr) 78px; font-size: 14px; }
 body.phone #mlist button > span { padding: 0 6px 0 14px; }
@@ -213,14 +213,26 @@ body.phone #moments > footer, body.phone #moments .mfoot { font-size: 11.5px; }
 body.phone #mlist { background: none; }
 body.phone.phsheet :is(#phnote, #phpill, #phcap) { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
 body.phone :is(#settings, #about) nav { flex-wrap: wrap; overflow-x: visible; }
-/* what is playing (highlights.html's line, with its All highlights and Stop buttons): over the controls */
-body.phone:not(.hasfull) #hlbar:not([hidden]) { display: flex; position: fixed; left: var(--side); right: var(--sider); top: auto; transform: none; max-width: none; box-sizing: border-box; z-index: 1250;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--dockh, 150px) + var(--appdockh, 0px) + var(--gap)); padding: 6px 6px 6px 12px; border-radius: 14px; font-size: 13px; }
-body.phone:not(.hasfull) #hlbar:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 6px; row-gap: 1px; align-items: center; }
-body.phone #hlbar .hbk { grid-area: 1 / 1; font-size: 9.5px; }
-body.phone #hlbar .hbt { grid-area: 2 / 1; min-width: 0; }
-body.phone #hlbar button { grid-row: 1 / span 2; }
-body.phone #hlbar button { padding: 6px 11px; font-size: 12.5px; }
+/* what is playing (the mode pill, desk.html: "Highlight 9 of 28" with its name and Stop, or Movie mode with Leave):
+   over the controls, where a thumb reaches it. A world's view has its own bar with the way back (bodymode.html) */
+body.phone:not(.hasfull) #modepill:not([hidden], [data-mode="world"]) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 2px; align-items: center;
+  position: fixed; left: var(--side); right: var(--sider); top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--dockh, 150px) + var(--appdockh, 0px) + var(--gap));
+  height: auto; margin: 0; box-sizing: border-box; z-index: 1250; padding: 6px 6px 6px 12px; border-radius: 14px; border-color: var(--q-line); background: rgba(14,15,18,.86); font-size: 13px; }
+body.phone #modepill .mk { grid-area: 1 / 1; font: 10px/1.2 var(--hudf, monospace); letter-spacing: .06em; text-transform: uppercase; color: var(--q-dim); }
+body.phone #modepill .md { grid-area: 2 / 1; display: block; color: var(--q-text); font-weight: 500; }
+body.phone #modepill .mx { grid-row: 1 / span 2; height: auto; line-height: 1.2; padding: 8px 12px; border-radius: 10px; font-size: 12.5px; }
+/* the open drawer has the room for the Movie mode switch's name, and for a switch a finger can hit */
+body.phone #dock.phmore #movie.mvsw { margin-left: auto; height: 32px; gap: 9px; font-size: 13px; }
+body.phone #dock.phmore #movie.mvsw span { display: inline; }
+body.phone #dock.phmore #movie.mvsw i { width: 34px; height: 19px; border-radius: 10px; }
+body.phone #dock.phmore #movie.mvsw i::after { width: 15px; height: 15px; left: 2px; top: 2px; }
+body.phone #dock.phmore #movie.mvsw[aria-pressed="true"] i::after { transform: translateX(15px); }
+/* Go to a Date: fields a finger can hit, at a size the phone does not zoom in on */
+body.phone .deskcard { top: calc(var(--menu) + var(--gap)); z-index: 1480; }
+body.phone #godate .drow { flex-wrap: wrap; }
+body.phone #godate input { font-size: 16px; padding: 7px 8px; }
+body.phone #gdgo { padding: 8px 18px; font-size: 15px; }
+body.phone .deskcard .dx { width: 32px; height: 32px; top: 6px; right: 6px; font-size: 20px; background: rgba(255,255,255,.1); }
 /* the Moments tab opens the list (the drawer's own list button is from before the tabs; the tab presses it) */
 body.phone #phmom { display: none !important; }
 @media (max-width: 350px) { body.phone #dock:not(.phmore) #clock { font-size: 13px; white-space: nowrap; } body.phone #dock:not(.phmore) #clock small { display: none; } #phcap { font-size: 10.5px; padding: 6px 7px; } #phcap b { font-size: 12px; } }

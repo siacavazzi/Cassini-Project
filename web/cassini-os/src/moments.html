@@ -10,11 +10,14 @@
   them. Those load only when asked for: Potential movies (off by default) shows every catalog movie, Potential
   moments the unpicked finds, transits and closest views.
 
+  Three tabs over the list: Highlights (the mission's best moments, highlights.html's list, shown first), Flybys
+  (the flybys alone, by date) and Everything (the whole list, with search; sort, types, length and the unconfirmed
+  finds sit behind one Filters button). A body's view has no Highlights tab: its list is that body's moments.
+
   Sort: date, type, body, length or photo score (click the active one again to turn it around); each sort heads its
   groups (a year, a type, a body, a length). At least: a slider that keeps the entries that last at least that long.
   Search narrows by title, body and description. The body view still keeps the list to its body; in a window under
-  440 px tall (the body view's) the type, length and potential rows fold behind a Filters button. The choices stay in
-  this browser, except the two potential switches, which start off on every visit.
+  The choices stay in this browser (the tab too), except the two potential switches, which start off on every visit.
 -->
 <style>
 /* the Moments bar: search, sort, type chips, length slider */
@@ -42,14 +45,24 @@
 #mlenv { text-align: right; font: 10px var(--hudf); color: var(--q-text); }
 #mbar .mpot { display: flex; align-items: center; gap: 8px; }
 #moments .colhead { display: none; }
-/* a short window (the body view's) folds the type, length and potential rows behind Filters */
-#mbar .msearch { grid-template-columns: minmax(0, 1fr); }
-#mmore { all: unset; display: none; height: 22px; padding: 0 8px; border: 1px solid var(--q-line); border-radius: 6px; color: var(--q-dim); cursor: default; }
+/* sort, types, length and the unconfirmed finds sit behind Filters (a dot on the button while any of them is set) */
+#mbar .msearch { grid-template-columns: minmax(0, 1fr) auto; }
+#mmore { all: unset; height: 22px; padding: 0 8px; border: 1px solid var(--q-line); border-radius: 6px; color: var(--q-dim); cursor: default; }
 #mmore:hover, #mmore[aria-expanded="true"] { color: var(--q-text); }
 #mmore:focus-visible { outline: 1px solid var(--q-accent); }
-#moments.mshort #mbar .msearch { grid-template-columns: minmax(0, 1fr) auto; }
-#moments.mshort #mmore { display: block; }
-#moments.mshort:not(.mopen) #mbar .mx { display: none; }
+#mmore.set::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--q-accent); vertical-align: 1px; }
+#moments:not(.mopen) #mbar .mx { display: none; }
+/* the tabs: Highlights, Flybys, Everything */
+#mtabs { flex: none; display: flex; gap: 4px; padding: 8px 10px 2px; }
+#mtabs button { all: unset; flex: 1; text-align: center; padding: 5px 0; font-size: 12px; border-radius: 6px; color: var(--q-dim); border: 1px solid transparent; cursor: default; white-space: nowrap; }
+#mtabs button[hidden] { display: none; }
+#mtabs button:hover { color: var(--q-text); background: rgba(255,255,255,.06); }
+#mtabs button:focus-visible { outline: 1px solid var(--q-accent); }
+#mtabs button small { margin-left: 5px; font: 10px var(--hudf); opacity: .65; }
+#mtabs button[aria-selected="true"] { background: rgba(138,182,255,.18); color: #fff; border-color: rgba(138,182,255,.3); }
+#moments[data-tab="hl"] :is(#mbar, #mlist) { display: none; }
+#moments[data-tab="fly"] #mbar :is(.mx, #mmore) { display: none; }
+#moments[data-tab="fly"] #mbar .msearch { grid-template-columns: minmax(0, 1fr); }
 /* a type's dot on each row, and potential entries set back a little */
 #mlist li[data-type] .t::before { content: ""; display: inline-block; width: 5px; height: 5px; margin-right: 6px; border-radius: 50%; background: var(--c, #888); vertical-align: 1px; }
 #mlist li.pot .t { color: rgba(232,236,242,.7); }
@@ -73,6 +86,14 @@ body.phone #mbar .mpot { font-size: 13px; }
 body.phone #mbar .mrow { grid-template-columns: 54px minmax(0, 1fr); }
 body.phone #mbar .mrow.mone { grid-template-columns: minmax(0, 1fr); }
 body.phone #mbar .mrow.mlenrow { grid-template-columns: 54px minmax(0, 1fr) 48px; }
+body.phone #moments[data-tab="fly"] #mbar .mrow.msearch { grid-template-columns: minmax(0, 1fr); }
+/* ...and its two tabs in the tab bar are this one window: Highlights is the window on its Highlights list, under that
+   name and without the tabs; Moments is the window on Flybys and Everything */
+body.phone #mtabs { padding: 0 14px 8px; gap: 6px; }
+body.phone #mtabs button { padding: 8px 0; font-size: 14px; border-radius: 9px; }
+body.phone #mtabs button[data-tab="hl"], body.phone #moments[data-tab="hl"] #mtabs { display: none; }
+body.phone #moments[data-tab="hl"] > :is(.titlebar, header) { font-size: 0 !important; }
+body.phone #moments[data-tab="hl"] > :is(.titlebar, header)::before { content: "Highlights"; font: 600 19px var(--ui); }
 </style>
 <script>
 // ---------- Moments: types, sort, filters, and the potential moments (moments.html) ----------
@@ -92,7 +113,8 @@ body.phone #mbar .mrow.mlenrow { grid-template-columns: 54px minmax(0, 1fr) 48px
     { key: "movie", label: "Movies", c: "#6fd6d0" },
   ];
   const TYPE = Object.fromEntries(TYPES.map((t, i) => [t.key, { ...t, i }]));
-  const SORTS = [["date", "Date", 1], ["type", "Type", 1], ["body", "Body", 1], ["length", "Length", -1], ["score", "Photo", -1]];
+  const SORTS = [["date", "Date", 1], ["type", "Type", 1], ["body", "World", 1], ["length", "Length", -1], ["score", "Best pictures", -1]];
+  const TABS = [["hl", "Highlights"], ["fly", "Flybys"], ["all", "Everything"]];
   // Longer than: the slider's stops, in seconds
   const LENS = [0, 60, 300, 900, 1800, 3600, 2 * 3600, 4 * 3600, 8 * 3600, 12 * 3600, 86400];
   const KEY = "cassini.moments";
@@ -102,19 +124,36 @@ body.phone #mbar .mrow.mlenrow { grid-template-columns: 54px minmax(0, 1fr) 48px
     sort: SORTS.some(s => s[0] === saved.sort) ? saved.sort : "date", dir: saved.dir === -1 ? -1 : 1,
     off: new Set(Array.isArray(saved.off) ? saved.off.filter(k => k !== "movie") : []),
     movies: false, potential: false, len: Math.min(LENS.length - 1, Math.max(0, saved.len | 0)), q: "",
+    tab: TABS.some(t => t[0] === saved.tab) ? saved.tab : "hl",
   };
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ sort: V.sort, dir: V.dir, off: [...V.off], len: V.len })); } catch {} };
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ sort: V.sort, dir: V.dir, off: [...V.off], len: V.len, tab: V.tab })); } catch {} };
+  const bodyName = () => window.cassiniBodyMode && cassiniBodyMode.name;
+  const hlCount = () => window.cassiniHighlights ? cassiniHighlights.state.list.length : 0;
+  // the tab on screen: Highlights gives way to Everything in a body's view and while there are no highlights
+  // (a phone's Highlights tab is a screen of its own, dock.html: it shows in a body's view too, and playing one leaves
+  // that view)
+  const onPhone = () => document.body.classList.contains("phone");
+  const tab = () => V.tab === "hl" && ((bodyName() && !onPhone()) || !hlCount()) ? "all" : V.tab;
+  // Flybys is always by date; the sort belongs to Everything
+  const sortBy = () => tab() === "all" ? V.sort : "date", sortDir = () => tab() === "all" ? V.dir : 1;
 
   // ---- the bar ----
   const bar = document.createElement("div"); bar.id = "mbar";
   bar.innerHTML = `
-    <div class="mrow msearch"><input id="mq" type="search" placeholder="Search moments" aria-label="Search moments" autocomplete="off" spellcheck="false"><button id="mmore" aria-expanded="false" title="Sort and show">Filters</button></div>
-    <div class="mrow"><span class="mlab">Sort</span><div id="msort" role="group" aria-label="Sort by"></div></div>
+    <div class="mrow msearch"><input id="mq" type="search" placeholder="Search moments" aria-label="Search moments" autocomplete="off" spellcheck="false"><button id="mmore" aria-expanded="false" title="Sort the list and choose what it shows">Filters</button></div>
+    <div class="mrow mx"><span class="mlab">Sort</span><div id="msort" role="group" aria-label="Sort by"></div></div>
     <div class="mrow mx"><span class="mlab">Show</span><div id="mtypes" role="group" aria-label="Types shown"></div></div>
     <div class="mrow mx mlenrow"><span class="mlab" title="Keep the entries that last at least this long">At least</span><input id="mlen" type="range" min="0" max="${LENS.length - 1}" step="1" aria-label="Longer than"><span id="mlenv"></span></div>
     <div class="mrow mx mone"><div class="mpot"><button class="sw" id="mpot" role="switch" aria-checked="false" aria-label="Potential moments"></button>
-      <span title="Finds, transits and closest views the searches turned up that nobody has picked yet">Potential finds and transits too</span></div></div>`;
+      <span title="Finds, transits and closest views the searches turned up that nobody has picked yet">Include unconfirmed finds</span></div></div>`;
   win.insertBefore(bar, $("mlist"));
+  // the tabs, over the bar; the Highlights list (highlights.html's #hlpane) joins the window as the first tab's page
+  const tabs = document.createElement("div"); tabs.id = "mtabs"; tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "Which moments");
+  tabs.innerHTML = TABS.map(([k, l]) => `<button role="tab" data-tab="${k}" aria-selected="false">${l}<small></small></button>`).join("");
+  win.insertBefore(tabs, bar);
+  const pane = $("hlpane"); if (pane) win.insertBefore(pane, list);
+  tabs.addEventListener("click", e => { const b = e.target.closest("button[data-tab]"); if (b) setTab(b.dataset.tab); });
+  function setTab(t) { V.tab = t; save(); render(); }
   for (const [k, l] of SORTS) {
     const b = document.createElement("button"); b.dataset.sort = k; b.textContent = l;
     b.addEventListener("click", () => {
@@ -142,7 +181,6 @@ body.phone #mbar .mrow.mlenrow { grid-template-columns: 54px minmax(0, 1fr) 48px
     $("mtypes").appendChild(b);
   }
   $("mmore").addEventListener("click", () => { const on = win.classList.toggle("mopen"); $("mmore").setAttribute("aria-expanded", String(on)); });
-  new ResizeObserver(() => { if (!win.classList.contains("shaded")) win.classList.toggle("mshort", win.clientHeight > 0 && win.clientHeight < 440); }).observe(win);
   $("mlen").value = V.len;
   $("mlen").addEventListener("input", () => { V.len = +$("mlen").value; save(); render(); });
   $("mpot").addEventListener("click", () => { V.potential = !V.potential; if (V.potential) loadCandidates(); render(); });
@@ -172,29 +210,32 @@ body.phone #mbar .mrow.mlenrow { grid-template-columns: 54px minmax(0, 1fr) 48px
   }
   const all = () => cands ? picks.concat(cands) : picks;
   const shown = x => {
-    if (x.type === "movie") { if (!V.movies) return false; }
-    else if (V.off.has(x.type) || (x.potential && !V.potential)) return false;
-    if (V.len && x.len < LENS[V.len]) return false;
+    if (tab() === "fly") { if (x.type !== "flyby" || x.potential) return false; }
+    else {
+      if (x.type === "movie") { if (!V.movies) return false; }
+      else if (V.off.has(x.type) || (x.potential && !V.potential)) return false;
+      if (V.len && x.len < LENS[V.len]) return false;
+    }
     if (V.q && !V.q.split(/\s+/).every(w => x.text.includes(w))) return false;
     return true;
   };
-  const bodyName = () => window.cassiniBodyMode && cassiniBodyMode.name;
 
   // ---- sort and group ----
   const LEN_GROUPS = [[86400, "A day or more"], [4 * 3600, "4 hours or more"], [3600, "An hour or more"], [600, "10 minutes or more"], [1, "Under 10 minutes"], [0, "Moments (no length)"]];
   function group(x) {
-    if (V.sort === "date") return mission ? x.e.utc.slice(0, 4) : null;
-    if (V.sort === "type") return (TYPE[x.type] || { label: x.type }).label + (x.potential && x.type !== "movie" ? ", potential" : "");
-    if (V.sort === "body") return x.body ? titleCase(x.body) : "Other";
-    if (V.sort === "length") return LEN_GROUPS.find(([s]) => x.len >= s)[1];
+    const by = sortBy();
+    if (by === "date") return mission ? x.e.utc.slice(0, 4) : null;
+    if (by === "type") return (TYPE[x.type] || { label: x.type }).label + (x.potential && x.type !== "movie" ? ", potential" : "");
+    if (by === "body") return x.body ? titleCase(x.body) : "Other";
+    if (by === "length") return LEN_GROUPS.find(([s]) => x.len >= s)[1];
     return null;
   }
   function cmp(a, b) {
-    const d = V.dir, byEt = a.e.et - b.e.et;
-    if (V.sort === "type") return d * ((TYPE[a.type]?.i ?? 99) - (TYPE[b.type]?.i ?? 99) || (a.potential - b.potential)) || byEt;
-    if (V.sort === "body") return d * (a.body || "~").localeCompare(b.body || "~") || byEt;
-    if (V.sort === "length") return d * (a.len - b.len) || byEt;
-    if (V.sort === "score") return d * (a.score - b.score) || byEt;
+    const d = sortDir(), by = sortBy(), byEt = a.e.et - b.e.et;
+    if (by === "type") return d * ((TYPE[a.type]?.i ?? 99) - (TYPE[b.type]?.i ?? 99) || (a.potential - b.potential)) || byEt;
+    if (by === "body") return d * (a.body || "~").localeCompare(b.body || "~") || byEt;
+    if (by === "length") return d * (a.len - b.len) || byEt;
+    if (by === "score") return d * (a.score - b.score) || byEt;
     return d * byEt;
   }
 
@@ -216,15 +257,21 @@ body.phone #mbar .mrow.mlenrow { grid-template-columns: 54px minmax(0, 1fr) 48px
     li.className = (x.type === "milestone" ? "ms" : x.type === "flyby" ? "" : "ob") + (x.potential ? " pot" : "");
     li.dataset.et = e.et; li.dataset.body = x.body; li.dataset.type = x.type;
     if (TYPE[x.type]) li.style.setProperty("--c", TYPE[x.type].c);
-    const d = new Date(etToMs(e.et)), cams = { N: "NAC", W: "WAC", NW: "NAC + WAC" };
-    const s = e.kind === "milestone" ? d.toISOString().slice(11, 16) + " UTC"
+    const d = new Date(etToMs(e.et)), cams = { N: "Narrow-angle", W: "Wide-angle", NW: "Both cameras" };
+    let s = e.kind === "milestone" ? d.toISOString().slice(11, 16) + " UTC"
       : e.kind === "flyby" ? `${fmtInt(e.altitude_km)} km · ${e.speed_km_s.toFixed(1)} km/s`
       : e.kind === "observation" ? `${fmtInt(e.frames)} pictures${e.rgb_sets ? ` · ${e.rgb_sets} in color` : ""} · ${fmtSpan(e.end_et - e.et)}`
       : [cams[e.cam], e.steps ? `${fmtInt(e.steps)} steps` : "", `${fmtInt(e.frames)} pictures`, e.color ? "color" : "", x.len ? fmtSpan(x.len) : ""].filter(Boolean).join(" · ");
+    // (moment_pictures.py: no picture was taken within half a day of it, so it plays in the 3D view alone; or its
+    // pictures are hours from it, where a jump opens)
+    // (short: the row is narrow; a flyby's speed gives way to it)
+    const lead = e.kind === "flyby" ? `${fmtInt(e.altitude_km)} km` : s;
+    if (e.no_pics) s = `${lead} · 3D view only`;
+    else if (e.pics_et != null && e.kind === "flyby") { const h = Math.abs(e.et - (e.pics_et > e.et ? e.pics_et : e.pics_end)) / 3600; s = `${lead} · pictures ${h < 10 ? h.toFixed(1) : Math.round(h)} h ${e.pics_et > e.et ? "after" : "before"}`; }
     const n = Math.min(5, Math.max(1, Math.round(x.score / 20)));
     const right = x.score ? `<span class="sc" title="How good its pictures are, one to five stars (photo score ${Math.round(x.score)})">${"★".repeat(n) + "·".repeat(5 - n)}</span>`
       : `<span class="ty">${x.potential && x.type !== "movie" ? "potential" : ""}</span>`;
-    li.innerHTML = `<button><span class="d">${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}${V.sort !== "date" || !mission ? `<i>${d.getUTCFullYear()}</i>` : ""}</span><span class="t"></span>${right}<span class="s"></span></button>`;
+    li.innerHTML = `<button><span class="d">${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}${sortBy() !== "date" || !mission ? `<i>${d.getUTCFullYear()}</i>` : ""}</span><span class="t"></span>${right}<span class="s"></span></button>`;
     li.querySelector(".t").textContent = x.title; li.querySelector(".s").textContent = s;
     const b = li.querySelector("button");
     const why = e.why ? e.why + (e.source ? ` (${e.source})` : "") : "";
@@ -256,10 +303,19 @@ body.phone #mbar .mrow.mlenrow { grid-template-columns: 54px minmax(0, 1fr) 48px
     // the viewer's past/next shading reads the list again
     try { momentEts = null; lastPast = -1; } catch {}
     sync(rows.length, name);
-    if (V.sort === "date" && V.dir === 1 && !toTop) { if (typeof scrollMoments === "function") scrollMoments(); }
+    if (sortBy() === "date" && sortDir() === 1 && !toTop) { if (typeof scrollMoments === "function") scrollMoments(); }
     else list.scrollTop = 0;
   }
   function sync(n, name) {
+    const t = tab(), fly = picks.filter(x => x.type === "flyby" && (!name || x.body === name)).length;
+    win.dataset.tab = t; if (pane) pane.hidden = t !== "hl";
+    for (const b of tabs.children) {
+      const k = b.dataset.tab;
+      b.setAttribute("aria-selected", String(k === t));
+      b.hidden = k === "hl" && (!!name || !hlCount());
+      b.querySelector("small").textContent = k === "hl" ? hlCount() || "" : k === "fly" ? fmtInt(fly) : fmtInt(name ? picks.filter(x => x.body === name).length : picks.length);
+    }
+    $("mmore").classList.toggle("set", V.off.size > 0 || V.len > 0 || V.potential || V.movies || V.sort !== "date" || V.dir !== 1);
     for (const b of $("msort").children) {
       const on = b.dataset.sort === V.sort;
       b.setAttribute("aria-pressed", String(on));
@@ -278,11 +334,13 @@ body.phone #mbar .mrow.mlenrow { grid-template-columns: 54px minmax(0, 1fr) 48px
     const foot = $("mfoot"); delete foot.dataset.all;
     const ms = picks.filter(x => x.type === "milestone").length;
     const pot = cands ? all().filter(x => x.potential).length : 0;
+    if (t === "hl") { foot.textContent = `${hlCount()} highlights`; foot.title = ""; return; }
+    if (t === "fly") { foot.textContent = `${fmtInt(n)} flyby${n === 1 ? "" : "s"}${name ? ` of ${titleCase(name)}` : ""}`; foot.title = ""; return; }
     foot.textContent = (name ? `${fmtInt(n)} moment${n === 1 ? "" : "s"} of ${titleCase(name)}`
       : n === picks.length && !V.movies && !V.potential ? `${fmtInt(n)} moments, ${ms} milestone${ms === 1 ? "" : "s"}` : `${fmtInt(n)} shown`)
       + (window.cassiniSlice && cassiniSlice.spans ? ` · ${cassiniSlice.label} only` : "")
       + (V.movies || V.potential ? ` · ${fmtInt(pot)} potential in all` : "");
-    foot.title = "Potential moments: the movie catalog and the finds and transits nobody has picked yet (Potential movies, and the switch above)";
+    foot.title = "Potential moments: movies, finds and transits nobody has picked yet (Potential movies, and the switch above)";
   }
 
   // the list's entries arrive with the viewer's picks (buildUi -> studyMoments); the chrome's own part still runs first
@@ -294,6 +352,14 @@ body.phone #mbar .mrow.mlenrow { grid-template-columns: 54px minmax(0, 1fr) 48px
   };
   // the body view: its own filter ran; the list is drawn again for the body, or for everything
   document.addEventListener("cassini:bodymode", () => render());
-  window.cassiniMoments = { render, load: loadCandidates, state: V, get entries() { return all(); } };
+  // the highlights arrive after the list (highlights.html): the first tab shows itself then
+  document.addEventListener("cassini:highlights", () => render());
+  // show(tab): the window on screen and in front, on that tab (H, the mode pill, the dock)
+  function show(t) {
+    if (document.body.classList.contains("phone")) { win.classList.remove("closed", "shaded"); win.hidden = false; delete win.dataset.min; }
+    else if (window.cassiniWM) { if (win.hidden || win.dataset.min || win.classList.contains("shaded")) cassiniWM.restore(win); else cassiniWM.front(win); }
+    if (t && TABS.some(x => x[0] === t)) setTab(t);
+  }
+  window.cassiniMoments = { render, show, load: loadCandidates, state: V, get tab() { return tab(); }, get entries() { return all(); } };
 })();
 </script>

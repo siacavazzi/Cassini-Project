@@ -1,0 +1,52 @@
+{
+ "about": "The Export window's plan line on the public page for three stretches, before (old) and after (w), and what the window says when the browser refuses the film its memory (stood in by making the film's Blob throw Chrome's RangeError). Chrome 158, cache-only public site. node note.cjs <site root> <out dir> <before page> <after page>, FAIL=1 for the refused film.",
+ "plan_lines": {
+  "before": {
+   "1373": "1,373 pictures (NAC 1,373, WAC 0) \u00b7 film 5 min at 1024\u00d71072 \u00b7 about 18 MB",
+   "12998": "12,998 pictures (NAC 12,998, WAC 0) \u00b7 film 33 min at 1024\u00d71072 \u00b7 about 130 MB \u00b7 without sound (over 30 min)",
+   "24830": "24,830 pictures (NAC 18,569, WAC 6,261) \u00b7 film 85 min at 2048\u00d71072 \u00b7 about 512 MB \u00b7 without sound (over 30 min)"
+  },
+  "after": {
+   "1373": "1,373 pictures (NAC 1,373, WAC 0) \u00b7 film 5 min at 1024\u00d71072 \u00b7 about 30 MB",
+   "12998": "12,998 pictures (NAC 12,998, WAC 0) \u00b7 film 33 min at 1024\u00d71072 \u00b7 about 220 MB \u00b7 without sound (over 30 min)\nA long film: this browser makes it in memory, about 6 GB for this one. With less free the tab may stop part way and nothing is saved; a shorter stretch is safer.",
+   "24830": "24,830 pictures (NAC 18,569, WAC 6,261) \u00b7 film 85 min at 2048\u00d71072 \u00b7 about 818 MB \u00b7 without sound (over 30 min)\nA long film: this browser makes it in memory, about 9 GB for this one. With less free the tab may stop part way and nothing is saved; a shorter stretch is safer."
+  }
+ },
+ "refused": {
+  "before": {
+   "error": null,
+   "last": "53 of 53 pictures \u00b7 here \u00b7 0 s left",
+   "threw": "RangeError: Array buffer allocation failed"
+  },
+  "after": {
+   "error": "The film did not fit in this browser's memory. Try a shorter stretch, or one camera.",
+   "last": "The film did not fit in this browser's memory. Try a shorter stretch, or one camera.",
+   "threw": null
+  }
+ },
+ "measured_films_made_in_the_browser": [
+  {
+   "pictures": 1373,
+   "size": "1024x1072",
+   "film_s": 277,
+   "film_mb": "25 to 33",
+   "chrome_peak_gb": 3.3
+  },
+  {
+   "pictures": 12998,
+   "size": "1024x1072",
+   "film_s": 2002,
+   "film_mb": 280,
+   "chrome_peak_gb": 6.3
+  },
+  {
+   "pictures": 24830,
+   "size": "2048x1072",
+   "film_s": 5115,
+   "film_mb": "783 (821 with its tables)",
+   "chrome_peak_gb": 8.7
+  }
+ ],
+ "note": "Peaks are Chrome's whole footprint on a 48 GB MacBook. Nothing was tried on a computer with less memory, a phone, Safari or Firefox: the note says what the film took here, not that it will fail.",
+ "tests": "web/test_export_here.py (plain, PUBLIC=1, BOOM=1), web/test_export_no_repeats.py, web/test_public_film_urls.mjs: all pass"
+}

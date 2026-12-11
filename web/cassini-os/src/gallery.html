@@ -122,7 +122,7 @@ body.phone #galtoast { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--app
     <div class="galseg" id="galfilter"><button data-v="all" aria-pressed="true">All</button><button data-v="picture" aria-pressed="false">Pictures</button><button data-v="movie" aria-pressed="false">Movies</button></div>
     <span id="galsum"></span><span class="sp"></span>
     <button class="galbtn" id="galexport" title="Save every picture (JPEG) and film (MP4) in the gallery as one .zip file">Export Library</button>
-    <label class="galchk" title="Also put in how each item was made and its thumbnail (gallery.json), so Import can bring the whole gallery back"><input type="checkbox" id="galmeta"> Include metadata</label>
+    <label class="galchk" title="Also put in how each item was made and its thumbnail, so Import can bring the whole gallery back"><input type="checkbox" id="galmeta"> Include metadata</label>
     <button class="galbtn" id="galimport" title="Add the items of a gallery .zip exported with its metadata">Import</button>
     <input type="file" id="galfile" accept=".zip,application/zip" hidden>
   </div>
@@ -134,7 +134,7 @@ body.phone #galtoast { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--app
     <div class="galtitle" id="galtitle"></div>
     <div class="galinfo" id="galinfo"></div>
     <div class="galacts">
-      <button class="galbtn" id="galedit" title="Edit in Cassini Studio (E)" hidden>Edit</button>
+      <button class="galbtn" id="galedit" title="Edit in Photo Studio (E)" hidden>Edit</button>
       <button class="galbtn go" id="galgo" title="Set the mission clock and the view to when this was saved">Go to this moment</button>
       <button class="galbtn" id="galsharebtn" aria-haspopup="true">Share…</button>
       <a class="galbtn" id="galdl" download>Download</a>
@@ -162,10 +162,10 @@ body.phone #galtoast { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--app
   const S = window.cassiniSettings, WM = window.cassiniWM, card = $("galcard"), grid = $("galgrid");
   const PICTURES = ".camwin, .bodywin, #reelcard, #moviecard";
   if (S) S.define({ key: "gallery.keepFiles", section: "Gallery", label: "Keep a copy of each file", type: "toggle", value: true,
-    hint: "Saved pictures and films are kept on this device, in the browser. Off: only how each was made is kept, and the frame server makes it again when you open it (needs the server)." });
+    hint: "Saved pictures and films are kept on this device, in the browser. Off: only how each was made is kept, and it is made again when you open it." });
   const keepFiles = () => !S || S.get("gallery.keepFiles") !== false;
   if (S) S.define({ key: "gallery.exportMeta", section: "Gallery", label: "Export with metadata", type: "toggle", value: false,
-    hint: "Export Library also writes how each item was made and its thumbnail (gallery.json), so Import can bring the gallery back. Off: just the pictures and films." });
+    hint: "Export Library also writes how each item was made and its thumbnail, so Import can bring the gallery back. Off: just the pictures and films." });
   const withMeta = () => !!(S && S.get("gallery.exportMeta"));
   if (S) S.define({ key: "gallery.orbitInset", section: "Gallery", label: "Orbit graphic on saved pictures", type: "toggle", value: false,
     hint: "A downloaded or shared picture gets a small card in its corner: Cassini's orbit at that moment, the line to what the camera looked at, the date and the distance. The same box is in a picture's save menu and by the gallery's Download." });
@@ -352,7 +352,7 @@ body.phone #galtoast { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--app
         try { const r = await fetch(url); if (r.ok) blob = await r.blob(); } catch (e) {}
       }
       if (!blob && opts.canvas) blob = await new Promise(res => { try { opts.canvas.toBlob(res, "image/jpeg", 0.92); } catch (e) { res(null); } });
-      if (!blob && !rec && !film) { toast("Could not get that picture from the frame server"); return null; }
+      if (!blob && !rec && !film) { toast("Could not get that picture"); return null; }
       if (!blob && item.edit && rec) blob = await edited(item, null);
       if (blob && kind === "picture") blob = await jpeg(blob);
       if (blob) {
@@ -448,7 +448,7 @@ body.phone #galtoast { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--app
     const list = G.items.filter(i => G.filter === "all" || i.kind === G.filter);
     grid.replaceChildren(...list.map(i => {
       const li = document.createElement("li"), when = (i.moment.find(p => p[0] === "t") || [, ""])[1].replace("T", " ");
-      li.innerHTML = `<button><div class="galthumb"><b>${i.kind === "movie" ? "FILM" : ""}</b>${i.hasFile ? "" : '<i title="Kept as a recipe only: the frame server makes it again when opened">◌</i>'}</div><div class="galt"></div><div class="galm"></div></button>`;
+      li.innerHTML = `<button><div class="galthumb"><b>${i.kind === "movie" ? "FILM" : ""}</b>${i.hasFile ? "" : '<i title="Kept as a recipe only: it is made again when opened">◌</i>'}</div><div class="galt"></div><div class="galm"></div></button>`;
       if (i.thumb) li.querySelector(".galthumb").style.backgroundImage = `url("${objUrl(i.thumb)}")`;
       li.querySelector(".galt").textContent = i.title;
       li.querySelector(".galm").textContent = when;
@@ -493,7 +493,7 @@ body.phone #galtoast { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--app
     $("galorbit").hidden = item.kind === "movie" || !window.cassiniOrbit;
     $("galdel").hidden = !!shared; $("galkeep").hidden = !shared; $("galedit").hidden = !window.cassiniStudio;
     $("galnote").textContent = !shared ? "" : PUB() ? (item.kind === "movie" ? "Made just now in your browser from the published pictures, the same way it was made for whoever shared it." : "The published picture, the same one whoever shared it saw.")
-      : "Made just now by the frame server from the archive, the same way it was made for whoever shared it.";
+      : "Made just now from the archive, the same way it was made for whoever shared it.";
     let file = item.hasFile && !shared ? await getFile(item.id).catch(() => null) : null;
     if (file && item.kind === "picture") file = await jpeg(file);   // items saved as WebP before pictures were kept as JPEG
     const dl = $("galdl"), base = fileName(item);
@@ -509,16 +509,16 @@ body.phone #galtoast { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--app
         const wait = document.createElement("div"); wait.className = "galwait"; wait.textContent = "This kind of picture (a body reel picture, or a mosaic's pointing on its own) is not on the public site. The moment it was saved at is."; st.appendChild(wait);
       }
       else if (item.src && item.edit && window.cassiniStudio) {
-        const wait = document.createElement("div"); wait.className = "galwait"; wait.textContent = "The frame server is making this picture, then the edit goes on…"; st.appendChild(wait);
+        const wait = document.createElement("div"); wait.className = "galwait"; wait.textContent = "Making this picture, then the edit goes on…"; st.appendChild(wait);
         edited(item, null).then(b => {
           if (G.cur !== item && G.shared !== item) return;
-          if (!b) { wait.textContent = "The frame server could not make this picture (is it running?)"; return; }
+          if (!b) { wait.textContent = "This picture could not be made. Try again in a moment."; return; }
           wait.remove(); im.src = objUrl(b); dl.href = im.src; dl.setAttribute("download", base + ".jpg");
         });
       }
       else if (item.src) {
-        const wait = document.createElement("div"); wait.className = "galwait"; wait.textContent = "The frame server is making this picture…"; st.appendChild(wait);
-        im.onload = () => wait.remove(); im.onerror = () => { wait.textContent = "The frame server could not make this picture (is it running?)"; };
+        const wait = document.createElement("div"); wait.className = "galwait"; wait.textContent = "Making this picture…"; st.appendChild(wait);
+        im.onload = () => wait.remove(); im.onerror = () => { wait.textContent = "This picture could not be made. Try again in a moment."; };
         im.src = sized(item.src, "full");
         // (the public site has no PNG or download copy: the picture as published until its JPEG is ready)
         if (PUB()) { dl.href = sized(item.src, "full"); dl.setAttribute("download", base + ".webp"); }
@@ -531,7 +531,7 @@ body.phone #galtoast { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--app
   }
   // a film from its export options: the server's film when it has it, otherwise it makes it (sound by the page)
   async function filmFrom(item, v, dl, base) {
-    const st = $("galstage"), wait = document.createElement("div"); wait.className = "galwait"; wait.textContent = "Asking the frame server for this film…"; st.appendChild(wait);
+    const st = $("galstage"), wait = document.createElement("div"); wait.className = "galwait"; wait.textContent = "Asking the server for this film…"; st.appendChild(wait);
     // the public site (D7): made in this browser from the film's options, as the Export window makes one here
     if (PUB()) {
       const EX = window.cassiniExport, run = filmRun, alive = () => run === filmRun && (G.cur === item || G.shared === item);
@@ -545,7 +545,7 @@ body.phone #galtoast { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--app
     }
     try {
       const r = await fetch(filmUrl(item.film), { method: "POST" }), job = await r.json();
-      if (!r.ok) { wait.textContent = job.error || "The frame server cannot make this film."; return; }
+      if (!r.ok) { wait.textContent = job.error || "This film cannot be made."; return; }
       if (/sound=1/.test(item.film) && !job.audio && job.state !== "done" && window.cassiniExport && window.cassiniExport.soundtrack) {
         fetch(`${FRAMES}/export/plan.json?${item.film}`).then(r => r.json()).then(p => window.cassiniExport.soundtrack(job.id, p)).catch(() => {});
       }
@@ -554,12 +554,12 @@ body.phone #galtoast { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--app
         if (j.state === "done") {
           wait.remove(); v.src = `${FRAMES}/export/${j.id}.mp4`; dl.href = `${v.src}?download=1`; dl.setAttribute("download", j.name || base + ".mp4"); return;
         }
-        if (j.state === "failed") { wait.textContent = `The film failed: ${j.error || "see the server log"}`; return; }
-        wait.textContent = j.total ? `The frame server is making this film · ${j.done.toLocaleString()} of ${j.total.toLocaleString()} pictures` : "The frame server is making this film…";
+        if (j.state === "failed") { wait.textContent = window.cassiniPlain(j.error, "The film could not be made."); return; }
+        wait.textContent = j.total ? `Making this film · ${j.done.toLocaleString()} of ${j.total.toLocaleString()} pictures` : "Making this film…";
         filmPoll = setTimeout(async () => { try { follow(await (await fetch(`${FRAMES}/export/${j.id}.json`, { cache: "no-store" })).json()); } catch (e) { follow(j); } }, 1000);
       };
       follow(job);
-    } catch (e) { wait.textContent = "No frame server to make this film."; }
+    } catch (e) { wait.textContent = "Cannot reach the server to make this film."; }
   }
 
   // go to the moment: the mission clock, paused, the view and the camera as they were
@@ -570,7 +570,7 @@ body.phone #galtoast { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--app
     if (window.cassiniMovie && window.cassiniMovie.on) window.cassiniMovie.stop();
     if (window.cassiniReel && window.cassiniReel.close) window.cassiniReel.close();
     setPlaying(false);
-    const span = state.view ? state.view[1] - state.view[0] : 6 * 3600;
+    const span = state.view ? (typeof tlSpanNow === "function" ? tlSpanNow() : state.view[1] - state.view[0]) : 6 * 3600;   // the zoom (with quiet stretches squeezed, the busy time across)
     setTime(et);
     if (mission) { lastWantedYear = partOf(state.et); await requestYears(lastWantedYear); }
     setTime(et); setView(span, et); updateBodies();
@@ -735,7 +735,7 @@ body.phone #galtoast { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--app
         list.push(m);
       }
       if (meta) entries.unshift(["gallery.json", new Blob([JSON.stringify({ app: "Cassini OS gallery", version: 1, frames: FRAMES, exported: new Date().toISOString(), items: list }, null, 1)], { type: "application/json" })]);
-      if (!entries.length) { toast("Nothing to export: the frame server could not make the pictures"); $("galexport").disabled = false; return; }
+      if (!entries.length) { toast("Nothing to export: the pictures could not be made"); $("galexport").disabled = false; return; }
       const z = await zip(entries), a = document.createElement("a");
       a.href = URL.createObjectURL(z); a.download = `Cassini-gallery-${new Date().toISOString().slice(0, 10)}.zip`;
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
@@ -842,8 +842,7 @@ body.phone #galtoast { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--app
       if (G.items[j]) { e.preventDefault(); e.stopImmediatePropagation(); view(G.items[j].id); }
     } else if (e.key === "Escape") { e.stopImmediatePropagation(); back(); }
   }, true);
-  const go = $("gomenu");
-  if (go) { const li = document.createElement("li"); li.innerHTML = '<button id="gogallery">Gallery…</button>'; go.appendChild(li); li.querySelector("button").addEventListener("click", open); }
+  if (window.cassiniTools) cassiniTools(10, '<button id="gogallery">Gallery…</button>', open);
 
   window.cassiniGallery = { open, close, add, addWindow, view, link, share, fromWindow, moment, fullUrl: src => { const r = recipe(src); return r ? sized(r, "full") : src; },
     get state() { return G; }, _zip: zip, _unzip: unzip };
