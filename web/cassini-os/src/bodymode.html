@@ -264,7 +264,7 @@ body.phone.phone-land #bodymenu { left: auto !important; width: min(380px, 46vw)
     if (!ix) { sel.hidden = true; return; }
     const names = Object.keys(ix), big = names.filter(n => ix[n].naif), small = names.filter(n => !ix[n].naif);
     const opt = n => `<option value="${n}">${tc(n)} · ${fmt(ix[n].frames)}</option>`;
-    sel.innerHTML = `<option value="">Other worlds (${names.length})…</option><optgroup label="Planets and major moons">${big.map(opt).join("")}</optgroup><optgroup label="Small moons and others">${small.map(opt).join("")}</optgroup>`;
+    sel.innerHTML = `<option value="">Other bodies (${names.length})…</option><optgroup label="Planets and major moons">${big.map(opt).join("")}</optgroup><optgroup label="Small moons and others">${small.map(opt).join("")}</optgroup>`;
   }
   $("bmpick").addEventListener("change", e => { const n = e.target.value; e.target.value = ""; if (n) enter(n); });
   const years = b => { const a = dateOf(b.first).getUTCFullYear(), z = dateOf(b.last).getUTCFullYear(); return a === z ? String(a) : `${a}–${z}`; };
@@ -273,7 +273,7 @@ body.phone.phone-land #bodymenu { left: auto !important; width: min(380px, 46vw)
     $("bmname").innerHTML = `${tc(n)}${b ? ` <small>${years(b)}</small>` : ""}`; $("bmtitle").textContent = `${tc(n)}`;
     $("bmorb").setAttribute("style", bodyLook(n));
     $("bmstats").textContent = !b ? (M.index ? "No pictures of it in the archive" : "Loading…")
-      : `${fmt(b.frames)} pictures · ${fmt(b.sessions)} sessions\n${fmt(b.N)} narrow-angle · ${fmt(b.W)} wide-angle${b.rgb_sets ? ` · ${fmt(b.rgb_sets)} in color` : ""}`;
+      : `${fmt(b.frames)} pictures · ${fmt(b.sessions)} sessions\n${fmt(b.N)} NAC · ${fmt(b.W)} WAC${b.rgb_sets ? ` · ${fmt(b.rgb_sets)} in color` : ""}`;
     $("bmskip").checked = !!opt("bodies.skipGaps", true);
   }
   function fillList() {
@@ -283,7 +283,7 @@ body.phone.phone-land #bodymenu { left: auto !important; width: min(380px, 46vw)
     M.sessions.forEach((s, i) => {
       const y = dateOf(s[1]).getUTCFullYear();
       if (y !== year) { year = y; out.push(`<li class="yr">${y}</li>`); }
-      const cams = [s[3] ? `${fmt(s[3])} narrow-angle` : "", s[4] ? `${fmt(s[4])} wide-angle` : ""].filter(Boolean).join(" · ");
+      const cams = [s[3] ? `${fmt(s[3])} NAC` : "", s[4] ? `${fmt(s[4])} WAC` : ""].filter(Boolean).join(" · ");
       out.push(`<li data-i="${i}"><button title="${obsName(s[0])} (the camera team's name for it)"><span class="d">${fmtDate(s[1])}</span><span class="o">${sessionWhat(s[0])}</span><span class="n">${cams} · ${fmtDur(s[2] - s[1])}</span>`
         + `<span class="c">${s[5] ? `${s[5]}<i style="background:#cc3a2e"></i><i style="background:#3e9b33"></i><i style="background:#2f63cc"></i>` : ""}</span></button></li>`);
     });
@@ -379,8 +379,8 @@ body.phone.phone-land #bodymenu { left: auto !important; width: min(380px, 46vw)
   // ---- in and out ----
   function retitle() {
     const name = M.name ? tc(M.name) : null;
-    // as the per-body windows name theirs: "Titan · Narrow-angle Camera"
-    for (const [id, base, short] of [["imgcard", "Narrow-angle Camera", "Narrow-angle Camera"], ["wacard", "Wide-angle Camera", "Wide-angle Camera"]]) {
+    // as the per-body windows name theirs: "Titan · NAC"
+    for (const [id, base, short] of [["imgcard", "Narrow-angle Camera", "NAC"], ["wacard", "Wide-angle Camera", "WAC"]]) {
       const bar = $(id) && $(id).querySelector(".titlebar"); if (!bar) continue;
       const t = [...bar.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
       if (t) t.textContent = name ? `${name} · ${short}` : base;

@@ -124,8 +124,8 @@ body.phone .stupanel > .galseg { flex: none; margin: 10px 12px 6px; }   /* the p
 body.phone #stutabs button { padding: 7px 12px; font-size: 13px; }
 </style>
 
-<section class="win" id="stucard" aria-label="Photo Studio" hidden>
-  <div class="titlebar"><span class="lights"><button class="close" aria-label="Close the studio">×</button><button class="min" aria-label="Close the studio">–</button><button class="zoom" aria-label="Zoom">+</button></span>Photo Studio</div>
+<section class="win" id="stucard" aria-label="Cassini Studio" hidden>
+  <div class="titlebar"><span class="lights"><button class="close" aria-label="Close the studio">×</button><button class="min" aria-label="Close the studio">–</button><button class="zoom" aria-label="Zoom">+</button></span>Cassini Studio</div>
   <div class="stubody">
     <div class="stumain">
       <div id="stustage">
@@ -964,7 +964,8 @@ void main() {
     else if (e.key === "Escape") { e.stopImmediatePropagation(); close(); }
   }, true);
   window.addEventListener("keyup", e => { if (e.key === "\\") cmp(false); });
-  if (window.cassiniTools) cassiniTools(40, '<button id="gostudio">Photo Studio…</button>', () => open());
+  const go = $("gomenu");
+  if (go) { const li = document.createElement("li"); li.innerHTML = '<button id="gostudio">Cassini Studio…</button>'; go.appendChild(li); li.querySelector("button").addEventListener("click", () => open()); }
   sync();
 
   window.cassiniStudio = { open, close, apply, encode, decode, lookOf, renderer, fromScreen, save, get state() { return st; }, _map: mapOf, _effective: effective };

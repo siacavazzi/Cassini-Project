@@ -88,8 +88,7 @@ body.phone #tourhint button { padding: 6px 11px; }
       text: () => {
         const cl = document.body.classList, warp = "The arrows are time warp: each one is a faster speed, from real time up to a month a second. Click one, or press period to warp faster and comma to slow down.";
         if (cl.contains("phone") && !cl.contains("phone-land")) return "Play or pause the mission here. A tap on the speed opens the rest of the controls: faster and slower, a step back and forward, and the timeline's zoom.";
-        return "Play or pause the mission here. " + (cl.contains("warp-plain") ? "The minus and plus beside the speed slow the mission down or speed it up a step at a time, from real time up to a month a second. Comma and period do the same."
-          : cl.contains("warp-only") ? warp
+        return "Play or pause the mission here. " + (cl.contains("warp-only") ? warp
           : cl.contains("warp-steps") ? warp + " The slider beside them reaches any speed in between."
           : "The speed slider sets how much mission time passes each second, from real time up to days a second. Period and comma step the speed up and down.");
       } },
@@ -103,8 +102,8 @@ body.phone #tourhint button { padding: 6px 11px; }
       text: p => p ? "<b>Worlds</b> lists every moon and planet Cassini photographed. Tap one to see the mission from its side: only its pictures, its moments and its imaging sessions. <b>Cassini</b> brings you back."
         : "Click a moon or planet here to see the mission from its side: only its pictures, its moments and its imaging sessions. Cassini brings you back." },
     { id: "moments", at: ["#moments", "#phmom", '#appdock [data-key="app:moments"]'], title: "Moments",
-      text: p => `The mission's big moments, in order. ${p ? "Tap" : "Click"} one to jump there${p ? "" : `, or step through them from the Go menu (${key("[")} and ${key("]")})`}. ${p ? "<b>Highlights</b>, the tab next to it, holds the best pictures of the mission" : "It opens on <b>Highlights</b>, the best pictures of the mission"}; <b>Play all</b> runs through them as a reel.` },
-    { id: "settings", at: ['#appdock [data-key="app:settings"]', "#sgear"], title: "Make it yours",
+      text: p => `The mission's big moments, in order. ${p ? "Tap" : "Click"} one to jump there${p ? "" : `, or step through them from the Go menu (${key("[")} and ${key("]")})`}. <b>Highlights</b>${p ? ", next to it," : " in the dock"} plays the best pictures as a reel.` },
+    { id: "settings", at: ["#sgear"], title: "Make it yours",
       text: p => `Settings holds every option, from the dock to how the pictures are processed.${p ? "" : " Windows can be moved, minimized into the dock and brought back from the Window menu."} This tour is in the Cassini OS menu whenever you want it again.` }
   ];
   function add(step) {

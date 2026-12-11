@@ -1,56 +1,69 @@
 <!-- The highlight reel for Cassini OS. build.py splices the three parts below into the page: the style into the head,
-     the list into #app and the script after the chrome script. The list is the Highlights tab of the Moments window
-     (moments.html moves #hlpane in there): the mission's best moments are the first thing Moments shows, and there
-     is one window for "moments to jump to" instead of two.
+     the window into #app (so the window manager picks it up) and the script after the chrome script; it also adds a
+     Highlights menu to the menu bar.
      A short list of the mission's best imaging moments (web/replay/highlights.csv, measured into data/highlights.json
      by build_data.py), each with a thumbnail the frame server makes by the pipeline. Play all runs through them in
      order: each one jumps the mission clock there the way a Moment does (the viewer's jump), opens the camera
      windows that took its pictures, and moves on a minute after its last picture. Nothing about how a highlight
-     looks is set here: the camera windows show mosaics and colour composites by their own rules. What is playing,
-     and the way to stop it, is the mode pill in the menu bar (desk.html, "cassini:highlight"). -->
+     looks is set here: the camera windows show mosaics and colour composites by their own rules. -->
 <style>
-#hlpane { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-#hlpane[hidden] { display: none; }
-#hlpane .hlhead { flex: none; display: flex; gap: 10px; align-items: center; padding: 7px 10px 7px; font-size: 11px; color: var(--q-dim, #888); }
-#hlplay { font: inherit; padding: 4px 12px; border-radius: 12px; border: 1px solid rgba(138,182,255,.4); background: rgba(138,182,255,.18); color: var(--q-text, #ddd); cursor: default; white-space: nowrap; }
+#hlcard { top: calc(env(safe-area-inset-top, 0px) + 36px); left: 50%; transform: translateX(-50%); width: clamp(340px, 52vw, 780px); max-height: calc(100% - 210px); display: flex; flex-direction: column; }
+#hlcard.zoomed { width: clamp(460px, 76vw, 1180px); max-height: calc(100% - 60px); }
+#hlcard[style*="left"] { transform: none; }
+#hlcard .hlhead { flex: none; display: flex; gap: 10px; align-items: center; padding: 4px 10px 8px; font-size: 11px; color: var(--q-dim, #888); }
+#hlplay { font: inherit; padding: 4px 12px; border-radius: 4px; border: 1px solid var(--q-line, #555); background: rgba(138,182,255,.18); color: var(--q-text, #ddd); cursor: pointer; white-space: nowrap; }
 #hlplay:hover { background: rgba(138,182,255,.3); }
-#hllist { flex: 1 1 auto; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 0 6px 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px; align-content: start; }
-#hllist li button { all: unset; box-sizing: border-box; width: 100%; height: 100%; display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 2px 10px; align-content: center; padding: 5px 6px; border: 1px solid transparent; border-radius: 7px; cursor: default; }
+#hlnow { margin-left: auto; text-align: right; font: 10.5px/1.3 var(--hudf, monospace); font-variant-numeric: tabular-nums; }
+#hllist { flex: 1 1 auto; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 0 8px 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
+#hllist li button { all: unset; box-sizing: border-box; width: 100%; height: 100%; display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 4px 9px; padding: 6px; border: 1px solid transparent; border-radius: 5px; cursor: pointer; }
 #hllist li button:hover, #hllist li button:focus-visible { background: rgba(255,255,255,.06); border-color: var(--q-line, #555); }
 #hllist li.on button { background: rgba(138,182,255,.14); border-color: rgba(138,182,255,.55); }
-.hlthumb { grid-row: 1 / span 2; width: 60px; height: 60px; border-radius: 5px; background: #000; overflow: hidden; position: relative; }
+.hlthumb { grid-row: 1 / span 3; width: 76px; height: 76px; border-radius: 3px; background: #000; overflow: hidden; position: relative; }
 .hlthumb img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .2s ease; }
 .hlthumb img.ok { opacity: 1; }
 .hlthumb b { position: absolute; left: 4px; top: 3px; font: 600 10px/1 var(--hudf, monospace); color: rgba(232,236,242,.85); text-shadow: 0 0 3px #000, 0 0 6px #000; }
 .hlthumb i { position: absolute; inset: auto 0 0 0; height: 2px; background: var(--q-accent, #8ab6ff); transform-origin: left; transform: scaleX(var(--p, 0)); }
-.hlt { align-self: end; font-size: 12.5px; font-weight: 500; color: var(--q-text, #ddd); line-height: 1.25; }
-.hlm { align-self: start; font-size: 10.5px; line-height: 1.3; color: var(--q-dim, #888); }
-/* the sentence about each one: in the wide (zoomed) window; the narrow one keeps it as the row's tooltip */
-.hlw { display: none; grid-column: 2; font-size: 10.5px; line-height: 1.3; color: var(--q-dim, #999); }
-#moments.zoomed .hlw { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-#moments.zoomed .hlthumb { grid-row: 1 / span 3; }
-/* on a phone Highlights is a tab's screen: the Moments window on this list, without the window's own tabs (phone.html
-   places it, the tab bar's Highlights opens it; dock.html) */
+.hlt { font-size: 12px; color: var(--q-text, #ddd); line-height: 1.25; }
+.hlm { font: 10px/1.3 var(--hudf, monospace); color: var(--q-dim, #888); }
+.hlw { font-size: 10.5px; line-height: 1.3; color: var(--q-dim, #999); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+#hlmenu li button.on::before { content: "▶"; font-size: 8px; }
+/* what is playing, under the menu bar while a highlight plays and the window is put away (desktop; a phone has its own layout) */
+#hlbar { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 30px); left: 50%; transform: translateX(-50%); z-index: 990; max-width: calc(100% - 40px);
+  display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 12px; border-radius: 14px; border: 1px solid var(--q-line, #555);
+  background: rgba(14,15,18,.72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font: 12px/1.4 var(--ui); color: var(--q-text, #ddd); white-space: nowrap; transition: opacity .7s ease; }
+#hlbar[hidden] { display: none; }
+#hlbar .hbk { font: 10px/1 var(--hudf, monospace); color: var(--q-dim, #888); letter-spacing: .06em; text-transform: uppercase; }
+#hlbar .hbt { font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
+#hlbar button { all: unset; padding: 2px 9px; border-radius: 10px; border: 1px solid var(--q-line, #555); color: var(--q-dim, #aaa); font-size: 11px; cursor: default; }
+#hlbar button:hover { color: #fff; border-color: var(--q-accent, #8ab6ff); background: rgba(138,182,255,.12); }
+body.idle #hlbar { opacity: .75; } body.idle #hlbar button { opacity: 0; pointer-events: none; }
+body.phone #hlbar, body.hasfull #hlbar { display: none; }
+@media (max-width: 600px) {
+  #hlcard, #hlcard.zoomed { width: calc(100% - 12px); left: 6px !important; transform: none; top: calc(env(safe-area-inset-top, 0px) + 36px) !important; max-height: calc(100dvh - 60px); }
+  #hllist { grid-template-columns: 1fr; }
+  #hllist li button { grid-template-columns: 64px minmax(0, 1fr); min-height: 64px; }
+  .hlthumb { width: 64px; height: 64px; }
+}
+/* on a phone Highlights is a tab's screen (phone.html places it) */
 body.phone #hllist { grid-template-columns: 1fr; padding: 0 10px 12px; }
-body.phone #hllist li button { grid-template-columns: 64px minmax(0, 1fr); min-height: 64px; }
-body.phone .hlthumb { width: 64px; height: 64px; grid-row: 1 / span 3; }
-body.phone #hlpane .hlhead { padding: 2px 14px 10px; font-size: 13px; }
-body.phone #hlpane .hlhead button { padding: 8px 14px; font-size: 14px; }
-body.phone .hlt { font-size: 15px; } body.phone .hlm { font-size: 10.5px; }
-body.phone .hlw { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 12.5px; line-height: 1.35; }
+body.phone #hlcard .hlhead { padding: 2px 14px 10px; font-size: 13px; }
+body.phone #hlcard .hlhead button { padding: 8px 14px; font-size: 14px; }
+body.phone .hlt { font-size: 15px; } body.phone .hlm { font-size: 10.5px; } body.phone .hlw { font-size: 12.5px; line-height: 1.35; }
 </style>
 
-<section id="hlpane" aria-label="Highlights" hidden>
-  <div class="hlhead"><button id="hlplay">▶ Play all</button><span id="hlsum"></span></div>
+<section class="win" id="hlcard" aria-label="Highlights" hidden>
+  <div class="titlebar"><span class="lights"><button class="close" aria-label="Close the highlights">×</button><button class="min" aria-label="Close the highlights">–</button><button class="zoom" aria-label="Zoom">+</button></span>Highlights</div>
+  <div class="hlhead"><button id="hlplay">▶ Play all</button><span id="hlsum"></span><span id="hlnow"></span></div>
   <ul id="hllist"></ul>
 </section>
+<div id="hlbar" hidden role="status"><span class="hbk"></span><span class="hbt"></span><button id="hlbarlist" title="Show the highlights (H)">All highlights</button><button id="hlbarstop">Stop</button></div>
 
 <script>
 // ---------- highlight reel ----------
 (function () {
   const $ = id => document.getElementById(id);
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
-  const pane = $("hlpane"), list = $("hllist");
+  const card = $("hlcard"), list = $("hllist"), menu = $("hlmenu");
   const CAMS = { N: "imgcard", W: "wacard" };
   // H: the reel. list: the highlights; i: the one playing (-1: none); auto: Play all is moving through them;
   // tucked: camera windows put away while a highlight that has no pictures from them plays
@@ -61,7 +74,8 @@ body.phone .hlw { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orien
   const fmtDate = s => { const d = new Date(s + "Z"); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
   function meta(e) {
     if (e.kind === "milestone") return `Probe camera (ESA/NASA/JPL/UA) · ${fmtLen(e.end_et - e.et)}`;
-    return `${fmtInt(e.frames)} pictures${e.rgb_sets ? " · color" : ""} · ${fmtLen(e.end_et - e.et)}`;
+    const cams = Object.keys(e.cams).map(c => c === "N" ? "NAC" : "WAC").join(" + ");
+    return `${fmtInt(e.frames)} pictures · ${cams}${e.rgb_sets ? " · color" : ""} · ${fmtLen(e.end_et - e.et)}`;
   }
 
   // ---- thumbnails: one small picture each, made by the frame server through the pipeline (/frames/thumb.webp: the
@@ -99,9 +113,14 @@ body.phone .hlw { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orien
   // ---- playing a highlight ----
   function mark() {
     [...list.children].forEach((li, k) => li.classList.toggle("on", k === H.i));
+    if (menu) menu.querySelectorAll("button[data-n]").forEach(b => b.classList.toggle("on", +b.dataset.n === H.i));
     $("hlplay").textContent = H.auto ? "❚❚ Stop" : "▶ Play all";
-    // the mode pill in the menu bar says which highlight plays (desk.html)
-    document.dispatchEvent(new CustomEvent("cassini:highlight"));
+    const e = H.list[H.i];
+    $("hlnow").textContent = e ? `${H.i + 1} / ${H.list.length} · ${e.label}` : "";
+    // the line under the menu bar: while a highlight plays and its window is out of the way
+    const bar = $("hlbar"), on = !!e && (H.auto || H.one);
+    bar.hidden = !on || !card.hidden;
+    if (on) { bar.querySelector(".hbk").textContent = `Highlight ${H.i + 1} of ${H.list.length}`; bar.querySelector(".hbt").textContent = e.label; }
   }
   function untuck() { H.tucked.forEach(w => { if (w.hidden) window.cassiniWM.restore(w); }); H.tucked = []; }
   // auto: Play all, moving on through the list; one: only this highlight (picked from the list or the menu)
@@ -111,9 +130,11 @@ body.phone .hlw { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orien
     H.i = i; H.auto = !!auto && !one; H.one = !!one; H.jumping = true;
     // a landing moment's caption (landing-caption.html, where the page has it) gives the top of the screen to the highlight
     if (window.cassiniLandingCaption) window.cassiniLandingCaption.hide();
-    // (the Moments window stays where it is on a desktop, beside the camera windows; a phone's sheet closes itself,
-    // phone.html)
-    if (document.body.classList.contains("phone")) setTimeout(() => $("moments").classList.add("closed"), 150);
+    // the window steps aside so the camera windows show the highlight (into the dock on a desktop; a phone closes it)
+    if (!card.hidden && !card.dataset.min) {
+      if (document.body.classList.contains("phone")) card.hidden = true;
+      else if (window.cassiniWM) window.cassiniWM.minimize(card).then(mark);
+    }
     mark();
     if (window.cassiniReel) window.cassiniReel.close();
     if (window.cassiniMovie && window.cassiniMovie.on) window.cassiniMovie.stop();
@@ -154,7 +175,7 @@ body.phone .hlw { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orien
     requestAnimationFrame(tick);
   }
 
-  // ---- the list ----
+  // ---- the window and the menu ----
   function build() {
     list.innerHTML = "";
     H.list.forEach((e, i) => {
@@ -168,33 +189,44 @@ body.phone .hlw { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orien
       li.querySelector("button").addEventListener("click", () => play(i, false, true));
       list.appendChild(li);
     });
-    $("hlsum").textContent = `The ${H.list.length} best moments, in order`;
+    $("hlsum").textContent = `${H.list.length} moments`;
+    if (menu) {
+      menu.innerHTML = '<li><button id="hlshow">Show Highlights<span class="kbd">H</span></button></li><li><button id="hlall">Play All Highlights</button></li><li class="sep"></li>'
+        + H.list.map((e, i) => `<li><button data-n="${i}">${i + 1}. ${e.label.replace(/</g, "&lt;")}</button></li>`).join("");
+      $("hlshow").addEventListener("click", open);
+      $("hlall").addEventListener("click", () => { open(); play(0, true); });
+      menu.querySelectorAll("button[data-n]").forEach(b => b.addEventListener("click", () => play(+b.dataset.n, false, true)));
+    }
   }
-  // H, and anything that wants the list: the Moments window on its Highlights tab
-  const shown = () => { const m = $("moments"); return !pane.hidden && !m.hidden && !m.dataset.min && !m.classList.contains("closed"); };
-  function open() { if (H.list.length && window.cassiniMoments) cassiniMoments.show("hl"); }
-  function close() { const m = $("moments"); if (!shown()) return; if (document.body.classList.contains("phone")) m.classList.add("closed"); else window.cassiniWM.minimize(m); }
-  // thumbnails load the first time the list is on screen
-  new MutationObserver(() => { if (shown()) loadThumbs(); }).observe(pane, { attributes: true, attributeFilter: ["hidden"] });
-  new MutationObserver(() => { if (shown()) loadThumbs(); }).observe($("moments"), { attributes: true, attributeFilter: ["hidden", "class"] });
-  // stop(true) also forgets which one was playing (the mode pill's Stop)
-  window.cassiniHighlights = { open, close, play, stop: forget => { stop(); if (forget) { H.i = -1; mark(); } }, get state() { return H; } };
+  function open() {
+    if (!H.list.length) return;
+    card.hidden = false; delete card.dataset.min; window.cassiniWM.front(card); window.cassiniWM.syncMenu();
+    loadThumbs(); mark();
+  }
+  function close() { card.hidden = true; mark(); }
+  $("hlbarlist").addEventListener("click", e => { e.stopPropagation(); if (card.dataset.min) window.cassiniWM.restore(card).then(mark); else open(); mark(); });
+  $("hlbarstop").addEventListener("click", e => { e.stopPropagation(); stop(); H.i = -1; mark(); });
+  // the dock's tile brings the window back by the window manager: the line under the menu bar gives way to it
+  new MutationObserver(() => mark()).observe(card, { attributes: true, attributeFilter: ["hidden"] });
+  window.cassiniHighlights = { open, close, play, stop, get state() { return H; } };
 
   // after the viewer's own script has run (this one comes first in the page), so its jump, state and formats exist
   const ready = document.readyState === "loading" ? new Promise(r => addEventListener("DOMContentLoaded", r)) : Promise.resolve();
   // a picture cache of some years only (cassiniSlice, head-quiet.html): only their highlights
   Promise.all([ready, fetch("data/highlights.json").then(r => r.ok ? r.json() : []).catch(() => []), window.cassiniSlice && cassiniSlice.ready]).then(([, h]) => {
     H.list = (h || []).filter(x => !window.cassiniSlice || cassiniSlice.has(x.et));
-    document.dispatchEvent(new CustomEvent("cassini:highlights"));   // the Moments window shows or hides its Highlights tab
-    if (!H.list.length) return;
+    const m = menu && menu.closest(".menu");
+    if (!H.list.length) { if (m) m.hidden = true; return; }
     build();
     requestAnimationFrame(tick);
-    if (shown()) loadThumbs();
+    if (!card.hidden) loadThumbs();
   });
   $("hlplay").addEventListener("click", () => { if (H.auto) stop(); else play(H.i >= 0 ? H.i : 0, true); });
+  card.addEventListener("click", e => { if (e.target.closest(".close, .min")) { e.stopPropagation(); close(); } }, true);
   window.addEventListener("keydown", e => {
     if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
-    if ((e.key === "h" || e.key === "H") && H.list.length) { e.preventDefault(); shown() ? close() : open(); }
+    if ((e.key === "h" || e.key === "H") && H.list.length) { e.preventDefault(); card.hidden ? open() : close(); }
+    else if (e.key === "Escape" && !card.hidden) close();
   });
 })();
 </script>

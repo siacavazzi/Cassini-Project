@@ -234,6 +234,7 @@ body.idle .rlwell { border-color: transparent; box-shadow: 0 6px 30px rgba(0,0,0
   }, true);
   window.addEventListener("keydown", e => { if (!R.open && (e.key === "b" || e.key === "B") && !e.metaKey && !e.ctrlKey && e.target === document.body) open(); });
   $("play").addEventListener("click", () => { if (R.open) setReelPlaying(false); }, true);
-  if (window.cassiniTools) cassiniTools(45, '<button id="goreel">Play a Body…<span class="kbd">B</span></button>', open);
+  const go = $("gomenu");
+  if (go) { const li = document.createElement("li"); li.innerHTML = '<button id="goreel">Play a Body…<span class="kbd">B</span></button>'; go.prepend(li); li.querySelector("button").addEventListener("click", open); }
 })();
 </script>

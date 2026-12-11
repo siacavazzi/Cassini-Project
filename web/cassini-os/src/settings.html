@@ -20,17 +20,8 @@
 /* HDR highlights' glow (Settings > Processing > Highlight glow): how far above white an HDR picture may go */
 #app img { dynamic-range-limit: var(--hdr-limit, no-limit); }
 #settings { width: min(620px, calc(100% - 20px)); height: min(460px, calc(100% - 80px)); z-index: 900; }
-#settings .sbody { flex: 1; min-height: 0; display: grid; grid-template-columns: 150px minmax(0, 1fr); border-top: 1px solid var(--q-line); }
-#settings .sside { min-height: 0; display: flex; flex-direction: column; border-right: 1px solid var(--q-line); }
-#sq { all: unset; box-sizing: border-box; flex: none; height: 24px; margin: 8px 6px 2px; padding: 0 8px; border: 1px solid var(--q-line); border-radius: 6px; font-size: 11.5px; color: var(--q-text); }
-#sq::placeholder { color: var(--q-dim); }
-#sq:focus-visible { border-color: var(--q-accent); }
-#settings nav { flex: 1; min-height: 0; padding: 6px 6px 8px; display: flex; flex-direction: column; gap: 1px; overflow-y: auto; }
-/* five everyday sections, then the rest under Advanced */
-#settings nav .adv { margin: 9px 0 3px; padding: 8px 9px 0; border-top: 1px solid var(--q-line); font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--q-dim); }
-#settings nav button.sub { font-size: 11.5px; }
-#settings .pane h4 { margin: 14px 0 0; padding-bottom: 3px; font-size: 10px; font-weight: normal; letter-spacing: .1em; text-transform: uppercase; color: var(--q-dim); border-bottom: 1px solid var(--q-line); }
-#settings .pane .snone { padding: 18px 0; font-size: 12px; color: var(--q-dim); }
+#settings .sbody { flex: 1; min-height: 0; display: grid; grid-template-columns: 138px minmax(0, 1fr); border-top: 1px solid var(--q-line); }
+#settings nav { padding: 8px 6px; border-right: 1px solid var(--q-line); display: flex; flex-direction: column; gap: 1px; overflow-y: auto; }
 #settings nav button { all: unset; box-sizing: border-box; padding: 5px 9px; border-radius: 5px; font-size: 12px; color: var(--q-dim); cursor: default; white-space: nowrap; }
 #settings nav button:hover { background: rgba(255,255,255,.05); color: var(--q-text); }
 #settings nav button[aria-selected="true"] { background: rgba(138,182,255,.18); color: #fff; }
@@ -78,17 +69,14 @@ body.phone .srow:has(.ctl > :is(.seg, select)) { grid-template-columns: minmax(0
 body.phone .srow:has(.ctl > :is(.seg, select)) .ctl { grid-column: 1; grid-row: auto; justify-self: start; flex-wrap: wrap; margin-top: 5px; max-width: 100%; }
 body.phone .srow select { max-width: 100%; }
 body.phone #settings .sbody { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
-body.phone #settings .sside { border-right: 0; border-bottom: 1px solid var(--q-line); }
-body.phone #settings nav { flex-direction: row; overflow-x: auto; align-items: center; }
-body.phone #settings nav .adv { margin: 0 2px 0 8px; padding: 0 0 0 10px; border-top: 0; border-left: 1px solid var(--q-line); white-space: nowrap; }
+body.phone #settings nav { flex-direction: row; border-right: 0; border-bottom: 1px solid var(--q-line); overflow-x: auto; }
 body.phone .srow input[type=range] { width: 96px; }
 </style>
 
 <section class="win" id="settings" aria-label="Settings" hidden>
   <div class="titlebar"><span class="lights"><button class="close" aria-label="Close settings">×</button><button class="min" aria-label="Close settings">–</button><button class="zoom" aria-label="Zoom">+</button></span>Settings</div>
   <div class="sbody">
-    <div class="sside"><input id="sq" type="search" placeholder="Search settings" aria-label="Search settings" autocomplete="off" spellcheck="false">
-      <nav id="snav" role="tablist" aria-label="Settings sections"></nav></div>
+    <nav id="snav" role="tablist" aria-label="Settings sections"></nav>
     <div class="pane" id="spane" role="tabpanel"></div>
   </div>
   <footer><span id="snote">Saved on this device</span><button class="btn" id="sreset">Restore defaults</button></footer>
@@ -148,18 +136,6 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
   const publicHidden = key => isPublic && PUBLIC.hidden.some(h => typeof h === "string" ? h === key : h.test(key));
   if (isPublic) document.documentElement.classList.add("public");
   const SECTIONS = ["Interface", "Cameras", "Processing", "Playback", "View", "Movie", "Data"];   // sections other code adds go after these
-  // What the window shows: five everyday groups, then three under Advanced. Each group gathers the sections the
-  // settings are defined in (a setting's "section" stays what its own code calls it); a section no group names gets
-  // its own entry under Advanced. TITLES: the heading over a section's rows inside a group that holds several.
-  const GROUPS = [
-    { name: "General", of: ["Interface"] }, { name: "Pictures", of: ["Cameras", "Processing"] }, { name: "Playback", of: ["Playback"] },
-    { name: "Space view", of: ["View", "Body view"] }, { name: "Sound", of: ["Sound"] },
-    { name: "Movies and export", of: ["Movie", "Export"], adv: true }, { name: "Gallery and Studio", of: ["Gallery", "Studio", "Zoom lens", "Ambient"], adv: true },
-    { name: "Speed and data", of: ["Performance", "Data"], adv: true }
-  ];
-  const TITLES = { Interface: "General", Cameras: "Camera windows", Processing: "How the pictures are made", View: "Space view", "Body view": "A world's view", Movie: "Movies", Export: "Saving a movie",
-    Studio: "Photo Studio", Ambient: "Screensaver", Performance: "Speed" };
-  const groups = () => GROUPS.concat(SECTIONS.filter(x => !GROUPS.some(g => g.of.includes(x))).map(x => ({ name: x, of: [x], adv: true })));
   const NOTES = {
     Cameras: "These settings choose what the camera windows show and how long. How each picture is made is under Processing.",
     Processing: "Each step the pictures go through, in the order they run. With everything on you see the mission's pictures processed; turn a step off to see what it does. A picture with a step off is made the first time it is asked for (a few seconds); with everything on it is ready at once.",
@@ -219,7 +195,7 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
 
   // ---------- the window ----------
   const card = $("settings"), nav = $("snav"), pane = $("spane");
-  let section = "General", query = "";
+  let section = "Interface";
   try { section = sessionStorage.getItem("cassini-os-settings-tab") || section; } catch (e) {}
   const fmtVal = (d, v) => d.format ? d.format(v) : `${v}${d.unit ? " " + d.unit : ""}`;
   // a log range: the slider runs 0..1000 and the value between min and max, on the nearest of its stops
@@ -230,27 +206,11 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
   };
   function render() {
     const shown = S.defined.filter(d => !d.hidden);
-    const used = groups().filter(g => shown.some(d => g.of.includes(d.section)));
-    // (a tab remembered by a section's old name opens the group that holds it now)
-    if (!used.some(g => g.name === section)) section = (used.find(g => g.of.includes(section)) || used[0]).name;
-    const q = query.trim().toLowerCase();
-    nav.innerHTML = used.map((g, i) => (g.adv && !(used[i - 1] || {}).adv ? '<div class="adv">Advanced</div>' : "")
-      + `<button role="tab" class="${g.adv ? "sub" : ""}" aria-selected="${!q && g.name === section}" data-s="${g.name}">${g.name}</button>`).join("");
-    const text = d => `${d.label} ${d.hint} ${d.section} ${TITLES[d.section] || ""} ${(d.options || []).map(o => o[1]).join(" ")}`.toLowerCase();
-    // a search looks through every group; without one the pane is the chosen group, a heading over each of its sections
-    const parts = (q ? used : used.filter(g => g.name === section)).map(g => [g, g.of.map(x => [x, shown.filter(d => d.section === x && (!q || q.split(/\s+/).every(w => text(d).includes(w))))]).filter(p => p[1].length)]).filter(p => p[1].length);
-    pane.innerHTML = q ? `<h3>Search</h3>` : `<h3>${section}</h3>`;
-    if (!parts.length) pane.insertAdjacentHTML("beforeend", `<p class="snone">No setting matches “${query.trim().replace(/[<&]/g, "")}”.</p>`);
-    for (const [g, secs] of parts) for (const [x, list] of secs) {
-      const title = q ? `${g.name}${TITLES[x] && TITLES[x] !== g.name ? " · " + TITLES[x] : g.of.length > 1 && x !== g.name ? " · " + x : ""}` : secs.length > 1 ? TITLES[x] || x : "";
-      if (title) pane.insertAdjacentHTML("beforeend", `<h4>${title}</h4>`);
-      if (!q && NOTES[x]) pane.insertAdjacentHTML("beforeend", `<p class="note">${NOTES[x]}</p>`);
-      for (const d of list) pane.appendChild(rowFor(d));
-    }
-    for (const [, secs] of parts) for (const [, list] of secs) for (const d of list) sync(d.key);
-  }
-  function rowFor(d) {
-    {
+    const used = SECTIONS.filter(s => shown.some(d => d.section === s));
+    if (!used.includes(section)) section = used[0];
+    nav.innerHTML = used.map(s => `<button role="tab" aria-selected="${s === section}" data-s="${s}">${s}</button>`).join("");
+    pane.innerHTML = `<h3>${section}</h3>` + (NOTES[section] ? `<p class="note">${NOTES[section]}</p>` : "");
+    for (const d of shown.filter(d => d.section === section)) {
       const row = document.createElement("div"), id = "s-" + d.key.replace(/\W/g, "-");
       row.className = "srow"; row.dataset.key = d.key;
       const tag = d.reload ? '<span class="tag">after reload</span>' : "";
@@ -268,7 +228,8 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
       if (d.type === "choice") row.querySelectorAll(".seg .btn").forEach(b => b.addEventListener("click", () => S.set(d.key, d.options[+b.dataset.i][0])));
       if (d.type === "choice" && d.menu) row.querySelector("select").addEventListener("change", e => S.set(d.key, d.options[+e.target.value][0]));
       if (d.type === "action") row.querySelector(".act").addEventListener("click", () => d.run());
-      return row;
+      pane.appendChild(row);
+      sync(d.key);
     }
   }
   function sync(key) {
@@ -281,13 +242,9 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
   }
   nav.addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
-    section = b.dataset.s; query = ""; $("sq").value = ""; render();
+    section = b.dataset.s; render();
     try { sessionStorage.setItem("cassini-os-settings-tab", section); } catch (err) {}
   });
-  let sqt = 0;
-  $("sq").addEventListener("input", () => { clearTimeout(sqt); sqt = setTimeout(() => { query = $("sq").value; render(); pane.scrollTop = 0; }, 100); });
-  // keys typed into the search box are the box's; Escape clears it first, then closes the window
-  $("sq").addEventListener("keydown", e => { if (e.key === "Escape" && $("sq").value) { e.stopImmediatePropagation(); $("sq").value = ""; query = ""; render(); } else if (e.key !== "Escape") e.stopPropagation(); });
   function show(on) {
     if (on === !card.hidden) return;
     if (on) {
@@ -324,7 +281,7 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
   // value saved at the old default follows the new one)
   D({ key: "interface.idleDelay", section: "Interface", label: "Fade after", type: "range", value: 10, was: [3.5], min: 1, max: 60, step: 0.5, unit: "s",
       hint: "How long the pointer has to rest before the interface fades." });
-  D({ key: "interface.hud", section: "Interface", label: "Glowing orbit lines", type: "toggle", value: true,
+  D({ key: "interface.hud", section: "Interface", label: "Neon HUD", type: "toggle", value: true,
       hint: "Orbits, Cassini's trail and the camera cone drawn with a glow." });
   D({ key: "interface.labels", section: "Interface", label: "Body labels", type: "toggle", value: true,
       hint: "Names and ranges next to Saturn, the moons and Cassini, and the target bracket." });
@@ -569,26 +526,19 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
       const r = x => +x.toFixed(x < 10 && x % 1 ? 1 : 0), u = (x, one, many) => `${r(x)} ${r(x) === 1 ? one : many}/s`;
       return v <= 1 ? "real time" : v < 60 ? `${r(v)}×` : v < 3600 ? u(v / 60, "min", "min") : v < 86400 ? u(v / 3600, "h", "h")
         : v < 604800 ? u(v / 86400, "day", "days") : v < 2592000 ? u(v / 604800, "wk", "wk") : u(v / 2592000, "month", "months");
-    },
-    // the same in whole words, where there is room for them (the timeline's speed read-out): "10 minutes per second"
-    words(v) {
-      const r = x => +x.toFixed(x < 10 && x % 1 ? 1 : 0), u = (x, one) => `${r(x)} ${one}${r(x) === 1 ? "" : "s"} per second`;
-      return v <= 1 ? "Real time" : v < 60 ? `${r(v)}× real time` : v < 3600 ? u(v / 60, "minute") : v < 86400 ? u(v / 3600, "hour")
-        : v < 604800 ? u(v / 86400, "day") : v < 2592000 ? u(v / 604800, "week") : u(v / 2592000, "month");
     }
   };
   // movie mode's speed scale (movie.html), which the same dock slider switches to while movie mode is on: pictures a
   // second, from one a second to 30, on a log scale that lands on the usual frame rates
   const MF = window.cassiniMovieFps = {
     min: 1, max: 30, stops: [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 24, 30],
-    label: v => `${+(+v).toFixed(v < 10 && v % 1 ? 1 : 0)} fps`,
-    words: v => { const n = +(+v).toFixed(v < 10 && v % 1 ? 1 : 0); return `${n} picture${n === 1 ? "" : "s"} a second`; }
+    label: v => `${+(+v).toFixed(v < 10 && v % 1 ? 1 : 0)} fps`
   };
   D({ key: "playback.speed", section: "Playback", label: "Starting speed", type: "range", log: true, value: 600, min: SP.min, max: SP.max, stops: SP.stops, format: SP.label,
       hint: "Mission time per second of playback when the page opens; the time warp arrows (or the speed slider) in the replay window change it while you watch. Jumping to a moment still picks its own speed." });
-  D({ key: "playback.speedControl", section: "Playback", label: "Speed control", type: "choice", value: "plain",
-      options: [["plain", "Minus and plus"], ["warp", "Arrows"], ["slider", "Slider"], ["both", "Arrows and slider"]],
-      hint: "Minus and plus: the speed in words, with a button to slow down and one to speed up, a step at a time from real time to a month a second. Arrows: a row with one arrow for each of those steps. Slider: any speed in between. Period (.) speeds up a step and comma (,) slows down with any of them." });
+  D({ key: "playback.speedControl", section: "Playback", label: "Speed control", type: "choice", value: "warp",
+      options: [["warp", "Warp steps"], ["slider", "Slider"], ["both", "Both"]],
+      hint: "Warp steps: a row of arrows by the clock, one for each fixed speed from real time to a month a second; click one, or press period (.) to speed up a step and comma (,) to slow down. Slider: any speed in between. Both shows the two side by side. The keys work with either." });
   D({ key: "playback.span", section: "Playback", label: "Timeline shows", type: "choice", value: 432000,
       options: [[86400, "Day"], [432000, "5 days"], [604800, "Week"], [2592000, "Month"]],
       hint: "How much of the mission the timeline covers when the page opens." });
