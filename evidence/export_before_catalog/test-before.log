@@ -1,0 +1,6 @@
+catalog held back: 207 pictures (NAC 207, WAC 0) · film 21 s at 1024×1024 · about 2.2 MB | The film could not be made. | page errors: Cannot read properties of null (reading 'kOf'); ... Cannot read properties of null (reading 'kOf')
+ok the clock's months had not come when the film was made
+FAIL no page error reading the catalog that is not there
+FAIL the film is made with the catalog held back
+catalog loaded: 207 pictures (NAC 207, WAC 0) · film 21 s at 1024×1024 · about 2.2 MB | Done here in 4 s
+ok the film is made with the catalog loaded

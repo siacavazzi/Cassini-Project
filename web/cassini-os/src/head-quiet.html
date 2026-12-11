@@ -1874,8 +1874,11 @@ function targetLabel(k) {
     while (hi - lo > 1) { const m = (lo + hi) >> 1; if (a[m] <= et) lo = m; else hi = m; }
     return a[hi] <= et ? hi : lo;
   }
-  // a frame's index in the catalog loaded now, from its id (-1 when it is not in it)
+  // a frame's index in the catalog loaded now, from its id (-1 when it is not in it, or no catalog is loaded yet: a film
+  // made while the clock's months are still on their way, or never came, asks for its frames as for any frame not in
+  // the months loaded; reading the catalog that is not there stopped the film, "The film could not be made", Sam 12-11)
   function kOf(id) {
+    if (typeof catalog === "undefined" || !catalog || !catalog.id) return -1;
     const m = catalog.kOf = catalog.kOf || new Map(catalog.id.map((v, i) => [v, i]));
     const k = m.get(id);
     return k === undefined ? -1 : k;
