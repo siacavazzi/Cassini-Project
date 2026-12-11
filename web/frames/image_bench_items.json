@@ -164,6 +164,6 @@
   {"name": "pallene139-movie", "kind": "pass", "frame": "N1665945399_1", "group": "hard", "watch": "2010 Pallene in front of Saturn (139PL PALENCLOS001): Saturn's clouds behind the moon drawn, not a black frame with a speck (Saturn taken for a veil, blank-movie-frames 12-10)"},
   {"name": "ioeclipse-d-movie", "kind": "pass", "frame": "N1357385213_1", "group": "hard", "watch": "2001-01 Io eclipse movie (C23IO IOECLPSD): empty filter frames between pictures that show Io held, never a black flash (blank-movie-frames 12-10)"},
   {"name": "diffrings057-movie", "kind": "pass", "frame": "W1580342716_1", "group": "hard", "watch": "2008 Saturn ring movie (057RI DIFFRINGS001 WAC): black frames between ring frames held, never a black flash (blank-movie-frames 12-10)"},
-  {"name": "methone081-movie", "kind": "pass", "frame": "N1597581530_1", "group": "hard", "watch": "2008 Methone orbit movie (081OT SATELLORB003): a frame Saturn lights all over is drawn, not black (blank-movie-frames 12-10)"}
+  {"name": "methone081-movie", "kind": "pass", "frame": "N1597581530_1", "group": "hard", "watch": "2008 Methone orbit movie (081OT SATELLORB003): a frame lit all over by faint stray light (1.9e-4 I/F) keeps its own black, the veil taken away (control for blank-movie-frames 12-10: real light is only what is as bright as a sunlit surface)"}
   ]
 }

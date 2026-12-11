@@ -3074,6 +3074,9 @@ SKY_SPREAD = 98     # tile_scale: a movie frame's sky in whole codes (the median
                     # of it, as a single picture's (color_image's sky_percentile)
 SKY_OUTLIER = 6  # a movie frame's own sky (tile_scale): pixels further under its median than the sky's threshold (5% of
                  # the 99.9th percentile) or this many times its noise are not sky (a lost line calibrates to ~-1 I/F)
+LIT_SNR = 30     # a small body's frame lit all over (tile_scale) is real light, not a veil, when its median is over GLOW_IOF[1]
+                 # and this many times its pixel noise: Saturn's clouds behind Prometheus 144, behind Pallene 146; a noisy
+                 # UV1 frame's floor (Mimas 2004, 0.017 I/F) only 7
 
 
 def _sky_fine(iofs, masks):
@@ -3218,12 +3221,16 @@ def tile_scale(scale, f, own_sky=False, seen=None, disk=None, on_body=False, exp
                 # the pass's black (the guard the #279 merge lost: 75 of that movie's 120 tiles failed with TypeError)
                 return None
             # no dark sky: a small body's frame lit all over (stray light), its sky everything off the disk
-            if float(np.median(q)) > calibration.GLOW_IOF[1]:
+            med = float(np.median(q))
+            pix = 1.4826 * float(np.median(np.abs(np.diff(q, axis=1)))) / math.sqrt(2)
+            if med > calibration.GLOW_IOF[1] and med > LIT_SNR * pix:
                 # ... unless what lights it is as bright as a sunlit surface (GLOW_IOF): Saturn or its rings filling
                 # the frame behind the small moon, real light, never a veil. Taken for one, its black went over the
                 # frame's brightest and the picture came out black: 080RF FRSTRCHAN001 (2008-08-09, Prometheus by the
                 # F ring), 13 frames of Saturn's cloud tops at 0.076 I/F (a stray-light veil is 1e-4) drawn on a black
-                # of 0.081 under the pass's white of 0.079. It keeps the pass's black, as a frame a body fills does
+                # of 0.081 under the pass's white of 0.079. It keeps the pass's black, as a frame a body fills does.
+                # Real light is also far over its noise (LIT_SNR): a UV1 frame's noisy floor can be as high in I/F (000OT
+                # TIMIIA001's N1466584663_1, 0.017 I/F at 7 times its noise) and is still a veil
                 return None
             m = ~_disk_mask(q.shape, iof.shape, *disk)
             top_of_sky, veiled = float(np.percentile(q[m], 99.9)) if m.any() else 0.0, True
@@ -4722,6 +4729,12 @@ def _tile_made(u, n, cache, scale, base):
             # (and the share of it drawn LIT_LEVEL or brighter, for every tile, a speck's too: dark_frame. "lit" is
             # kept only for frames the camera saturated, and other rules read it so)
             out["drawn"] = round(float((_brightest(image)[inside] >= LIT_LEVEL).mean()), 5)
+            if disk is not None:
+                # (and whether the small body itself is drawn: its disk, SPICE's error round it, has a pixel LIT_LEVEL or
+                # brighter. A frame that shows its moon shows the scene, however little else it draws: dark_frame)
+                h, w = image.shape[:2]
+                on = _disk_mask((h, w), (4 * h, 4 * w), *disk) & inside
+                out["disk_lit"] = bool(on.any() and (_brightest(image)[on] >= LIT_LEVEL).any())
     if image is not None and disk is None:
         # what the tile shows, levels on the display scale: its floor (1st percentile) and top (99.99th: a hundred
         # pixels of a frame, a small lit crescent) inside its alpha, what empty() measures (a speck's frame, whose
@@ -12306,8 +12319,8 @@ def dark_frame(frames, n, tile_of):
     never dark by this rule."""
     drawn = lambda j: tile_of(j).get("drawn") if "offset" in tile_of(j) else None
     me = drawn(n)
-    if me is None or me >= DARK_DRAWN:
-        return False
+    if me is None or me >= DARK_DRAWN or tile_of(n).get("disk_lit"):
+        return False   # (a frame that draws its small moon shows the scene: ry-methone12's 1 s frame029, Methone on black)
     f = frames[n][2]
     for js in (range(n - 1, -1, -1), range(n + 1, len(frames))):
         j = next((j for j in js if frames[j][2] == f and drawn(j) is not None and drawn(j) >= DARK_DRAWN), None)

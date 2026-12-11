@@ -7,7 +7,7 @@
    takes its own black.
 2. A movie frame that draws nothing (its tile's "drawn" share under DARK_DRAWN) between frames of its filter that show
    the scene, past a run of such frames, is not shown (dark_frame, unfit): the frame before it holds, as for an empty
-   frame. A speck's light curve (every frame draws little) and a filter that goes dark and stays dark (an eclipse) play.
+   frame, unless it draws its small moon (disk_lit). A speck's light curve (every frame draws little) and a filter that goes dark and stays dark (an eclipse) play.
 Synthetic I/F and tile reports. Run: python web/test_blank_movie_frames.py"""
 import os
 import sys
@@ -32,7 +32,13 @@ veil = (4e-4 + 6e-4 * xx / N + rng.normal(0, 2e-5, (N, N))).astype(np.float32)
 veil[506:518, 506:518] += 0.02
 got = black_of(veil)
 assert got is not None and got["black"] > scale["blacks"]["CL1/CL2"], got
-print("Saturn behind a small moon keeps the pass's black; a stray-light veil still takes its own; ok")
+# ... and a noisy floor as high in I/F as Saturn's clouds but only a few times its noise (a UV1 frame's, Mimas 2004
+# N1466584663_1: 0.017 I/F at 7 times its pixel noise) is a veil too (LIT_SNR), not real light
+noisy = (0.017 + rng.normal(0, 2.4e-3, (N, N))).astype(np.float32)
+noisy[506:518, 506:518] += 0.2
+got = black_of(noisy)
+assert got is not None and got["black"] > 0.01, got
+print("Saturn behind a small moon keeps the pass's black; a stray-light veil and a noisy floor still take their own; ok")
 
 # 2. dark_frame
 fr = lambda fs: [(None, f"N{i}", f, float(i), None, 0, 0, 1) for i, f in enumerate(fs)]
@@ -58,6 +64,10 @@ assert not any(om.dark_frame(frames, n, tile_of) for n in range(7))
 frames = fr(["CL1/CL2", "RED", "CL1/CL2", "RED", "CL1/CL2"])
 tiles = [d(0.3), d(0.0), d(0.3), d(0.0), d(0.3)]
 assert not any(om.dark_frame(frames, n, tile_of) for n in range(5))
+# a frame that draws its small moon shows the scene, however little else it draws (ry-methone12's 1 s frame029:
+# Methone on black between 10 s frames whose sky noise is drawn): plays
+tiles = [d(0.3), {**d(0.0006), "disk_lit": True}, d(0.5)]
+assert not om.dark_frame(frames[:3], 1, tile_of)
 # a report made before "drawn" was kept is never dark
 frames = fr(["CL1/CL2"] * 3)
 tiles = [d(0.3), dict(placed), d(0.3)]
