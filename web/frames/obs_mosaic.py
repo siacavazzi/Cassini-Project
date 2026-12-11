@@ -9617,6 +9617,7 @@ def _target_off(ref, g, at, r, guess=(0.0, 0.0), exclude=None, wide=False):
     return float(best[1]), float(best[2])
 
 
+THIN_CLIP = 15        # (colour_picture) a saturated line narrower than this many pixels beside the unlit picture is held at what it reads
 SAT_FILL_LEAST = 0.01   # (camera_clipped) the share of a colour tile the camera saturated from which its picture is filled unheld
 
 
@@ -9676,6 +9677,15 @@ def colour_picture(u, p, colour, planes, away=None, saturated=False):
             seen = alpha > 0 if away is None else (alpha > 0) & ~away
             filled, every = calibration.fill_saturated(list(x), clipped, CLIP_REACH * max(x.shape[1:]), where=seen,
                                                        floor=False)
+            # a thin clipped line still held at what it reads: a saturated limb or ring edge a few pixels wide, each
+            # filter's line a pixel or two from the others', filled from a ratio read in the dark sky beside it came
+            # out ragged and dashed with dark gaps (the rings' full-phase mosaic, ringsFA). A clipped line narrower
+            # than THIN_CLIP pixels beside the unlit picture (a limb, an edge) is held as before; one inside the lit
+            # body, a finger of a saturated patch, is filled like the patch (held, the 2012 storm's fingers drew pink)
+            kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (THIN_CLIP, THIN_CLIP))
+            edge = cv2.dilate((~calibration.lit_of(x)).view(np.uint8), kernel).astype(bool)
+            filled = [np.where(c & edge & ~cv2.morphologyEx(c.view(np.uint8), cv2.MORPH_OPEN, kernel).astype(bool),
+                               np.maximum(f, b), f) for f, b, c in zip(filled, x, clipped)]
         else:
             filled, every = calibration.fill_saturated(list(x), clipped, CLIP_REACH * max(x.shape[1:]),
                                                        where=None if away is None else ~away)
