@@ -885,6 +885,14 @@ PER_BODY_MOST = 4        # bodies at most
 PER_BODY_CLIPPED = 0.01  # of a nearer body's disk saturated in some filter: drawn grey
 PER_BODY_HAZY = ("TITAN", "SATURN")   # bodies whose limb is a haze, its color ring its own (per_body's region rule)
 PER_BODY_FILL_REACH = 24  # px round the far body's part a filter did not see, whose color it is filled with
+PER_BODY_RING = ("TITAN",)   # nearer bodies drawn over what is behind them with their haze ring (_drawn_radius)
+
+
+def _drawn_radius(name, r):
+    """The radius (px) a nearer body is drawn over what is behind it in per_body: its disk, and Titan's haze ring past
+    it too (PER_BODY_RING: PER_BODY_HAZE of its radius and PER_BODY_GROW, as its match sees it). Not Saturn's: its
+    haze is thin, and 8 % of its radius past the limb would take a moon just behind it onto Saturn's alignment."""
+    return r + PER_BODY_GROW + PER_BODY_HAZE * r if name in PER_BODY_RING else r
 
 
 def _frame_bodies(lbl):
@@ -1084,7 +1092,10 @@ def per_body(lbls, ref, guide, chans, masks, bands=None, full=None, whole=None, 
     for name in order[1:]:
         moved, mmasks, shifts = aligned[name]
         b = at[ref][name]
-        w = _disk(shape, b[1] + fx, b[2] + fy, b[3], PER_BODY_FEATHER)
+        # (a hazy body's haze ring past its disk is its own, moved with it: left on the far body's alignment, Titan's
+        # ring in front of Dione came apart into a red copy and a grey band 25 px wide, N1650467933_1)
+        r = _drawn_radius(name, b[3])
+        w = _disk(shape, b[1] + fx, b[2] + fy, r, PER_BODY_FEATHER)
         for j, c in enumerate(moved):
             ww = w if c.ndim == 2 else w[..., None]
             mixed = out[j].astype(np.float32) * (1 - ww) + c.astype(np.float32) * ww
@@ -1099,8 +1110,8 @@ def per_body(lbls, ref, guide, chans, masks, bands=None, full=None, whole=None, 
                 dx = shifts[j][0] - (base[j] or (0, 0))[0]
                 dy = shifts[j][1] - (base[j] or (0, 0))[1]
                 ghosts[j] = np.maximum(ghosts[j], _disk(shape, b[1] + fx + dx / k, b[2] + fy + dy / k,
-                                                        b[3] + PER_BODY_GROW))
-        nearer_disks |= _disk(shape, b[1] + fx, b[2] + fy, b[3] + PER_BODY_GROW) > 0
+                                                        r + PER_BODY_GROW))
+        nearer_disks |= _disk(shape, b[1] + fx, b[2] + fy, r + PER_BODY_GROW) > 0
         for g in ghosts:
             g *= 1 - (w > 0)
     # that filter saw the nearer body there, not the far one: filled with the far body's own color near it (the other
@@ -1202,7 +1213,8 @@ def per_body(lbls, ref, guide, chans, masks, bands=None, full=None, whole=None, 
             if name in clipped:
                 continue
             b = at[ref][name]
-            inside = np.maximum(inside, _disk(shape, b[1] + fx, b[2] + fy, b[3] - PER_BODY_FEATHER / 2))
+            # (and Titan's haze ring, drawn with it: grey there, the ring lost its blue, a grey halo round Titan)
+            inside = np.maximum(inside, _disk(shape, b[1] + fx, b[2] + fy, _drawn_radius(name, b[3]) - PER_BODY_FEATHER / 2))
         # (but for what a filter cut off it at the frame's edge)
         region = np.maximum(region * (1 - inside), cut_near.astype(np.float32))
         if not region.any():
