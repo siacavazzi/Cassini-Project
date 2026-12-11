@@ -9134,6 +9134,36 @@ def set_hues(u, ids):
     return got, off
 
 
+def disk_on(pic, cx, cy, r, reach):
+    """(x, y) on picture pic (one channel, its pixels) of a disk of radius r px whose place is about (cx, cy), within
+    reach px: where the picture's edges run most strongly round a circle of that radius (its lit limb against the sky
+    or a body behind, its dark side against a lit body behind). (cx, cy) when the picture has no such edge."""
+    if r < 4 or reach < 1:
+        return cx, cy
+    g = cv2.GaussianBlur(pic.astype(np.float32), (0, 0), max(1.0, r / 40))
+    mag = cv2.magnitude(cv2.Sobel(g, cv2.CV_32F, 1, 0), cv2.Sobel(g, cv2.CV_32F, 0, 1))
+    a = np.linspace(0, 2 * np.pi, max(64, int(2 * np.pi * r / 3)), endpoint=False)
+    ox, oy = r * np.cos(a), r * np.sin(a)
+    h, w = mag.shape
+
+    def score(x, y):
+        px, py = np.round(x + ox).astype(int), np.round(y + oy).astype(int)
+        ok = (px >= 0) & (px < w) & (py >= 0) & (py < h)
+        return float(mag[py[ok], px[ok]].sum() / len(a)) if ok.sum() > len(a) / 4 else 0.0
+
+    best = (score(cx, cy), cx, cy)
+    for step in (max(1.0, reach / 12), 1.0):
+        x0, y0 = best[1], best[2]
+        span = reach if step > 1 else 2 * max(1.0, reach / 12)
+        for dy in np.arange(-span, span + step / 2, step):
+            for dx in np.arange(-span, span + step / 2, step):
+                if math.hypot(x0 + dx - cx, y0 + dy - cy) <= reach:
+                    v = score(x0 + dx, y0 + dy)
+                    if v > best[0]:
+                        best = (v, x0 + dx, y0 + dy)
+    return best[1], best[2]
+
+
 def tinted_frame(colour, grey, gamma=2.2, same=False, body=None, speck=False, one_hue=None, off_hue=None, disk=None):
     """A movie frame's own picture (grey: RGBA, its first channel the frame on the pass's display scale) drawn in the
     colour of a colour set (colour: colour_picture's RGBA on the same canvas): in linear light, the set's hue (each
@@ -13226,9 +13256,14 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
                 if drawn_off is not None and body is not None and not speck:
                     rep["set_hue_off"] = [round(float(v), 3) for v in drawn_off]
                     off_hue = tint_hue(drawn_off, gamma)
+                    # (the disk where the frame shows it: its limb's outline found on the frame's own picture near
+                    # SPICE's place, which in 128RH MUTUALEVE003's evened frames lies 20-30 px off Rhea as drawn, and
+                    # the disk's hue drew a grey crescent on Saturn beside it)
+                    cx, cy = disk_on(shown[..., 0], -rect[0] * k - 0.5, -rect[1] * k - 0.5, radius * k,
+                                     radius * k * DISK_MARGIN[0] + DISK_MARGIN[1] * k)
                     rd = radius * k * (1 + SPLIT_MARGIN[0]) + SPLIT_MARGIN[1] * k
                     yy, xx = np.ogrid[:H, :W]
-                    split = (xx + 0.5 + rect[0] * k) ** 2 + (yy + 0.5 + rect[1] * k) ** 2 <= rd * rd
+                    split = (xx - cx) ** 2 + (yy - cy) ** 2 <= rd * rd
 
             def in_colour():
                 on = planes
