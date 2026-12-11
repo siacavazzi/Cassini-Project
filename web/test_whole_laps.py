@@ -111,7 +111,8 @@ def creep():
 u = creep()
 assert len(set(om.places(u))) > om.PLACES_A_SLOT * len(set(om.slots(u))), (len(set(om.places(u))), sorted(set(om.slots(u))))
 keep, om.PLACES_A_SLOT = om.PLACES_A_SLOT, 1e9
-assert len(set(om.slots(creep()))) > len(set(om.slots(u)))   # (without the gate it is split: the staircase)
+v = creep()
+assert len(set(om._slot_of(v, om.places(v)))) > len(set(om.slots(u)))   # (without the gate it is split: the staircase)
 om.PLACES_A_SLOT = keep
 
 # not a mosaic movie: no lap ends

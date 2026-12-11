@@ -8054,12 +8054,13 @@ def _compose(window, k, **kw):
     return rgba
 
 
-def _over(u, p, rgba, t, rect, cache, match=True, kept=None):
+def _over(u, p, rgba, t, rect, cache, match=True, kept=None, under=None):
     """Tile t composed over the mosaic rgba (in place) and matched to it (pin 0): only the tile's part of the
     canvas, and a margin for its soft edge, is composed, since nothing outside it changes. match=False: drawn
     over it with its soft edge as it is, on the pass's one scale (a mosaic movie's new lap is not pulled toward
     the older picture of its place under it). kept: as draw_over. A partial frame (partial) is drawn under the
-    picture instead, so it shows only where nothing else is."""
+    picture instead, so it shows only where nothing else is (under=False: over it all the same, for a caller that
+    draws its tiles lowest first, _rolled_whole)."""
     k = p["k"]
     bx, by, bw, bh = t["box"]
     left = round((t["offset"][0] + bx - rect[0]) * k)
@@ -8067,7 +8068,8 @@ def _over(u, p, rgba, t, rect, cache, match=True, kept=None):
     sw, sh = max(1, round(bw * k)), max(1, round(bh * k))
     draw_over(rgba, lambda: _subpixel_at(_shade(_part(_pic(u, cache, p["display_scale"], t), sw, sh), t), t, rect, k, left, top)
               if SUBPIXEL else _shade(_part(_pic(u, cache, p["display_scale"], t), sw, sh), t),
-              left, top, sw, sh, k, match, kept, under=partial(t) or bool(t.get("under")) or bool(t.get("long")) or bool(t.get("fill")))
+              left, top, sw, sh, k, match, kept,
+              under=(partial(t) or bool(t.get("under")) or bool(t.get("long")) or bool(t.get("fill"))) if under is None else under)
 
 
 def draw_over(rgba, part, left, top, sw, sh, k, match=True, kept=None, under=False):
@@ -8168,8 +8170,9 @@ def rolled_room(passes):
 
 
 def _as_drawn(mine):
-    """What a mosaic movie's picture of one filter is drawn from (_rolled): each tile and the gain it is drawn at."""
-    return frozenset((t["n"], t.get("gain", 1.0)) for t in mine)
+    """What a mosaic movie's picture of one filter is drawn from (_rolled): each tile and the gain it is drawn at, in
+    the order they are drawn (under_first: lowest first)."""
+    return tuple((t["n"], t.get("gain", 1.0)) for t in under_first(mine))
 
 
 def _rolled_put(key, drawn, rgba):
@@ -8182,32 +8185,47 @@ def _rolled_put(key, drawn, rgba):
         for old in passes[:max(0, len(passes) - ROLLED_PASSES)]:
             for k in [k for k in _rolled if k[:2] == old]:
                 del _rolled[k]
-ROLL_STEPS = 8   # most new tiles a mosaic movie's picture grows by from its last one; further than that, it is drawn anew
 
 
 def _roll(u, p, key, mine, rect, cache):
-    """A mosaic movie's picture of one filter (every place's newest tile, mine), grown from the last one drawn
-    (_rolled) by composing its new tiles over it, a tile's part of the canvas each (_over, as _grown does for a
-    pass's mosaic), so a new frame costs one tile's compose instead of every place's again: a playing window
-    gets its pictures about as fast as tiles are made. None when there is nothing to grow from (the first
-    picture, a jump, a step back in time): the caller draws it whole."""
+    """A mosaic movie's picture of one filter (every place's newest tile, mine), grown from one of the last drawn
+    (_rolled) when that one is this picture's own first tiles: every tile of it is still drawn, in the same order, and
+    the new tiles all go on top (a lap's places coming in one by one). Its new tiles are composed over it, a tile's
+    part of the canvas each (_over), which is what drawing the picture from nothing does (_rolled_whole), pixel for
+    pixel. None when there is no such picture: the caller draws it from nothing.
+    (Until 12-10 any earlier picture was grown from, a new copy of a place drawn over the picture holding its old
+    copy, "all still wanted or covered by a newer copy of its place". It is not covered: the camera's aim creeps a
+    few hundredths of a frame a lap, so the old copy's edge stayed out beside the new one, and its soft edge showed
+    through the new one's; lap after lap the strips piled up into a staircase of every earlier lap along the
+    picture's edges (the 2017-09-08 north pole map, 292SA NPOLEMAP001: five steps in the rings by its fifth lap, Sam
+    12-10 "we leave previous panels in and it causes the mosaic to look kind of chopped"), in 141 of the mission's
+    232 mosaic movies. And one frame had two pictures, by where the drawing had started from.)"""
     with _lock:
         kept = list(_rolled.get(key, []))
     want = _as_drawn(mine)
-    # only forward: what is kept of a picture is all still wanted or covered by a newer copy of its place; the
-    # one kept with the fewest tiles to add (a tile drawn at another gain is not the same tile)
     best = None
     for drawn, rgba in kept:
-        new = sorted(want - drawn)
-        if new and len(new) <= ROLL_STEPS and (not drawn or new[0][0] > max(drawn)[0]) and (best is None or len(new) < len(best[0])):
-            best = (new, rgba)
+        if len(drawn) < len(want) and want[:len(drawn)] == drawn and (best is None or len(drawn) > len(best[0])):
+            best = (drawn, rgba)
     if best is None:
         return None
-    new, rgba = best
+    drawn, rgba = best
     rgba = rgba.copy()
     by_n = {t["n"]: t for t in mine}
-    for n, _ in new:
-        _over(u, p, rgba, by_n[n], rect, cache, match=False)
+    for n, _ in want[len(drawn):]:
+        _over(u, p, rgba, by_n[n], rect, cache, match=False, under=False)
+    return rgba
+
+
+def _rolled_whole(u, p, mine, rect, cache):
+    """A mosaic movie's picture of one filter drawn from nothing: its tiles (mine: every place's newest) composed one
+    over another on an empty canvas, lowest first (under_first), each with its soft edge as it is and on the pass's one
+    scale (_over, match=False). The picture is what its tiles are and nothing else: no pixel of a copy the layout has
+    replaced (_roll)."""
+    k = p["k"]
+    rgba = np.zeros((math.ceil(rect[3] * k), math.ceil(rect[2] * k), 4), np.uint8)
+    for t in under_first(mine):
+        _over(u, p, rgba, t, rect, cache, match=False, under=False)
     return rgba
 
 
@@ -8299,8 +8317,12 @@ def filter_mosaic(u, p, f, tiles, rect, cache, ref=None, tag="", every=None):
         return same[0]
     # a mosaic movie's next picture, grown from one before it: kept in memory only (the movie's picture made of
     # it is kept in the cache), as writing the filter's whole canvas costs more than growing it
-    grew = _roll(u, p, roll, mine, rect, cache) if roll and not os.path.exists(path) else None
-    if grew is not None:
+    # (or drawn from nothing, _rolled_whole. Not read from the cache: the pictures kept there before 12-10 were composed
+    # whole and leveled to each other, another picture than the ones grown)
+    if roll:
+        grew = _roll(u, p, roll, mine, rect, cache)
+        if grew is None:
+            grew = _rolled_whole(u, p, mine, rect, cache)
         _rolled_put(roll, _as_drawn(mine), grew)
         return grew
     data = reel._cached(path, make)
@@ -8311,9 +8333,6 @@ def filter_mosaic(u, p, f, tiles, rect, cache, ref=None, tag="", every=None):
     rgba = drew.get("rgba")
     if rgba is None:
         rgba = np.asarray(Image.open(io.BytesIO(data)).convert("RGBA"))
-    if roll:
-        # a picture the mosaic movie's next ones grow from (_roll)
-        _rolled_put(roll, _as_drawn(mine), rgba)
     return rgba
 
 
@@ -14131,8 +14150,88 @@ def slots(u):
     for a frame with no place."""
     if "slots" in u:
         return u["slots"]
-    u["slots"] = _slot_of(u, places(u))
+    where = _slot_of(u, places(u))
+    # ... unless those slots do not hold together (_slots_apart): then each place is followed from lap to lap instead
+    u["slots"] = _tracked_slots(u) if _slots_apart(u, where) else where
     return u["slots"]
+
+
+def _centres(u):
+    """Where each frame of pass u points on the pass's canvas, in frames (None where SPICE has no place for it)."""
+    out = []
+    for fr in u["frames"]:
+        x, y, z = fr[5:8]
+        out.append(np.array((-x * z / u["z"], -y * z / u["z"])) / FRAME if z and u.get("z") else None)
+    return out
+
+
+def _shared(a, b):
+    """The share of a frame two frames pointed at a and b (_centres) have in common."""
+    d = np.abs(a - b)
+    return max(0.0, 1 - float(d[0])) * max(0.0, 1 - float(d[1]))
+
+
+SLOT_SAME = 0.5   # of a frame: a slot's copy a lap on shares at least this much with the one before (_slots_apart, _tracked_slots)
+
+
+def _slots_apart(u, where):
+    """Whether pass u's slots (where, _slot_of's) do not hold together: the camera steps straight from one frame of a
+    slot to another RASTER_STEP of a frame or more away (two tiles of the raster in one slot), or a slot's copy in one
+    lap shares less than SLOT_SAME of a frame with its copy in the lap before (another place took its slot).
+    _slot_of merges the classifier's places by where they lie over the whole pass, and a raster that creeps fast for
+    its step puts one lap's tile where another tile was a lap or two before: the places chain into one slot, each new
+    panel takes the place of a panel somewhere else, and the movie shows fewer panels than the lap took. 10 of the
+    mission's 206 mosaic movies: the 2011 pearl storm's 2x2 (151SA HRESPEARL001, its columns' two rows 0.3-0.6 of a frame
+    apart creeping 0.17 a lap) played as two panels, the 2012 north pole 2x2 taken a column a lap (176SA NPOLEDYN001
+    W_1) with its top panel jumping a frame left and right every lap over both bottom ones (three panels: Sam 12-10),
+    188SA NPOLEDYN001's three columns as one, 135SA GLOBDYN003's 3x3 with one tile missing."""
+    c, lap = _centres(u), _laps(u, where)
+    prev, last = None, {}
+    for j, fr in enumerate(u["frames"]):
+        if where[j] is None or c[j] is None:
+            continue
+        if prev is not None and where[prev] == where[j] and np.abs(c[j] - c[prev]).max() >= RASTER_STEP:
+            return True
+        k = (where[j], fr[2])
+        if k in last and lap[last[k]] != lap[j] and _shared(c[j], c[last[k]]) < SLOT_SAME:
+            return True
+        last[k], prev = j, j
+    return False
+
+
+def _tracked_slots(u):
+    """(slots) The slot of each frame of pass u, each place followed from lap to lap: a pointing (frames less than
+    mosaic.min_step of a frame from the one before) takes the slot whose newest frame it shares the most of a frame
+    with: SLOT_SAME or more for a slot not yet taken in this lap (the place, crept on from where the last lap left
+    it), 1 - RASTER_STEP or more for one taken in this lap already (the same tile again, in another filter or a lap
+    on: a raster's own tiles share less than that); a slot of its own otherwise. A lap is counted as lap_of counts
+    it. So a place is the same place by where it was last, not by where it lies among every place of the pass."""
+    c = _centres(u)
+    latest, seen, counts, run = [], [], {}, {}
+    lap, out, cur, prev = 1, [], None, None
+    for j, fr in enumerate(u["frames"]):
+        if c[j] is None:
+            out.append(None)
+            continue
+        if cur is None or np.abs(c[j] - prev).max() >= mosaic.min_step:
+            best, most = None, 0.0
+            for i, q in enumerate(latest):
+                share = _shared(c[j], q)
+                if share >= (1 - RASTER_STEP if seen[i] == lap else SLOT_SAME) and share > most:
+                    best, most = i, share
+            if best is None:
+                latest.append(c[j])
+                seen.append(lap)
+                best = len(latest) - 1
+            cur = best
+        prev = latest[cur] = c[j]
+        if run.get(fr[2]) != cur:
+            run[fr[2]] = cur
+            counts[(fr[2], cur)] = counts.get((fr[2], cur), 0) + 1
+            lap = max(lap, counts[(fr[2], cur)])
+        seen[cur] = lap
+        out.append(cur)
+    return out
 
 
 # two places a mosaic movie steps between lap after lap are two tiles (not a drifted copy) when at least this far apart,
@@ -14209,15 +14308,20 @@ def lap_of(u):
     frame (a run of frames at one slot counts once), the most over its filters; 1 for a pass that never comes back."""
     if "lap_of" in u:
         return u["lap_of"]
+    u["lap_of"] = _laps(u, slots(u) if u["frames"] else [])
+    return u["lap_of"]
+
+
+def _laps(u, where):
+    """(lap_of) the lap of each frame of pass u, its slots being where."""
     runs, lap, out = {}, 1, []
-    for fr, i in zip(u["frames"], slots(u) if u["frames"] else []):
+    for fr, i in zip(u["frames"], where):
         if i is not None:
             seq = runs.setdefault(fr[2], [])
             if not seq or seq[-1] != i:
                 seq.append(i)
                 lap = max(lap, seq.count(i))
         out.append(lap)
-    u["lap_of"] = out
     return out
 
 
@@ -14364,7 +14468,7 @@ LAP_EVEN = 0.5           # ... and a step is an exposure only when the parts agr
 LAP_FREE = 0.12         # log: a step smaller than this (about 12% either way) is the scene's own change, kept as it is.
                          # Taken out lap after lap, the slow brightening of the 2013 hexagon movie's places (2-5% a lap,
                          # more at some places than others) left them up to twice as bright as each other by its end
-LAP_RULE = "g3s"         # in the pictures' names: these gains, the base drawn under the picture, and whole colour sets (set_laps)
+LAP_RULE = "g3w"         # in the pictures' names: these gains, the base drawn under the picture, and whole colour sets (set_laps)
 
 
 def _lap_prev(u):
@@ -14682,6 +14786,59 @@ def clipped_pointings(u, tiles):
     return low
 
 
+LEFT_COVERED = 0.85    # of a tile: a place's copy that newer copies of other places cover this much of is left out of
+                       # a mosaic movie's picture, when no lap takes its place and theirs both (left_behind). What shows
+                       # of it is a strip along the newer panel's edge. (At 2/3 a ring scan whose pointings fall a
+                       # third of a frame differently every lap lost a third of a panel each time, and the picture's
+                       # outline came and went from frame to frame: 049SA FIRMAP020 lost Saturn's top at frame 11)
+
+
+def _lap_mates(u):
+    """The pairs of slots of pass u that one lap takes both of (two tiles of its raster)."""
+    if "lap_mates" not in u:
+        took = {}
+        for i, lap in zip(slots(u), lap_of(u)):
+            if i is not None:
+                took.setdefault(lap, set()).add(i)
+        u["lap_mates"] = {(a, b) for v in took.values() for a in v for b in v if a != b}
+    return u["lap_mates"]
+
+
+def left_behind(u, n, keep):
+    """(rolling_layout) The tiles (n) of keep, a mosaic movie's picture at frame n (each place's newest copies), that the
+    picture leaves out: a copy that newer copies of its filter at other places cover LEFT_COVERED of or more, when no
+    lap of the pass takes its place and theirs both (_lap_mates). Two places a lap takes together are two tiles of
+    the raster, however much they share. Two that never are, one lying mostly over the other, are one spot looked at
+    in different laps (the raster moved a little, or a ring scan's pointings fall a little differently every lap), and
+    the older panel's edge stayed out beside the newer one over it: a mosaic of three panels read as four, or two as
+    three (Sam 12-10: "2 panels occupying the same spot").
+    (A place the camera stops coming back to keeps its last copy, however old: leaving it out after two laps cut the
+    2016 north pole movie's hexagon in half, 251SA NPOLMOV001, where the old panel beside the new ones reads well.)"""
+    where, mates, gone = slots(u), _lap_mates(u), set()
+    by = {}
+    for t in keep:
+        if t["n"] not in gone and "offset" in t and where[t["n"]] is not None:
+            by.setdefault(t["filter"], []).append(t)
+    G = 24
+    for mine in by.values():
+        mine.sort(key=lambda t: -t["n"])
+        for k, t in enumerate(mine):
+            a = where[t["n"]]
+            over = [q for q in mine[:k] if q["n"] not in gone and where[q["n"]] != a and (a, where[q["n"]]) not in mates]
+            if not over:
+                continue
+            x0, y0 = t["offset"][0] + t["box"][0], t["offset"][1] + t["box"][1]
+            xs = x0 + (np.arange(G) + 0.5) * t["box"][2] / G
+            ys = y0 + (np.arange(G) + 0.5) * t["box"][3] / G
+            hit = np.zeros((G, G), bool)
+            for q in over:
+                qx, qy = q["offset"][0] + q["box"][0], q["offset"][1] + q["box"][1]
+                hit |= ((ys >= qy) & (ys < qy + q["box"][3]))[:, None] & ((xs >= qx) & (xs < qx + q["box"][2]))[None, :]
+            if hit.mean() >= LEFT_COVERED:
+                gone.add(t["n"])
+    return gone
+
+
 def rolling_layout(u, n, cache, laps=1, made_only=False, skipped=None, fade=(0, 0)):
     """What a mosaic movie (a raster repeated over the same places: kind "mosaic_movie") shows at frame n, in the
     form of layout(): every place's newest tile of each filter taken by then, so the mosaic never empties when a
@@ -14763,6 +14920,9 @@ def rolling_layout(u, n, cache, laps=1, made_only=False, skipped=None, fade=(0, 
         seen[key] = seen.get(key, 0) + 1
         keep.append(t)
     keep += [t for key, t in spare.items() if not seen.get(key)]
+    # ... less the copies an older lap left where the camera no longer goes (left_behind)
+    gone = left_behind(u, n, keep)
+    keep = [t for t in keep if t["n"] not in gone]
     # a copy the camera saturated much more than the picture's other tiles of its filter goes under them (clipped_under)
     # (every filter of that pointing alike: one band under and the others over put the pole's eye in two places, a
     # blue spot at 05:32 on the 2017-04-26 north pole movie)

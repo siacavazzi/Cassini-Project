@@ -67,7 +67,9 @@ for n in range(N):
     a = pic(data)
     assert rep["fade"] == list(FADE), rep
     if n >= 1:
-        assert calls in ([], [2]), (n, calls)   # still grown a tile at a time (or the time-lapse's filter mosaic reused)
+        # a lap's places come in a tile at a time; a place taken again is drawn with the others from nothing (or the
+        # time-lapse's filter mosaic reused)
+        assert calls in ([], [2], [2] * 4), (n, calls)
     got = middles(a)
     for place in range(min(4, n + 1)):
         newest = max(j for j in range(n + 1) if j % 4 == place)
