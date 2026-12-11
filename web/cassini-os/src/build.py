@@ -906,6 +906,14 @@ for camera, rows in nm.items():
         pairs[f"{camera[3]}:{first}/{filters[len(first):]}"] = wavelength
 assert study.count("/*FILTER_NM*/{}") == 1
 study = study.replace("/*FILTER_NM*/{}", json.dumps(pairs, separators=(",", ":"), sort_keys=True))
+# the small moons Auto center finds on the picture rather than at SPICE's place (obs_mosaic.SMALL_RADIUS, read from
+# its source: the Movie Editor's Stabilize leaves their frames where the centring put them, movieedit.html SMALL_BODIES)
+import ast
+_om = ast.parse(open(os.path.join(HERE, "..", "..", "frames", "obs_mosaic.py")).read())
+small = next(sorted(ast.literal_eval(n.value)) for n in _om.body
+             if isinstance(n, ast.Assign) and any(getattr(t, "id", "") == "SMALL_RADIUS" for t in n.targets))
+assert study.count("/*SMALL_BODIES*/[]") == 1
+study = study.replace("/*SMALL_BODIES*/[]", json.dumps(small))
 # loading screen (loading.html): its style joins the head's, its overlay goes into #app, and its script runs after the
 # viewer's (it reads yearReady and the viewer's three.js); the facts come from loading-facts.json
 loading = open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])), "loading.html")).read()

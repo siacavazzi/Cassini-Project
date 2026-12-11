@@ -1,0 +1,8 @@
+jupiter {"listed":14,"cams":"N","sum":"14 of 14 frames in the movie · 50 more play as the picture before them","sel":"N1355252338_3"}
+ok jupiter: 14 steps looked at
+ok jupiter: 0 of 14 steps show the same picture as the step before
+hexagon {"listed":21,"cams":"W","sum":"21 of 21 frames in the movie · 139 more play as the picture before them","sel":"W1732751913_1"}
+ok hexagon: 20 steps looked at
+ok hexagon: 0 of 20 steps show the same picture as the step before
+ok W only after the other camera: 19 listed, "19 of 19 frames in the movie · 1 more play as the picture before them"
+ok N only after the other camera: 8 listed, "8 of 8 frames in the movie · 15 more play as the picture before them"

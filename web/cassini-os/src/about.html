@@ -110,8 +110,8 @@ body.phone #about nav { flex-direction: row; border-right: 0; border-bottom: 1px
     const v = ver.server, el = $("aver");
     const old = v && v.page && BUILD && v.page !== BUILD;
     el.textContent = v ? `Version ${v.version}${old ? " · reload for the newest" : ""}` : BUILD ? `Build ${BUILD}` : "";
-    el.title = v ? [`Site ${v.site ? v.site.commit + " " + v.site.subject : "unknown"}`,
-      window.cassiniPublic ? `Pictures ${v.server_version}` : `Frame server ${v.server_version}${v.server_current ? "" : " (restart pending)"}`, `Page build ${BUILD || "none"}`].join("\n") : "";
+    el.title = v ? [`Site ${v.site ? v.site.commit : "unknown"}`,
+      window.cassiniPublic ? `Pictures ${v.server_version}` : `Server ${v.server_version}${v.server_current ? "" : " (restart pending)"}`, `Page build ${BUILD || "none"}`].join("\n") : "";
   }
   ver.ready = fetch(`${FRAMES}/version.json`, { cache: "no-store" }).then(r => r.ok ? r.json() : null, () => null)
     .then(v => { ver.server = v; showVersion(); return ver; });

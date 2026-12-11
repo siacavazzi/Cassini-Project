@@ -861,7 +861,7 @@ body.idle .win.full .titlebar { opacity: 0; }
   <section class="win frame img camwin" id="imgcard" data-cam="N" aria-label="Narrow-angle Camera">
     <div class="titlebar"><span class="lights"><button class="close" aria-label="Close">×</button><button class="min" aria-label="Minimize">–</button><button class="zoom" aria-label="Zoom">+</button></span>Narrow-angle Camera</div>
     <div class="body">
-      <div class="well"><div class="wellmsg"><b>No signal</b>Waiting for the frame server</div><img class="shot" alt="" crossorigin="anonymous"><span class="shottag"></span><span class="kindtag"></span></div>
+      <div class="well"><div class="wellmsg"><b>No signal</b>Waiting for pictures</div><img class="shot" alt="" crossorigin="anonymous"><span class="shottag"></span><span class="kindtag"></span></div>
       <div class="chans" aria-label="Filter channels"></div>
       <div class="capline">
         <div class="cap1"><span data-f="target"></span><span data-f="range"></span><span class="capstat"><span class="led"></span><span data-f="status">Camera</span></span></div>
@@ -879,7 +879,7 @@ body.idle .win.full .titlebar { opacity: 0; }
   <section class="win frame img camwin" id="wacard" data-cam="W" aria-label="Wide-angle Camera">
     <div class="titlebar"><span class="lights"><button class="close" aria-label="Close">×</button><button class="min" aria-label="Minimize">–</button><button class="zoom" aria-label="Zoom">+</button></span>Wide-angle Camera</div>
     <div class="body">
-      <div class="well"><div class="wellmsg"><b>No signal</b>Waiting for the frame server</div><img class="shot" alt="" crossorigin="anonymous"><span class="shottag"></span><span class="kindtag"></span></div>
+      <div class="well"><div class="wellmsg"><b>No signal</b>Waiting for pictures</div><img class="shot" alt="" crossorigin="anonymous"><span class="shottag"></span><span class="kindtag"></span></div>
       <div class="chans" aria-label="Filter channels"></div>
       <div class="capline">
         <div class="cap1"><span data-f="target"></span><span data-f="range"></span><span class="capstat"><span class="led"></span><span data-f="status">Camera</span></span></div>
@@ -957,7 +957,7 @@ body.idle .win.full .titlebar { opacity: 0; }
       </div>
     </div>
     <div id="focusrow" aria-label="Center the view on"></div>
-    <div class="statusbar"><span>Positions from Cassini's SPICE kernels (J2000). LCD lanes: narrow-angle (NAC) and wide-angle (WAC) frames colored by filter; RGB marks frames that belong to a red, green and blue set.</span><span id="pnote" hidden></span><b id="sbar">—</b></div>
+    <div class="statusbar"><span>Positions from NASA's SPICE flight data. Timeline lanes: narrow-angle (NAC) and wide-angle (WAC) pictures colored by filter; RGB marks pictures that belong to a red, green and blue set.</span><span id="pnote" hidden></span><b id="sbar">—</b></div>
   </div>
 
   <div id="loading"><div>Starting Cassini OS<br>Loading trajectories<div class="bar"></div></div></div>
@@ -1442,7 +1442,7 @@ function targetLabel(k) {
     });
     const ms = picks.filter(e => e.kind === "milestone").length;
     $("mfoot").textContent = `${picks.length} moments, ${ms} milestone${ms === 1 ? "" : "s"}` + (cassiniSlice.spans ? ` · ${cassiniSlice.label} only` : "");
-    if (cassiniSlice.spans) $("mfoot").title = `The picture cache holds ${cassiniSlice.label} (a slice); Settings > Playback shows the whole mission`;
+    if (cassiniSlice.spans) $("mfoot").title = `Pictures are available for ${cassiniSlice.label} only`;
     const go = $("gomenu");
     for (const n of FOCUS_LIST) { const li = document.createElement("li"); li.innerHTML = `<button data-act="go" data-body="${n}">${titleCase(n)}</button>`; go.appendChild(li); }
   };
@@ -2255,7 +2255,7 @@ function targetLabel(k) {
   // the menu: Auto center for this window, and while the window is in a pass, how that pass plays (Auto follows the
   // server's call; Mosaic, Movie and Mosaic movie hold for that pass). The feed fills it in (sync) and acts on it
   // (onCenter, onMode)
-  const PASS_MODES = [["auto", "Auto", "the server's call"], ["mosaic", "Mosaic", "build it tile by tile"],
+  const PASS_MODES = [["auto", "Auto", "chosen for each pass"], ["mosaic", "Mosaic", "build it tile by tile"],
     ["movie", "Movie", "its frames in place"], ["mosaic_movie", "Mosaic movie", "each place's newest tile, lap after lap"]];
   // the movie's steadying under Auto center (Settings > Movie, for every window): [setting, its smoothing, label, slider min, max, step]
   const MOVIE_STEADY = [["movies.stabilize", "movies.stabilizeSmooth", "Stabilize movies", 4, 60, 4],
@@ -3079,8 +3079,8 @@ function targetLabel(k) {
           if (want && want.key === v.key) {
             shownKey = v.key; shown = v;
             fetch(`${FRAMES}/health`).then(r => r.ok, () => false).then(up => noFrame(up
-              ? `<b>No frame</b>${catalog.id[v.k]} is not in the archive`
-              : `<b>No signal</b>Frame server offline<br>run web/frames/frame_server.py`, true));
+              ? `<b>No picture</b>This picture is not available`
+              : `<b>No signal</b>Cannot reach the server`, true));
           }
         }
         pump();
@@ -3697,7 +3697,7 @@ function targetLabel(k) {
     function openMosaic() {
       if (!lone()) return;
       const k = lastK, id = passLast(k), info = passInfo(k);
-      hold1([{ kind: "mosaic", mid: id, label: `Mosaic · ${catalog.obs[k]}`, url: sz => P(`${FRAMES}/frames/mosaic/${id}.webp?size=${sz}&force=1${look()}`),
+      hold1([{ kind: "mosaic", mid: id, label: "Whole mosaic", url: sz => P(`${FRAMES}/frames/mosaic/${id}.webp?size=${sz}&force=1${look()}`),
         tag: "THE PASS'S WHOLE MOSAIC", shot: catalog.obs[k],
         lines: { ...liveLines(), colour: info ? `Mosaic of the pass's ${info[4]} frames` : "Mosaic of the pass" } }]);
       lone();
@@ -4472,7 +4472,7 @@ function targetLabel(k) {
   let maxBehind = BEHIND_DEFAULT, paced = 1;
   if (SETTINGS) {
     maxBehind = +SETTINGS.define({ key: "playback.maxBehind", section: "Playback", label: "Pictures a window may fall behind",
-      hint: "When the frame server cannot make pictures as fast as the timeline passes them (a mosaic movie nobody has watched yet), the timeline slows down in proportion so each camera window stays within this many frames of the clock. 0 = never slow down.",
+      hint: "When pictures cannot load as fast as the timeline passes them, the timeline slows down in proportion so each camera window stays within this many frames of the clock. 0 = never slow down.",
       type: "range", value: BEHIND_DEFAULT, min: 0, max: 10, step: 1, unit: "frames" });
     if (!isFinite(maxBehind)) maxBehind = BEHIND_DEFAULT;
     SETTINGS.on("playback.maxBehind", v => { maxBehind = +v || 0; });
@@ -4502,7 +4502,7 @@ function targetLabel(k) {
   // pictures straight back. All the way right = always load.
   if (SETTINGS) SETTINGS.define({ key: "playback.picturesUpTo", section: "Playback", label: "Load pictures up to", type: "range", log: true,
       value: 86400, min: 60, max: cassiniSpeed.max, stops: cassiniSpeed.stops.filter(v => v >= 60), format: v => v >= cassiniSpeed.max ? "any speed" : cassiniSpeed.label(v),
-      hint: "Faster than this, the camera windows stop loading pictures (no frame server keeps up) and the timeline plays at the full speed; they show the picture of the moment again as soon as you slow down, pause or scrub. The time warp arrows and the speed slider's track are dimmer past this point. All the way right = always load." });
+      hint: "Faster than this, the camera windows stop loading pictures (the connection cannot keep up) and the timeline plays at the full speed; they show the picture of the moment again as soon as you slow down, pause or scrub. The time warp arrows and the speed slider's track are dimmer past this point. All the way right = always load." });
   function picturesCap() { return +S.get("playback.picturesUpTo") || 86400; }
   function tooFast() {
     const cap = picturesCap();

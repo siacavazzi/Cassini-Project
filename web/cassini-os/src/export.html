@@ -100,17 +100,17 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
     D({ key: "export.size", label: "Picture size", type: "choice", value: 1024, options: [[512, "512 px"], [1024, "1024 px"], ...(PUBLIC_AT_START ? [] : [[2048, "Up to 2048 px"]])],
         hint: "Pixels per camera in an exported film; 1024 is a full Cassini frame. Up to 2048, mosaics are drawn up to that size, each only as big as its pass has detail for." });
     D({ key: "export.full", label: "Mosaics at full resolution", type: "toggle", value: false,
-        hint: "Picture size Full: a mosaic or mosaic movie keeps every pixel its frames took (up to 4096 px a side) instead of fitting 1024. Extra work on the frame server, made only when asked for: pre-process the stretch first." });
+        hint: "Picture size Full: a mosaic or mosaic movie keeps every pixel its frames took (up to 4096 px a side) instead of fitting 1024. Extra work for the server, made only when asked for: pre-process the stretch first." });
     D({ key: "export.sound", label: "Sound", type: "toggle", value: false, was: [true], hint: "Exported films carry the picture sounds, set as in Settings > Sound." });
     D({ key: "export.boomerang", label: "Boomerang", type: "toggle", value: false,
         hint: "The film plays forward, then back to its first picture: twice as long, good for a movie of a few frames. Suggested when a film would last under a second." });
     D({ key: "export.hdr", label: "HDR film", type: "toggle", value: false,
-        hint: "The film as HDR video (HEVC, HDR10): the bright parts the usual film rolls off at white (lit rings, bright limbs, glare) shine brighter than white on an HDR screen (an iPhone, a recent Mac or TV). Made by the frame server; plays as the usual film's brightness on other screens only where the player tone maps it, so keep it off for films meant for anywhere." });
+        hint: "The film as HDR video (HEVC, HDR10): the bright parts the usual film rolls off at white (lit rings, bright limbs, glare) shine brighter than white on an HDR screen (an iPhone, a recent Mac or TV). Made by the server; plays as the usual film's brightness on other screens only where the player tone maps it, so keep it off for films meant for anywhere." });
     D({ key: "export.view", label: "3D view beside the pictures", type: "toggle", value: false,
         hint: "The film gets a square pane beside the pictures with the 3D view at the moment of each picture: Cassini, its camera cones, the bodies, orbits and labels, drawn the way the page draws them (the view as you have set it: the follow camera, or your own). Made in this browser; the page's view jumps along while it is made." });
     D({ key: "export.caption", label: "Captions", type: "toggle", value: true, hint: "A strip under each camera with the time, target, filters and kind of picture." });
     D({ key: "export.local", label: "Make films on this computer", type: "toggle", value: true,
-        hint: "The film is put together and encoded by this browser from the pictures the frame server already has (and the movie steps worked out here), so making it costs the server nothing but the pictures. Off, or at sizes above 1024, Mosaics at full resolution or in a browser that cannot encode video, the frame server makes it." });
+        hint: "The film is put together and encoded by this browser from the pictures the server already has (and the movie steps worked out here), so making it costs the server nothing but the pictures. Off, or at sizes above 1024, Mosaics at full resolution or in a browser that cannot encode video, the server makes it." });
   }
   const opt = (k, d) => (S && S.get(k) !== undefined ? S.get(k) : d);
   const setOpt = (k, v) => { if (S) S.set(k, v); };
@@ -121,8 +121,8 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
   const PUB = () => !!window.cassiniPublic || document.documentElement.classList.contains("public");
   const PUBLIC_MOST = 1024;
   const PL = () => window.cassiniPlanLocal;
-  const NO_PLAN = "This page cannot plan films yet (its film planner is missing).";
-  const NO_CODEC = "This browser cannot make films: it has no video encoder (WebCodecs). A recent Chrome, Edge or Safari can.";
+  const NO_PLAN = "Films cannot be made here yet.";
+  const NO_CODEC = "This browser cannot make films: it has no video encoder. A recent Chrome, Edge or Safari can.";
   // a film key's options as the planner takes them (export.py options: every value a string, as parse_qs gives it)
   const optionsOf = key => Object.fromEntries(new URLSearchParams(key));
   // the film's plan (export.py plan + public_plan): the page's own on the public site, else the frame server's.
@@ -130,11 +130,11 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
   async function planOf(key) {
     if (PUB()) {
       if (!PL() || !PL().plan) return { ok: false, error: NO_PLAN };
-      try { const p = await PL().plan(optionsOf(key)); return p && !p.error ? { ok: true, plan: p } : { ok: false, error: (p && p.error) || "The page cannot plan that film." }; }
-      catch (err) { return { ok: false, error: `The page cannot plan that film: ${err.message || err}` }; }
+      try { const p = await PL().plan(optionsOf(key)); return p && !p.error ? { ok: true, plan: p } : { ok: false, error: window.cassiniPlain(p && p.error, "The page cannot plan that film.") }; }
+      catch (err) { return { ok: false, error: window.cassiniPlain(err, "The page cannot plan that film.") }; }
     }
     const r = await fetch(`${FRAMES}/export/plan.json?${key}`), p = await r.json();
-    return r.ok ? { ok: true, plan: p } : { ok: false, error: p.error || "The server cannot plan that film." };
+    return r.ok ? { ok: true, plan: p } : { ok: false, error: window.cassiniPlain(p.error, "The server cannot plan that film.") };
   }
   // Even out's change for each picture of a film (export.py levels "even"): the page's own on the public site
   // (levels-local.js, over the plan's pictures), else measured by the frame server (/export/levels.json), asked again
@@ -367,7 +367,7 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
         $("exsum").innerHTML = p.count ? `${p.count.toLocaleString()} pictures (NAC ${n.N.toLocaleString()}, WAC ${n.W.toLocaleString()}) · film ${fmtDur(p.seconds)} at ${p.width + (viewOn() ? viewPane(p) : 0)}×${p.height}${viewOn() ? " with the 3D view" : ""} · about ${mb.toFixed(mb < 10 ? 1 : 0)} MB${p.seconds > SOUND_MOST ? " · without sound (over 30 min)" : ""}${edited}${boom}${long}${fullNote(p.full)}` : `<span class="warn">No pictures in this stretch.</span>`;
         $("exgo").disabled = !p.count;
         if (PUB() && p.count && !(await videoCodec(p.width, p.height))) { $("exsum").innerHTML += `<br><span class="warn">${NO_CODEC}</span>`; $("exgo").disabled = true; }
-      } catch (err) { $("exsum").innerHTML = `<span class="warn">${PUB() ? `Could not plan the film: ${err.message || err}` : `No frame server at ${FRAMES}.`}</span>`; }
+      } catch (err) { $("exsum").innerHTML = `<span class="warn">${window.cassiniPlain(err, "Could not plan the film.")}</span>`; }
     }, 250);
   }
 
@@ -414,7 +414,7 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
       X.job = job;
       if (opt("export.sound", false) && !job.audio && job.state !== "failed") soundtrack(job.id, plan);
       follow(job);
-    } catch (err) { setState("No frame server.", 0); }
+    } catch (err) { setState(window.cassiniPlain(err, "Cannot reach the server."), 0); }
   }
   function setState(text, frac) { $("exstate").textContent = text; $("exbar").firstElementChild.style.width = `${(frac * 100).toFixed(1)}%`; }
   function follow(job) {
@@ -424,7 +424,7 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
     // done or failed: Export can be pressed again while the plan shown is still this stretch's
     if (job.state === "done" || job.state === "failed") $("exgo").disabled = !(X.plan && X.plan.count && X.planKey === params());
     if (job.state === "done") return done(job);
-    if (job.state === "failed") return setState(`Failed: ${job.error || "see the server log"}`, 0);
+    if (job.state === "failed") return setState(window.cassiniPlain(job.error, "The film could not be made."), 0);
     const frac = job.total ? job.done / job.total : 0;
     setState(job.state === "queued" ? "Waiting for the film before it…" : job.state === "sound" ? "Adding the sound…"
       : `${job.done.toLocaleString()} of ${job.total.toLocaleString()} pictures${job.eta != null ? ` · ${fmtDur(job.eta)} left` : ""}`, frac * 0.97);
@@ -609,8 +609,20 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
   const onHost = src => (/^https?:/.test(src) ? src : `${FRAMES}${src}`);
   // plain: a picture shown on its own as it is (the stand-in when the server does not centre it, 404); cut: the
   // film's key (its Movie Editor choices), else the editor's now
+  // Stabilize for a film of every frame on its own (the Movie Editor's Pictures processed or raw, its stabilize=; else
+  // Auto center): each frame placed by SPICE, raw ones as the archive frame placed (off=all&center=1, the camera windows'
+  // Raw); null for a film of any other pictures. Its moves to the movie passes' steady places come as nudges (framing)
+  const stillsOn = (cut = cutNow()) => {
+    const p = /[&?]pictures=(\w+)/.exec(cut);
+    if (!p || (p[1] !== "processed" && p[1] !== "raw")) return null;
+    const m = /[&?]stabilize=([01])/.exec(cut);
+    return m ? m[1] === "1" : centreOn(cut);
+  };
   function pictureUrl(kind, src, size, plain, cut) {
-    const sep = src.includes("?") ? "&" : "?", center = centreOn(cut), look = window.cassiniLook({ center: center && !plain && (kind === "color" || kind === "processed") }),
+    const still = stillsOn(cut);
+    if (kind === "frame" && still && !plain && /^\/frames\/[^/?]+\.webp$/.test(src) && /[&?]pictures=raw/.test(cut ?? cutNow()))
+      return publicUrl(`${onHost(src.replace(/^\/frames\//, "/frames/processed/"))}?size=${size}&off=all&center=1`);
+    const sep = src.includes("?") ? "&" : "?", center = still ?? centreOn(cut), look = window.cassiniLook({ center: center && !plain && (kind === "color" || kind === "processed") }),
       style = window.cassiniMovieStyle ? window.cassiniMovieStyle({ center }) : "";
     if (kind === "movie") return publicUrl(`${onHost(src)}${sep}size=${size}&color=1${style}${look}`);
     if (kind === "rolling") return publicUrl(`${onHost(src)}${sep}size=${size}${style}${look}${wholeLaps(cut) ? "&whole=1" : ""}`);
@@ -866,7 +878,7 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
     if (!vc) { setState(NO_CODEC, 0); return null; }
     let space = null, viewEts = null;
     if (VW) {
-      try { space = spaceView(VW); } catch (err) { setState(`The 3D view cannot be drawn here: ${err.message || err}`, 0); return null; }
+      try { space = spaceView(VW); } catch (err) { setState(window.cassiniPlain(err, "The 3D view cannot be drawn in this browser."), 0); return null; }
     }
     // the soundtrack first (the live sound's synth, offline, as soundtrack makes it), so the film is written in one go
     let sound = null;
@@ -1031,13 +1043,13 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
       if (space) space.end();
       try { if (shown) shown.vf.close(); venc.close(); } catch (e) {}
       console.warn("export here", err);
-      setState(noRoom(err) ? NO_ROOM : `Failed here: ${err.message || err}`, 0);
+      setState(noRoom(err) ? NO_ROOM : window.cassiniPlain(err, "The film could not be made."), 0);
       return null;
     }
     // (the film whole, once more: where a film too big for the browser's memory is refused when the making was not)
     let blob;
     try { blob = new Blob([lastHeld(target.buffer, lastHold / 1e6)], { type: "video/mp4" }); }
-    catch (err) { console.warn("export here", err); setState(noRoom(err) ? NO_ROOM : `Failed here: ${err.message || err}`, 0); return null; }
+    catch (err) { console.warn("export here", err); setState(noRoom(err) ? NO_ROOM : window.cassiniPlain(err, "The film could not be made."), 0); return null; }
     const took = (performance.now() - t0) / 1000;
     return { blob, took, audio: !!ac, made: { kinds, codec: vc.codec, audio: ac ? ac.codec : null, seconds: took, bytes: blob.size, frames: at, width: W, height: H, view: !!VW,
       ...(viewEts ? { views: viewEts.length, viewOff: viewEts.reduce((m, [a, b]) => Math.max(m, Math.abs(a - b)), 0), viewSpan: viewEts.length ? viewEts.reduce((m, v) => Math.max(m, v[1]), -Infinity) - viewEts.reduce((m, v) => Math.min(m, v[1]), Infinity) : 0 } : {}) } };
@@ -1076,7 +1088,7 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
   async function makeFilm(key, ui = {}) {
     ui = { alive: ui.alive || (() => true), tell: ui.tell || (() => {}) };
     ui.tell("Planning the film…", 0);
-    const got = await planOf(key).catch(err => ({ ok: false, error: String(err.message || err) }));
+    const got = await planOf(key).catch(err => ({ ok: false, error: window.cassiniPlain(err, "Could not plan the film.") }));
     if (!got.ok) return { error: got.error };
     const plan = got.plan, F = filmOf(key);
     if (!plan.count) return { error: "No pictures in this stretch." };
