@@ -514,6 +514,7 @@ def plan(opt, cache=None, work=False, progress=None):
                 **({"full": full} if full else {}), **({"boomerang": forward} if forward else {}))
 
 
+NO_TILE = "no tile yet"   # Pictures.picture's what for a mosaic movie frame before its pass draws a tile: the picture before holds
 NATIVE_KINDS = ("mosaic", "rolling")   # the tries drawn at native resolution at Full (Pictures.picture)
 
 
@@ -1052,13 +1053,37 @@ class Pictures:
                                        fade=(self.movie.get("fade", 0), self.movie.get("persist", 0)))
         return (made[0], "mosaic movie") if made and made[0] else None
 
+    def no_tile(self, arg):
+        """Whether mosaic movie frame arg comes before its pass draws any tile (obs_mosaic.rolling_layout: a colour
+        pass's first place's set not whole yet; the frame server's 404 "no tile placed yet", resolve._no_tile). Such a
+        frame is no picture of a film: shown as taken it was a full-size grey tile between whole-disk mosaics (the
+        2000 Jupiter ATM 2x2s' first laps and the PORTRAIT's 180 polarizer frames: 361 of a 2,093-picture film)."""
+        import obs_mosaic
+        try:
+            found = obs_mosaic.unit_of(arg)
+            if not found or found[1] < 0 or found[0].get("kind") != "mosaic_movie":
+                return False
+            u, n = found
+            if obs_mosaic._plan_if_made(u, self.cache) is None:
+                obs_mosaic.plan(u, self.cache)
+            skipped = []
+            made = obs_mosaic.rolling_layout(u, n, self.cache, self.movie["laps"], made_only=True, skipped=skipped,
+                                             fade=(self.movie.get("fade", 0), self.movie.get("persist", 0)))
+            return not made and not skipped
+        except Exception as err:   # a pass the cache cannot answer for: the frame's tries as before
+            print(f"export: no tile check of {arg}: {type(err).__name__}: {err}", flush=True)
+            return False
+
     def picture(self, e, size, full=False, cap=None):
         """The picture for plan entry e as RGB over black, size px on its longest side, and what it is. full: a
         mosaic is drawn at native resolution (native); cap: up to that size, at its pass's bucket (canvas); any
-        other picture made at 1024 and enlarged."""
+        other picture made at 1024 and enlarged. A mosaic movie's frame before its pass has drawn any tile has no
+        picture (None, NO_TILE): the film holds the picture before it, never the raw tile (Pictures.no_tile)."""
         for kind, arg in e["try"]:
             try:
                 calibration.hdr_note_served(None, None)
+                if kind == "rolling" and self.no_tile(arg):
+                    return None, NO_TILE
                 if (full or cap) and kind in NATIVE_KINDS:
                     made = self.native(kind, arg, size) if full else self.canvas(kind, arg, cap)
                     if made:
@@ -1344,6 +1369,12 @@ def render(opt, p, pictures, path, progress=lambda done, total: None, workers=3)
                     im = studio_look.apply(im, its, evs[n])
                 if im is not None and stops is not None:
                     im.info["hdr"] = stops
+                # a mosaic movie's frame before its pass has drawn a tile: the picture up stays longer (as a frame
+                # whose tile changes nothing, rolling_runs), never the raw tile in its place
+                if what == NO_TILE:
+                    film.hold(e["frames"])
+                    progress(n + 1, len(pics))
+                    continue
                 # a mosaic stays up while its observation goes on: the pass's other frames (another filter, a frame
                 # that is not a tile) would otherwise flash in and out between its tiles
                 if what in ("mosaic", "mosaic movie"):

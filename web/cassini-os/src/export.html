@@ -484,12 +484,13 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
   }
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   // a picture, waited for while the server makes it (503), as the server's own export waits; null when there is none
-  async function fetchPicture(url, stop) {
+  // (why: gets the refusal's text, NO_TILE's test)
+  async function fetchPicture(url, stop, why) {
     for (let wait = 500; !stop.done; wait = Math.min(4000, wait * 1.5)) {
       let r;
       try { r = await fetch(url); } catch (e) { await sleep(wait); continue; }
       if (r.status === 503 || r.status === 429) { await sleep(wait); continue; }
-      if (!r.ok) return null;
+      if (!r.ok) { if (why) why.text = await r.text().catch(() => ""); return null; }
       try { return await createImageBitmap(await r.blob()); } catch (e) { return null; }
     }
     return null;
@@ -523,12 +524,18 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
     URL.revokeObjectURL(u);
     return out ? createImageBitmap(out) : null;
   }
+  // the frame server's refusal of a mosaic movie's frame before its pass draws any tile (obs_mosaic.rolling_webp,
+  // resolve._no_tile): no picture of the film, the one before stays up (export.py Pictures.no_tile, NO_TILE), never
+  // the raw tile (a full-size grey tile between whole-disk mosaics: the 2000 Jupiter ATM 2x2s' first laps)
+  const NO_TILE = /no tile placed yet/i;
   // Pictures.picture: the first of the entry's tries the server has, and what it is
   async function pictureOf(e, size, stop) {
     for (const [kind, src] of e.tries) {
-      const bmp = (kind === "movie" ? await movieHere(e.id, size, stop) : kind === "rolling" ? await rollingHere(e.id, size, stop) : null) || await fetchPicture(pictureUrl(kind, src, size), stop)
+      const why = {};
+      const bmp = (kind === "movie" ? await movieHere(e.id, size, stop) : kind === "rolling" ? await rollingHere(e.id, size, stop) : null) || await fetchPicture(pictureUrl(kind, src, size), stop, why)
         || (pictureUrl(kind, src, size, true) !== pictureUrl(kind, src, size) ? await fetchPicture(pictureUrl(kind, src, size, true), stop) : null);
       if (bmp) return { bmp, what: WHAT[kind] };
+      if (kind === "rolling" && NO_TILE.test(why.text || "")) return { bmp: null, what: "", noTile: true };
     }
     return { bmp: null, what: "" };
   }
@@ -740,10 +747,11 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
         kinds[what || "none"] = (kinds[what || "none"] || 0) + 1;
         // a mosaic stays up while its observation goes on (render's building)
         let held = false;
-        if (what === "mosaic" || what === "mosaic movie") building[e.cam] = e.obs;
+        if (got.noTile) { held = true; kinds["no tile yet"] = (kinds["no tile yet"] || 0) + 1; }
+        else if (what === "mosaic" || what === "mosaic movie") building[e.cam] = e.obs;
         else if (building[e.cam] === e.obs && e.obs) held = true;
         else delete building[e.cam];
-        if (held) kinds["held behind mosaic"] = (kinds["held behind mosaic"] || 0) + 1;
+        if (held && !got.noTile) kinds["held behind mosaic"] = (kinds["held behind mosaic"] || 0) + 1;
         else if (same) { kinds["same picture as before"] = (kinds["same picture as before"] || 0) + 1; if (bmp && bmp.close) bmp.close(); }
         else {
           panes[e.cam] = src || "blank";
