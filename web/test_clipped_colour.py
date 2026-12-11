@@ -1,7 +1,9 @@
 """Mosaic colour pictures (obs_mosaic.colour_picture) with a band clipped where another is not: the clipped band is
 filled from the bands that are not (calibration.fill_saturated, read near each pixel), so a patch where red clipped
 and green did not keeps the colour round it instead of turning pink (North Pole map movie, 175SA NPOLMAP001, red
-saturated over 70% of the disk). Bands that do not clip are drawn as before, byte for byte. Synthetic planes.
+saturated over 70% of the disk). A picture of frames the camera saturated (camera_clipped) is never held at the white
+its tile draws a saturated patch at, and reads its ratio only where every band has the picture. Bands that do not
+clip are drawn as before, byte for byte. Synthetic planes.
 Run: python web/test_clipped_colour.py"""
 import os
 import sys
@@ -64,3 +66,33 @@ a = om.colour_picture(u, p, ["RED", "GRN", "BL1"], planes(r4, g4, b4)).astype(in
 c = a[100, 100, :3]
 assert c[0] < c[1], c
 print("a band clipped over most of the picture is filled from the others alone (%s); ok" % (c,))
+
+# a picture of frames the camera saturated (camera_clipped, saturated=True): red saturated over the bright side of a disk (its tile draws that white): the fill is not held at that
+# white, so the bright side keeps the dim side's colour, warm and red over green, not a pink patch along red's clipping
+# (2014-09-14 NREGMOV001: RED saturated over 40% of every frame, the patch drawn 255/205/155 beside 222/200/151)
+r5 = np.tile(np.linspace(150, 222, 200), (200, 1)); g5 = r5 * 0.9; b5 = r5 * 0.68
+r5[:, 140:] = 255
+g5[:, 140:] = np.linspace(205, 215, 60); b5[:, 140:] = np.linspace(155, 162, 60)
+a = om.colour_picture(u, p, ["RED", "GRN", "BL1"], planes(r5, g5, b5), saturated=True).astype(int)
+old = om.colour_picture(u, p, ["RED", "GRN", "BL1"], planes(r5, g5, b5)).astype(int)   # (as drawn before: held)
+for x in (150, 170, 190):
+    c, o, d = a[100, x, :3], old[100, x, :3], a[100, 130, :3]
+    # (the hue of the unclipped side next to it, within 3%; before, red held at white over it)
+    assert c[0] >= c[1] >= c[2] and np.abs(hue(c) - hue(d)).max() < 0.03, (x, c, d)
+    assert np.abs(hue(o) - hue(d)).max() > 0.06, (x, o, d)
+print("a band the camera saturated is filled in the colour round it (%s beside %s; before %s); ok" % (a[100, 170, :3], a[100, 130, :3], old[100, 170, :3]))
+
+# a tile edge beside the clipped band: past the edge red's tile is not there (alpha 0, every band reads 0 there); the
+# ratio is read only where every band has the picture, so the clipped band is not filled black (the vivid green stripe
+# of the 2012 north storm map movie, 176SA NORSTRM001)
+ps = planes(np.where(np.arange(200)[None, :] < 140, 200, 255) + np.zeros((200, 200)), np.full((200, 200), 180.0), np.full((200, 200), 130.0))
+ps[0][:, :40, :] = 0   # red's tile does not reach the left fifth
+a = om.colour_picture(u, p, ["RED", "GRN", "BL1"], ps, saturated=True).astype(int)
+c = a[100, 170, :3]
+assert c[0] >= c[1] >= c[2], c
+print("a band's missing edge is not read as a ratio of 0 (%s); ok" % (c,))
+
+# which pictures: those of a colour frame the camera saturated over SAT_FILL_LEAST of it or more
+assert om.camera_clipped([{"filter": "RED", "saturated": 0.38}, {"filter": "GRN"}], ["RED", "GRN", "BL1"])
+assert not om.camera_clipped([{"filter": "RED", "saturated": 0.003}, {"filter": "CL1", "saturated": 0.9}], ["RED", "GRN", "BL1"])
+print("pictures of frames the camera saturated are the ones filled unheld; ok")
