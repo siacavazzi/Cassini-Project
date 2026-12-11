@@ -1,0 +1,5 @@
+{
+ "diffrings057-movie": "Control now, not a target. 2 of 234 pictures change: evened033's colour set takes a held black frame of a channel where it took another black frame before; both are star fields on black. Its black frames between the diffuse-ring glow stay as on main, because that glow is drawn flat (sky 41, spread 3) and flat_frame cannot tell it from an empty gray square.",
+ "ioeclipse-d-movie": "Control: its black frames sit between empty colour frames drawn as flat gray squares (flat_frame), so they play as on main. Fable (12-11) judged holding them to the gray squares worse.",
+ "pallene139-movie": "scene_dark: on main every sampled frame was black (under MIN_LIT lit pixels), so it measured nothing. Now Saturn's clouds behind Pallene show (raw frames confirm), and frames like frame020 (Pallene alone against the sky, 27 minutes later, drawn as on main) have tiny lit areas next to their stills' brighter own stretch."
+}
