@@ -2231,9 +2231,11 @@ dim parts keep the color the camera measured and only get darker.
 labels, images, iofs = as load_channels; floor = how much of the picture's floor black to take (0 to 1, saturated_floor); glow = how much of its glow black (0 to 1, saturated_glow)
 off_disk = for a color set, a function of its channels' I/F giving where its sky is off its body's disk (a mask, or None),
 asked only when _sky finds under a tenth of the frame is sky (color_image.dim_off_disk)
+not_white = optional function of the picture's shape giving where its white is not taken from (a mask, or None):
+another body smaller than the one the frame shows (color_image.neighbour_disks)
 returns (channels, margin, the channel mix (color_mix) or None), or None when a frame can't be calibrated or there is nothing to draw
 """
-def load_linear(labels, images=None, iofs=None, floor=1.0, glow=1.0, off_disk=None, deep=None):
+def load_linear(labels, images=None, iofs=None, floor=1.0, glow=1.0, off_disk=None, deep=None, not_white=None):
     if images is None:
         images = [lbl.resize_image() for lbl in labels]
     iofs = _calibrated(labels, images, iofs, deep)
@@ -2249,7 +2251,8 @@ def load_linear(labels, images=None, iofs=None, floor=1.0, glow=1.0, off_disk=No
         if disk_sky is not None and disk_sky.mean() > share:
             sky = disk_sky
     levels, margin, white, measured = _balanced_scale(iofs, share, sky=sky, floor=floor, glow=glow,
-                                                      summing=[summing_of(lbl.get_info()) for lbl in labels])
+                                                      summing=[summing_of(lbl.get_info()) for lbl in labels],
+                                                      not_white=None if not_white is None else not_white(iofs[0].shape[:2]))
     if white > 0 and all(overexposed(lbl.get_info()) for lbl in labels):
         # frames the planners exposed past full well on purpose: white from what the camera did not saturate
         white = unsaturated_white(iofs, levels, margin, white,
@@ -2860,7 +2863,8 @@ def noise_floor(skies, sky_percentile=98):
     return max(float(np.percentile(v, sky_percentile) - np.median(v)) for v in skies if v.size) if skies else 0.0
 
 
-def _balanced_scale(iofs, sky_fraction=0.1, sky_percentile=98, sky=None, floor=True, glow=1.0, summing=None):
+def _balanced_scale(iofs, sky_fraction=0.1, sky_percentile=98, sky=None, floor=True, glow=1.0, summing=None,
+                    not_white=None):
     sky = _sky(iofs) if sky is None else sky
     measured = bool(sky.mean() > sky_fraction)
     levels, margin = [0.0] * len(iofs), 0.0
@@ -2878,6 +2882,14 @@ def _balanced_scale(iofs, sky_fraction=0.1, sky_percentile=98, sky=None, floor=T
     lit = ~sky if measured else np.ones(sky.shape, dtype=bool)
     if lit.sum() < 100:
         lit = np.ones(sky.shape, dtype=bool)
+    # ... and not on a smaller body beside the one the frame shows (not_white): a bright icy moon by Titan set the
+    # white, and Titan, a fifth as bright, was drawn a third darker than in the sets either side, an olive Titan
+    # flickering through its movie (139TI SFAD002 with Tethys, N1666108421_1). The moon is still drawn: the shoulder
+    # rolls it off towards white as it does any highlight
+    away = None
+    if not_white is not None and not_white.shape == lit.shape and (lit & ~not_white).sum() >= 100:
+        lit = lit & ~not_white
+        away = ~not_white
     blurred = [cv2.medianBlur(iof - np.float32(black), 3) for iof, black in zip(iofs, blacks)]
     white = max(float(np.percentile(b[lit], WHITE_PCT)) for b in blurred)
     # (the brightest pixel after a 3x3 median at the camera's own pixel size, _despeckled: on a summed frame one of its
@@ -2887,9 +2899,11 @@ def _balanced_scale(iofs, sky_fraction=0.1, sky_percentile=98, sky=None, floor=T
     # few pixels are all there is to show and taken off they lift its noise into a gray veil; between, a blend on a log
     # scale, as the glow black's)
     summing = summing or [1] * len(iofs)
-    brightest = max(float(b.max()) for b in blurred)
+    # (off the neighbour bodies too: the moon's own brightest pixel held the white up as well)
+    brightest = max(float(b.max() if away is None else b[away].max()) for b in blurred)
     if max(summing) > 1:
-        native = max(float(_despeckled(iof - np.float32(black), s).max()) for iof, black, s in zip(iofs, blacks, summing))
+        native = max(float(_despeckled(iof - np.float32(black), s).max() if away is None else
+                           _despeckled(iof - np.float32(black), s)[away].max()) for iof, black, s in zip(iofs, blacks, summing))
         sunlit = _sunlit(iofs)
         brightest = native * sunlit + brightest * (1 - sunlit) if native < brightest else brightest
     white = max(white, brightest / MAX_STRETCH)

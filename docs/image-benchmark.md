@@ -79,6 +79,7 @@ checks (`web/frames/bench_checks/`), on the base and on the candidate:
 | `limb_halo` | items that name it | a black gap then a glow past a lit limb on black sky | saturn-limb-still: 0.185 on e755fd89, 0.031 on main (limit 0.08) |
 | `limb_fringe` | every composite | a band of one strong colour round a body's limb (channels apart there) | titan-dione-composite: 0.18 on 55903d83 (red and gray ring round Titan), 0.0 after (limit 0.05) |
 | `lost_channel` | every composite | a colour set drawn with a channel the downlink lost most of its lit picture (stripes, or drawn gray), where two others could stay | titan-lostline-composite: 0.35 on 55903d83 (white stripes over Titan), its lost frame left out after (limit 0.25) |
+| `body_dimmed` | every composite | the main body drawn dim because a smaller, brighter body beside it set the white | titan-tethys-composite: 0.68 on 55903d83 (olive Titan, Tethys at the edge), 0.98 after (limit 0.8) |
 
 `odd_frame`'s limit is the tight one: a good movie that pans (saturn05, a 3x3 movie whose played frames are each
 a different crop) scores up to 3.3 on today's main, the doubled frame 5.6, the gray flash and the jump between views

@@ -164,6 +164,7 @@
   {"name": "titan-lostline-composite", "kind": "composite", "frame": "N1666107581_1", "group": "hard", "watch": "139TI SFAD002 set whose GRN frame lost a third of its lines (N1666107621_3): Titan in colour from the two whole frames, no white or coloured stripes", "checks": {"clipped_white": {"max": 0.05}}},
   {"name": "titan-lostgray-composite", "kind": "composite", "frame": "N1666107501_1", "group": "hard", "watch": "139TI SFAD002 set whose RED frame lost 80 % (N1666107461_3): Titan in colour from the two whole frames, not drawn gray"},
   {"name": "lostsky-composite", "kind": "composite", "frame": "N1352976842_2", "group": "plain", "watch": "2000 Jupiter set whose frame N1352976842_2 lost 42 % of its lines, all over sky: kept, the set unchanged (lost_on_lit)"},
-  {"name": "lostmost-composite", "kind": "composite", "frame": "W1352540103_2", "group": "plain", "watch": "2000 WAC set whose every frame lost a third or more: none left out (two would not stay), drawn as before, never gray for it"}
+  {"name": "lostmost-composite", "kind": "composite", "frame": "W1352540103_2", "group": "plain", "watch": "2000 WAC set whose every frame lost a third or more: none left out (two would not stay), drawn as before, never gray for it"},
+  {"name": "titan-tethys-composite", "kind": "composite", "frame": "N1666108461_1", "group": "hard", "watch": "Titan with Tethys cut at the frame's edge (139TI SFAD002): Titan as bright and orange as the sets either side, not olive (white from Titan, not Tethys)"}
   ]
 }
