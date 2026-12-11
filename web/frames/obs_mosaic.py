@@ -9818,6 +9818,12 @@ def colour_picture(u, p, colour, planes, away=None, saturated=False):
         w = np.clip((rgb.astype(np.float32) - CLIP_FROM) / (255 - CLIP_FROM), 0, 1)
         w = np.moveaxis(w * w * (3 - 2 * w), -1, 0)
         x = x + w * (np.stack(filled) - x)
+        if saturated and len(planes) == 2:
+            # two filters: green is their mean (calibration.two_bands), so it is the mean of the filled bands, not of
+            # what they read. Left from the readings it stayed as bright as a saturated band that the fill had brought
+            # down, and Titan's haze in a CB3/MT1 mosaic came out mint green (159TI HIGHRES001, MT1 saturated over up
+            # to 95% of a tile)
+            x[1] = (x[0] + x[2]) / 2
         if every is not None:
             every &= np.logical_and.reduce([c >= 255 for c in np.moveaxis(rgb, -1, 0)])
         if mix is not None:
