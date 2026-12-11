@@ -465,7 +465,7 @@ body.phone #mestripin { grid-template-columns: repeat(auto-fill, 72px); grid-aut
     SD.phase = "match"; SD.done = 0; SD.total = pics.length; sideSteady();
     let measured;
     try { measured = await FS.measure(pics, d => { if (n === SD.run) { SD.done = d; sideSteady(); } }); }
-    catch (err) { if (n === SD.run) { SD.phase = ""; SD.error = `Could not steady the movie: ${err.message || err}`; sideSteady(); } return; }
+    catch (err) { if (n === SD.run) { SD.phase = ""; SD.error = window.cassiniPlain(err, "Could not steady the movie."); sideSteady(); } return; }
     if (n !== SD.run) return;
     Object.assign(SD, { pics, ids, measured, phase: "", matched: measured.reduce((k, r) => k + r.hows.filter(h => h !== "not aligned").length, 0) });
     steadyMoves(); sideSteady(); paint();
@@ -743,10 +743,10 @@ body.phone #mestripin { grid-template-columns: repeat(auto-fill, 72px); grid-aut
       } else {
         const r = await fetch(`${FRAMES}/export/plan.json?${planKey}`), p = await r.json();
         if (n !== ask) return;
-        if (!r.ok) throw new Error(p.error || `the frame server said ${r.status}`);
+        if (!r.ok) throw new Error(p.error || r.status);
         ME.frames = p.pictures;
       }
-    } catch (e) { if (n === ask) ME.error = !PUB() && /fetch|network/i.test(String(e.message)) ? `No frame server at ${FRAMES}.` : PUB() ? String(e.message || e) : `Could not list the frames: ${e.message || e}`; }
+    } catch (e) { if (n === ask) ME.error = window.cassiniPlain(e, "Could not list the frames."); }
     clearTimeout(poll);
     if (n !== ask) return;
     ME.loading = false;
@@ -1170,7 +1170,7 @@ body.phone #mestripin { grid-template-columns: repeat(auto-fill, 72px); grid-aut
   async function full(e) {
     let r;
     for (const url of tries(e, "full")) { r = await fetch(pub(url)); if (r.ok) break; }
-    if (!r.ok) throw new Error(`the frame server said ${r.status}`);
+    if (!r.ok) throw new Error(r.status);
     return r.blob();
   }
   // and with e's framing
@@ -1189,7 +1189,7 @@ body.phone #mestripin { grid-template-columns: repeat(auto-fill, 72px); grid-aut
       const a = document.createElement("a"); a.href = URL.createObjectURL(jpg);
       a.download = `Cassini_${e.id}_${new Date(e.t * 1000).toISOString().slice(0, 19).replace(/[:T]/g, "-")}${ME.edit || evOf(e) || cropAt(e) || ME.nudge.has(e.id) || steadyOf(e) || ME.fedit.has(e.id) ? "_edited" : ""}.jpg`;
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    } catch (err) { toast(`Could not save the frame: ${err.message || err}`); }
+    } catch (err) { toast(window.cassiniPlain(err, "Could not save the frame.")); }
     finally { b.disabled = false; b.textContent = "Download"; }
   }
   function toast(t) {
@@ -1243,17 +1243,17 @@ body.phone #mestripin { grid-template-columns: repeat(auto-fill, 72px); grid-aut
         };
         j = await PL().levels(Object.fromEntries(new URLSearchParams(lvKey)), ME.frames, tell);
         if (n !== lvAsk) return;
-        if (!j || j.error && j.total == null) throw new Error((j && j.error) || "the page could not measure the pictures");
+        if (!j || j.error && j.total == null) throw new Error((j && j.error) || "Could not measure the brightness.");
       } else {
         const r = await fetch(`${FRAMES}/export/levels.json?${lvKey}`);
-        j = await r.json().catch(() => ({ error: `the frame server said ${r.status}` }));
+        j = await r.json().catch(() => ({ error: String(r.status) }));
         if (n !== lvAsk) return;
         if (!r.ok || j.error && j.total == null) throw new Error(j.error || r.status);
       }
       ME.lv = { level: j.level || {}, even: j.even || {}, done: j.done || 0, total: j.total, ready: !!j.even_ready, error: j.error || "" };
     } catch (e) {
       if (n !== lvAsk) return;
-      ME.lv = { ...ME.lv, error: PUB() ? String(e.message || e) : /fetch|network|404/i.test(String(e.message || e)) ? "This frame server does not measure brightness yet." : `Could not measure the brightness: ${e.message || e}` };
+      ME.lv = { ...ME.lv, error: window.cassiniPlain(e, "Could not measure the brightness.") };
     }
     graph(); sideLevels(); if (ME.even) paint();
     if (!ME.lv.error && (ME.lv.total == null || ME.lv.done < ME.lv.total)) levelsSoon(1500);
@@ -1372,7 +1372,7 @@ body.phone #mestripin { grid-template-columns: repeat(auto-fill, 72px); grid-aut
     const ev = $("meeven"); ev.disabled = !ME.lv.ready; ev.value = ME.even;
     $("meevenv").textContent = ME.even ? `over ${ME.even}` : "Off";
     $("melvclear").disabled = !ME.levels.size;
-    $("melvnote").textContent = !ME.lv.ready && !ME.lv.error && ME.lv.total != null ? "Even exposure needs a newer frame server; the level points work now."
+    $("melvnote").textContent = !ME.lv.ready && !ME.lv.error && ME.lv.total != null ? "Even exposure is not available here; the level points work."
       : ME.lv.error || (ME.levels.size ? "Drag a point on the graph to brighten or dim the movie there. Double-click a point to take it out."
         : "Even exposure takes out flashes and jumps in brightness from picture to picture (a filter brighter than the next, stray light) and keeps slow changes; slide right to even more. Double-click the graph to add a level point, then drag it up or down.");
     $("mectr").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === (ME.ctr == null ? "" : ME.ctr ? "1" : "0"))));
@@ -1532,7 +1532,7 @@ body.phone #mestripin { grid-template-columns: repeat(auto-fill, 72px); grid-aut
   async function opening(b, e) {
     const was = b.textContent, t0 = Date.now(), tick = setInterval(() => { b.textContent = `Making the full-size picture… ${Math.round((Date.now() - t0) / 1000)} s`; }, 1000);
     b.disabled = true; b.textContent = "Opening…";
-    try { return await full(e); } catch (err) { toast(`Could not open the frame: ${err.message || err}`); return null; }
+    try { return await full(e); } catch (err) { toast(window.cassiniPlain(err, "Could not open the frame.")); return null; }
     finally { clearInterval(tick); b.disabled = false; b.textContent = was; }
   }
   async function editLook() {
@@ -1754,12 +1754,12 @@ body.phone #mestripin { grid-template-columns: repeat(auto-fill, 72px); grid-aut
   }
   // the job's words: how far it is
   function jobText(j, short) {
-    if (!j) return "Asking the frame server…";
+    if (!j) return "Asking the server…";
     const of = `${j.done.toLocaleString()} of ${j.total.toLocaleString()}`, left = j.eta != null ? ` · ${fmtDur(j.eta)} left` : "";
     return j.state === "queued" ? (j.ahead ? `Waiting for ${j.ahead} stretch${j.ahead > 1 ? "es" : ""} before it…` : "Starting…")
       : j.state === "planning" ? "Finding every picture in the stretch…"
       : j.state === "finishing" ? "Finishing the last mosaic tiles…"
-      : j.state === "waiting" ? `On hold: the frame server is busy with another job · ${of}`
+      : j.state === "waiting" ? `On hold: the server is busy with another job · ${of}`
       : short ? `Making pictures ahead · ${j.total ? Math.floor(100 * j.done / j.total) : 0}%${left}` : `Making the pictures ahead · ${of}${left}`;
   }
   function loadUi() {
@@ -1774,7 +1774,7 @@ body.phone #mestripin { grid-template-columns: repeat(auto-fill, 72px); grid-aut
     mk.hidden = PUB() && !(j && j.here);
     plan.className = !L.plan ? "on" : ME.error ? "warn" : "ok";
     const secs = t => { const v = (performance.now() - t) / 1000; return v < 2 ? "" : ` · ${fmtDur(v)}`; };
-    plan.textContent = !L.plan && listText() ? listText() + secs(L.planAt) : !L.plan ? `Listing ${L.expect ? `the ${L.expect.toLocaleString()} frames` : "the frames"}: ${PUB() ? "this computer" : "the frame server"} works out the picture each one shows${secs(L.planAt)}` : ME.error ? ME.error : ME.frames.length ? `${ME.frames.length.toLocaleString()} ${ME.only ? CAMWORD[ME.only] + " " : ""}frame${ME.frames.length === 1 ? "" : "s"} listed${L.planTook >= 2 ? ` in ${fmtDur(L.planTook)}` : ""}` : `No ${ME.only ? CAMWORD[ME.only] + " " : ""}frames in this stretch`;
+    plan.textContent = !L.plan && listText() ? listText() + secs(L.planAt) : !L.plan ? `Listing ${L.expect ? `the ${L.expect.toLocaleString()} frames` : "the frames"}: ${PUB() ? "this computer" : "the server"} works out the picture each one shows${secs(L.planAt)}` : ME.error ? ME.error : ME.frames.length ? `${ME.frames.length.toLocaleString()} ${ME.only ? CAMWORD[ME.only] + " " : ""}frame${ME.frames.length === 1 ? "" : "s"} listed${L.planTook >= 2 ? ` in ${fmtDur(L.planTook)}` : ""}` : `No ${ME.only ? CAMWORD[ME.only] + " " : ""}frames in this stretch`;
     mk.className = !j ? "on" : BUSY.test(j.state) ? "on" : j.state === "done" ? "ok" : j.unsupported ? "" : "warn";
     mk.textContent = !j ? "Making the pictures ahead"
       : BUSY.test(j.state) ? jobText(j) + (j.state === "planning" || j.state === "queued" ? secs(L.makeAt || L.planAt) : "")

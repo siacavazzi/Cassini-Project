@@ -2178,7 +2178,7 @@ body.ambient.phone .amb-where { font-size: 18px; }
   <section class="win frame img camwin" id="imgcard" data-cam="N" aria-label="Narrow-angle Camera">
     <div class="titlebar"><span class="lights"><button class="close" aria-label="Close">×</button><button class="min" aria-label="Minimize">–</button><button class="zoom" aria-label="Zoom">+</button></span>Narrow-angle Camera</div>
     <div class="body">
-      <div class="well"><div class="wellmsg"><b>No signal</b>Waiting for the frame server</div><img class="shot" alt="" crossorigin="anonymous"><span class="shottag"></span><span class="kindtag"></span></div>
+      <div class="well"><div class="wellmsg"><b>No signal</b>Waiting for pictures</div><img class="shot" alt="" crossorigin="anonymous"><span class="shottag"></span><span class="kindtag"></span></div>
       <div class="chans" aria-label="Filter channels"></div>
       <div class="capline">
         <div class="cap1"><span data-f="target"></span><span data-f="range"></span><span class="capstat"><span class="led"></span><span data-f="status">Camera</span></span></div>
@@ -2196,7 +2196,7 @@ body.ambient.phone .amb-where { font-size: 18px; }
   <section class="win frame img camwin" id="wacard" data-cam="W" aria-label="Wide-angle Camera">
     <div class="titlebar"><span class="lights"><button class="close" aria-label="Close">×</button><button class="min" aria-label="Minimize">–</button><button class="zoom" aria-label="Zoom">+</button></span>Wide-angle Camera</div>
     <div class="body">
-      <div class="well"><div class="wellmsg"><b>No signal</b>Waiting for the frame server</div><img class="shot" alt="" crossorigin="anonymous"><span class="shottag"></span><span class="kindtag"></span></div>
+      <div class="well"><div class="wellmsg"><b>No signal</b>Waiting for pictures</div><img class="shot" alt="" crossorigin="anonymous"><span class="shottag"></span><span class="kindtag"></span></div>
       <div class="chans" aria-label="Filter channels"></div>
       <div class="capline">
         <div class="cap1"><span data-f="target"></span><span data-f="range"></span><span class="capstat"><span class="led"></span><span data-f="status">Camera</span></span></div>
@@ -2275,7 +2275,7 @@ body.ambient.phone .amb-where { font-size: 18px; }
       </div>
     </div>
     <div id="focusrow" aria-label="Center the view on"></div>
-    <div class="statusbar"><span>Positions from Cassini's SPICE kernels (J2000). LCD lanes: narrow-angle (NAC) and wide-angle (WAC) frames colored by filter; RGB marks frames that belong to a red, green and blue set.</span><span id="pnote" hidden></span><b id="sbar">—</b></div>
+    <div class="statusbar"><span>Positions from NASA's SPICE flight data. Timeline lanes: narrow-angle (NAC) and wide-angle (WAC) pictures colored by filter; RGB marks pictures that belong to a red, green and blue set.</span><span id="pnote" hidden></span><b id="sbar">—</b></div>
   </div>
 
   <section id="flagpop" role="dialog" aria-label="Flag this picture" hidden>
@@ -2360,7 +2360,7 @@ body.ambient.phone .amb-where { font-size: 18px; }
     <div class="galseg" id="galfilter"><button data-v="all" aria-pressed="true">All</button><button data-v="picture" aria-pressed="false">Pictures</button><button data-v="movie" aria-pressed="false">Movies</button></div>
     <span id="galsum"></span><span class="sp"></span>
     <button class="galbtn" id="galexport" title="Save every picture (JPEG) and film (MP4) in the gallery as one .zip file">Export Library</button>
-    <label class="galchk" title="Also put in how each item was made and its thumbnail (gallery.json), so Import can bring the whole gallery back"><input type="checkbox" id="galmeta"> Include metadata</label>
+    <label class="galchk" title="Also put in how each item was made and its thumbnail, so Import can bring the whole gallery back"><input type="checkbox" id="galmeta"> Include metadata</label>
     <button class="galbtn" id="galimport" title="Add the items of a gallery .zip exported with its metadata">Import</button>
     <input type="file" id="galfile" accept=".zip,application/zip" hidden>
   </div>
@@ -2427,7 +2427,7 @@ body.ambient.phone .amb-where { font-size: 18px; }
         <div class="stunote">Drag the corners or edges of the frame on the picture, or drag inside it to move it.</div>
       </div>
       <div class="stupane" data-pane="mosaic" hidden>
-        <div class="stunote" style="margin-top:8px">Drag a pointing's outline to move its tiles, or pick one and nudge it with the arrow keys. The frame server puts the mosaic together again through the pipeline after each change.</div>
+        <div class="stunote" style="margin-top:8px">Drag a pointing's outline to move its tiles, or pick one and nudge it with the arrow keys. The mosaic is put together again after each change.</div>
         <div id="stumossel">No pointing picked</div>
         <div class="stuchips">
           <button class="galbtn" id="stumoshide" disabled>Hide</button>
@@ -2680,6 +2680,16 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
   // frames host build.py wrote (the Worker), then the page's own origin (a frame server serving the page), then the
   // frame server on this computer, as every camera window has always chosen it.
   window.cassiniPublic = /*PUBLIC*/false;
+  // What a visitor reads when something fails: plain words, never an exception's own text, a status code or an
+  // address (those go to the console). cassiniPlain(err, fallback): a lost connection or an answer that is not what
+  // was asked for (a page where JSON was expected) reads "Cannot reach the server"; a message the page wrote for
+  // people (a sentence: a capital first, a full stop last, no code) is kept; anything else reads as the fallback.
+  window.cassiniPlain = (err, fallback) => {
+    const m = String((err && err.message) || err || "").trim();
+    if (err) console.warn(fallback || "failed", err);
+    if (/fetch|network|load failed|JSON|^\d{3}$|https?:/i.test(m)) return "Cannot reach the server. Try again in a moment.";
+    return /^[A-Z][^'"`<>{}=_\/\\]*[.!]$/.test(m) ? m : fallback || "Something went wrong. Try again in a moment.";
+  };
   window.cassiniFrames = (() => {
     const q = new URLSearchParams(location.search).get("frames"), host = /*FRAMES_HOST*/"";
     if (q) return q.replace(/\/$/, "");
@@ -2705,7 +2715,7 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
   const SECTIONS = ["Interface", "Cameras", "Processing", "Playback", "View", "Movie", "Data"];   // sections other code adds go after these
   const NOTES = {
     Cameras: "These settings choose what the camera windows show and how long. How each picture is made is under Processing.",
-    Processing: "Each step the pictures go through, in the order they run. With everything on you see the mission's pictures processed; turn a step off to see what it does. A picture with a step off is made the first time it is asked for (a few seconds); with everything on it comes from the cache at once.",
+    Processing: "Each step the pictures go through, in the order they run. With everything on you see the mission's pictures processed; turn a step off to see what it does. A picture with a step off is made the first time it is asked for (a few seconds); with everything on it is ready at once.",
     Data: "Window positions and these settings are kept in this browser only."
   };
   let saved = {};
@@ -3122,7 +3132,7 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
       stops: [1, 2, 3, 5, 10, 20, 30, 50, 100, 200, 300, 500, 1000], format: v => `${v} ${+v === 1 ? "picture" : "pictures"}`,
       hint: "How many of the latest pictures leave a footprint. Only pictures that land on a body count." });
   D({ key: "view.footprintPictures", section: "View", label: "Pictures in the footprints", type: "toggle", value: false,
-      hint: "With Picture footprints on, the newest footprints show the pictures themselves, laid on the body where the camera saw them: the frame server's processed frame (as in the camera windows, not centered), stretched over the footprint ray by ray, so each part of the picture sits where it looked. Newest on top; older ones fade." });
+      hint: "With Picture footprints on, the newest footprints show the pictures themselves, laid on the body where the camera saw them: the processed picture (as in the camera windows, not centered), stretched over the footprint ray by ray, so each part of the picture sits where it looked. Newest on top; older ones fade." });
   D({ key: "view.footprintPictureCount", section: "View", label: "Pictures laid down", type: "range", log: true, value: 20, min: 1, max: 100,
       stops: [1, 2, 3, 5, 10, 20, 30, 50, 100], format: v => `${v} ${+v === 1 ? "picture" : "pictures"}`,
       hint: "How many of the newest footprints show their picture. Each one is a picture to load, so more is slower." });
@@ -6730,7 +6740,7 @@ function targetLabel(k) {
     });
     const ms = picks.filter(e => e.kind === "milestone").length;
     $("mfoot").textContent = `${picks.length} moments, ${ms} milestone${ms === 1 ? "" : "s"}` + (cassiniSlice.spans ? ` · ${cassiniSlice.label} only` : "");
-    if (cassiniSlice.spans) $("mfoot").title = `The picture cache holds ${cassiniSlice.label} (a slice); Settings > Playback shows the whole mission`;
+    if (cassiniSlice.spans) $("mfoot").title = `Pictures are available for ${cassiniSlice.label} only`;
     const go = $("gomenu");
     for (const n of FOCUS_LIST) { const li = document.createElement("li"); li.innerHTML = `<button data-act="go" data-body="${n}">${titleCase(n)}</button>`; go.appendChild(li); }
   };
@@ -7537,7 +7547,7 @@ function targetLabel(k) {
   // the menu: Auto center for this window, and while the window is in a pass, how that pass plays (Auto follows the
   // server's call; Mosaic, Movie and Mosaic movie hold for that pass). The feed fills it in (sync) and acts on it
   // (onCenter, onMode)
-  const PASS_MODES = [["auto", "Auto", "the server's call"], ["mosaic", "Mosaic", "build it tile by tile"],
+  const PASS_MODES = [["auto", "Auto", "chosen for each pass"], ["mosaic", "Mosaic", "build it tile by tile"],
     ["movie", "Movie", "its frames in place"], ["mosaic_movie", "Mosaic movie", "each place's newest tile, lap after lap"]];
   // the movie's steadying under Auto center (Settings > Movie, for every window): [setting, its smoothing, label, slider min, max, step]
   const MOVIE_STEADY = [["movies.stabilize", "movies.stabilizeSmooth", "Stabilize movies", 4, 60, 4],
@@ -8361,8 +8371,8 @@ function targetLabel(k) {
           if (want && want.key === v.key) {
             shownKey = v.key; shown = v;
             fetch(`${FRAMES}/health`).then(r => r.ok, () => false).then(up => noFrame(up
-              ? `<b>No frame</b>${catalog.id[v.k]} is not in the archive`
-              : `<b>No signal</b>Frame server offline<br>run web/frames/frame_server.py`, true));
+              ? `<b>No picture</b>This picture is not available`
+              : `<b>No signal</b>Cannot reach the server`, true));
           }
         }
         pump();
@@ -8979,7 +8989,7 @@ function targetLabel(k) {
     function openMosaic() {
       if (!lone()) return;
       const k = lastK, id = passLast(k), info = passInfo(k);
-      hold1([{ kind: "mosaic", mid: id, label: `Mosaic · ${catalog.obs[k]}`, url: sz => P(`${FRAMES}/frames/mosaic/${id}.webp?size=${sz}&force=1${look()}`),
+      hold1([{ kind: "mosaic", mid: id, label: "Whole mosaic", url: sz => P(`${FRAMES}/frames/mosaic/${id}.webp?size=${sz}&force=1${look()}`),
         tag: "THE PASS'S WHOLE MOSAIC", shot: catalog.obs[k],
         lines: { ...liveLines(), colour: info ? `Mosaic of the pass's ${info[4]} frames` : "Mosaic of the pass" } }]);
       lone();
@@ -9754,7 +9764,7 @@ function targetLabel(k) {
   let maxBehind = BEHIND_DEFAULT, paced = 1;
   if (SETTINGS) {
     maxBehind = +SETTINGS.define({ key: "playback.maxBehind", section: "Playback", label: "Pictures a window may fall behind",
-      hint: "When the frame server cannot make pictures as fast as the timeline passes them (a mosaic movie nobody has watched yet), the timeline slows down in proportion so each camera window stays within this many frames of the clock. 0 = never slow down.",
+      hint: "When pictures cannot load as fast as the timeline passes them, the timeline slows down in proportion so each camera window stays within this many frames of the clock. 0 = never slow down.",
       type: "range", value: BEHIND_DEFAULT, min: 0, max: 10, step: 1, unit: "frames" });
     if (!isFinite(maxBehind)) maxBehind = BEHIND_DEFAULT;
     SETTINGS.on("playback.maxBehind", v => { maxBehind = +v || 0; });
@@ -9784,7 +9794,7 @@ function targetLabel(k) {
   // pictures straight back. All the way right = always load.
   if (SETTINGS) SETTINGS.define({ key: "playback.picturesUpTo", section: "Playback", label: "Load pictures up to", type: "range", log: true,
       value: 86400, min: 60, max: cassiniSpeed.max, stops: cassiniSpeed.stops.filter(v => v >= 60), format: v => v >= cassiniSpeed.max ? "any speed" : cassiniSpeed.label(v),
-      hint: "Faster than this, the camera windows stop loading pictures (no frame server keeps up) and the timeline plays at the full speed; they show the picture of the moment again as soon as you slow down, pause or scrub. The time warp arrows and the speed slider's track are dimmer past this point. All the way right = always load." });
+      hint: "Faster than this, the camera windows stop loading pictures (the connection cannot keep up) and the timeline plays at the full speed; they show the picture of the moment again as soon as you slow down, pause or scrub. The time warp arrows and the speed slider's track are dimmer past this point. All the way right = always load." });
   function picturesCap() { return +S.get("playback.picturesUpTo") || 86400; }
   function tooFast() {
     const cap = picturesCap();
@@ -10497,7 +10507,7 @@ function targetLabel(k) {
   const key = (name, cam) => name + "|" + cam;
   function pane(name, cam) {
     return `<div class="pane" data-cam="${cam}" data-body="${name}">
-        <div class="well"><div class="wellmsg"><b>No signal</b>Waiting for the frame server</div><img class="shot" alt="" crossorigin="anonymous"><span class="shottag"></span><span class="kindtag"></span></div>
+        <div class="well"><div class="wellmsg"><b>No signal</b>Waiting for pictures</div><img class="shot" alt="" crossorigin="anonymous"><span class="shottag"></span><span class="kindtag"></span></div>
         <div class="chans" aria-label="Filter channels"></div>
         <div class="capline"><div class="cap1"><span data-f="target"></span><span data-f="range"></span><span class="capstat"><span class="led"></span><span data-f="status"></span></span></div><div class="cap2"><span data-f="frame"></span><span data-f="filter"></span><span data-f="colour"></span></div><button class="infobtn" type="button" aria-label="More about this picture" aria-expanded="false" title="More about this picture"><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5"/><path d="M6 5.4v3.1"/><circle class="dot" cx="6" cy="3.6" r=".7"/></svg></button></div>
         <dl class="info"><dt>Details</dt><dd data-f="details"></dd><dt>Pass</dt><dd data-f="obs"></dd><dt>Credit</dt><dd><button class="credit" data-about="iss" title="Credits">NASA/JPL-Caltech/SSI</button></dd></dl>
@@ -10691,7 +10701,7 @@ function targetLabel(k) {
       bodies = (await r.json()).filter(b => b.frames >= 20);
       const pick = (state.focus && state.focus !== "CASSINI" && bodies.find(b => b.target === state.focus)) ? state.focus : "ENCELADUS";
       $("rlbody").innerHTML = bodies.map(b => `<option value="${b.target}"${b.target === pick ? " selected" : ""}>${titleCase(b.target)} · ${fmtInt(b.frames)} frames</option>`).join("");
-    } catch (e) { $("rlbody").innerHTML = "<option>No frame server</option>"; $("rlmsg").innerHTML = "<b>No signal</b><br>The body reels come from the frame server"; }
+    } catch (e) { $("rlbody").innerHTML = "<option>Cannot reach the server</option>"; $("rlmsg").innerHTML = "<b>No signal</b><br>Cannot reach the server"; }
   }
 
   // ---- pictures: fetched ahead of the play head; the server makes each one the first time it is asked ----
@@ -10791,7 +10801,7 @@ function targetLabel(k) {
         const r = await fetch(`${FRAMES}/reel/${target}.json`); if (!r.ok) throw new Error(r.status);
         R.shots = (await r.json()).shots; R.target = target; R.buf.clear();
         document.querySelector(".rlwells").classList.toggle("one", !R.shots.some(s => s.cam === "W"));
-      } catch (e) { $("rlmsg").innerHTML = "<b>No pictures</b><br>The frame server has no reel for " + titleCase(target); return; }
+      } catch (e) { $("rlmsg").innerHTML = "<b>No pictures</b><br>There is no reel for " + titleCase(target); return; }
     }
     $("rlpos").max = R.shots.length - 1;
     const n = R.shots.length, colour = R.shots.filter(s => s.kind !== "bw").length;
@@ -11512,17 +11522,17 @@ function targetLabel(k) {
     D({ key: "export.size", label: "Picture size", type: "choice", value: 1024, options: [[512, "512 px"], [1024, "1024 px"], ...(PUBLIC_AT_START ? [] : [[2048, "Up to 2048 px"]])],
         hint: "Pixels per camera in an exported film; 1024 is a full Cassini frame. Up to 2048, mosaics are drawn up to that size, each only as big as its pass has detail for." });
     D({ key: "export.full", label: "Mosaics at full resolution", type: "toggle", value: false,
-        hint: "Picture size Full: a mosaic or mosaic movie keeps every pixel its frames took (up to 4096 px a side) instead of fitting 1024. Extra work on the frame server, made only when asked for: pre-process the stretch first." });
+        hint: "Picture size Full: a mosaic or mosaic movie keeps every pixel its frames took (up to 4096 px a side) instead of fitting 1024. Extra work for the server, made only when asked for: pre-process the stretch first." });
     D({ key: "export.sound", label: "Sound", type: "toggle", value: false, was: [true], hint: "Exported films carry the picture sounds, set as in Settings > Sound." });
     D({ key: "export.boomerang", label: "Boomerang", type: "toggle", value: false,
         hint: "The film plays forward, then back to its first picture: twice as long, good for a movie of a few frames. Suggested when a film would last under a second." });
     D({ key: "export.hdr", label: "HDR film", type: "toggle", value: false,
-        hint: "The film as HDR video (HEVC, HDR10): the bright parts the usual film rolls off at white (lit rings, bright limbs, glare) shine brighter than white on an HDR screen (an iPhone, a recent Mac or TV). Made by the frame server; plays as the usual film's brightness on other screens only where the player tone maps it, so keep it off for films meant for anywhere." });
+        hint: "The film as HDR video (HEVC, HDR10): the bright parts the usual film rolls off at white (lit rings, bright limbs, glare) shine brighter than white on an HDR screen (an iPhone, a recent Mac or TV). Made by the server; plays as the usual film's brightness on other screens only where the player tone maps it, so keep it off for films meant for anywhere." });
     D({ key: "export.view", label: "3D view beside the pictures", type: "toggle", value: false,
         hint: "The film gets a square pane beside the pictures with the 3D view at the moment of each picture: Cassini, its camera cones, the bodies, orbits and labels, drawn the way the page draws them (the view as you have set it: the follow camera, or your own). Made in this browser; the page's view jumps along while it is made." });
     D({ key: "export.caption", label: "Captions", type: "toggle", value: true, hint: "A strip under each camera with the time, target, filters and kind of picture." });
     D({ key: "export.local", label: "Make films on this computer", type: "toggle", value: true,
-        hint: "The film is put together and encoded by this browser from the pictures the frame server already has (and the movie steps worked out here), so making it costs the server nothing but the pictures. Off, or at sizes above 1024, Mosaics at full resolution or in a browser that cannot encode video, the frame server makes it." });
+        hint: "The film is put together and encoded by this browser from the pictures the server already has (and the movie steps worked out here), so making it costs the server nothing but the pictures. Off, or at sizes above 1024, Mosaics at full resolution or in a browser that cannot encode video, the server makes it." });
   }
   const opt = (k, d) => (S && S.get(k) !== undefined ? S.get(k) : d);
   const setOpt = (k, v) => { if (S) S.set(k, v); };
@@ -11533,8 +11543,8 @@ function targetLabel(k) {
   const PUB = () => !!window.cassiniPublic || document.documentElement.classList.contains("public");
   const PUBLIC_MOST = 1024;
   const PL = () => window.cassiniPlanLocal;
-  const NO_PLAN = "This page cannot plan films yet (its film planner is missing).";
-  const NO_CODEC = "This browser cannot make films: it has no video encoder (WebCodecs). A recent Chrome, Edge or Safari can.";
+  const NO_PLAN = "Films cannot be made here yet.";
+  const NO_CODEC = "This browser cannot make films: it has no video encoder. A recent Chrome, Edge or Safari can.";
   // a film key's options as the planner takes them (export.py options: every value a string, as parse_qs gives it)
   const optionsOf = key => Object.fromEntries(new URLSearchParams(key));
   // the film's plan (export.py plan + public_plan): the page's own on the public site, else the frame server's.
@@ -11542,11 +11552,11 @@ function targetLabel(k) {
   async function planOf(key) {
     if (PUB()) {
       if (!PL() || !PL().plan) return { ok: false, error: NO_PLAN };
-      try { const p = await PL().plan(optionsOf(key)); return p && !p.error ? { ok: true, plan: p } : { ok: false, error: (p && p.error) || "The page cannot plan that film." }; }
-      catch (err) { return { ok: false, error: `The page cannot plan that film: ${err.message || err}` }; }
+      try { const p = await PL().plan(optionsOf(key)); return p && !p.error ? { ok: true, plan: p } : { ok: false, error: window.cassiniPlain(p && p.error, "The page cannot plan that film.") }; }
+      catch (err) { return { ok: false, error: window.cassiniPlain(err, "The page cannot plan that film.") }; }
     }
     const r = await fetch(`${FRAMES}/export/plan.json?${key}`), p = await r.json();
-    return r.ok ? { ok: true, plan: p } : { ok: false, error: p.error || "The server cannot plan that film." };
+    return r.ok ? { ok: true, plan: p } : { ok: false, error: window.cassiniPlain(p.error, "The server cannot plan that film.") };
   }
   // Even out's change for each picture of a film (export.py levels "even"): the page's own on the public site
   // (levels-local.js, over the plan's pictures), else measured by the frame server (/export/levels.json), asked again
@@ -11770,7 +11780,7 @@ function targetLabel(k) {
         $("exsum").innerHTML = p.count ? `${p.count.toLocaleString()} pictures (NAC ${n.N.toLocaleString()}, WAC ${n.W.toLocaleString()}) · film ${fmtDur(p.seconds)} at ${p.width + (viewOn() ? viewPane(p) : 0)}×${p.height}${viewOn() ? " with the 3D view" : ""} · about ${mb.toFixed(mb < 10 ? 1 : 0)} MB${p.seconds > SOUND_MOST ? " · without sound (over 30 min)" : ""}${edited}${boom}${long}${fullNote(p.full)}` : `<span class="warn">No pictures in this stretch.</span>`;
         $("exgo").disabled = !p.count;
         if (PUB() && p.count && !(await videoCodec(p.width, p.height))) { $("exsum").innerHTML += `<br><span class="warn">${NO_CODEC}</span>`; $("exgo").disabled = true; }
-      } catch (err) { $("exsum").innerHTML = `<span class="warn">${PUB() ? `Could not plan the film: ${err.message || err}` : `No frame server at ${FRAMES}.`}</span>`; }
+      } catch (err) { $("exsum").innerHTML = `<span class="warn">${window.cassiniPlain(err, "Could not plan the film.")}</span>`; }
     }, 250);
   }
 
@@ -11817,7 +11827,7 @@ function targetLabel(k) {
       X.job = job;
       if (opt("export.sound", false) && !job.audio && job.state !== "failed") soundtrack(job.id, plan);
       follow(job);
-    } catch (err) { setState("No frame server.", 0); }
+    } catch (err) { setState(window.cassiniPlain(err, "Cannot reach the server."), 0); }
   }
   function setState(text, frac) { $("exstate").textContent = text; $("exbar").firstElementChild.style.width = `${(frac * 100).toFixed(1)}%`; }
   function follow(job) {
@@ -11825,7 +11835,7 @@ function targetLabel(k) {
     const id = job.id;
     if (!X.job || X.job.id !== id) return;
     if (job.state === "done") return done(job);
-    if (job.state === "failed") return setState(`Failed: ${job.error || "see the server log"}`, 0);
+    if (job.state === "failed") return setState(window.cassiniPlain(job.error, "The film could not be made."), 0);
     const frac = job.total ? job.done / job.total : 0;
     setState(job.state === "queued" ? "Waiting for the film before it…" : job.state === "sound" ? "Adding the sound…"
       : `${job.done.toLocaleString()} of ${job.total.toLocaleString()} pictures${job.eta != null ? ` · ${fmtDur(job.eta)} left` : ""}`, frac * 0.97);
@@ -12255,7 +12265,7 @@ function targetLabel(k) {
     if (!vc) { setState(NO_CODEC, 0); return null; }
     let space = null, viewEts = null;
     if (VW) {
-      try { space = spaceView(VW); } catch (err) { setState(`The 3D view cannot be drawn here: ${err.message || err}`, 0); return null; }
+      try { space = spaceView(VW); } catch (err) { setState(window.cassiniPlain(err, "The 3D view cannot be drawn in this browser."), 0); return null; }
     }
     // the soundtrack first (the live sound's synth, offline, as soundtrack makes it), so the film is written in one go
     let sound = null;
@@ -12420,13 +12430,13 @@ function targetLabel(k) {
       if (space) space.end();
       try { if (shown) shown.vf.close(); venc.close(); } catch (e) {}
       console.warn("export here", err);
-      setState(noRoom(err) ? NO_ROOM : `Failed here: ${err.message || err}`, 0);
+      setState(noRoom(err) ? NO_ROOM : window.cassiniPlain(err, "The film could not be made."), 0);
       return null;
     }
     // (the film whole, once more: where a film too big for the browser's memory is refused when the making was not)
     let blob;
     try { blob = new Blob([lastHeld(target.buffer, lastHold / 1e6)], { type: "video/mp4" }); }
-    catch (err) { console.warn("export here", err); setState(noRoom(err) ? NO_ROOM : `Failed here: ${err.message || err}`, 0); return null; }
+    catch (err) { console.warn("export here", err); setState(noRoom(err) ? NO_ROOM : window.cassiniPlain(err, "The film could not be made."), 0); return null; }
     const took = (performance.now() - t0) / 1000;
     return { blob, took, audio: !!ac, made: { kinds, codec: vc.codec, audio: ac ? ac.codec : null, seconds: took, bytes: blob.size, frames: at, width: W, height: H, view: !!VW,
       ...(viewEts ? { views: viewEts.length, viewOff: viewEts.reduce((m, [a, b]) => Math.max(m, Math.abs(a - b)), 0), viewSpan: viewEts.length ? viewEts.reduce((m, v) => Math.max(m, v[1]), -Infinity) - viewEts.reduce((m, v) => Math.min(m, v[1]), Infinity) : 0 } : {}) } };
@@ -12465,7 +12475,7 @@ function targetLabel(k) {
   async function makeFilm(key, ui = {}) {
     ui = { alive: ui.alive || (() => true), tell: ui.tell || (() => {}) };
     ui.tell("Planning the film…", 0);
-    const got = await planOf(key).catch(err => ({ ok: false, error: String(err.message || err) }));
+    const got = await planOf(key).catch(err => ({ ok: false, error: window.cassiniPlain(err, "Could not plan the film.") }));
     if (!got.ok) return { error: got.error };
     const plan = got.plan, F = filmOf(key);
     if (!plan.count) return { error: "No pictures in this stretch." };
@@ -12854,9 +12864,9 @@ function targetLabel(k) {
       try {
         const r = await fetch(`${FRAMES}/prebuild?${params(a, b)}&most=${most()}`, { method: "POST" }), j = await r.json().catch(() => ({}));
         if (me.gone) return;
-        if (!r.ok) { tell({ state: "failed", error: j.error || "The frame server cannot make that ahead.", done: 0, total: 0 }); if (J === me) J = null; return; }
+        if (!r.ok) { tell({ state: "failed", error: j.error || "The server cannot make that ahead.", done: 0, total: 0 }); if (J === me) J = null; return; }
         follow(j);
-      } catch (err) { if (!me.gone) { tell({ state: "failed", error: `No frame server at ${FRAMES} that makes pictures ahead.`, unsupported: true, done: 0, total: 0 }); if (J === me) J = null; } }
+      } catch (err) { if (!me.gone) { tell({ state: "failed", error: "Cannot reach the server to make pictures ahead.", unsupported: true, done: 0, total: 0 }); if (J === me) J = null; } }
     })();
     return me;
   }
@@ -12937,10 +12947,10 @@ function targetLabel(k) {
   const S = window.cassiniSettings, WM = window.cassiniWM, card = $("galcard"), grid = $("galgrid");
   const PICTURES = ".camwin, .bodywin, #reelcard, #moviecard";
   if (S) S.define({ key: "gallery.keepFiles", section: "Gallery", label: "Keep a copy of each file", type: "toggle", value: true,
-    hint: "Saved pictures and films are kept on this device, in the browser. Off: only how each was made is kept, and the frame server makes it again when you open it (needs the server)." });
+    hint: "Saved pictures and films are kept on this device, in the browser. Off: only how each was made is kept, and it is made again when you open it." });
   const keepFiles = () => !S || S.get("gallery.keepFiles") !== false;
   if (S) S.define({ key: "gallery.exportMeta", section: "Gallery", label: "Export with metadata", type: "toggle", value: false,
-    hint: "Export Library also writes how each item was made and its thumbnail (gallery.json), so Import can bring the gallery back. Off: just the pictures and films." });
+    hint: "Export Library also writes how each item was made and its thumbnail, so Import can bring the gallery back. Off: just the pictures and films." });
   const withMeta = () => !!(S && S.get("gallery.exportMeta"));
   if (S) S.define({ key: "gallery.orbitInset", section: "Gallery", label: "Orbit graphic on saved pictures", type: "toggle", value: false,
     hint: "A downloaded or shared picture gets a small card in its corner: Cassini's orbit at that moment, the line to what the camera looked at, the date and the distance. The same box is in a picture's save menu and by the gallery's Download." });
@@ -13127,7 +13137,7 @@ function targetLabel(k) {
         try { const r = await fetch(url); if (r.ok) blob = await r.blob(); } catch (e) {}
       }
       if (!blob && opts.canvas) blob = await new Promise(res => { try { opts.canvas.toBlob(res, "image/jpeg", 0.92); } catch (e) { res(null); } });
-      if (!blob && !rec && !film) { toast("Could not get that picture from the frame server"); return null; }
+      if (!blob && !rec && !film) { toast("Could not get that picture"); return null; }
       if (!blob && item.edit && rec) blob = await edited(item, null);
       if (blob && kind === "picture") blob = await jpeg(blob);
       if (blob) {
@@ -13223,7 +13233,7 @@ function targetLabel(k) {
     const list = G.items.filter(i => G.filter === "all" || i.kind === G.filter);
     grid.replaceChildren(...list.map(i => {
       const li = document.createElement("li"), when = (i.moment.find(p => p[0] === "t") || [, ""])[1].replace("T", " ");
-      li.innerHTML = `<button><div class="galthumb"><b>${i.kind === "movie" ? "FILM" : ""}</b>${i.hasFile ? "" : '<i title="Kept as a recipe only: the frame server makes it again when opened">◌</i>'}</div><div class="galt"></div><div class="galm"></div></button>`;
+      li.innerHTML = `<button><div class="galthumb"><b>${i.kind === "movie" ? "FILM" : ""}</b>${i.hasFile ? "" : '<i title="Kept as a recipe only: it is made again when opened">◌</i>'}</div><div class="galt"></div><div class="galm"></div></button>`;
       if (i.thumb) li.querySelector(".galthumb").style.backgroundImage = `url("${objUrl(i.thumb)}")`;
       li.querySelector(".galt").textContent = i.title;
       li.querySelector(".galm").textContent = when;
@@ -13268,7 +13278,7 @@ function targetLabel(k) {
     $("galorbit").hidden = item.kind === "movie" || !window.cassiniOrbit;
     $("galdel").hidden = !!shared; $("galkeep").hidden = !shared; $("galedit").hidden = !window.cassiniStudio;
     $("galnote").textContent = !shared ? "" : PUB() ? (item.kind === "movie" ? "Made just now in your browser from the published pictures, the same way it was made for whoever shared it." : "The published picture, the same one whoever shared it saw.")
-      : "Made just now by the frame server from the archive, the same way it was made for whoever shared it.";
+      : "Made just now from the archive, the same way it was made for whoever shared it.";
     let file = item.hasFile && !shared ? await getFile(item.id).catch(() => null) : null;
     if (file && item.kind === "picture") file = await jpeg(file);   // items saved as WebP before pictures were kept as JPEG
     const dl = $("galdl"), base = fileName(item);
@@ -13284,16 +13294,16 @@ function targetLabel(k) {
         const wait = document.createElement("div"); wait.className = "galwait"; wait.textContent = "This kind of picture (a body reel picture, or a mosaic's pointing on its own) is not on the public site. The moment it was saved at is."; st.appendChild(wait);
       }
       else if (item.src && item.edit && window.cassiniStudio) {
-        const wait = document.createElement("div"); wait.className = "galwait"; wait.textContent = "The frame server is making this picture, then the edit goes on…"; st.appendChild(wait);
+        const wait = document.createElement("div"); wait.className = "galwait"; wait.textContent = "Making this picture, then the edit goes on…"; st.appendChild(wait);
         edited(item, null).then(b => {
           if (G.cur !== item && G.shared !== item) return;
-          if (!b) { wait.textContent = "The frame server could not make this picture (is it running?)"; return; }
+          if (!b) { wait.textContent = "This picture could not be made. Try again in a moment."; return; }
           wait.remove(); im.src = objUrl(b); dl.href = im.src; dl.setAttribute("download", base + ".jpg");
         });
       }
       else if (item.src) {
-        const wait = document.createElement("div"); wait.className = "galwait"; wait.textContent = "The frame server is making this picture…"; st.appendChild(wait);
-        im.onload = () => wait.remove(); im.onerror = () => { wait.textContent = "The frame server could not make this picture (is it running?)"; };
+        const wait = document.createElement("div"); wait.className = "galwait"; wait.textContent = "Making this picture…"; st.appendChild(wait);
+        im.onload = () => wait.remove(); im.onerror = () => { wait.textContent = "This picture could not be made. Try again in a moment."; };
         im.src = sized(item.src, "full");
         // (the public site has no PNG or download copy: the picture as published until its JPEG is ready)
         if (PUB()) { dl.href = sized(item.src, "full"); dl.setAttribute("download", base + ".webp"); }
@@ -13306,7 +13316,7 @@ function targetLabel(k) {
   }
   // a film from its export options: the server's film when it has it, otherwise it makes it (sound by the page)
   async function filmFrom(item, v, dl, base) {
-    const st = $("galstage"), wait = document.createElement("div"); wait.className = "galwait"; wait.textContent = "Asking the frame server for this film…"; st.appendChild(wait);
+    const st = $("galstage"), wait = document.createElement("div"); wait.className = "galwait"; wait.textContent = "Asking the server for this film…"; st.appendChild(wait);
     // the public site (D7): made in this browser from the film's options, as the Export window makes one here
     if (PUB()) {
       const EX = window.cassiniExport, run = filmRun, alive = () => run === filmRun && (G.cur === item || G.shared === item);
@@ -13320,7 +13330,7 @@ function targetLabel(k) {
     }
     try {
       const r = await fetch(filmUrl(item.film), { method: "POST" }), job = await r.json();
-      if (!r.ok) { wait.textContent = job.error || "The frame server cannot make this film."; return; }
+      if (!r.ok) { wait.textContent = job.error || "This film cannot be made."; return; }
       if (/sound=1/.test(item.film) && !job.audio && job.state !== "done" && window.cassiniExport && window.cassiniExport.soundtrack) {
         fetch(`${FRAMES}/export/plan.json?${item.film}`).then(r => r.json()).then(p => window.cassiniExport.soundtrack(job.id, p)).catch(() => {});
       }
@@ -13329,12 +13339,12 @@ function targetLabel(k) {
         if (j.state === "done") {
           wait.remove(); v.src = `${FRAMES}/export/${j.id}.mp4`; dl.href = `${v.src}?download=1`; dl.setAttribute("download", j.name || base + ".mp4"); return;
         }
-        if (j.state === "failed") { wait.textContent = `The film failed: ${j.error || "see the server log"}`; return; }
-        wait.textContent = j.total ? `The frame server is making this film · ${j.done.toLocaleString()} of ${j.total.toLocaleString()} pictures` : "The frame server is making this film…";
+        if (j.state === "failed") { wait.textContent = window.cassiniPlain(j.error, "The film could not be made."); return; }
+        wait.textContent = j.total ? `Making this film · ${j.done.toLocaleString()} of ${j.total.toLocaleString()} pictures` : "Making this film…";
         filmPoll = setTimeout(async () => { try { follow(await (await fetch(`${FRAMES}/export/${j.id}.json`, { cache: "no-store" })).json()); } catch (e) { follow(j); } }, 1000);
       };
       follow(job);
-    } catch (e) { wait.textContent = "No frame server to make this film."; }
+    } catch (e) { wait.textContent = "Cannot reach the server to make this film."; }
   }
 
   // go to the moment: the mission clock, paused, the view and the camera as they were
@@ -13510,7 +13520,7 @@ function targetLabel(k) {
         list.push(m);
       }
       if (meta) entries.unshift(["gallery.json", new Blob([JSON.stringify({ app: "Cassini OS gallery", version: 1, frames: FRAMES, exported: new Date().toISOString(), items: list }, null, 1)], { type: "application/json" })]);
-      if (!entries.length) { toast("Nothing to export: the frame server could not make the pictures"); $("galexport").disabled = false; return; }
+      if (!entries.length) { toast("Nothing to export: the pictures could not be made"); $("galexport").disabled = false; return; }
       const z = await zip(entries), a = document.createElement("a");
       a.href = URL.createObjectURL(z); a.download = `Cassini-gallery-${new Date().toISOString().slice(0, 10)}.zip`;
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
@@ -14387,7 +14397,7 @@ void main() {
     $("stumoshide").disabled = !q; $("stumoshide").textContent = q && m.hide.has(q.n) ? "Show" : "Hide";
     $("stumosback").disabled = !q || !(m.moves[q.n] && (m.moves[q.n][0] || m.moves[q.n][1]));
     $("stumosall").disabled = !Object.keys(m.moves).length && !m.hide.size;
-    $("stumosnote").textContent = m.busy ? "The frame server is putting the mosaic together…" : Object.keys(m.moves).length || m.hide.size ? `${Object.keys(m.moves).length} moved, ${m.hide.size} hidden. Reset the mosaic brings back the frame server's own.` : "";
+    $("stumosnote").textContent = m.busy ? "Putting the mosaic together…" : Object.keys(m.moves).length || m.hide.size ? `${Object.keys(m.moves).length} moved, ${m.hide.size} hidden. Reset the mosaic brings back the original.` : "";
   }
   // made again by the frame server, then the edit goes on as before
   let mosT = 0, mosAsk = 0;
@@ -14397,14 +14407,14 @@ void main() {
       const m = st.mos; if (!m) return;
       const ask = ++mosAsk, src = mosSrc(); m.busy++; mosDraw();
       try {
-        const r = await fetch(GAL().fullUrl(src)); if (!r.ok) throw new Error(`the frame server said ${r.status}`);
+        const r = await fetch(GAL().fullUrl(src)); if (!r.ok) throw new Error(r.status);
         const blob = await r.blob(), bmp = await createImageBitmap(blob);
         if (ask !== mosAsk || st.mos !== m) { if (bmp.close) bmp.close(); return; }
         if (st.bmp && st.bmp.close) st.bmp.close();
         st.bmp = bmp; st.src = blob; st.W = bmp.width; st.H = bmp.height; R.upload(bmp, st.W, st.H);
         st.item = Object.assign({}, st.item, { src });
         changed(); draw();
-      } catch (e) { toast(`Could not make the mosaic again: ${e.message || e}`); }
+      } catch (e) { toast(window.cassiniPlain(e, "Could not make the mosaic again.")); }
       finally { m.busy--; mosDraw(); }
     }, 250);
   }
@@ -14534,7 +14544,7 @@ void main() {
       if (!isMovie() && !st.look) mosOpen(st.item);
     } catch (e) {
       console.warn("studio open", e); wait(null); unload();
-      $("stuempty").textContent = `Could not open that ${opts.kind === "movie" ? "film" : "picture"}: ${e.message || e}`; $("stuempty").hidden = false;
+      $("stuempty").textContent = window.cassiniPlain(e, `Could not open that ${opts.kind === "movie" ? "film" : "picture"}.`); $("stuempty").hidden = false;
     }
   }
   function close() {
@@ -14616,7 +14626,7 @@ void main() {
       const [a, b] = trimOf();
       wait(`Making the film · ${fmtT(b - a)} long, it plays through once. Keep this tab in front.`, 0, () => { cancelled = true; });
       return await movieBlob(f => wait(`Making the film · ${Math.round(f * 100)}%. Keep this tab in front.`, f, () => { cancelled = true; }));
-    } catch (e) { console.warn("studio", e); toast(`Could not make the ${isMovie() ? "film" : "picture"}: ${e.message || e}`); return null; }
+    } catch (e) { console.warn("studio", e); toast(window.cassiniPlain(e, `Could not make the ${isMovie() ? "film" : "picture"}.`)); return null; }
     finally { st.busy = false; wait(null); }
   }
   // Save to Gallery: a new item beside the original (or the edited item it was opened from, replaced)
@@ -14854,7 +14864,7 @@ void main() {
     SD.phase = "match"; SD.done = 0; SD.total = pics.length; sideSteady();
     let measured;
     try { measured = await FS.measure(pics, d => { if (n === SD.run) { SD.done = d; sideSteady(); } }); }
-    catch (err) { if (n === SD.run) { SD.phase = ""; SD.error = `Could not steady the movie: ${err.message || err}`; sideSteady(); } return; }
+    catch (err) { if (n === SD.run) { SD.phase = ""; SD.error = window.cassiniPlain(err, "Could not steady the movie."); sideSteady(); } return; }
     if (n !== SD.run) return;
     Object.assign(SD, { pics, ids, measured, phase: "", matched: measured.reduce((k, r) => k + r.hows.filter(h => h !== "not aligned").length, 0) });
     steadyMoves(); sideSteady(); paint();
@@ -15132,10 +15142,10 @@ void main() {
       } else {
         const r = await fetch(`${FRAMES}/export/plan.json?${planKey}`), p = await r.json();
         if (n !== ask) return;
-        if (!r.ok) throw new Error(p.error || `the frame server said ${r.status}`);
+        if (!r.ok) throw new Error(p.error || r.status);
         ME.frames = p.pictures;
       }
-    } catch (e) { if (n === ask) ME.error = !PUB() && /fetch|network/i.test(String(e.message)) ? `No frame server at ${FRAMES}.` : PUB() ? String(e.message || e) : `Could not list the frames: ${e.message || e}`; }
+    } catch (e) { if (n === ask) ME.error = window.cassiniPlain(e, "Could not list the frames."); }
     clearTimeout(poll);
     if (n !== ask) return;
     ME.loading = false;
@@ -15559,7 +15569,7 @@ void main() {
   async function full(e) {
     let r;
     for (const url of tries(e, "full")) { r = await fetch(pub(url)); if (r.ok) break; }
-    if (!r.ok) throw new Error(`the frame server said ${r.status}`);
+    if (!r.ok) throw new Error(r.status);
     return r.blob();
   }
   // and with e's framing
@@ -15578,7 +15588,7 @@ void main() {
       const a = document.createElement("a"); a.href = URL.createObjectURL(jpg);
       a.download = `Cassini_${e.id}_${new Date(e.t * 1000).toISOString().slice(0, 19).replace(/[:T]/g, "-")}${ME.edit || evOf(e) || cropAt(e) || ME.nudge.has(e.id) || steadyOf(e) || ME.fedit.has(e.id) ? "_edited" : ""}.jpg`;
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    } catch (err) { toast(`Could not save the frame: ${err.message || err}`); }
+    } catch (err) { toast(window.cassiniPlain(err, "Could not save the frame.")); }
     finally { b.disabled = false; b.textContent = "Download"; }
   }
   function toast(t) {
@@ -15632,17 +15642,17 @@ void main() {
         };
         j = await PL().levels(Object.fromEntries(new URLSearchParams(lvKey)), ME.frames, tell);
         if (n !== lvAsk) return;
-        if (!j || j.error && j.total == null) throw new Error((j && j.error) || "the page could not measure the pictures");
+        if (!j || j.error && j.total == null) throw new Error((j && j.error) || "Could not measure the brightness.");
       } else {
         const r = await fetch(`${FRAMES}/export/levels.json?${lvKey}`);
-        j = await r.json().catch(() => ({ error: `the frame server said ${r.status}` }));
+        j = await r.json().catch(() => ({ error: String(r.status) }));
         if (n !== lvAsk) return;
         if (!r.ok || j.error && j.total == null) throw new Error(j.error || r.status);
       }
       ME.lv = { level: j.level || {}, even: j.even || {}, done: j.done || 0, total: j.total, ready: !!j.even_ready, error: j.error || "" };
     } catch (e) {
       if (n !== lvAsk) return;
-      ME.lv = { ...ME.lv, error: PUB() ? String(e.message || e) : /fetch|network|404/i.test(String(e.message || e)) ? "This frame server does not measure brightness yet." : `Could not measure the brightness: ${e.message || e}` };
+      ME.lv = { ...ME.lv, error: window.cassiniPlain(e, "Could not measure the brightness.") };
     }
     graph(); sideLevels(); if (ME.even) paint();
     if (!ME.lv.error && (ME.lv.total == null || ME.lv.done < ME.lv.total)) levelsSoon(1500);
@@ -15761,7 +15771,7 @@ void main() {
     const ev = $("meeven"); ev.disabled = !ME.lv.ready; ev.value = ME.even;
     $("meevenv").textContent = ME.even ? `over ${ME.even}` : "Off";
     $("melvclear").disabled = !ME.levels.size;
-    $("melvnote").textContent = !ME.lv.ready && !ME.lv.error && ME.lv.total != null ? "Even exposure needs a newer frame server; the level points work now."
+    $("melvnote").textContent = !ME.lv.ready && !ME.lv.error && ME.lv.total != null ? "Even exposure is not available here; the level points work."
       : ME.lv.error || (ME.levels.size ? "Drag a point on the graph to brighten or dim the movie there. Double-click a point to take it out."
         : "Even exposure takes out flashes and jumps in brightness from picture to picture (a filter brighter than the next, stray light) and keeps slow changes; slide right to even more. Double-click the graph to add a level point, then drag it up or down.");
     $("mectr").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === (ME.ctr == null ? "" : ME.ctr ? "1" : "0"))));
@@ -15921,7 +15931,7 @@ void main() {
   async function opening(b, e) {
     const was = b.textContent, t0 = Date.now(), tick = setInterval(() => { b.textContent = `Making the full-size picture… ${Math.round((Date.now() - t0) / 1000)} s`; }, 1000);
     b.disabled = true; b.textContent = "Opening…";
-    try { return await full(e); } catch (err) { toast(`Could not open the frame: ${err.message || err}`); return null; }
+    try { return await full(e); } catch (err) { toast(window.cassiniPlain(err, "Could not open the frame.")); return null; }
     finally { clearInterval(tick); b.disabled = false; b.textContent = was; }
   }
   async function editLook() {
@@ -16143,12 +16153,12 @@ void main() {
   }
   // the job's words: how far it is
   function jobText(j, short) {
-    if (!j) return "Asking the frame server…";
+    if (!j) return "Asking the server…";
     const of = `${j.done.toLocaleString()} of ${j.total.toLocaleString()}`, left = j.eta != null ? ` · ${fmtDur(j.eta)} left` : "";
     return j.state === "queued" ? (j.ahead ? `Waiting for ${j.ahead} stretch${j.ahead > 1 ? "es" : ""} before it…` : "Starting…")
       : j.state === "planning" ? "Finding every picture in the stretch…"
       : j.state === "finishing" ? "Finishing the last mosaic tiles…"
-      : j.state === "waiting" ? `On hold: the frame server is busy with another job · ${of}`
+      : j.state === "waiting" ? `On hold: the server is busy with another job · ${of}`
       : short ? `Making pictures ahead · ${j.total ? Math.floor(100 * j.done / j.total) : 0}%${left}` : `Making the pictures ahead · ${of}${left}`;
   }
   function loadUi() {
@@ -16163,7 +16173,7 @@ void main() {
     mk.hidden = PUB() && !(j && j.here);
     plan.className = !L.plan ? "on" : ME.error ? "warn" : "ok";
     const secs = t => { const v = (performance.now() - t) / 1000; return v < 2 ? "" : ` · ${fmtDur(v)}`; };
-    plan.textContent = !L.plan && listText() ? listText() + secs(L.planAt) : !L.plan ? `Listing ${L.expect ? `the ${L.expect.toLocaleString()} frames` : "the frames"}: ${PUB() ? "this computer" : "the frame server"} works out the picture each one shows${secs(L.planAt)}` : ME.error ? ME.error : ME.frames.length ? `${ME.frames.length.toLocaleString()} ${ME.only ? CAMWORD[ME.only] + " " : ""}frame${ME.frames.length === 1 ? "" : "s"} listed${L.planTook >= 2 ? ` in ${fmtDur(L.planTook)}` : ""}` : `No ${ME.only ? CAMWORD[ME.only] + " " : ""}frames in this stretch`;
+    plan.textContent = !L.plan && listText() ? listText() + secs(L.planAt) : !L.plan ? `Listing ${L.expect ? `the ${L.expect.toLocaleString()} frames` : "the frames"}: ${PUB() ? "this computer" : "the server"} works out the picture each one shows${secs(L.planAt)}` : ME.error ? ME.error : ME.frames.length ? `${ME.frames.length.toLocaleString()} ${ME.only ? CAMWORD[ME.only] + " " : ""}frame${ME.frames.length === 1 ? "" : "s"} listed${L.planTook >= 2 ? ` in ${fmtDur(L.planTook)}` : ""}` : `No ${ME.only ? CAMWORD[ME.only] + " " : ""}frames in this stretch`;
     mk.className = !j ? "on" : BUSY.test(j.state) ? "on" : j.state === "done" ? "ok" : j.unsupported ? "" : "warn";
     mk.textContent = !j ? "Making the pictures ahead"
       : BUSY.test(j.state) ? jobText(j) + (j.state === "planning" || j.state === "queued" ? secs(L.makeAt || L.planAt) : "")
@@ -17044,7 +17054,7 @@ void main() {
       : n === picks.length && !V.movies && !V.potential ? `${fmtInt(n)} moments, ${ms} milestone${ms === 1 ? "" : "s"}` : `${fmtInt(n)} shown`)
       + (window.cassiniSlice && cassiniSlice.spans ? ` · ${cassiniSlice.label} only` : "")
       + (V.movies || V.potential ? ` · ${fmtInt(pot)} potential in all` : "");
-    foot.title = "Potential moments: the movie catalog and the finds and transits nobody has picked yet (Potential movies, and the switch above)";
+    foot.title = "Potential moments: movies, finds and transits nobody has picked yet (Potential movies, and the switch above)";
   }
 
   // the list's entries arrive with the viewer's picks (buildUi -> studyMoments); the chrome's own part still runs first
@@ -17562,15 +17572,15 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"0bf60395f8da";
+  const BUILD = /*BUILD*/"b12df8a8dbfb";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
     const v = ver.server, el = $("aver");
     const old = v && v.page && BUILD && v.page !== BUILD;
     el.textContent = v ? `Version ${v.version}${old ? " · reload for the newest" : ""}` : BUILD ? `Build ${BUILD}` : "";
-    el.title = v ? [`Site ${v.site ? v.site.commit + " " + v.site.subject : "unknown"}`,
-      window.cassiniPublic ? `Pictures ${v.server_version}` : `Frame server ${v.server_version}${v.server_current ? "" : " (restart pending)"}`, `Page build ${BUILD || "none"}`].join("\n") : "";
+    el.title = v ? [`Site ${v.site ? v.site.commit : "unknown"}`,
+      window.cassiniPublic ? `Pictures ${v.server_version}` : `Server ${v.server_version}${v.server_current ? "" : " (restart pending)"}`, `Page build ${BUILD || "none"}`].join("\n") : "";
   }
   ver.ready = fetch(`${FRAMES}/version.json`, { cache: "no-store" }).then(r => r.ok ? r.json() : null, () => null)
     .then(v => { ver.server = v; showVersion(); return ver; });
@@ -20626,7 +20636,7 @@ function frame(now) {
   try {
     start = await load(start);
   } catch (err) {
-    $("loading").textContent = "Could not load the trajectory files: " + err.message;
+    console.warn("mission data not loaded", err); $("loading").textContent = "Could not load the mission. Check your connection and reload the page.";
     return;
   }
   setTime(start);
