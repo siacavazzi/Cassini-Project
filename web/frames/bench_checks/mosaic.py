@@ -93,7 +93,7 @@ STRIP_PAD = 0.012   # of the picture's width: a tile's soft edge and a pixel's r
 STRIP_LIT = 10      # levels: lit
 
 
-@check("old_lap_strips", kinds=("mosaic_movie",), default=True, owner="mosaic leftovers thread", worse_by=0.25,
+@check("old_lap_strips", kinds=("mosaic", "mosaic_movie"), default=True, owner="mosaic leftovers thread", worse_by=0.25,
        about="a mosaic movie keeping strips of earlier laps beside its newest panels (Sam 12-10: 'we leave previous "
              "panels in and it causes the mosaic to look kind of chopped', 2017-09-08 north pole map)")
 def old_lap_strips(p, limit=0.3):
@@ -155,7 +155,7 @@ def _strips(ctx):
     return {"kind": "mosaic_movie", "frames": out, "pictures": len(frames)}
 
 
-@check("slots_apart", kinds=("mosaic_movie",), default=True, owner="mosaic leftovers thread", worse_by=0.0,
+@check("slots_apart", kinds=("mosaic", "mosaic_movie"), default=True, owner="mosaic leftovers thread", worse_by=0.0,
        about="a mosaic movie showing fewer panels than a lap took, or a panel jumping from place to place: one slot "
              "holding two tiles of the raster (Sam 12-10: 'some of them are like 3 panels')")
 def slots_apart(p, limit=0):
