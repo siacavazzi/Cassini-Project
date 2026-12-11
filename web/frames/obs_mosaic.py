@@ -8908,6 +8908,8 @@ TINT_HUE = (0.6, 1.6)   # how far a pixel's hue strays from the set's mean, per 
 TINT_FEATHER = 0.012   # of the picture's side: how far a tinted frame eases over to the set where it clipped
 TINT_LOCAL = 0.06      # of the picture's side: the reach of the local brightness match that fill is brought to
 TINT_EDGE = 0.012   # of the picture's side: how far inside what the set saw its own hue starts
+TINT_SPLIT = 0.002  # of the picture's side: over this the disk's hue gives way to the rest's (tinted_frame off_hue)
+SPLIT_MARGIN = (0.03, 2)   # the disk taken this much wider (of its radius, full resolution px) where its hue is drawn
 LUM_REACH = 2 * sets_passes.SET_GAP   # s: (2 HOLD_AGE) how far a set's frame looks for the gray frame it is drawn from (shown_of): a set's
 #                            channels span minutes, so a polarizer run between two clear frames 10 minutes apart still
 #                            takes one (259EP EPIMETHEU001's P0/GRN frames played the misregistered, spiky set)
@@ -9132,14 +9134,14 @@ def set_hues(u, ids):
     return got, off
 
 
-def tinted_frame(colour, grey, gamma=2.2, same=False, body=None, speck=False, one_hue=None, off_hue=None):
+def tinted_frame(colour, grey, gamma=2.2, same=False, body=None, speck=False, one_hue=None, off_hue=None, disk=None):
     """A movie frame's own picture (grey: RGBA, its first channel the frame on the pass's display scale) drawn in the
     colour of a colour set (colour: colour_picture's RGBA on the same canvas): in linear light, the set's hue (each
     channel over its luminance) times the frame's brightness, brought to the set's over the lit part both cover. Where
     the set has no picture, or is dark, the hue is the set's mean over its lit part, so the frame keeps its whole
     place in one colour. The frame's alpha. (set_shown: the frames between sets play their own moment in colour.)
-    off_hue: with one_hue and body, the hue drawn off the target's disk (set_hues' second, as tint_hue gives it): one_hue
-    on the disk, this past it, the two blended over TINT_EDGE."""
+    off_hue: with one_hue and disk (the target's disk on the picture, no wider than SPLIT_MARGIN), the hue drawn off the
+    disk (set_hues' second, as tint_hue gives it): one_hue on the disk, this past it, blended over TINT_SPLIT."""
     lin = lambda v: calibration.decode(v.astype(np.float32) / 255, gamma)
     colour = _onto_frame(colour, grey)
     ca = colour[..., 3].astype(np.float32) / 255
@@ -9227,10 +9229,11 @@ def tinted_frame(colour, grey, gamma=2.2, same=False, body=None, speck=False, on
     w = (seen * trust)[..., None] * frame_lit
     if speck or one_hue is not None:
         w = np.zeros_like(w)   # (a speck: gray, no hue of the set's at any pixel; one_hue: that hue at every pixel)
-    if one_hue is not None and off_hue is not None and body is not None and not speck:
+    if one_hue is not None and off_hue is not None and disk is not None and not speck:
         # (the target's disk in its own hue, the rest of the picture, another body behind or beside it, in its own:
-        # SET_HUE_OFF)
-        on = cv2.GaussianBlur(body.astype(np.float32), (0, 0), max(1.0, TINT_EDGE * side))[..., None]
+        # SET_HUE_OFF. On the disk itself, not body's DISK_MARGIN wider one: that margin drew a grey halo round Rhea
+        # over Saturn, 128RH MUTUALEVE003)
+        on = cv2.GaussianBlur(disk.astype(np.float32), (0, 0), max(1.0, TINT_SPLIT * side))[..., None]
         hue = hue[None, None, :] * on + np.asarray(off_hue, np.float32)[None, None, :] * (1 - on)
         rest = hue * frame_lit + (1 - frame_lit)
     else:
@@ -13207,7 +13210,7 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
                 if not speck and not body.any():
                     body = None
 
-            one_hue, off_hue, greyed = None, None, False
+            one_hue, off_hue, split, greyed = None, None, None, False
             if tint and moved and set_moves(moved) > TINT_SET_MOVE and true_colour_set(used):
                 # (a set whose bodies moved apart between its filters, past TINT_SET_MOVE: one hue, measured on the set
                 # registered as Full color registers it (set_hue); grey when that registration fails. The rest of the
@@ -13223,6 +13226,9 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
                 if drawn_off is not None and body is not None and not speck:
                     rep["set_hue_off"] = [round(float(v), 3) for v in drawn_off]
                     off_hue = tint_hue(drawn_off, gamma)
+                    rd = radius * k * (1 + SPLIT_MARGIN[0]) + SPLIT_MARGIN[1] * k
+                    yy, xx = np.ogrid[:H, :W]
+                    split = (xx + 0.5 + rect[0] * k) ** 2 + (yy + 0.5 + rect[1] * k) ** 2 <= rd * rd
 
             def in_colour():
                 on = planes
@@ -13237,7 +13243,7 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
                     made = _shade_rgb(made, gain, gamma)
                 if tint:
                     # frame n's own picture in the set's colour (set_shown): its brightness and detail, the set's hue
-                    made = tinted_frame(made, shown, gamma, tint == "near", body, speck or greyed, one_hue, off_hue)
+                    made = tinted_frame(made, shown, gamma, tint == "near", body, speck or greyed, one_hue, off_hue, split)
                 return made
             # (the next frames of the filter cycle show this frame in this set again: the same planes, frame and
             # numbers, so the picture as it was made for the frame before, _as_before)
