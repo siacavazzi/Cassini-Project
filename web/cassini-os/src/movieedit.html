@@ -13,7 +13,7 @@
      (mosaic, color composite, movie pass or processed frame: plan entry src), and lists them as a filmstrip.
 
      Pictures: what each frame shows in the film: as in the movie (the camera windows' mosaics, color pictures, movie
-     passes), full color only (each three-filter set once, as its composite), every frame processed (each filter on its
+     passes), full color only (each color set once, three-filter or two-filter, as its composite), every frame processed (each filter on its
      own, stacked and calibrated, never put together) or every frame raw (as Cassini took it). The list has every frame
      of the stretch however long it is (plan.json list=1); only a film is capped (export.py MAX_PICTURES). Full color
      only keeps a mosaic pass a mosaic and a mosaic movie a rolling mosaic, in color, at each finished color set.
@@ -76,9 +76,19 @@
      A frame on its own: the big picture over the strip is the frame in front, as in the movie or as the raw frame;
      double-click it to fill the window. Download frame saves it at full size with the look, as a JPEG.
 
-     The edit is one short recipe (from, until, cams, drop, targets, filters, edit, URL-encoded), kept on this device
+     The edit is one short recipe (from, until, cams, drop, targets, filters, edit, URL-encoded; drop names the removed
+     frames, three or more of one camera's in a row as FIRST..LAST, so Keep only on a year of frames is still a short
+     recipe: dropList, export.dropped), kept on this device
      for the stretch (and levels, even, ctr, mos, crop, crop2, nudge, fedit), put in links as &cut=…, and sent to the export with its plan (cassiniMovieCut), so Save movie… makes
-     the film edited. window.cassiniMovieEdit = { open({ a, b } | recipe?), close, recipe(), cut(), holds(a, b), get state, get loading }.
+     the film edited. window.cassiniMovieEdit = { open({ a, b } | recipe?), close, recipe(), cut(), holds(a, b), get state, get loading,
+     reveal(i), visible() }.
+
+     A long stretch (25,000 frames and more): the strip holds buttons only for the rows in view and a few either side
+     (#mestripin, padded for the rest, so it scrolls as if all were there); the lists a step needs (the frames shown,
+     the kept ones, each frame's place in them) are worked out once per change of the edit (derived()), not at every
+     step; and a step to another frame moves only the mark on the exposure graph. A step, a click, a removal or a
+     filter costs the same at 25,000 frames as at 2,500. A check that needs a frame's button brings its row in first:
+     cassiniMovieEdit.reveal(i) (i: the frame's place in state.frames); visible() lists the places shown in the strip.
 
      On the public site (window.cassiniPublic, docs/public-site/README.md) the editor asks no origin anything: the plan
      comes from the page's own port of export.py (window.cassiniPlanLocal.plan, plan-local.js) and the brightness graph
@@ -103,6 +113,10 @@
 #metabs button[aria-selected="true"] { color: #fff; border-bottom-color: var(--q-accent); }
 #metabs button i { font-style: normal; opacity: .7; margin-left: 5px; }
 #metabs .menote { margin: 0 0 0 auto; align-self: center; font-family: var(--ui); }
+#metabs #mealso { margin: 0 0 0 auto; align-self: center; padding: 2px 8px; border: 1px solid rgba(255, 190, 90, .45); border-radius: 9px; border-bottom-width: 1px;
+  color: #ffc36a; background: rgba(255, 170, 60, .08); font: 10px var(--hudf); letter-spacing: .04em; }
+#metabs #mealso:hover { background: rgba(255, 170, 60, .18); color: #ffd690; }
+#metabs #mealso b { font-weight: 600; margin-left: 7px; color: #fff; }
 #mestage { position: relative; min-height: 0; overflow: hidden; }
 #mecanvas { position: absolute; display: block; cursor: grab; touch-action: none; }
 #mestage .metag { position: absolute; left: 8px; top: 7px; right: 8px; z-index: 2; font: 9.5px/1.4 var(--hudf); letter-spacing: .04em; color: rgba(232,236,242,.78); text-shadow: 0 0 3px #000; pointer-events: none; }
@@ -141,7 +155,9 @@
 #mecard .meside .melabel { margin: 8px 0 3px; font-size: 10.5px; color: var(--q-dim); }
 #mecard .meside .galseg button i { font-style: normal; opacity: .7; margin-left: 5px; }
 #mecard .meside .galseg button { font-size: 10.5px; padding: 2px 8px; }
-#mestrip { min-height: 0; overflow-y: auto; padding: 6px; display: grid; grid-template-columns: repeat(auto-fill, 96px); grid-auto-rows: 96px; justify-content: space-between; gap: 5px; align-content: start; border-top: 1px solid var(--q-line); background: rgba(0,0,0,.55); }
+#mestrip { min-height: 0; overflow-y: auto; overflow-anchor: none; border-top: 1px solid var(--q-line); background: rgba(0,0,0,.55); }
+/* (the frames' grid is the strip's one child: the rows out of view are its padding, which a box that scrolls cannot be smaller than, so the strip itself could not carry it) */
+#mestripin { padding: 6px; display: grid; grid-template-columns: repeat(auto-fill, 96px); grid-auto-rows: 96px; justify-content: space-between; gap: 5px; align-content: start; }
 .meth { all: unset; position: relative; display: block; border-radius: 4px; overflow: hidden; background: #0b0d11; outline: 1px solid rgba(255,255,255,.06); cursor: pointer; }
 .meth img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: cover; }
 .meth span { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 4px; font: 8.5px/1.25 var(--hudf); color: rgba(232,236,242,.9); background: linear-gradient(transparent, rgba(0,0,0,.85)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -213,7 +229,7 @@ body.phone #mecard { left: var(--side, 6px) !important; right: var(--sider, 6px)
 body.phone #mecard .mebody { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
 body.phone #mecard .meside { border-left: 0; border-top: 1px solid var(--q-line); max-height: 30vh; }
 body.phone #melevels { height: 54px; }
-body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-rows: 72px; }
+body.phone #mestripin { grid-template-columns: repeat(auto-fill, 72px); grid-auto-rows: 72px; }
 </style>
 
 <section class="win" id="mecard" aria-label="Movie Editor" hidden>
@@ -250,7 +266,7 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
         <canvas id="melvcanvas"></canvas><span class="lvtag" id="melvtag"></span>
       </div>
       <div id="metabs" role="tablist" aria-label="Camera of the movie" hidden></div>
-      <div id="mestrip" role="listbox" aria-label="Frames of the movie" aria-multiselectable="true"></div>
+      <div id="mestrip" role="listbox" aria-label="Frames of the movie" aria-multiselectable="true"><div id="mestripin" role="presentation"></div></div>
     </div>
     <div class="meside" hidden>
       <h4 style="margin-top:10px"><span>Look</span><span class="sp"></span><button id="melkclear" title="Take the look off what Apply to says">Reset</button></h4>
@@ -268,7 +284,7 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
       <h4><span>Pictures</span></h4>
       <div class="mechips" id="mepics" role="group" aria-label="Pictures in the movie">
         <button class="galbtn" data-v="movie" title="As the camera windows show them: mosaics, color pictures, movie passes, processed frames">As in the movie</button>
-        <button class="galbtn" data-v="color" title="Only the full color pictures: each three-filter set once, as its color composite">Full color only</button>
+        <button class="galbtn" data-v="color" title="Only the color pictures: each color set once (three-filter or two-filter), as its color composite">Full color only</button>
         <button class="galbtn" data-v="processed" title="Every frame in every filter on its own, made by the pipeline (stacked, calibrated), never put together">Every frame, processed</button>
         <button class="galbtn" data-v="raw" title="Every frame in every filter as Cassini took it: nothing stacked, calibrated or put together">Every frame, raw</button>
       </div>
@@ -278,6 +294,9 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
       <h4><span>Framing</span><span class="sp"></span><button id="mefrclear" title="Take the crop off, put every nudged frame back and Additional stabilization as Settings has it">Reset</button></h4>
       <div class="melabel" style="margin-top:2px">Auto center</div>
       <div class="galseg" id="mectr" role="group" aria-label="Auto center for the movie"><button data-v="" title="Each camera window's Auto center setting (Settings > Processing)">Default</button><button data-v="1" title="Every picture centered on its body (north up), movie passes and single pictures alike">On</button><button data-v="0" title="Every picture as Cassini pointed">Off</button></div>
+      <div class="melabel" id="mestzl" hidden>Stabilize</div>
+      <div class="galseg" id="mestz" role="group" aria-label="Stabilize raw and processed frames" hidden><button data-v="" title="As Auto center has it">Default</button><button data-v="1" title="Every frame placed by SPICE, then steadied as its movie pass is">On</button><button data-v="0" title="Every frame where the camera pointed it">Off</button></div>
+      <div class="menote" id="mestznote" hidden></div>
       <div class="melabel">Additional stabilization</div>
       <div class="merow" style="margin-top:2px"><span>Steady over</span><input type="range" id="mestab" min="0" max="60" step="2" aria-label="Additional stabilization: the pictures the matching is believed over" title="For when SPICE's centering wobbles (a small moon in the NAC): each picture is matched to the one before it by what the two show, and the wobble taken out. Higher holds the body stiller, lower keeps more of its slow motion. Worked out on this computer."><span class="val" id="mestabv"></span></div>
       <div class="menote" id="mestabnote"></div>
@@ -345,10 +364,10 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
   // pictures its matching is believed over, 0 off, null as Settings > Movie has it), fedit (frame id -> the studio keys that
   // frame has over the movie's look, "ex:0.5,ct:0": a frame edited on its own);
   // lv: the frame server's measured brightness of each frame (EV) and Even out's change for each picture
-  const ME = { a: null, b: null, frames: [], pictures: "movie", loading: false, error: "", drop: new Set(), targets: null, filters: null, edit: "",
-    levels: new Map(), even: 0, ctr: null, mos: null, crop: null, crop2: null, nudge: new Map(), stab: null, fedit: new Map(), lv: { level: {}, even: {}, done: 0, total: null, ready: false, error: "" },
+  const ME = { a: null, b: null, frames: [], pictures: "movie", loading: false, error: "", drop: new Set(), dropRuns: [], targets: null, filters: null, edit: "",
+    levels: new Map(), even: 0, ctr: null, mos: null, crop: null, crop2: null, nudge: new Map(), stab: null, stz: null, fedit: new Map(), lv: { level: {}, even: {}, done: 0, total: null, ready: false, error: "" },
     sel: -1, anchor: -1, picked: new Set(), none: false, selOf: {}, showOut: !!opt("movieEdit.showOut", false), src: "movie", undo: [], playing: false, pending: null,
-    scope: "movie" };
+    scope: "movie", only: null };
   const EV = 2, NUDGE = 0.5, CROP = 0.05, EVEN = 30;   // as export.py's LEVEL_EV, NUDGE_MOST, CROP_LEAST, EVEN_MOST
   const STAB = 60;                                      // film_steady.SMOOTH_MOST
 
@@ -404,10 +423,94 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
     return null;
   }
   // frame e's move: its nudge and its stabilization (parts of the picture), as the film draws it (export.framed)
-  const steadyOf = e => (e && ME.src !== "raw" && SD.moves.get(e.id)) || null;
+  const steadyOf = e => (e && ME.src !== "raw" && (SD.moves.get(e.id) || SP.moves.get(e.id))) || null;
   function nudgeOf(e) {
     const nd = (e && ME.nudge.get(e.id)) || [0, 0], st = steadyOf(e);
     return st ? [nd[0] + st[0], nd[1] + st[1]] : nd;
+  }
+  // ---------- Stabilize: raw and processed frames steadied as their movie pass is (Sam 2026-12-10) ----------
+  // A frame placed by SPICE on its own (the published center=1 picture, raw or processed) has SPICE's pointing as it
+  // is, a few pixels off from frame to frame, where the movie of its pass holds still: the movie draws each tile at
+  // steady_places (obs_mosaic: the chain the pictures were matched along, plus SPICE's slow part), not at SPICE's.
+  // The pass's published steady table (/frames/movie/<ID>.steady.json, steady-local.html, the one the camera windows
+  // move movie frames by) gives both places for each frame, in the pass's reference pixels, which a centred picture
+  // has one to one (obs_mosaic.centre_view: one frame, FRAME = 1024 full resolution pixels, square, on the pass's axes):
+  // each frame is moved by steady_places - SPICE's place, as a part of the picture (as a nudge, export.framed), so
+  // the film made here and the editor show it the same way. Nothing is drawn: the published pictures, moved.
+  // One pointing source in a sequence: a pass with a frame the table does not place keeps all its frames at
+  // SPICE's places; a small moon's still is centred on the moon the picture shows (frame_server.centred, its
+  // movie the same), so it is not moved again; Additional stabilization, when on, steadies the film by itself
+  const SMALL_BODIES = new Set(/*SMALL_BODIES*/[]);
+  const SP = { sig: "", moves: new Map(), run: 0, phase: "", done: 0, total: 0, passes: 0, held: 0, error: "" };
+  const SL = () => window.cassiniSteadyLocal;
+  const spiceSmooth = () => (window.cassiniStabilize ? window.cassiniStabilize() : 0);
+  const spiceOn = () => stills() && stzOn() && !stabOf() && ME.src !== "raw" && !!SL() && !!window.cassiniSteadyMath;
+  let spT = 0;
+  function spiceSoon(ms = 400) { clearTimeout(spT); spT = setTimeout(spiceRun, ms); }
+  async function spiceRun() {
+    if (ME.a == null || ME.loading) return;
+    const film = spiceOn() ? evs().film : [];
+    if (!film.length) {
+      SP.sig = ""; SP.phase = "";
+      if (SP.moves.size) { SP.moves = new Map(); paint(); }
+      sideSpice(); return;
+    }
+    const smooth = spiceSmooth(), sig = `${smooth}|${ME.pictures}|${film.map(e => e.id).join(",")}`;
+    if (sig === SP.sig) return;
+    const n = ++SP.run;
+    Object.assign(SP, { sig, phase: "fetch", done: 0, total: film.length, passes: 0, held: 0, error: "" });
+    sideSpice();
+    // each frame's place in its pass's table (one table a pass, kept by steady-local.html), a few at a time
+    const got = new Array(film.length);
+    let next = 0;
+    await Promise.all(Array.from({ length: 6 }, async () => {
+      while (next < film.length && n === SP.run) {
+        const i = next++;
+        got[i] = await SL().ready(FRAMES, film[i].id, true, false).catch(() => null);
+        SP.done++; if (SP.done % 24 === 0) sideSpice();
+      }
+    }));
+    if (n !== SP.run) return;
+    // the frames by pass (camera, observation, target): a pass with one frame its table does not place is left as SPICE has it
+    const groups = new Map();
+    film.forEach((e, i) => {
+      const g = `${e.cam}|${e.obs}|${e.target}`;
+      if (!groups.has(g)) groups.set(g, []);
+      groups.get(g).push([e, got[i]]);
+    });
+    const M = window.cassiniSteadyMath(), placesOf = new Map(), moves = new Map();
+    let passes = 0, held = 0;
+    for (const rows of groups.values()) {
+      const t0 = rows[0][1] && rows[0][1].table;
+      const placed = t0 && rows.every(([e, en]) => en && en.table === t0 && !(t0.aside || []).includes(en.n))
+        && !SMALL_BODIES.has(String(rows[0][0].target || "").toUpperCase());
+      if (!placed) { if (rows.some(([, en]) => en)) held++; continue; }
+      // (at the movies' smoothing, Settings > Movie, else the pass's own: a pass stabilized by default, the table's "auto",
+      // is drawn at STEADY_SMOOTH with stabilization off, obs_mosaic.auto_steady; one with no chain at SPICE's places)
+      if (!placesOf.has(t0)) placesOf.set(t0, (smooth || t0.auto) ? M.places(t0, smooth || t0.auto) : null);
+      const pl = placesOf.get(t0);
+      if (!pl) continue;
+      passes++;
+      for (const [e, en] of rows) {
+        const a = en.a, mx = (pl[a][0] - t0.spice[a][0]) / 1024, my = (pl[a][1] - t0.spice[a][1]) / 1024;
+        if (mx || my) moves.set(e.id, [mx, my]);
+      }
+    }
+    Object.assign(SP, { moves, phase: "", passes, held });
+    sideSpice(); paint();
+  }
+  const spiceBusy = () => spiceOn() && (!!SP.phase || SP.sig === "");
+  function sideSpice() {
+    const show = stills(), v = ME.stz == null ? "" : ME.stz ? "1" : "0";
+    for (const id of ["mestzl", "mestz", "mestznote"]) { const el = $(id); if (el) el.hidden = !show; }
+    if (!show || !$("mestz")) return;
+    $("mestz").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+    const px = [...SP.moves.values()].map(([x, y]) => Math.hypot(x, y) * 1024), most = px.length ? Math.max(...px) : 0;
+    $("mestznote").textContent = !stzOn() ? (ME.pictures === "raw" ? "Off: every frame as Cassini took it, where the camera pointed." : "Off: every frame where the camera pointed it.")
+      : stabOf() ? "On: placed by SPICE. Additional stabilization steadies the movie by what the pictures show instead."
+      : SP.phase ? `Steadying as the movie passes are: ${SP.done.toLocaleString()} of ${SP.total.toLocaleString()} frames…`
+      : `On: placed by SPICE${SP.passes ? `, and steadied as the movie passes are (${SP.passes.toLocaleString()} pass${SP.passes === 1 ? "" : "es"}, moved up to ${most.toFixed(1)} px of 1024)` : ""}.`
+        + (SP.held ? ` ${SP.held.toLocaleString()} pass${SP.held === 1 ? "" : "es"} kept at SPICE's places (not every frame placed in its movie).` : "");
   }
   // the moves for the smoothing set now, from the chains measured
   function steadyMoves() {
@@ -449,7 +552,7 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
     SD.phase = "match"; SD.done = 0; SD.total = pics.length; sideSteady();
     let measured;
     try { measured = await FS.measure(pics, d => { if (n === SD.run) { SD.done = d; sideSteady(); } }); }
-    catch (err) { if (n === SD.run) { SD.phase = ""; SD.error = `Could not steady the movie: ${err.message || err}`; sideSteady(); } return; }
+    catch (err) { if (n === SD.run) { SD.phase = ""; SD.error = window.cassiniPlain(err, "Could not steady the movie."); sideSteady(); } return; }
     if (n !== SD.run) return;
     Object.assign(SD, { pics, ids, measured, phase: "", matched: measured.reduce((k, r) => k + r.hows.filter(h => h !== "not aligned").length, 0) });
     steadyMoves(); sideSteady(); paint();
@@ -459,11 +562,17 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
   const steadyReady = () => !stabOf() || (!!SD.measured && SD.sig === evs().film.map(e => filmTries(e)[0]).join("|"));
   if (FS) Object.assign(FS, {
     // the moves for the stretch marked now, while the editor's film is the export's
-    at: id => (same() && stabOf() && SD.measured ? SD.moves.get(id) || null : null),
-    body: () => (same() && stabOf() && SD.measured && SD.moves.size ? "steadied=" + [...SD.moves].map(([id, [x, y]]) => `${id}:${Math.round(x * 1e5)}:${Math.round(y * 1e5)}`).join(",") : ""),
+    // (and Stabilize's moves, raw and processed frames steadied as their movie pass is; never both, spiceOn)
+    at: id => (!same() ? null : stabOf() && SD.measured ? SD.moves.get(id) || null : spiceOn() ? SP.moves.get(id) || null : null),
+    // (a film made by the frame server: it places processed frames by SPICE as the page does, export.py Pictures._centred,
+    // but takes raw ones as they are, so Stabilize's moves go with processed frames only)
+    body: () => {
+      const m = !same() ? null : stabOf() && SD.measured ? SD.moves : spiceOn() && ME.pictures === "processed" ? SP.moves : null;
+      return m && m.size ? "steadied=" + [...m].map(([id, [x, y]]) => `${id}:${Math.round(x * 1e5)}:${Math.round(y * 1e5)}`).join(",") : "";
+    },
     // still measuring (the export waits for it before it makes the film)
-    busy: () => same() && !!stabOf() && !steadyReady(),
-    run: steadyRun,
+    busy: () => same() && ((!!stabOf() && !steadyReady()) || spiceBusy()),
+    run: () => { steadyRun(); spiceRun(); },
   });
   function sideSteady() {
     const el = $("mestab"), v = stabOf(), note = $("mestabnote");
@@ -487,6 +596,14 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
   const WHOLE = [0, 0, 1, 1], boxStr = b => b.map(v => +v.toFixed(4)).join("_");
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const camsOf = () => (/^(N|W|NW)$/.test(EX.state.cams || "") ? EX.state.cams : "NW");
+  // A closed camera window turns its camera off (cassiniFeeds.liveCams): a stretch opened then lists, shows and makes
+  // only the open camera's frames (ME.only), and the editor offers to load the other camera's too (alsoLoad)
+  const CAMWORD = { N: "NAC", W: "WAC" };
+  const liveCam = () => (window.cassiniFeeds && cassiniFeeds.liveCams ? cassiniFeeds.liveCams() : null);
+  function alsoLoad() {
+    if (!ME.only) return;
+    ME.only = null; load();
+  }
   // Mosaics: the editor's choice (whole: a mosaic pass once, finished, and a mosaic movie a lap at a time; tiles: every
   // tile as it is taken), else as the windows have them (Settings > Movie > Mosaic movie frames for mosaic movies,
   // Settings > Playback > Complete mosaics only for mosaic passes); the plan's, the levels' and the film's (export.py mos=)
@@ -502,8 +619,37 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
   let bothOf = null, bothIs = false;   // (worked out once per list: visible() asks for every frame)
   const both = () => { if (bothOf !== ME.frames) { bothOf = ME.frames; bothIs = new Set(ME.frames.map(e => e.cam)).size > 1; } return bothIs; };
   const ofCam = e => !both() || camsOf().includes(e.cam);
-  const visible = () => ME.frames.map((e, i) => i).filter(i => ofCam(ME.frames[i]) && (ME.showOut || kept(ME.frames[i])));
+  // What the lists work out to, kept until the edit changes. (Every step, click and Play tick used to count the
+  // stretch's frames over again, several times; at 25,000 frames that was most of a step's time.) rev counts the
+  // changes made in place (a frame removed: change() and undo()); the rest is known by what the lists are.
+  //   vis     the frames shown in the strip, in order (every frame with Show left-out frames, else the kept ones)
+  //   film    the kept frames, the movie; filmIdx their places in the stretch
+  //   visAt, filmAt   a frame's place in each, -1 when it is not there
+  let DV = null, rev = 0;
+  function derived() {
+    const cams = camsOf();
+    if (DV && DV.frames === ME.frames && DV.rev === rev && DV.cams === cams && DV.showOut === ME.showOut && DV.drop === ME.drop && DV.targets === ME.targets && DV.filters === ME.filters) return DV;
+    const F = ME.frames, n = F.length, vis = [], visAt = new Int32Array(n).fill(-1), film = [], filmIdx = [], filmAt = new Int32Array(n).fill(-1), passes = new Set();
+    let cam = 0;
+    for (let i = 0; i < n; i++) {
+      const e = F[i], mine = ofCam(e), k = kept(e);
+      if (mine) { cam++; if (e.pass) passes.add(e.pass); }
+      if (k) { filmAt[i] = film.length; film.push(e); filmIdx.push(i); }
+      if (mine && (ME.showOut || k)) { visAt[i] = vis.length; vis.push(i); }
+    }
+    return (DV = { frames: F, rev, cams, showOut: ME.showOut, drop: ME.drop, targets: ME.targets, filters: ME.filters, vis, visAt, film, filmIdx, filmAt, cam, passes: passes.size });
+  }
+  const visible = () => derived().vis;
+  // the first place in a rising list of numbers at or past v
+  const firstAt = (a, v) => { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (a[m] < v) lo = m + 1; else hi = m; } return lo; };
+  // the next kept frame after frame i (-1: none)
+  const nextKept = i => { const D = derived(), k = firstAt(D.filmIdx, i + 1); return k < D.filmIdx.length ? D.filmIdx[k] : -1; };
   function oneCamera() {
+    // a stretch with one camera's frames only is that camera's movie, whatever camera the stretch before was (the
+    // movie's camera, EX.state.cams, outlives a stretch: a NAC stretch, then a WAC-only one with both windows open,
+    // kept every frame out as "camera" and the editor found nothing to show; Sam 12-10, 2006-03-21)
+    const one = ME.frames.length && !both() ? ME.frames[0].cam : null;
+    if (one) { if (!camsOf().includes(one)) EX.state.cams = one; return; }
     if (!both() || camsOf().length === 1) return;
     const n = c => ME.frames.filter(e => e.cam === c).length;
     EX.state.cams = n("N") >= n("W") ? "N" : "W";
@@ -521,11 +667,55 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
 
   // ---------- the recipe ----------
   const listOf = s => [...s].sort().join(",");
+  // (the removed frames in order, kept until one is removed or put back: the film's pictures ask for the recipe
+  //  several times a step, and after Keep only on a long stretch this list is most of it)
+  // Written short: three or more of one camera's frames that follow each other in the order of their names are one
+  // word, first..last (Keep only on a long stretch removes thousands of frames; each written out, 200 kept of 24,830
+  // made a recipe of 294,000 characters, a link no server opens, and more than this device keeps: 2026-12-08). The
+  // frame server and the page's own plan read a run as every frame of that camera named from first to last
+  // (export.cut, plan-local.js cut), so a run is only written where every such frame of the stretch is removed. A
+  // removed frame the stretch does not list is written by its name, as before; so are ones and twos.
+  let dropOf = null, dropRev = -1, dropFrames = null, dropRunsOf = null, dropIs = "";
+  let namesOf = null, names = {};   // the stretch's frame names, each camera's in order (worked out once per list)
+  function dropList() {
+    if (dropOf === ME.drop && dropRev === rev && dropFrames === ME.frames && dropRunsOf === ME.dropRuns) return dropIs;
+    if (namesOf !== ME.frames) {
+      namesOf = ME.frames; names = {};
+      for (const e of ME.frames) (names[e.id[0]] || (names[e.id[0]] = [])).push(e.id);
+      for (const c in names) names[c].sort();
+    }
+    const words = ME.dropRuns.map(([a, b]) => `${a}..${b}`), listed = new Set();
+    for (const c in names) {
+      const ids = names[c];
+      for (let i = 0; i < ids.length;) {
+        if (!ME.drop.has(ids[i])) { i++; continue; }
+        let j = i; while (j + 1 < ids.length && ME.drop.has(ids[j + 1])) j++;
+        if (j - i >= 2) words.push(`${ids[i]}..${ids[j]}`); else for (let k = i; k <= j; k++) words.push(ids[k]);
+        for (let k = i; k <= j; k++) listed.add(ids[k]);
+        i = j + 1;
+      }
+    }
+    if (listed.size < ME.drop.size) for (const id of ME.drop) if (!listed.has(id)) words.push(id);
+    dropOf = ME.drop; dropRev = rev; dropFrames = ME.frames; dropRunsOf = ME.dropRuns;
+    return (dropIs = [...new Set(words)].sort().join(","));
+  }
+  // a recipe's runs, once the stretch's frames are listed: each of its camera's frames from first to last is removed
+  // (a run of a camera whose frames are not loaded, its window closed, waits as it is and is written as it came)
+  function dropRunsNow() {
+    if (!ME.dropRuns.length || !ME.frames.length) return;
+    const left = [];
+    for (const [a, b] of ME.dropRuns) {
+      let any = false;
+      for (const e of ME.frames) if (e.id[0] === a[0]) { any = true; if (e.id >= a && e.id <= b) ME.drop.add(e.id); }
+      if (!any) left.push([a, b]);
+    }
+    ME.dropRuns = left; rev++;
+  }
   function recipe() {
     if (ME.a == null) return "";
     const q = new URLSearchParams({ from: isoOf(ME.a), until: isoOf(ME.b), cams: camsOf() });
     if (ME.pictures !== "movie") q.set("pictures", ME.pictures);
-    if (ME.drop.size) q.set("drop", listOf(ME.drop));
+    if (ME.drop.size || ME.dropRuns.length) q.set("drop", dropList());
     if (ME.targets) q.set("targets", listOf(ME.targets));
     if (ME.filters) q.set("filters", listOf(ME.filters));
     if (ME.edit) q.set("edit", ME.edit);
@@ -538,6 +728,7 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
     if (ME.crop2) q.set("crop2", boxStr(ME.crop2));
     if (ME.nudge.size) q.set("nudge", byId(ME.nudge).map(([k, [x, y]]) => `${k}:${+x.toFixed(3)}:${+y.toFixed(3)}`).join(","));
     if (ME.stab != null) q.set("stab", String(ME.stab));
+    if (ME.stz != null) q.set("stabilize", ME.stz ? "1" : "0");
     if (ME.fedit.size) q.set("fedit", byId(ME.fedit).map(([k, r]) => `${k}~${r}`).join("|"));
     return q.toString();
   }
@@ -545,14 +736,16 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
   const same = () => ME.a != null && EX.state.a != null && Math.abs(EX.state.a - ME.a) < 1 && Math.abs(EX.state.b - ME.b) < 1;
   function cut() {
     if (!same()) return "";
-    const q = new URLSearchParams(recipe()); ["from", "until", "cams"].forEach(k => q.delete(k));
-    const s = q.toString(); return s ? "&" + s : "";
+    const r = recipe(); if (r === cutOf) return cutIs;
+    const q = new URLSearchParams(r); ["from", "until", "cams"].forEach(k => q.delete(k));
+    const s = q.toString(); cutOf = r; return (cutIs = s ? "&" + s : "");
   }
+  let cutOf = null, cutIs = "";
   window.cassiniMovieCut = cut;
   function remember() {
     try {
       const all = JSON.parse(localStorage.getItem(STORE) || "{}"), key = `${isoOf(ME.a)}|${isoOf(ME.b)}`, r = recipe();
-      const empty = !ME.drop.size && !ME.targets && !ME.filters && !ME.edit && ME.pictures === "movie" && !ME.levels.size && !ME.even && ME.ctr == null && !ME.mos && !ME.crop && !ME.crop2 && !ME.nudge.size && ME.stab == null && !ME.fedit.size;
+      const empty = !ME.drop.size && !ME.dropRuns.length && !ME.targets && !ME.filters && !ME.edit && ME.pictures === "movie" && !ME.levels.size && !ME.even && ME.ctr == null && !ME.mos && !ME.crop && !ME.crop2 && !ME.nudge.size && ME.stab == null && ME.stz == null && !ME.fedit.size;
       if (empty) delete all[key]; else all[key] = { r, at: Date.now() };
       const keys = Object.keys(all).sort((x, y) => all[y].at - all[x].at); keys.slice(30).forEach(k => delete all[k]);
       localStorage.setItem(STORE, JSON.stringify(all));
@@ -564,7 +757,10 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
   // a recipe's edit over the editor (its times are the stretch's; the keep lists wait for the plan to check them)
   function take(r) {
     const q = new URLSearchParams(r || "");
-    ME.drop = new Set((q.get("drop") || "").split(",").filter(Boolean));
+    // (a run, first..last: export.cut's rule, a run of one camera with its first name not past its last)
+    const dropped = (q.get("drop") || "").split(",").filter(Boolean), run = w => { const i = w.indexOf(".."), a = w.slice(0, i), b = w.slice(i + 2); return a && b && a[0] === b[0] && a <= b ? [a, b] : null; };
+    ME.drop = new Set(dropped.filter(w => !w.includes("..")));
+    ME.dropRuns = dropped.filter(w => w.includes("..")).map(run).filter(Boolean);
     const set = k => q.get(k) ? new Set(q.get(k).split(",").filter(Boolean)) : null;
     ME.targets = set("targets"); ME.filters = set("filters"); ME.edit = q.get("edit") || "";
     ME.pictures = /^(movie|color|processed|raw)$/.test(q.get("pictures") || "") ? q.get("pictures") : "movie";
@@ -578,15 +774,16 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
     ME.crop = box("crop"); ME.crop2 = box("crop2"); if (ME.crop2 && !ME.crop) ME.crop = WHOLE.slice();
     ME.nudge = new Map(words("nudge").map(w => w.split(":")).filter(a => a.length === 3 && a[0] && isFinite(+a[1]) && isFinite(+a[2]))
       .map(([k, x, y]) => [k, [clamp(+x, -NUDGE, NUDGE), clamp(+y, -NUDGE, NUDGE)]]));
+    ME.stz = q.get("stabilize") === "1" ? true : q.get("stabilize") === "0" ? false : null;
     ME.stab = q.get("stab") != null && isFinite(+q.get("stab")) ? clamp(Math.round(+q.get("stab")), 0, STAB) : null;
     ME.fedit = new Map((q.get("fedit") || "").split("|").map(w => { const i = w.indexOf("~"); return i > 0 ? [w.slice(0, i), override(w.slice(i + 1))] : null; })
       .filter(a => a && a[1]));
   }
-  const snapshot = () => ({ pictures: ME.pictures, drop: new Set(ME.drop), targets: ME.targets && new Set(ME.targets), filters: ME.filters && new Set(ME.filters), edit: ME.edit, cams: camsOf(),
-    levels: new Map(ME.levels), even: ME.even, ctr: ME.ctr, mos: ME.mos, crop: ME.crop && ME.crop.slice(), crop2: ME.crop2 && ME.crop2.slice(), nudge: new Map(ME.nudge), stab: ME.stab, fedit: new Map(ME.fedit) });
+  const snapshot = () => ({ pictures: ME.pictures, drop: new Set(ME.drop), dropRuns: ME.dropRuns, targets: ME.targets && new Set(ME.targets), filters: ME.filters && new Set(ME.filters), edit: ME.edit, cams: camsOf(),
+    levels: new Map(ME.levels), even: ME.even, ctr: ME.ctr, mos: ME.mos, crop: ME.crop && ME.crop.slice(), crop2: ME.crop2 && ME.crop2.slice(), nudge: new Map(ME.nudge), stab: ME.stab, stz: ME.stz, fedit: new Map(ME.fedit) });
   function change(fn) {
     ME.undo.push(snapshot()); if (ME.undo.length > 200) ME.undo.shift();
-    fn(); changed();
+    fn(); rev++; changed();
   }
   let exT = 0;
   function changed() {
@@ -594,16 +791,16 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
       const vis = visible(), near = vis.find(i => i > ME.sel) ?? vis[vis.length - 1];
       if (near != null) { ME.sel = near; ME.anchor = near; ME.picked = new Set([...ME.picked].filter(i => kept(ME.frames[i]))); if (ME.picked.size < 2) ME.picked = new Set(); setTimeout(show); }
     }
-    remember(); render(); levelsSoon(); steadySoon();
+    remember(); render(); levelsSoon(); steadySoon(); spiceSoon();
     // the export's plan follows (EX.mark re-plans the marked stretch, cut included)
     clearTimeout(exT); exT = setTimeout(() => { if (same()) EX.mark(); }, 300);
   }
   function undo() {
     const s = ME.undo.pop(); if (!s) return;
     const reload = s.pictures !== ME.pictures || s.mos !== ME.mos;
-    ME.drop = s.drop; ME.targets = s.targets; ME.filters = s.filters; ME.edit = s.edit; EX.state.cams = s.cams; ME.pictures = s.pictures;
-    ME.levels = s.levels; ME.even = s.even; ME.ctr = s.ctr; ME.mos = s.mos; ME.crop = s.crop; ME.crop2 = s.crop2; ME.nudge = s.nudge; ME.stab = s.stab; ME.fedit = s.fedit;
-    changed(); if (reload) return load();
+    ME.drop = s.drop; ME.dropRuns = s.dropRuns || []; ME.targets = s.targets; ME.filters = s.filters; ME.edit = s.edit; EX.state.cams = s.cams; ME.pictures = s.pictures;
+    ME.levels = s.levels; ME.even = s.even; ME.ctr = s.ctr; ME.mos = s.mos; ME.crop = s.crop; ME.crop2 = s.crop2; ME.nudge = s.nudge; ME.stab = s.stab; ME.stz = s.stz; ME.fedit = s.fedit;
+    rev++; changed(); if (reload) return load();
     // undone back to the other camera: the strip shows that camera's frames, so does the frame in front
     if (ME.frames[ME.sel] && !ofCam(ME.frames[ME.sel])) { const f = ME.frames.findIndex(e => ofCam(e) && kept(e)); ME.anchor = -1; select(f >= 0 ? f : ME.frames.findIndex(ofCam)); }
     else show();
@@ -614,8 +811,9 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
   async function load() {
     const n = ++ask;
     ME.loading = true; ME.error = ""; ME.frames = []; ME.lv = { level: {}, even: {}, done: 0, total: null, ready: ME.lv.ready, error: "" }; render();
-    // every frame of the stretch, however many (list=1: the plan's cap is the film's, not the list's)
-    const q = new URLSearchParams({ from: isoOf(ME.a), until: isoOf(ME.b), cams: "NW", fps: opt("export.adaptive", true) ? "auto" : String(opt("export.fps", 12)),
+    // every frame of the stretch, however many (list=1: the plan's cap is the film's, not the list's), of the open
+    // camera alone while the other one's window is closed (ME.only)
+    const q = new URLSearchParams({ from: isoOf(ME.a), until: isoOf(ME.b), cams: ME.only || "NW", fps: opt("export.adaptive", true) ? "auto" : String(opt("export.fps", 12)),
       size: "512", sound: "0", caption: "0", pictures: ME.pictures, list: "1" });
     // how far the frame server is (progress=: /export/plan-progress/<key>.json, every half second; a server without
     // it answers 404 throughout, and the words fall back to the time so far)
@@ -640,10 +838,10 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
       } else {
         const r = await fetch(`${FRAMES}/export/plan.json?${planKey}`), p = await r.json();
         if (n !== ask) return;
-        if (!r.ok) throw new Error(p.error || `the frame server said ${r.status}`);
+        if (!r.ok) throw new Error(p.error || r.status);
         ME.frames = p.pictures;
       }
-    } catch (e) { if (n === ask) ME.error = !PUB() && /fetch|network/i.test(String(e.message)) ? `No frame server at ${FRAMES}.` : PUB() ? String(e.message || e) : `Could not list the frames: ${e.message || e}`; }
+    } catch (e) { if (n === ask) ME.error = window.cassiniPlain(e, "Could not list the frames."); }
     clearTimeout(poll);
     if (n !== ask) return;
     ME.loading = false;
@@ -651,7 +849,8 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
     const has = (s, k) => s && [...s].some(v => ME.frames.some(e => (k === "target" ? e.target || "UNKNOWN" : e.filters) === v));
     if (ME.targets && !has(ME.targets, "target")) ME.targets = null;
     if (ME.filters && !has(ME.filters, "filters")) ME.filters = null;
-    oneCamera(); strip(); render(); levelsSoon(0); steadySoon(0);
+    dropRunsNow();
+    oneCamera(); strip(); render(); levelsSoon(0); steadySoon(0); spiceSoon(0);
     const keep = ME.frames[ME.sel] && ME.frames[ME.sel].id, at0 = keep ? ME.frames.findIndex(e => e.id === keep) : -1, at = at0 >= 0 && ofCam(ME.frames[at0]) ? at0 : -1;
     ME.sel = -1; ME.picked = new Set(); ME.none = false;
     const first = at >= 0 ? at : ME.frames.findIndex(kept); select(first >= 0 ? first : Math.max(0, ME.frames.findIndex(ofCam)));
@@ -663,7 +862,7 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
   const KIND = { mosaic: "MOS", rolling: "MOS", movie: "MOV", color: "COL", processed: "", frame: "" };
   // (128: the size the build stores every frame at for strips; 256 is stored for no frame, so each was drawn on request;
   // the stand-in below asks 512, stored for every kind of picture)
-  const thumbUrl = e => `${FRAMES}/frames/${e.id}.webp?size=128`;
+  const thumbUrl = e => pub(`${FRAMES}/frames/${e.id}.webp?size=128`);   // (the public address, with its revision)
   // a frame's pictures for the strip, best first: as the stage shows it (As in the movie: the film's picture, the
   // size the stage asks for, so a click shows it at once; Raw frame: the frame as Cassini took it), then stand-ins
   const thumbTries = e => ME.src === "raw" || !e.src ? [thumbUrl(e), ...(e.src ? [`${FRAMES}${e.src}${e.src.includes("?") ? "&" : "?"}size=512`] : [])] : tries(e, 1024);
@@ -676,28 +875,83 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
     img.onerror = () => { if (++at < urls.length) img.src = urls[at]; else img.onerror = null; };
     if (img.getAttribute("src") !== urls[0]) img.src = urls[0];
   }
+  // The strip holds only the rows in view (and a few either side); the rows above and below are the strip's padding,
+  // so it scrolls as if every frame were there. (A stretch of 25,000 frames used to put 25,000 buttons in the page:
+  // each step restyled every one of them and the browser laid the whole strip out again, a quarter of a second a step.)
+  const SV = { cols: 0, drawn: 0, tile: 96, pitch: 101, pad: 6, btn: new Map(), vis: null, raf: 0 }, OVER = 4;
+  function stripGeom(host) {
+    const cs = getComputedStyle($("mestripin")), tracks = cs.gridTemplateColumns.split(" ").filter(s => /^[\d.]+px$/.test(s));
+    const tile = parseFloat(cs.gridAutoRows), gap = parseFloat(cs.rowGap) || 0, cgap = parseFloat(cs.columnGap) || 0, pad = parseFloat(cs.paddingLeft) || 0;
+    if (tile > 0) { SV.tile = tile; SV.pitch = tile + gap; }
+    SV.pad = pad;
+    SV.cols = tracks.length || Math.max(1, Math.floor((host.clientWidth - 2 * pad + cgap) / (SV.tile + cgap)));
+  }
+  function stripButton(i) {
+    const e = ME.frames[i], b = document.createElement("button"); b.className = "meth"; b.dataset.i = i; b.setAttribute("role", "option");
+    b.title = `${hms(e)} UTC · ${name(e.target)} · ${e.cam === "N" ? "NAC" : "WAC"} ${e.filters} · ${e.id}`;
+    b.innerHTML = `<img loading="lazy" decoding="async" alt=""><b></b><span></span>`;
+    thumb(b.querySelector("img"), e);
+    b.querySelector("b").textContent = `${e.cam === "N" ? "N" : "W"}${KIND[e.first] ? " · " + KIND[e.first] : ""}`;
+    b.querySelector("span").textContent = `${hms(e)} ${name(e.target)}`;
+    return b;
+  }
+  // (a button out of the page lets its made-here picture's address go)
+  const stripDrop = b => { const img = b.querySelector("img"); if (img && img.dataset.kept) { URL.revokeObjectURL(img.dataset.kept); delete img.dataset.kept; } b.remove(); };
+  // the rows in view, made or let go; a strip not laid out (the big picture, the card closed) waits for its size
+  function stripWindow() {
+    const host = $("mestrip"), grid = $("mestripin"), vis = derived().vis;
+    if (!host.clientWidth || !host.clientHeight) return;
+    const cols0 = SV.drawn, was = SV.vis;
+    if (!SV.cols) stripGeom(host);
+    const H = host.clientHeight, rows = Math.ceil(vis.length / SV.cols), most = Math.max(0, 2 * SV.pad + rows * SV.pitch - (SV.pitch - SV.tile) - H);
+    let top = host.scrollTop;
+    // another list (a frame removed, a chip, the other camera) or other columns: the frame at the top of the view stays there
+    if (was && was.length && (was !== vis || cols0 !== SV.cols) && cols0 && top > 0) {
+      const row = Math.max(0, Math.floor((top - SV.pad) / SV.pitch)), first = was[Math.min(was.length - 1, row * cols0)];
+      const k = Math.min(vis.length - 1, firstAt(vis, first));
+      if (k >= 0) top = Math.floor(k / SV.cols) * SV.pitch + (top - row * SV.pitch);
+    }
+    top = Math.max(0, Math.min(most, top));
+    const r0 = Math.max(0, Math.floor((top - SV.pad) / SV.pitch) - OVER), r1 = Math.min(rows, Math.ceil((top + H - SV.pad) / SV.pitch) + OVER);
+    const from = r0 * SV.cols, to = Math.min(vis.length, r1 * SV.cols), want = new Set();
+    for (let k = from; k < to; k++) want.add(vis[k]);
+    SV.btn.forEach((b, i) => { if (!want.has(i)) { stripDrop(b); SV.btn.delete(i); } });
+    let at = grid.firstChild;
+    for (let k = from; k < to; k++) {
+      const i = vis[k]; let b = SV.btn.get(i);
+      if (!b) { b = stripButton(i); SV.btn.set(i, b); }
+      if (b.at !== k || was !== vis) { b.at = k; b.setAttribute("aria-posinset", k + 1); b.setAttribute("aria-setsize", vis.length); }
+      if (b === at) at = at.nextSibling; else grid.insertBefore(b, at);
+    }
+    grid.style.paddingTop = `${SV.pad + r0 * SV.pitch}px`; grid.style.paddingBottom = `${SV.pad + Math.max(0, rows - r1) * SV.pitch}px`;
+    if (host.scrollTop !== top) host.scrollTop = top;
+    SV.vis = vis; SV.drawn = SV.cols;
+  }
+  // frame i's row brought into view, the least way (as scrollIntoView's nearest)
+  function reveal(i) {
+    const host = $("mestrip"), k = i >= 0 ? derived().visAt[i] : -1;
+    if (k == null || k < 0 || !host.clientWidth || !host.clientHeight) return;
+    stripWindow();
+    const y = SV.pad + Math.floor(k / SV.cols) * SV.pitch, H = host.clientHeight;
+    if (y < host.scrollTop) host.scrollTop = y; else if (y + SV.tile > host.scrollTop + H) host.scrollTop = y + SV.tile - H; else return;
+    stripState();
+  }
+  $("mestrip").addEventListener("scroll", () => { if (!SV.raf) SV.raf = requestAnimationFrame(() => { SV.raf = 0; stripState(); }); }, { passive: true });
+  new ResizeObserver(() => { const host = $("mestrip"); if (!host.clientWidth) return; const c = SV.cols; stripGeom(host); if (!ME.frames.length) return; stripState(); if (!c) reveal(ME.sel); }).observe($("mestrip"));
   // the strip's pictures again, after Picture shown or Auto center changed
-  const thumbs = () => $("mestrip").querySelectorAll(".meth").forEach(b => { const e = ME.frames[+b.dataset.i]; if (e) thumb(b.querySelector("img"), e); });
+  const thumbs = () => SV.btn.forEach((b, i) => { const e = ME.frames[i]; if (e) thumb(b.querySelector("img"), e); });
+  // a new list of frames: the strip from its top
   function strip() {
-    const host = $("mestrip");
-    // (built in a fragment, not spread as arguments to replaceChildren, which ~100,000 frames overflow)
-    const all = document.createDocumentFragment();
-    ME.frames.forEach((e, i) => {
-      const b = document.createElement("button"); b.className = "meth"; b.dataset.i = i; b.setAttribute("role", "option");
-      b.title = `${hms(e)} UTC · ${name(e.target)} · ${e.cam === "N" ? "NAC" : "WAC"} ${e.filters} · ${e.id}`;
-      b.innerHTML = `<img loading="lazy" decoding="async" alt=""><b></b><span></span>`;
-      thumb(b.querySelector("img"), e);
-      b.querySelector("b").textContent = `${e.cam === "N" ? "N" : "W"}${KIND[e.first] ? " · " + KIND[e.first] : ""}`;
-      b.querySelector("span").textContent = `${hms(e)} ${name(e.target)}`;
-      all.appendChild(b);
-    });
-    host.replaceChildren(all);
+    const host = $("mestrip"), grid = $("mestripin");
+    SV.btn.forEach(stripDrop); SV.btn.clear(); grid.replaceChildren(); SV.vis = null; SV.drawn = 0;
+    grid.style.paddingTop = grid.style.paddingBottom = ""; host.scrollTop = 0;
+    if (host.clientWidth) stripGeom(host);
+    stripWindow();
   }
   function stripState() {
-    const vis = new Set(visible());
-    $("mestrip").querySelectorAll(".meth").forEach(b => {
-      const i = +b.dataset.i, e = ME.frames[i], w = why(e);
-      b.hidden = !vis.has(i);
+    stripWindow();
+    SV.btn.forEach((b, i) => {
+      const e = ME.frames[i], w = why(e);
       b.classList.toggle("out", !!w); b.classList.toggle("dropped", w === "removed"); b.classList.toggle("own", ME.fedit.has(e.id));
       b.classList.toggle("sel", i === ME.sel); b.classList.toggle("picked", ME.picked.has(i)); b.classList.toggle("unpicked", ME.none && i === ME.sel);
       b.setAttribute("aria-selected", String(!ME.none && (ME.picked.has(i) || i === ME.sel)));
@@ -727,8 +981,19 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
   function side() {
     const tg = count(e => e.target || "UNKNOWN"), fl = count(e => e.filters), cm = count(e => e.cam, ME.frames);
     const two = cm.length > 1;
-    $("metabs").hidden = !two;
-    if (two) {
+    // only the open camera loaded (its window open, the other's closed): its tab, and the offer to load the other's
+    const off = ME.only && (ME.only === "N" ? "W" : "N");
+    $("metabs").hidden = !two && !off;
+    if (off) {
+      const tab = document.createElement("button"); tab.setAttribute("role", "tab"); tab.dataset.v = ME.only; tab.setAttribute("aria-selected", "true");
+      tab.title = `The ${ME.only === "N" ? "narrow-angle" : "wide-angle"} camera's frames: only its window is open`;
+      tab.innerHTML = `${CAMWORD[ME.only]}<i></i>`; tab.lastChild.textContent = ME.frames.length.toLocaleString();
+      const also = document.createElement("button"); also.id = "mealso"; also.className = "camchip";
+      also.title = `The ${CAMWORD[off]} window is closed, so its frames were not loaded. Load them too, to make the movie from ${CAMWORD[off]} instead`;
+      also.innerHTML = `<span></span><b></b>`; also.firstChild.textContent = `${CAMWORD[off]} off`; also.lastChild.textContent = `Load ${CAMWORD[off]} too`;
+      also.addEventListener("click", alsoLoad);
+      $("metabs").replaceChildren(tab, also);
+    } else if (two) {
       $("metabs").replaceChildren(...["N", "W"].map(c => {
         const b = document.createElement("button"); b.setAttribute("role", "tab"); b.dataset.v = c;
         b.setAttribute("aria-selected", String(camsOf() === c));
@@ -747,13 +1012,14 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
       if (two) b.addEventListener("click", () => camera(c));
       return b;
     }));
-    $("mecamnote").textContent = two ? "One camera per movie: NAC and WAC frames never go in one film. The tabs over the strip pick it too." : "";
-    $("mecamnote").hidden = !two;
+    $("mecamnote").textContent = off ? `Only ${CAMWORD[ME.only]} frames are loaded: the ${CAMWORD[off]} window is closed. Load ${CAMWORD[off]} too over the strip.`
+      : two ? "One camera per movie: NAC and WAC frames never go in one film. The tabs over the strip pick it too." : "";
+    $("mecamnote").hidden = !off && !two;
     chips($("metargets"), tg.map(([k, n]) => [k, name(k), n]), k => !ME.targets || ME.targets.has(k), k => toggleKeep("targets", tg.map(x => x[0]), k),
       k => change(() => { ME.targets = tg.length > 1 ? new Set([k]) : null; }));
     chips($("mefilters"), fl.map(([k, n]) => [k, k, n]), k => !ME.filters || ME.filters.has(k), k => toggleKeep("filters", fl.map(x => x[0]), k),
       k => change(() => { ME.filters = fl.length > 1 ? new Set([k]) : null; }));
-    $("metgall").disabled = !ME.targets; $("meflall").disabled = !ME.filters; $("merestore").disabled = !ME.drop.size;
+    $("metgall").disabled = !ME.targets; $("meflall").disabled = !ME.filters; $("merestore").disabled = !ME.drop.size && !ME.dropRuns.length;
     $("medropped").textContent = ME.drop.size ? `${ME.drop.size.toLocaleString()} frame${ME.drop.size === 1 ? "" : "s"}` : "None. Pick a frame and press Delete.";
     $("meshowout").checked = ME.showOut;
     sideLevels();
@@ -764,10 +1030,15 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
   function render() {
     $("meempty").hidden = !(ME.a == null || ME.loading || ME.error || !ME.frames.length);
     $("meempty").textContent = ME.a == null ? "Highlight a stretch of the timeline (drag across it), then Edit on its bar." : ME.loading ? (listText() || "Listing the frames of this stretch…")
-      : ME.error || "No frames in this stretch.";
+      : ME.error || (ME.only ? `No ${CAMWORD[ME.only]} frames in this stretch. The ${CAMWORD[ME.only === "N" ? "W" : "N"]} window is closed, so its frames were not loaded.` : "No frames in this stretch.");
+    // (no frames of the open camera: the offer to load the other's, over the strip)
+    if (!ME.frames.length && !ME.loading && !ME.error && ME.only) side();
     $("mecard").querySelector(".meside").hidden = !ME.frames.length;
-    const n = ME.frames.filter(kept).length, all = ME.frames.filter(ofCam).length;
-    $("mesum").textContent = ME.frames.length ? `${n.toLocaleString()} of ${all.toLocaleString()} ${both() ? (camsOf() === "N" ? "NAC " : "WAC ") : ""}frames in the movie${!ME.showOut && all > n ? ` · ${(all - n).toLocaleString()} left out, hidden` : ""}` : "";
+    const n = derived().film.length, all = derived().cam;
+    // (a frame that plays as the picture before is folded into it by the plan, export.shown_once: each listed frame is
+    // a picture of its own, and stepping never shows one picture twice; Sam 12-10)
+    const folded = ME.frames.reduce((s, e) => s + (ofCam(e) && e.same ? e.same.length : 0), 0);
+    $("mesum").textContent = ME.frames.length ? `${n.toLocaleString()} of ${all.toLocaleString()} ${both() ? (camsOf() === "N" ? "NAC " : "WAC ") : ""}frames in the movie${!ME.showOut && all > n ? ` · ${(all - n).toLocaleString()} left out, hidden` : ""}${folded ? ` · ${folded.toLocaleString()} more play as the picture before them` : ""}` : "";
     $("meundo").disabled = !ME.undo.length;
     $("meexport").disabled = $("mecopy").disabled = ME.a == null;
     $("mepics").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === ME.pictures)));
@@ -779,8 +1050,8 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
   // the picked frames: the pick, or the frame in front when nothing more is picked (none: all let go with Cmd-click)
   const chosen = () => ME.none ? [] : ME.picked.size ? [...ME.picked].filter(i => ME.frames[i]) : ME.frames[ME.sel] ? [ME.sel] : [];
   function pos() {
-    const e = ME.frames[ME.sel], vis = ME.frames.filter(kept);
-    const at = e ? vis.indexOf(e) : -1;
+    const e = ME.frames[ME.sel], vis = derived().film;
+    const at = e ? derived().filmAt[ME.sel] : -1;
     $("mepos").textContent = e ? (at >= 0 ? `${at + 1} of ${vis.length}` : "left out") + ` · ${hms(e)} UTC` : "";
     const sel = chosen().map(i => ME.frames[i]);
     $("metoggle").disabled = !sel.length;
@@ -789,7 +1060,7 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
     $("medl").disabled = !e;
     $("meoff").hidden = !e || kept(e);
     if (e && !kept(e)) $("meoff").textContent = { removed: "Removed", camera: "Camera left out", target: "Target left out", filter: "Filter left out" }[why(e)];
-    graph(); sideLevels();
+    graph(true); sideLevels();
   }
 
   // ---------- the frame in front, drawn with the look ----------
@@ -800,12 +1071,19 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
   // composite, a processed frame) is centered too, as the windows and the film draw it (plain: as it is, the stand-in
   // for a picture the server does not center)
   const centreOn = () => ME.ctr ?? (opt("cameras.autoCenter", true) !== false);
+  // Stabilize (Sam 2026-12-10), for a movie of every frame on its own (Pictures: processed or raw): on, each frame is
+  // placed by SPICE as the camera windows place it at Processed and Raw (the published center=1 picture; for raw, the
+  // archive frame placed by SPICE, off=all&center=1, the windows' rawPlacedUrl), then steadied as its movie pass is
+  // (spiceRun); off, every frame where the camera pointed it. Default: Auto center's choice
+  const stills = () => ME.pictures === "processed" || ME.pictures === "raw";
+  const stzOn = () => ME.stz ?? centreOn();
   const picUrl = (e, size, plain, src = e.src) => {
-    if (ME.src === "raw" || !src) return `${FRAMES}/frames/${e.id}.webp?size=${size}`;
+    if (ME.src === "raw" || !src) return pub(`${FRAMES}/frames/${e.id}.webp?size=${size}`);
+    if (ME.pictures === "raw" && !plain && stzOn() && /^\/frames\/[^/?]+\.webp$/.test(src)) return pub(`${FRAMES}/frames/processed/${e.id}.webp?size=${size}&off=all&center=1`);
     const movie = /^\/frames\/movie\//.test(src), still = /^\/frames\/(color|processed)/.test(src);
     // (a mosaic movie's whole lap: no fade, and the server makes every tile of the lap before it answers, whole=1)
     const whole = movie && /mode=rolling/.test(src) && wholeLaps();
-    return `${FRAMES}${src}${src.includes("?") ? "&" : "?"}size=${size}${window.cassiniLook ? window.cassiniLook({ center: still && !plain && centreOn() }) : ""}${movie && window.cassiniMovieStyle ? window.cassiniMovieStyle({ center: centreOn(), ...(whole ? { fade: 0 } : {}) }) : ""}${whole ? "&whole=1" : ""}`;
+    return `${FRAMES}${src}${src.includes("?") ? "&" : "?"}size=${size}${window.cassiniLook ? window.cassiniLook({ center: still && !plain && (stills() ? stzOn() : centreOn()) }) : ""}${movie && window.cassiniMovieStyle ? window.cassiniMovieStyle({ center: centreOn(), ...(whole ? { fade: 0 } : {}) }) : ""}${whole ? "&whole=1" : ""}`;
   };
   // the plan's pictures for the frame in its order (e.tries: a mosaic, else the movie frame, the color picture, the
   // processed frame), each centred and then as it is, as the film takes the first the server has (export.py
@@ -890,7 +1168,9 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
   }
   new ResizeObserver(() => paint()).observe(stage);
   if (window.cassiniSettings) window.cassiniSettings.on("cameras.background", () => paint());
-  if (window.cassiniSettings) ["movies.filmSteady", "movies.filmSteadyAuto"].forEach(k => window.cassiniSettings.on(k, () => { if (ME.stab == null) { sideSteady(); steadySoon(); } }));
+  if (window.cassiniSettings) ["movies.filmSteady", "movies.filmSteadyAuto"].forEach(k => window.cassiniSettings.on(k, () => { if (ME.stab == null) { sideSteady(); steadySoon(); spiceSoon(); } }));
+  // (Stabilize steadies at the movies' smoothing, Settings > Movie)
+  if (window.cassiniSettings) ["movies.stabilize", "movies.stabilizeSmooth", "cameras.autoCenter"].forEach(k => window.cassiniSettings.on(k, () => { sideSpice(); spiceSoon(); }));
 
   // ---------- picking frames ----------
   function select(i, how = {}) {
@@ -901,8 +1181,8 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
     if (how.range && ME.anchor >= 0) {
       // shift-click: the run from the anchor; Cmd-shift-click adds the run to the pick
       ME.picked = how.toggle ? had : new Set();
-      const vis = new Set(visible()), [a, b] = [Math.min(ME.anchor, i), Math.max(ME.anchor, i)];
-      for (let k = a; k <= b; k++) if (vis.has(k)) ME.picked.add(k);
+      const at = derived().visAt, [a, b] = [Math.min(ME.anchor, i), Math.max(ME.anchor, i)];
+      for (let k = a; k <= b; k++) if (at[k] >= 0) ME.picked.add(k);
       ME.none = false;
     } else if (how.toggle) {
       // Cmd/Ctrl/Option-click: this frame in or out of the pick; the frame in front moves to one still picked
@@ -916,12 +1196,12 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
       if (ME.picked.size === 1) ME.picked = new Set();
     } else { ME.picked = new Set(); ME.anchor = i; ME.none = false; }
     ME.sel = i; stripState(); show();
-    const el = $("mestrip").querySelector(`.meth[data-i="${i}"]`); if (el && !how.noScroll) el.scrollIntoView({ block: "nearest" });
+    if (!how.noScroll) reveal(i);
   }
   // the next frame shown in the strip (every frame with Show left-out frames, else the kept ones)
   function step(d, how) {
     const vis = visible(); if (!vis.length) return;
-    let at = vis.indexOf(ME.sel);
+    let at = ME.sel >= 0 && ME.sel < ME.frames.length ? derived().visAt[ME.sel] : -1;
     if (at < 0) { at = d > 0 ? vis.findIndex(i => i > ME.sel) - 1 : vis.findIndex(i => i >= ME.sel); if (at < -1) at = d > 0 ? vis.length - 1 : 0; }
     select(vis[Math.max(0, Math.min(vis.length - 1, at + d))], how);
   }
@@ -950,7 +1230,7 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
     const back = sel.every(e => ME.drop.has(e.id));
     change(() => sel.forEach(e => back ? ME.drop.delete(e.id) : ME.drop.add(e.id)));
     // one frame removed: on to the next, so a run of bad frames goes with Delete, Delete, Delete
-    if (!back && sel.length === 1) { if (!ME.showOut) { const nx = ME.frames.findIndex((e, i) => i > ME.sel && kept(e)); select(nx >= 0 ? nx : ME.sel); } else step(1); }
+    if (!back && sel.length === 1) { if (!ME.showOut) { const nx = nextKept(ME.sel); select(nx >= 0 ? nx : ME.sel); } else step(1); }
     else { ME.picked = new Set(); ME.none = false; stripState(); pos(); }
   }
   $("mestrip").addEventListener("click", e => {
@@ -958,29 +1238,29 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
     stopPlay(); select(+b.dataset.i, { range: e.shiftKey, toggle: e.metaKey || e.ctrlKey || e.altKey, noScroll: true });
   });
   $("mestrip").addEventListener("dblclick", e => { if (e.target.closest(".meth")) { card.classList.add("big"); paint(); } });
-  cv.addEventListener("dblclick", () => { card.classList.toggle("big"); setTimeout(paint); const el = $("mestrip").querySelector(".meth.sel"); if (el && !card.classList.contains("big")) el.scrollIntoView({ block: "nearest" }); });
+  cv.addEventListener("dblclick", () => { card.classList.toggle("big"); setTimeout(paint); if (!card.classList.contains("big")) reveal(ME.sel); });
 
   // ---------- Play: the kept frames at the movie frame rate, each waiting for its picture ----------
   let playT = 0;
   function play() {
     if (ME.playing) return stopPlay();
-    const k = ME.frames.filter(kept); if (!k.length) return;
+    const k = derived().film; if (!k.length) return;
     ME.playing = true; $("meplay").textContent = "❚❚";
     // from the frame in front, or from the start when it is the last kept one
-    if (ME.frames.findIndex((e, i) => i > ME.sel && kept(e)) < 0) ME.sel = -1;
+    if (nextKept(ME.sel) < 0) ME.sel = -1;
     else if (kept(ME.frames[ME.sel])) ME.sel--;
     tick();
   }
   async function tick() {
     if (!ME.playing) return;
     const fps = Math.min(30, Math.max(1, window.cassiniMovie && window.cassiniMovie.fps ? window.cassiniMovie.fps() : +opt("movie.fps", 5) || 5));
-    const at = performance.now(), next = ME.frames.findIndex((e, i) => i > ME.sel && kept(e));
+    const at = performance.now(), next = nextKept(ME.sel);
     if (next < 0) return stopPlay();
     ME.sel = next; ME.picked = new Set(); ME.none = false; stripState();
-    const el = $("mestrip").querySelector(`.meth[data-i="${next}"]`); if (el) el.scrollIntoView({ block: "nearest" });
+    reveal(next);
     // the next few, asked for ahead
     let ahead = next; for (let n = 0; n < 4; n++) {
-      ahead = ME.frames.findIndex((e, i) => i > ahead && kept(e)); if (ahead < 0) break;
+      ahead = nextKept(ahead); if (ahead < 0) break;
       const PH = here(), e = ME.frames[ahead];
       if (PH && e.tries) { if (!PH.kept(e, 1024)) PH.fileOf(e, 1024, { done: false }).catch(() => {}); } else bitmap(picUrl(e, 1024));
     }
@@ -994,7 +1274,7 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
   async function full(e) {
     let r;
     for (const url of tries(e, "full")) { r = await fetch(pub(url)); if (r.ok) break; }
-    if (!r.ok) throw new Error(`the frame server said ${r.status}`);
+    if (!r.ok) throw new Error(r.status);
     return r.blob();
   }
   // and with e's framing
@@ -1013,7 +1293,7 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
       const a = document.createElement("a"); a.href = URL.createObjectURL(jpg);
       a.download = `Cassini_${e.id}_${new Date(e.t * 1000).toISOString().slice(0, 19).replace(/[:T]/g, "-")}${ME.edit || evOf(e) || cropAt(e) || ME.nudge.has(e.id) || steadyOf(e) || ME.fedit.has(e.id) ? "_edited" : ""}.jpg`;
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    } catch (err) { toast(`Could not save the frame: ${err.message || err}`); }
+    } catch (err) { toast(window.cassiniPlain(err, "Could not save the frame.")); }
     finally { b.disabled = false; b.textContent = "Download"; }
   }
   function toast(t) {
@@ -1028,7 +1308,7 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
   let EVS = null;
   function evs() {
     if (EVS) return EVS;
-    const film = ME.frames.filter(kept), line = new Map(), at = new Map();
+    const film = derived().film, line = new Map(), at = new Map();
     const pts = film.map((e, i) => [i, ME.levels.get(e.id)]).filter(p => p[1] != null);
     film.forEach((e, i) => {
       at.set(e.id, i);
@@ -1046,7 +1326,7 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
   const evOf = e => clamp(lineOf(e) + evenOf(e), -2 * EV, 2 * EV);
 
   // the frame server's measurements, asked for again while it is still measuring
-  let lvAsk = 0, lvT = 0;
+  let lvAsk = 0, lvT = 0, tellT = 0;
   function levelsSoon(ms = 400) { clearTimeout(lvT); lvT = setTimeout(levelsFetch, ms); }
   async function levelsFetch() {
     if (ME.a == null || ME.loading || card.hidden || !ME.frames.length) return;
@@ -1059,20 +1339,25 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
       if (PUB()) {
         // measured on this computer (levels-local.js) over the plan's pictures; tell(done, total) shows how far it is
         if (!PL() || !PL().levels) throw new Error("This page does not measure brightness yet.");
-        const tell = (done, total) => { if (n === lvAsk) { ME.lv = { ...ME.lv, done, total, error: "" }; graph(); sideLevels(); } };
+        // (said for every picture measured; the graph and the side are drawn again four times a second at most)
+        const tell = (done, total) => {
+          if (n !== lvAsk) return;
+          ME.lv = { ...ME.lv, done, total, error: "" };
+          if (!tellT) tellT = setTimeout(() => { tellT = 0; if (n === lvAsk) { graph(); sideLevels(); } }, 250);
+        };
         j = await PL().levels(Object.fromEntries(new URLSearchParams(lvKey)), ME.frames, tell);
         if (n !== lvAsk) return;
-        if (!j || j.error && j.total == null) throw new Error((j && j.error) || "the page could not measure the pictures");
+        if (!j || j.error && j.total == null) throw new Error((j && j.error) || "Could not measure the brightness.");
       } else {
         const r = await fetch(`${FRAMES}/export/levels.json?${lvKey}`);
-        j = await r.json().catch(() => ({ error: `the frame server said ${r.status}` }));
+        j = await r.json().catch(() => ({ error: String(r.status) }));
         if (n !== lvAsk) return;
         if (!r.ok || j.error && j.total == null) throw new Error(j.error || r.status);
       }
       ME.lv = { level: j.level || {}, even: j.even || {}, done: j.done || 0, total: j.total, ready: !!j.even_ready, error: j.error || "" };
     } catch (e) {
       if (n !== lvAsk) return;
-      ME.lv = { ...ME.lv, error: PUB() ? String(e.message || e) : /fetch|network|404/i.test(String(e.message || e)) ? "This frame server does not measure brightness yet." : `Could not measure the brightness: ${e.message || e}` };
+      ME.lv = { ...ME.lv, error: window.cassiniPlain(e, "Could not measure the brightness.") };
     }
     graph(); sideLevels(); if (ME.even) paint();
     if (!ME.lv.error && (ME.lv.total == null || ME.lv.done < ME.lv.total)) levelsSoon(1500);
@@ -1081,13 +1366,25 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
   // the graph: x the film's pictures in order, y brightness in EV round the stretch's median (SPAN either way)
   const gbox = $("melevels"), gcv = $("melvcanvas"), SPAN = 2.5;
   let G = null;
-  function graph() {
+  // (the lines as last drawn, under the frame in front's mark and the level points: a step to another frame moves
+  //  only the mark, so it puts this picture back and draws the mark and the points over it, not 25,000 points again)
+  const gunder = document.createElement("canvas");
+  // moved: only the frame in front changed since the graph was drawn (pos); anything else draws it all (the lines
+  // are the film's frames, the levels' line and the measured brightness: G keeps which ones it drew)
+  function graph(moved) {
     const box = gbox.getBoundingClientRect();
     if (card.hidden || !box.width || !box.height) return;
     const dpr = Math.min(2, devicePixelRatio || 1), W = box.width, H = box.height;
+    const g = gcv.getContext("2d");
+    if (moved && G && EVS && G.evs === EVS && G.level === ME.lv.level && G.even === ME.lv.even && G.W === W && G.H === H && G.dpr === dpr && gcv.width === gunder.width && gcv.height === gunder.height) {
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, gcv.width, gcv.height); g.drawImage(gunder, 0, 0);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      over(g, G.x, H);
+      return;
+    }
     if (gcv.width !== Math.round(W * dpr)) gcv.width = Math.round(W * dpr);
     if (gcv.height !== Math.round(H * dpr)) gcv.height = Math.round(H * dpr);
-    const g = gcv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
     const { film, line } = evs(), n = film.length, L = ME.lv;
     const tag = $("melvtag");
     if (!n) { G = null; tag.textContent = ""; return; }
@@ -1114,20 +1411,26 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
     }
     // the levels' line where nothing is measured yet (round the middle)
     if (!any && ME.levels.size) { g.strokeStyle = "rgba(138,182,255,.5)"; g.lineWidth = 1; g.beginPath(); film.forEach((e, i) => (i ? g.lineTo : g.moveTo).call(g, x(i), y(mid + line.get(e.id)))); g.stroke(); }
-    // the frame in front
-    const sel = ME.frames[ME.sel], si = sel ? evs().at.get(sel.id) : undefined;
-    if (si != null) { g.fillStyle = "rgba(138,182,255,.55)"; g.fillRect(Math.round(x(si)) - .5, 0, 1, H); }
     // the level points
     const pts = [];
     film.forEach((e, i) => {
       if (!ME.levels.has(e.id)) return;
-      const py = y((lv[i] ?? mid) + evOf(e) + ownEv(e));
-      pts.push({ i, id: e.id, x: x(i), y: py });
-      g.beginPath(); g.arc(x(i), py, 4.5, 0, 7); g.fillStyle = "#0b0d11"; g.fill(); g.lineWidth = 1.5; g.strokeStyle = "rgba(138,182,255,1)"; g.stroke();
+      pts.push({ i, id: e.id, x: x(i), y: y((lv[i] ?? mid) + evOf(e) + ownEv(e)) });
     });
-    G = { film, x, per, pts, n, pad, W };
+    // (the lines kept, as they are now)
+    if (gunder.width !== gcv.width) gunder.width = gcv.width;
+    if (gunder.height !== gcv.height) gunder.height = gcv.height;
+    const u = gunder.getContext("2d"); u.clearRect(0, 0, gunder.width, gunder.height); u.drawImage(gcv, 0, 0);
+    G = { film, x, per, pts, n, pad, W, H, dpr, evs: EVS, level: L.level, even: L.even };
+    over(g, x, H);
     const measuring = L.total == null ? "Measuring the brightness…" : L.done < L.total ? `Measuring ${L.done.toLocaleString()} of ${L.total.toLocaleString()}` : "";
     tag.innerHTML = `<b>Exposure</b>${measuring ? " · " + measuring : ""}${L.error ? " · " + L.error : ""}${ME.levels.size ? ` · ${ME.levels.size} point${ME.levels.size === 1 ? "" : "s"}` : ""}${ME.even ? ` · evened over ${ME.even}` : ""}`;
+  }
+  // over the lines: the frame in front's mark, then the level points
+  function over(g, x, H) {
+    const sel = ME.frames[ME.sel], si = sel ? evs().at.get(sel.id) : undefined;
+    if (si != null) { g.fillStyle = "rgba(138,182,255,.55)"; g.fillRect(Math.round(x(si)) - .5, 0, 1, H); }
+    for (const p of G.pts) { g.beginPath(); g.arc(p.x, p.y, 4.5, 0, 7); g.fillStyle = "#0b0d11"; g.fill(); g.lineWidth = 1.5; g.strokeStyle = "rgba(138,182,255,1)"; g.stroke(); }
   }
   new ResizeObserver(() => graph()).observe(gbox);
   // the graph's picture under x, and the level point under (x, y)
@@ -1173,12 +1476,13 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
     const ev = $("meeven"); ev.disabled = !ME.lv.ready; ev.value = ME.even;
     $("meevenv").textContent = ME.even ? `over ${ME.even}` : "Off";
     $("melvclear").disabled = !ME.levels.size;
-    $("melvnote").textContent = !ME.lv.ready && !ME.lv.error && ME.lv.total != null ? "Even exposure needs a newer frame server; the level points work now."
+    $("melvnote").textContent = !ME.lv.ready && !ME.lv.error && ME.lv.total != null ? "Even exposure is not available here; the level points work."
       : ME.lv.error || (ME.levels.size ? "Drag a point on the graph to brighten or dim the movie there. Double-click a point to take it out."
         : "Even exposure takes out flashes and jumps in brightness from picture to picture (a filter brighter than the next, stray light) and keeps slow changes; slide right to even more. Double-click the graph to add a level point, then drag it up or down.");
     $("mectr").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === (ME.ctr == null ? "" : ME.ctr ? "1" : "0"))));
+    sideSpice();
     $("memos").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === (ME.mos || ""))));
-    const mp = new Set(ME.frames.filter(e => e.pass && ofCam(e)).map(e => e.pass)).size;
+    const mp = derived().passes;
     $("memosnote").textContent = ME.mos === "off" ? "No mosaics: every frame of a mosaic or a ring strip on its own, its color picture once a filter set is complete." : ME.mos === "tiles" || !ME.mos && !winWhole() && !winComplete() ? "Each mosaic builds up tile by tile."
       : ME.mos === "whole" || winWhole() && winComplete() ? `Each mosaic whole: a pass once, finished${mp ? ` (${mp.toLocaleString()} here)` : ""}, a mosaic movie once a lap.`
       : winWhole() ? "Default (as the camera windows): mosaic movies a lap at a time, mosaic passes tile by tile." : `Default (as the camera windows): mosaic passes once, finished${mp ? ` (${mp.toLocaleString()} here)` : ""}; mosaic movies tile by tile.`;
@@ -1204,7 +1508,7 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
 
   $("melvclear").addEventListener("click", () => { change(() => { ME.levels = new Map(); }); show(); });
   $("mefrclear").addEventListener("click", () => { change(() => { ME.crop = ME.crop2 = null; ME.nudge = new Map(); ME.stab = null; }); cropping = null; show(); });
-  slide($("mestab"), v => { ME.stab = clamp(Math.round(v), 0, STAB); }, () => { sideSteady(); steadySoon(); });
+  slide($("mestab"), v => { ME.stab = clamp(Math.round(v), 0, STAB); }, () => { sideSteady(); steadySoon(); sideSpice(); spiceSoon(); });
   // another Mosaics: the frame server plans the stretch again (a whole mosaic is one picture of its pass)
   $("memos").addEventListener("click", ev => {
     const b = ev.target.closest("button"); if (!b) return;
@@ -1217,6 +1521,12 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
     const v = b.dataset.v === "" ? null : b.dataset.v === "1";
     if (v === ME.ctr) return;
     change(() => { ME.ctr = v; }); thumbs(); show();
+  });
+  $("mestz").addEventListener("click", ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    const v = b.dataset.v === "" ? null : b.dataset.v === "1";
+    if (v === ME.stz) return;
+    change(() => { ME.stz = v; }); thumbs(); show();
   });
 
   // nudging: drag the picture to move the frame in front, or the picked frames (parts of the picture, as export.framed)
@@ -1333,7 +1643,7 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
   async function opening(b, e) {
     const was = b.textContent, t0 = Date.now(), tick = setInterval(() => { b.textContent = `Making the full-size picture… ${Math.round((Date.now() - t0) / 1000)} s`; }, 1000);
     b.disabled = true; b.textContent = "Opening…";
-    try { return await full(e); } catch (err) { toast(`Could not open the frame: ${err.message || err}`); return null; }
+    try { return await full(e); } catch (err) { toast(window.cassiniPlain(err, "Could not open the frame.")); return null; }
     finally { clearInterval(tick); b.disabled = false; b.textContent = was; }
   }
   async function editLook() {
@@ -1388,7 +1698,7 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
   }
   function sideLook() {
     // (the sliders show the frame in front when it is one of them)
-    const sel = ownSel(), e = sel.find(x => x === ME.frames[ME.sel]) || sel[0], studio = !!STU(), fr = frameScope(), film = ME.frames.filter(kept).length;
+    const sel = ownSel(), e = sel.find(x => x === ME.frames[ME.sel]) || sel[0], studio = !!STU(), fr = frameScope(), film = derived().film.length;
     $("mescope").querySelectorAll("button").forEach(b => { const on = b.dataset.v === ME.scope; b.setAttribute("aria-pressed", String(on)); b.setAttribute("aria-checked", String(on)); });
     $("mescopen").textContent = film.toLocaleString();
     $("mescope").querySelector('[data-v="frames"]').firstChild.textContent = sel.length > 1 ? `${sel.length.toLocaleString()} picked` : "This frame";
@@ -1460,10 +1770,21 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
     front();
     if (a == null || b == null || b - a < 1) { quit(); ME.a = ME.b = null; ME.frames = []; card.classList.remove("loading"); strip(); render(); return; }
     if (ME.a !== a || ME.b !== b || r) {
-      quit(); stopPlay(); ME.a = a; ME.b = b; ME.undo = []; ME.sel = -1; ME.picked = new Set(); ME.none = false; ME.scope = "movie";
-      take(r || recalled(a, b) || ""); remember();
+      // (the frames of the stretch before are let go here, not when the new list is asked for: the recipe kept below
+      //  writes runs of removed frames by the stretch's list, and that must not be another stretch's)
+      quit(); stopPlay(); ME.a = a; ME.b = b; ME.frames = []; ME.undo = []; ME.sel = -1; ME.picked = new Set(); ME.none = false; ME.scope = "movie";
+      take(r || recalled(a, b) || "");
+      // (a link names its own camera; otherwise a closed camera window keeps its camera out, until Load ... too)
+      const lc = liveCam(), named = r && /(^|&)cams=/.test(r);
+      ME.only = lc && !named ? lc : null;
+      if (ME.only) EX.state.cams = ME.only;
+      remember();
       begin();
-    } else { render(); levelsSoon(0); }
+    }
+    // the same stretch again after its frames could not be listed (offline, a hiccup): listed again, where it showed
+    // the old error with no way to try again short of marking another stretch
+    else if (ME.error && !ME.frames.length && !ME.loading) begin();
+    else { render(); levelsSoon(0); }
     setTimeout(paint);
   }
   // L: the stretch loading: its frames listed (plan), and its pictures made ahead on the frame server (job, from
@@ -1537,7 +1858,7 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
     if (!card.classList.contains("loading")) return;
     card.classList.remove("loading"); card.classList.add("grow");
     setTimeout(() => card.classList.remove("grow"), 400);
-    render(); prepUi(); fpsUi(); setTimeout(() => { paint(); graph(); const el = $("mestrip").querySelector(".meth.sel"); if (el) el.scrollIntoView({ block: "nearest" }); });
+    render(); prepUi(); fpsUi(); setTimeout(() => { paint(); graph(); reveal(ME.sel); });
     if (WM) WM.front(card);
   }
   // the listing's words: how far the frame server is through the stretch's frames (null: it has not said)
@@ -1548,12 +1869,12 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
   }
   // the job's words: how far it is
   function jobText(j, short) {
-    if (!j) return "Asking the frame server…";
+    if (!j) return "Asking the server…";
     const of = `${j.done.toLocaleString()} of ${j.total.toLocaleString()}`, left = j.eta != null ? ` · ${fmtDur(j.eta)} left` : "";
     return j.state === "queued" ? (j.ahead ? `Waiting for ${j.ahead} stretch${j.ahead > 1 ? "es" : ""} before it…` : "Starting…")
       : j.state === "planning" ? "Finding every picture in the stretch…"
       : j.state === "finishing" ? "Finishing the last mosaic tiles…"
-      : j.state === "waiting" ? `On hold: the frame server is busy with another job · ${of}`
+      : j.state === "waiting" ? `On hold: the server is busy with another job · ${of}`
       : short ? `Making pictures ahead · ${j.total ? Math.floor(100 * j.done / j.total) : 0}%${left}` : `Making the pictures ahead · ${of}${left}`;
   }
   function loadUi() {
@@ -1561,14 +1882,14 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
     const short = et => { const d = new Date(etToMs(et)).toISOString(); return `${d.slice(0, 10)} ${d.slice(11, 16)}`; };
     $("mlwhen").textContent = `${short(ME.a)} → ${short(ME.b)} UTC`;
     const n = L.plan ? ME.frames.length : (window.cassiniSegment ? cassiniSegment.frames(ME.a, ME.b) : null);
-    $("mlwhat").textContent = `${fmtDur(ME.b - ME.a)}${n ? ` · ${n.toLocaleString()} frame${n === 1 ? "" : "s"}` : ""}`;
+    $("mlwhat").textContent = `${fmtDur(ME.b - ME.a)}${n ? ` · ${n.toLocaleString()} frame${n === 1 ? "" : "s"}` : ""}${ME.only ? ` · ${CAMWORD[ME.only]} only (the ${CAMWORD[ME.only === "N" ? "W" : "N"]} window is closed)` : ""}`;
     const plan = $("mlplan"), mk = $("mlmake"), j = L.job;
     // (the public site's server makes nothing ahead, every picture is published; the pictures made ahead in this
     // browser are shown, there as anywhere)
     mk.hidden = PUB() && !(j && j.here);
     plan.className = !L.plan ? "on" : ME.error ? "warn" : "ok";
     const secs = t => { const v = (performance.now() - t) / 1000; return v < 2 ? "" : ` · ${fmtDur(v)}`; };
-    plan.textContent = !L.plan && listText() ? listText() + secs(L.planAt) : !L.plan ? `Listing ${L.expect ? `the ${L.expect.toLocaleString()} frames` : "the frames"}: ${PUB() ? "this computer" : "the frame server"} works out the picture each one shows${secs(L.planAt)}` : ME.error ? ME.error : ME.frames.length ? `${ME.frames.length.toLocaleString()} frame${ME.frames.length === 1 ? "" : "s"} listed${L.planTook >= 2 ? ` in ${fmtDur(L.planTook)}` : ""}` : "No frames in this stretch";
+    plan.textContent = !L.plan && listText() ? listText() + secs(L.planAt) : !L.plan ? `Listing ${L.expect ? `the ${L.expect.toLocaleString()} frames` : "the frames"}: ${PUB() ? "this computer" : "the server"} works out the picture each one shows${secs(L.planAt)}` : ME.error ? ME.error : ME.frames.length ? `${ME.frames.length.toLocaleString()} ${ME.only ? CAMWORD[ME.only] + " " : ""}frame${ME.frames.length === 1 ? "" : "s"} listed${L.planTook >= 2 ? ` in ${fmtDur(L.planTook)}` : ""}` : `No ${ME.only ? CAMWORD[ME.only] + " " : ""}frames in this stretch`;
     mk.className = !j ? "on" : BUSY.test(j.state) ? "on" : j.state === "done" ? "ok" : j.unsupported ? "" : "warn";
     mk.textContent = !j ? "Making the pictures ahead"
       : BUSY.test(j.state) ? jobText(j) + (j.state === "planning" || j.state === "queued" ? secs(L.makeAt || L.planAt) : "")
@@ -1594,7 +1915,12 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
     stopPlay(); quit(); card.hidden = true; card.classList.remove("big", "loading"); if (WM) WM.syncMenu();
     // the stretch marked for Save movie… goes with the editor, unless the Export window has it
     if (same() && (!$("excard") || $("excard").hidden)) EX.clear(true);
+    // a link's edit (&cut=) leaves the address with the editor: kept there, a reload opened the editor again and
+    // Go > Copy Link shared the edit with every moment copied afterwards
+    if (/[?&]cut=/.test(location.search)) { try { history.replaceState(history.state, "", noCut(location.href)); } catch (e) {} }
   }
+  // an address without its &cut=
+  const noCut = href => href.replace(/([?&])cut=[^&#]*&?/, "$1").replace(/[?&](#|$)/, "$1");
   // the editor holds stretch a-b (the highlighted stretch's bar stays down for it: Save movie… marks it)
   const holds = (a, b) => !card.hidden && ME.a != null && a != null && Math.abs(a - ME.a) < 1 && Math.abs(b - ME.b) < 1;
   $("mlcancel").addEventListener("click", close);
@@ -1618,14 +1944,16 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
   $("medl").addEventListener("click", download);
   $("metgall").addEventListener("click", () => change(() => { ME.targets = null; }));
   $("meflall").addEventListener("click", () => change(() => { ME.filters = null; }));
-  $("merestore").addEventListener("click", () => change(() => { ME.drop = new Set(); }));
+  $("merestore").addEventListener("click", () => change(() => { ME.drop = new Set(); ME.dropRuns = []; }));
   $("meshowout").addEventListener("change", e => { if (S) S.set("movieEdit.showOut", e.target.checked); else { ME.showOut = e.target.checked; render(); } });
   if (S) S.on("movieEdit.showOut", v => { ME.showOut = !!v; if (ME.frames.length) { render(); changed(); } });
   $("meundo").addEventListener("click", () => { undo(); paint(); });
   // Save movie…: the Export window, its stretch this one (marked for it again: Edit let the highlight go)
   $("meexport").addEventListener("click", () => { stopPlay(); if (same()) EX.mark(); else EX.mark(ME.a, ME.b, "new"); EX.open(); });
   $("mecopy").addEventListener("click", async () => {
-    const base = window.cassiniLink && window.cassiniLink.href ? window.cassiniLink.href() : location.href.replace(/[?&]cut=[^&]*/, "");
+    // (the page's link keeps what else the address holds, an opened link's own cut= too: taken out, or the link
+    // copied here carried two and opened the old edit)
+    const base = noCut(window.cassiniLink && window.cassiniLink.href ? window.cassiniLink.href() : location.href);
     const url = `${base}${base.includes("?") ? "&" : "?"}cut=${encodeURIComponent(recipe())}`;
     try { await navigator.clipboard.writeText(url); $("mecopy").textContent = "Copied"; setTimeout(() => { $("mecopy").textContent = "Copy link"; }, 1500); } catch (e) { prompt("Link to this movie edit", url); }
   });
@@ -1661,6 +1989,6 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
     const go2 = () => open(shared);
     if (ready()) go2(); else { const mo = new MutationObserver(() => { if (ready()) { mo.disconnect(); setTimeout(go2, 300); } }); mo.observe($("loading"), { attributes: true, attributeFilter: ["hidden"] }); }
   }
-  window.cassiniMovieEdit = { open, close, recipe, cut, holds, get state() { return ME; }, get loading() { return L; } };
+  window.cassiniMovieEdit = { open, close, recipe, cut, holds, reveal, visible, get state() { return ME; }, get loading() { return L; } };
 })();
 </script>

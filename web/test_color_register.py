@@ -274,6 +274,14 @@ assert om.colour_of({"CB3": 3, "MT3": 1, "IR3": 1, "CB1": 1, "MT1": 1, "UV1": 1,
 # (its sets' three nearest the visible, methane last, fix plan C: CB3 + CB1 + UV3, was CB3 + MT1 + UV1)
 assert om._filters({"key": ("TITAN", "X", "N", 0), "frames": wnd, "z": 1e6, "kind": "movie"})[3] == ["CB3", "CB1", "UV3"]
 assert om._filters({"key": ("TITAN", "X", "N", 0), "frames": wnd, "z": 1e6, "kind": "mosaic"})[3] is None   # mosaics: as before
+# a Titan movie whose visits take different colour sets, each once, with CB3 and MT1 in both (199TI CLOUD001's second
+# pass, Sam 12-01): no mix plays, no set is the pair alone, so the pair inside the larger sets plays (movies only)
+CLD = {"MT1": 619.0, "CB3": 937.9, "CB1": 619.5, "CB2": 750.0, "MT2": 727.0, "RED": 649.0, "GRN": 568.0, "BL1": 451.0}
+cld = [(f"p{i}", f"N{1764402689 + dt}_1", f, 1764402689.0 + dt, CLD[f], 0, 0, 1e6) for i, (f, dt) in enumerate(zip(
+    ["MT1", "CB3", "CB3", "CB3", "CB1", "CB2", "MT2", "MT1", "CB3", "CB3", "CB3", "RED", "GRN", "BL1"],
+    [0, 72, 182, 292, 354, 424, 518, 3600, 3672, 3782, 3892, 3948, 4003, 4073]))]
+assert om._filters({"key": ("TITAN", "X", "N", 0), "frames": cld, "z": 1e6, "kind": "movie"})[3] == ["CB3", "MT1"]
+assert om._filters({"key": ("TITAN", "X", "N", 0), "frames": cld[:7], "z": 1e6, "kind": "movie"})[3] != ["CB3", "MT1"]   # one set: as before
 two = [(f"p{i}", f"W{1486330000 + i}_1", ["CB2", "CB2", "CB2", "MT2"][i % 4], 1000.0 + 37 * i, NMS["CB2"], 0, 0, 1e6) for i in range(9)]
 assert om._filters({"key": ("SATURN", "X", "W", 0), "frames": two, "z": 1e6, "kind": "movie"})[3] is None     # two-filter sets: grey
 # a movie whose counts make it true colour, though no set of its takes RED, GRN and BL1 together, plays its sets' colours:

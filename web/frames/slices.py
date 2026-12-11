@@ -14,7 +14,9 @@ server's versions, means the whole mission: a cache built before slices (the liv
                 "versions": {"frame_server.COLOR_VERSION": "color-v30", ...}, "items": 41000, "errors": 0,
                 "at": "2026-10-28T20:00:00Z"}, ...]}
 """
+import contextlib
 import datetime
+import fcntl
 import json
 import os
 import re
@@ -22,6 +24,20 @@ import threading
 
 NAME = "slices.json"
 _lock = threading.Lock()
+
+
+@contextlib.contextmanager
+def locked(cache):
+    """Holds the cache's slices.json for one read-and-write, across processes as well as threads (a lock file beside
+    it, flock): a farm's merge (farm.join_slices) and a build writing its phase's record (record) both rewrite the
+    whole file, and the one that read first lost the other's records (the hub's 2008b mosaics record, 2026-12-01)."""
+    os.makedirs(cache, exist_ok=True)
+    with _lock, open(os.path.join(cache, NAME + ".lock"), "a") as fh:
+        fcntl.flock(fh, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(fh, fcntl.LOCK_UN)
 
 
 def versions(**modules):
@@ -88,8 +104,13 @@ def intersect(xs, ys):
 
 
 def read(cache):
+    return read_file(os.path.join(cache, NAME))
+
+
+def read_file(path):
+    """A slices file's records ({"records": []} when missing or unreadable)."""
     try:
-        with open(os.path.join(cache, NAME)) as fh:
+        with open(path) as fh:
             got = json.load(fh)
         return got if isinstance(got.get("records"), list) else {"records": []}
     except (OSError, ValueError, AttributeError):
@@ -99,7 +120,7 @@ def read(cache):
 def record(cache, phase, spans, vers, items=0, errors=0):
     """A finished phase's stretches (None: the whole mission) added to the cache's slices.json, written whole (a
     .part file moved over it) so the server never reads half of one."""
-    with _lock:
+    with locked(cache):
         got = read(cache)
         at = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
         for a, b in spans or [(None, None)]:

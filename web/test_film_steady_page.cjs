@@ -51,7 +51,8 @@ const check = (ok, what) => { console.log(ok ? "ok" : "FAIL", what); if (!ok) pr
   // each frame of the film, as the stage draws it
   async function frames(tag) {
     for (let i = 0; i < n; i++) {
-      await page.evaluate(k => document.querySelector(`.meth[data-i="${k}"]`).click(), i);
+      // (the strip holds only the rows in view: the frame's row is brought in first)
+      await page.evaluate(k => { cassiniMovieEdit.reveal(k); document.querySelector(`.meth[data-i="${k}"]`).click(); }, i);
       await page.waitForFunction(k => cassiniMovieEdit.state.sel === k, i);
       await page.waitForTimeout(350);
       await page.locator("#mestage").screenshot({ path: `${out}/${tag}-${String(i).padStart(2, "0")}.png` });

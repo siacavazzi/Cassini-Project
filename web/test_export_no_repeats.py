@@ -73,8 +73,8 @@ u = {"movie": True, "key": ("DAPHNIS", "ISS_257DA_DAPHNIS001_PIE", "N", 3),
 reports = {0: {"ids": ["a", "b", "c"]}, 1: {"ids": ["a", "b", "c"]}, 2: {"ids": ["a", "b", "c"], "tint": True, "held": "N0_1"},
            3: {"ids": ["d", "e", "f"]}, 4: {"held": "N3_1"}, 5: {"held": "N3_1"}}   # frame 6: not made yet
 for n, rep in reports.items():
-    os.makedirs(os.path.join(root, obs_mosaic.MOVIE_DIR, "1024"), exist_ok=True)
-    with open(os.path.join(root, obs_mosaic.MOVIE_DIR, "1024", f"{n}_0_1_c2_e8r3.json"), "w") as fh:
+    os.makedirs(os.path.join(root, obs_mosaic.MOVIE_DIR + obs_mosaic.look_tag(u), "1024"), exist_ok=True)
+    with open(os.path.join(root, obs_mosaic.MOVIE_DIR + obs_mosaic.look_tag(u), "1024", f"{n}_0_1_c2_e8r3.json"), "w") as fh:
         json.dump(dict(rep, movie=True, id=f"N{n}_1"), fh)
 saved = obs_mosaic.folder, obs_mosaic._plan_if_made
 obs_mosaic.folder, obs_mosaic._plan_if_made = (lambda v, cache: root), (lambda v, cache: {})
@@ -107,8 +107,38 @@ try:
     obs_mosaic.unit_of = lambda fid: (um, int(fid[1:-2]))
     p = [{"id": f"W{n}_1", "cam": "W", "t": float(T0 + 30 * n), "try": [("rolling", f"W{n}_1"), ("processed", f"W{n}_1")]}
          for n in range(8)]
-    kept = [e["id"] for e in export.shown_once(p, {"size": 1024, "movie": {}}, cache="cache")]
+    got = export.shown_once(p, {"size": 1024, "movie": {}}, cache="cache")
+    kept = [e["id"] for e in got]
     assert kept == ["W0_1", "W3_1", "W4_1", "W5_1", "W6_1"], kept
+    # each kept frame names the frames folded into it (the Movie Editor's list shows one step a picture; Sam 12-10)
+    assert {e["id"]: e.get("same") for e in got} == {"W0_1": ["W1_1", "W2_1"], "W3_1": None, "W4_1": None, "W5_1": None,
+                                                     "W6_1": ["W7_1"]}, got
+    # a repeat exposure the pass leaves out (in the pass, not one of its frames: unit_of gives the newest listed frame
+    # at it) plays as that frame's picture: Jupiter's 2000 approach movie (C23RI RMOV001) showed one picture again
+    # after every left-out clear frame (Sam 12-10)
+    obs_mosaic.unit_of = lambda fid: (um, 0) if fid == "W0x_1" else (um, 6) if fid == "W6x_1" else (um, int(fid[1:-2]))
+    p = [{"id": i, "cam": "W", "t": float(T0 + k), "try": [("rolling", i), ("processed", i)]}
+         for k, i in enumerate(["W0_1", "W0x_1", "W1_1", "W3_1", "W6_1", "W6x_1", "W7_1"])]
+    got = export.shown_once(p, {"size": 1024, "movie": {}}, cache="cache")
+    assert [(e["id"], e.get("same")) for e in got] == [("W0_1", ["W0x_1", "W1_1"]), ("W3_1", None), ("W6_1", ["W6x_1", "W7_1"])], got
+    # the plan folds before the cut, so a picture taken out takes the frames folded into it (none comes back)
+    assert export.cut(got, {"cut": {"drop": ["W0_1"]}}) == got[1:]
+    # a filter or target cut keeps a picture when it or a frame folded into it passes (they play as it), and
+    # judges a picture by its own frames only: W0_1 is clear, W1_1 folded into it is IR1, W6_1/W7_1 are clear
+    filt = {"W0_1": "CL1/CL2", "W0x_1": "CL1/CL2", "W1_1": "CL1/IR1", "W3_1": "CL1/CL2", "W6_1": "CL1/CL2",
+            "W6x_1": "CL1/CL2", "W7_1": "CL1/CL2"}
+    def made():
+        q = [{"id": i, "cam": "W", "t": float(T0 + k), "target": "JUPITER", "filters": filt[i],
+              "try": [("rolling", i), ("processed", i)]}
+             for k, i in enumerate(["W0_1", "W0x_1", "W1_1", "W3_1", "W6_1", "W6x_1", "W7_1"])]
+        return export.shown_once(q, {"size": 1024, "movie": {}}, cache="cache")
+    assert [e["id"] for e in export.cut(made(), {"cut": {"filters": ["CL1/IR1"]}})] == ["W0_1"]
+    assert [e["id"] for e in export.cut(made(), {"cut": {"filters": ["CL1/CL2"]}})] == ["W0_1", "W3_1", "W6_1"]
+    assert [e["id"] for e in export.cut(made(), {"cut": {"targets": ["SATURN"]}})] == []
+    assert [e["id"] for e in export.cut(made(), {"cut": {"targets": ["JUPITER"], "filters": ["CL1/IR1"], "drop": ["W0_1"]}})] == []
+    # the cut's note on folded frames never reaches the plan
+    assert not any("_kinds" in e for e in export.cut(made(), {"cut": {"filters": ["CL1/IR1"]}}))
+    assert not any("_kinds" in e for e in export.cut(made(), {}))
 finally:
     obs_mosaic._plan_if_made, obs_mosaic.plan, obs_mosaic._tiles, obs_mosaic.rolling_layout, obs_mosaic.unit_of = saved
 

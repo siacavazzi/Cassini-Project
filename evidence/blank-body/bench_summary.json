@@ -1,0 +1,3132 @@
+{
+ "verdict": "FAIL",
+ "fails": [
+  "135 items not built on both commits: ringsFA-mosaic, earthsmiled-mosaic, ringmosaic04-mosaic, storm143-mosaicmovie, shadow-mosaic, photlit039-mosaic, jupiter-atmos-mosaic, enceladus-spol-mosaic, satellorb-centre, daphnis09-movie, ringclose124-movie, gring-still, plume279-movie, plume-bloom-still, approach-movie, ringmovie04-movie, telesto-composite, moon99-composite, venus99-still, masursky-still, jupiter-portrait-composite, approach-composite, phoebe-mosaic, titan04-composite, saturn05-movie, rhea-glocol-composite, hyperion-mosaic, rhea-mosaic, titan-globmap-mosaic, equinox-shadow-still, kiviuq-still, prometheus-still, pan07-still, iapetus-mosaic, iapetus-composite, enceladus-composite, mimas-mosaic, storm-composite, methone-movie, hexagon-composite, dione-mosaic, enceladus15-movie, telesto-movie, daphnis17-movie, pan17-movie, titan-cloud-mosaic, earth-fb-still, enceladus15-composite, titan17-composite, tossup-ring-108ri, titan127-movie, june2004-mosaic, saturn-limb-still, enceladus-eye-composite, impact293-movie, mimas167-mosaic, titanwac17-haze, saturn07-deck, saturn07-deck2, titan08-mt1, rings08-bright, mimas04-movie, aurstare289-movie, jupiter-tint-movie, wind170-movie, albiorix129-movie, aurora101-movie, approach04-movie, saturn07-fullblack-movie, saturn08w-fullblack-movie, saturn13-fullblack-movie, saturn08-fullblack-movie, pan09-banding-movie, storm13-night-composite, night-washout-composite, night-dark-composite, storm13-night-movie, himalia00-movie, saturn16-uv2-movie, titan16-methane-movie, skathi11-veil-movie, dione139-mosaic, titan059-mosaic, enceladus144-mosaic, rx-saturn14-movie, m-aegaeon15-pass2, m-himalia00-pass, m-mundilfari07-pass, m-pallene17-pass, rx-saturn09-movie, rx-sun02-cruise, ry-methone12-movie, rz-enceladus13-movie, m-janus10-pass, rz-saturn12-movie, rz-saturn09-movie3, m-pallene06-still, m-calypso05-still, m-polydeuces12-still, m-siarnaq10-still, m-telesto06-still, rz-iapetus11-still, aurstare13-movie, m-io00-pass, adj-m-io00-pass-yr, adj-m-jupiter01-pass2-obs, rz-saturn06-movie, ry-saturn16-movie2, ry-dione17-movie, adj-rz-enceladus06-movie-yr, adj-ry-saturn04-mosaic-obs, rz-saturn09-movie2, rz-saturn17-movie3, rx-saturn05-movie, rz-saturn08-movie, regmap195-titan-movie, compsit003-rings-movie, featrak191-movie, lrmonitor197-movie, tea181-movie, mutualeve189-movie, spokemov183-movie, titancloud199-movie, fring274-movie, titanwac195-composite, titanwac195-movie, titanwac195-still, npole0908-mosaicmovie, encset293-movie, daphnis257n1-movie, fring039-movie, fring183-movie, titancloud264-movie, hexagon199-movie, featrak191w-movie"
+ ],
+ "identical": 3,
+ "changed": [
+  "mimas185-mosaic",
+  "hyperion025-movie",
+  "iapetus025-mosaic"
+ ],
+ "collateral": [],
+ "worse_target": [],
+ "unbuilt": [
+  "ringsFA-mosaic",
+  "earthsmiled-mosaic",
+  "ringmosaic04-mosaic",
+  "storm143-mosaicmovie",
+  "shadow-mosaic",
+  "photlit039-mosaic",
+  "jupiter-atmos-mosaic",
+  "enceladus-spol-mosaic",
+  "satellorb-centre",
+  "daphnis09-movie",
+  "ringclose124-movie",
+  "gring-still",
+  "plume279-movie",
+  "plume-bloom-still",
+  "approach-movie",
+  "ringmovie04-movie",
+  "telesto-composite",
+  "moon99-composite",
+  "venus99-still",
+  "masursky-still",
+  "jupiter-portrait-composite",
+  "approach-composite",
+  "phoebe-mosaic",
+  "titan04-composite",
+  "saturn05-movie",
+  "rhea-glocol-composite",
+  "hyperion-mosaic",
+  "rhea-mosaic",
+  "titan-globmap-mosaic",
+  "equinox-shadow-still",
+  "kiviuq-still",
+  "prometheus-still",
+  "pan07-still",
+  "iapetus-mosaic",
+  "iapetus-composite",
+  "enceladus-composite",
+  "mimas-mosaic",
+  "storm-composite",
+  "methone-movie",
+  "hexagon-composite",
+  "dione-mosaic",
+  "enceladus15-movie",
+  "telesto-movie",
+  "daphnis17-movie",
+  "pan17-movie",
+  "titan-cloud-mosaic",
+  "earth-fb-still",
+  "enceladus15-composite",
+  "titan17-composite",
+  "tossup-ring-108ri",
+  "titan127-movie",
+  "june2004-mosaic",
+  "saturn-limb-still",
+  "enceladus-eye-composite",
+  "impact293-movie",
+  "mimas167-mosaic",
+  "titanwac17-haze",
+  "saturn07-deck",
+  "saturn07-deck2",
+  "titan08-mt1",
+  "rings08-bright",
+  "mimas04-movie",
+  "aurstare289-movie",
+  "jupiter-tint-movie",
+  "wind170-movie",
+  "albiorix129-movie",
+  "aurora101-movie",
+  "approach04-movie",
+  "saturn07-fullblack-movie",
+  "saturn08w-fullblack-movie",
+  "saturn13-fullblack-movie",
+  "saturn08-fullblack-movie",
+  "pan09-banding-movie",
+  "storm13-night-composite",
+  "night-washout-composite",
+  "night-dark-composite",
+  "storm13-night-movie",
+  "himalia00-movie",
+  "saturn16-uv2-movie",
+  "titan16-methane-movie",
+  "skathi11-veil-movie",
+  "dione139-mosaic",
+  "titan059-mosaic",
+  "enceladus144-mosaic",
+  "rx-saturn14-movie",
+  "m-aegaeon15-pass2",
+  "m-himalia00-pass",
+  "m-mundilfari07-pass",
+  "m-pallene17-pass",
+  "rx-saturn09-movie",
+  "rx-sun02-cruise",
+  "ry-methone12-movie",
+  "rz-enceladus13-movie",
+  "m-janus10-pass",
+  "rz-saturn12-movie",
+  "rz-saturn09-movie3",
+  "m-pallene06-still",
+  "m-calypso05-still",
+  "m-polydeuces12-still",
+  "m-siarnaq10-still",
+  "m-telesto06-still",
+  "rz-iapetus11-still",
+  "aurstare13-movie",
+  "m-io00-pass",
+  "adj-m-io00-pass-yr",
+  "adj-m-jupiter01-pass2-obs",
+  "rz-saturn06-movie",
+  "ry-saturn16-movie2",
+  "ry-dione17-movie",
+  "adj-rz-enceladus06-movie-yr",
+  "adj-ry-saturn04-mosaic-obs",
+  "rz-saturn09-movie2",
+  "rz-saturn17-movie3",
+  "rx-saturn05-movie",
+  "rz-saturn08-movie",
+  "regmap195-titan-movie",
+  "compsit003-rings-movie",
+  "featrak191-movie",
+  "lrmonitor197-movie",
+  "tea181-movie",
+  "mutualeve189-movie",
+  "spokemov183-movie",
+  "titancloud199-movie",
+  "fring274-movie",
+  "titanwac195-composite",
+  "titanwac195-movie",
+  "titanwac195-still",
+  "npole0908-mosaicmovie",
+  "encset293-movie",
+  "daphnis257n1-movie",
+  "fring039-movie",
+  "fring183-movie",
+  "titancloud264-movie",
+  "hexagon199-movie",
+  "featrak191w-movie"
+ ],
+ "items": 141,
+ "no_seams": [],
+ "checks": {
+  "regressions": [],
+  "known": [
+   "helene027-movie: pointing_jitter"
+  ],
+  "fixed": [],
+  "errors": []
+ },
+ "base": "1dba1b82687f0672d94c1c3fe2fa622fb84fc65c",
+ "candidate": "cc6731094ebee90c99e4fb31e12c89ad6f56dd12",
+ "base_versions": {
+  "frame_server.QSUFFIX": "-q95",
+  "frame_server.FRAME_VERSION": "frames-q95",
+  "frame_server.COLOR_VERSIONS": {
+   "balanced": "color-v91",
+   "raw": "color-v67",
+   "eye": "color-v91-eye",
+   "false": "color-v91-false",
+   "classic": "color-v62"
+  },
+  "frame_server.PROC_VERSIONS": {
+   "balanced": "proc-v50",
+   "raw": "proc-v46",
+   "eye": "proc-v50",
+   "false": "proc-v50",
+   "classic": "proc-v40"
+  },
+  "frame_server.CENTRE_VERSION": "ctr13",
+  "frame_server.THUMB_VERSION": "thumb-v79",
+  "obs_mosaic.VERSIONS": {
+   "balanced": "obs-v174",
+   "raw": "obs-v157",
+   "eye": "obs-v174-eye",
+   "false": "obs-v174-false",
+   "classic": "obs-v143-classic"
+  },
+  "reel.VERSIONS": {
+   "balanced": "reel-v145",
+   "raw": "reel-v128",
+   "eye": "reel-v145-eye",
+   "false": "reel-v145-false",
+   "classic": "reel-v122"
+  }
+ },
+ "candidate_versions": {
+  "frame_server.QSUFFIX": "-q95",
+  "frame_server.FRAME_VERSION": "frames-q95",
+  "frame_server.COLOR_VERSIONS": {
+   "balanced": "color-v91",
+   "raw": "color-v67",
+   "eye": "color-v91-eye",
+   "false": "color-v91-false",
+   "classic": "color-v62"
+  },
+  "frame_server.PROC_VERSIONS": {
+   "balanced": "proc-v50",
+   "raw": "proc-v46",
+   "eye": "proc-v50",
+   "false": "proc-v50",
+   "classic": "proc-v40"
+  },
+  "frame_server.CENTRE_VERSION": "ctr13",
+  "frame_server.THUMB_VERSION": "thumb-v79",
+  "obs_mosaic.VERSIONS": {
+   "balanced": "obs-v174",
+   "raw": "obs-v157",
+   "eye": "obs-v174-eye",
+   "false": "obs-v174-false",
+   "classic": "obs-v143-classic"
+  },
+  "reel.VERSIONS": {
+   "balanced": "reel-v145",
+   "raw": "reel-v128",
+   "eye": "reel-v145-eye",
+   "false": "reel-v145-false",
+   "classic": "reel-v122"
+  }
+ },
+ "seconds": {
+  "base": 319,
+  "candidate": 321
+ },
+ "tool": "bench-v3",
+ "at": "2026-12-07T19:07:54Z",
+ "targets": [
+  "hyperion025-movie",
+  "iapetus025-mosaic",
+  "mimas185-mosaic"
+ ],
+ "rows": [
+  {
+   "name": "ringsFA-mosaic",
+   "group": "hard",
+   "watch": "outer ring steps (#457), green and pink tiles and the white block (#456)",
+   "frame": "W1865195196_7",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "earthsmiled-mosaic",
+   "group": "hard",
+   "watch": "ring seams, ring colour registration, lime patch by the limb (#403)",
+   "frame": "W1752967209_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "ringmosaic04-mosaic",
+   "group": "hard",
+   "watch": "ring steps at every seam (#449 ring epoch redraw)",
+   "frame": "W1477671380_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "storm143-mosaicmovie",
+   "group": "hard",
+   "watch": "Saturn storm map 2011-01-12 (143SA REGMAP003 WAC, an MT3 base under MT3/CB2/MT2): the edge does not fade dark into the methane base, no light fingers or notches (#676)",
+   "frame": "W1673488921_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "shadow-mosaic",
+   "group": "hard",
+   "watch": "In Saturn's Shadow (PIA08329): rings, disk, E ring",
+   "frame": "W1537023863_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "photlit039-mosaic",
+   "group": "hard",
+   "watch": "black square on the disk (#396-#402 saturated fill)",
+   "frame": "W1550696891_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "jupiter-atmos-mosaic",
+   "group": "hard",
+   "watch": "gray ghost panel by the terminator (#455 undrawn blacks)",
+   "frame": "N1357045948_2",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "enceladus-spol-mosaic",
+   "group": "hard",
+   "watch": "the crescent must stay gray, not white (#456 edge test)",
+   "frame": "N1858933183_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "satellorb-centre",
+   "group": "hard",
+   "watch": "centred on Saturn, not on a 1 px Enceladus (#450)",
+   "frame": "N1455663489_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "daphnis09-movie",
+   "group": "hard",
+   "watch": "A ring must not go black (#400 speck veil)",
+   "frame": "N1627449306_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "ringclose124-movie",
+   "group": "hard",
+   "watch": "ring close-up not drawn as glow (#401)",
+   "frame": "N1641890798_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "gring-still",
+   "group": "hard",
+   "watch": "G ring frame keeps its glow rule (#401)",
+   "frame": "N1572059544_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "plume279-movie",
+   "group": "hard",
+   "watch": "backlit Enceladus plume movie: the moon, not the plume, holds still (steady7 outline check, phase_correlate without the half-pixel bias)",
+   "frame": "N1876470940_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "plume-bloom-still",
+   "group": "hard",
+   "watch": "CCD column bloom and Saturnshine night side",
+   "frame": "N1831473782_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "approach-movie",
+   "group": "hard",
+   "watch": "approach movie exposure from frame to frame (#445 evened frames)",
+   "frame": "N1455700978_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "ringmovie04-movie",
+   "group": "hard",
+   "watch": "ring movie brightness (#402 movie headroom)",
+   "frame": "N1477691357_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "telesto-composite",
+   "group": "hard",
+   "watch": "Telesto colour frame: no white crescent or ghost (sampler pre-existing defect)",
+   "frame": "N1831467690_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "moon99-composite",
+   "group": "plain",
+   "watch": "Earth's Moon in colour, 1999 flyby",
+   "frame": "W1313634417_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "venus99-still",
+   "group": "plain",
+   "watch": "Venus flyby flat field frame",
+   "frame": "N1308947228_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "masursky-still",
+   "group": "plain",
+   "watch": "asteroid Masursky, a few pixels",
+   "frame": "N1327293041_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "jupiter-portrait-composite",
+   "group": "plain",
+   "watch": "Jupiter in natural colour",
+   "frame": "N1356755399_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "approach-composite",
+   "group": "plain",
+   "watch": "Saturn on approach in colour",
+   "frame": "N1455630732_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "phoebe-mosaic",
+   "group": "plain",
+   "watch": "Phoebe close pass, no green or purple fringes (#396-#403)",
+   "frame": "N1465677502_2",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "titan04-composite",
+   "group": "plain",
+   "watch": "Titan's haze limb in colour",
+   "frame": "W1481651010_2",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "saturn05-movie",
+   "group": "plain",
+   "watch": "Saturn 3x3 movie, WAC; no doubled Saturn (odd_frame: frame014 drew a channel 102 px off before #525)",
+   "frame": "W1486379273_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "rhea-glocol-composite",
+   "group": "plain",
+   "watch": "Rhea in colour",
+   "frame": "N1499996986_6",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "hyperion-mosaic",
+   "group": "plain",
+   "watch": "Hyperion close flyby",
+   "frame": "N1506391196_2",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "rhea-mosaic",
+   "group": "plain",
+   "watch": "Rhea regional map, colour registration (Rhea REGCOL +22,-18 px)",
+   "frame": "N1511726777_2",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "titan-globmap-mosaic",
+   "group": "plain",
+   "watch": "Titan global map, a filled pass (detail filter)",
+   "frame": "N1536367860_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "equinox-shadow-still",
+   "group": "plain",
+   "watch": "rings at equinox, very dim",
+   "frame": "N1628666718_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "kiviuq-still",
+   "group": "plain",
+   "watch": "outer irregular moon, a dot",
+   "frame": "N1557228457_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "prometheus-still",
+   "group": "plain",
+   "watch": "Prometheus and the F ring",
+   "frame": "N1557124771_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "pan07-still",
+   "group": "plain",
+   "watch": "Pan in the Encke gap, a speck",
+   "frame": "N1558590310_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "iapetus-mosaic",
+   "group": "plain",
+   "watch": "Iapetus close flyby, dark material not black holes (#407)",
+   "frame": "N1568157369_2",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "iapetus-composite",
+   "group": "plain",
+   "watch": "Iapetus in colour",
+   "frame": "N1568131481_2",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "enceladus-composite",
+   "group": "plain",
+   "watch": "Enceladus in colour",
+   "frame": "N1602286223_2",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "mimas-mosaic",
+   "group": "plain",
+   "watch": "Mimas, small mosaic",
+   "frame": "N1644782658_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "storm-composite",
+   "group": "plain",
+   "watch": "Saturn's 2011 storm in colour",
+   "frame": "N1677429213_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "methone-movie",
+   "group": "plain",
+   "watch": "Methone, egg-shaped small moon",
+   "frame": "N1716193864_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "hexagon-composite",
+   "group": "plain",
+   "watch": "north polar vortex in colour",
+   "frame": "N1732691523_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "dione-mosaic",
+   "group": "plain",
+   "watch": "Dione regional map",
+   "frame": "N1820404446_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "enceladus15-movie",
+   "group": "plain",
+   "watch": "Enceladus movie",
+   "frame": "N1820439208_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "telesto-movie",
+   "group": "plain",
+   "watch": "Telesto close movie",
+   "frame": "N1831466328_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "daphnis17-movie",
+   "group": "plain",
+   "watch": "Daphnis in the Keeler gap, ring waves; no repeated frames (#577) and no frames jumping between two places (odd_frame)",
+   "frame": "N1863267115_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "pan17-movie",
+   "group": "plain",
+   "watch": "Pan close flyby",
+   "frame": "N1867599811_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "titan-cloud-mosaic",
+   "group": "plain",
+   "watch": "Titan clouds near the end of the mission",
+   "frame": "N1883839650_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "earth-fb-still",
+   "group": "plain",
+   "watch": "Earth seen from Saturn, a dot",
+   "frame": "N1870757502_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "enceladus15-composite",
+   "group": "plain",
+   "watch": "Enceladus in colour, 2015",
+   "frame": "N1820444140_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "titan17-composite",
+   "group": "plain",
+   "watch": "Titan two-filter colour (approximate colour)",
+   "frame": "N1883848034_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "tossup-ring-108ri",
+   "group": "hard",
+   "watch": "a toss-up ring pass playing as a movie (108RI MNRNGSHAD005): its Mosaic view on the way and finished, the ring registration on every tile (#503)",
+   "frame": "N1617917527_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "titan127-movie",
+   "group": "hard",
+   "watch": "Titan cloud watch 127TI CLOUD001 (2010-03-05) plays in colour, not black and white (#475 pair colour)",
+   "frame": "N1646512613_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "june2004-mosaic",
+   "group": "hard",
+   "watch": "Saturn 2004-06-17 2X2PLRNC015 (polarized BL2/GRN/CB1) in colour, not gray (#483)",
+   "frame": "N1466207340_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "saturn-limb-still",
+   "group": "hard",
+   "watch": "Saturn's limb on black sky: no black gap and grainy halo past it (#574 sky smoothing lift)",
+   "frame": "N1469611288_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "enceladus-eye-composite",
+   "group": "hard",
+   "watch": "Enceladus IR3/GRN/UV3 in Natural color (emulated): near gray, not orange (#570 eye colours)",
+   "frame": "N1602286223_2",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "impact293-movie",
+   "group": "hard",
+   "watch": "293SA IMPACTOBS001 (2017) colour movie: its MT3 frame (7) drawn gray between colour frames, no set drawn for it (odd_frame 18.4 on main 16b3f6c4; known defect, 11-19 spot check)",
+   "frame": "N1884113057_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "mimas167-mosaic",
+   "group": "hard",
+   "watch": "colour fringes on every crater: the GRN and UV3 frames of a pointing drawn 1.4 to 3.7 degrees turned from the clear frame (SPICE's twist the wrong way round), which colour registration only moved",
+   "frame": "N1717571087_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "titanwac17-haze",
+   "group": "hard",
+   "watch": "Titan's haze and its scattered-light halo fade into the sky, no hard rim on black (gentler blacks, Sam 11-19)",
+   "frame": "W1878376655_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "saturn07-deck",
+   "group": "hard",
+   "watch": "low-contrast cloud deck close-up shows its cloud structure, not a plain peach square (regression 11-20)",
+   "frame": "N1565100696_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "saturn07-deck2",
+   "group": "hard",
+   "watch": "low-contrast cloud deck close-up shows its cloud structure, not a plain peach square (regression 11-20)",
+   "frame": "N1565242114_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "titan08-mt1",
+   "group": "hard",
+   "watch": "Titan MT1 close-up shows its haze and clouds, not a white square; compression blocks not pushed (regression 11-20)",
+   "frame": "N1578275934_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "rings08-bright",
+   "group": "hard",
+   "watch": "B ring close-up not washed out to white; Cassini division strip keeps its ringlets (regression 11-20)",
+   "frame": "N1585900002_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "mimas04-movie",
+   "group": "hard",
+   "watch": "Mimas 2004 (000OT TIMIIA001) colour movie: its glare-lit sky not magenta, the set's channels raised by one share of their sky",
+   "frame": "N1466584338_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "aurstare289-movie",
+   "group": "hard",
+   "watch": "289SA AURSTARE001 N (2017) aurora stare: opened on a white frame of the lit limb 6,500 px away (the stare before it, cut by ZOOM) and ended on one 2,700 px off; no white flash (_lone_ends)",
+   "frame": "N1881961534_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "jupiter-tint-movie",
+   "group": "hard",
+   "watch": "C23JU 6ATM2X2B037 W_10 (2000) Jupiter 80 px across a WAC movie, every frame tinted from its colour set: blown white, gray and yellow frame to frame (the tint's brightness matched on the sky's noise); one steady colour (tinted_frame)",
+   "frame": "W1353347546_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "wind170-movie",
+   "group": "hard",
+   "watch": "170SA WIND5HR005 N_1 (2012): last cycle's MT2 lost 254 lines and jumped back two cycles (85 px), then its MT3 played near black; no hop, no dark last frame (_shown_of)",
+   "frame": "N1724399336_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "albiorix129-movie",
+   "group": "hard",
+   "watch": "129OT OUTERSATS002 Albiorix (2010), a moon its frames never show: stabilization matched its square's noise and the stars hopped 15 to 45 px frame to frame; stars steady (_shift_onto, steady9)",
+   "frame": "N1650145965_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "aurora101-movie",
+   "group": "hard",
+   "watch": "101SA AURORA003 W (2009) colour movie: its unfit MT3 frame (28) held one 22 minutes back and Saturn jumped to that frame's size and place for one frame (odd_frame 88); held to its own moment (_shown_of)",
+   "frame": "W1611761388_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "approach04-movie",
+   "group": "hard",
+   "watch": "C44SA APPRMOVM001 (2004 approach) colour movie: two clear _2 frames (45, 46) drawn as a clipped white sliver of Saturn between colour frames (odd_frame 44)",
+   "frame": "N1460416300_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "saturn07-fullblack-movie",
+   "group": "hard",
+   "watch": "spot 11-20: Full keeps the black sky Processed has",
+   "frame": "N1551253524_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "saturn08w-fullblack-movie",
+   "group": "hard",
+   "watch": "spot 11-20: Full keeps the black sky Processed has",
+   "frame": "W1602057697_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "saturn13-fullblack-movie",
+   "group": "hard",
+   "watch": "spot 11-20: Full keeps the black sky Processed has",
+   "frame": "N1741151683_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "saturn08-fullblack-movie",
+   "group": "hard",
+   "watch": "spot 11-20: Full keeps the black sky Processed has",
+   "frame": "N1601603945_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "pan09-banding-movie",
+   "group": "hard",
+   "watch": "spot 11-20: no sky banding at Full where Processed's sky is black",
+   "frame": "N1622390734_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "storm13-night-composite",
+   "group": "hard",
+   "watch": "2013 storm crescent (196SA STORMW014, no sky): Saturn's night side dim ringshine, not lifted to a third of white (taste call 31)",
+   "frame": "W1756377010_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "night-washout-composite",
+   "group": "hard",
+   "watch": "Saturn crescent with no sky: the night side was drawn washed-out gray; dim ringshine kept (taste call 31)",
+   "frame": "W1729024337_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "night-dark-composite",
+   "group": "hard",
+   "watch": "Saturn night side already near black: keeps its faint glow and stars, never crushed (taste call 31 guard)",
+   "frame": "W1738173795_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "storm13-night-movie",
+   "group": "hard",
+   "watch": "the 2013 storm crescent's pass as a movie: its night side as dim as the still's (taste call 31)",
+   "frame": "W1756377010_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "himalia00-movie",
+   "group": "hard",
+   "watch": "Himalia 2000 (Jupiter flyby): a small moon SPICE places several px off; its stabilization square must find the moon (STEADY_SEEN_PAD 24), not fall back to the stars (pointing_jitter 1.3 on main, 9.9 with an 8 px pad)",
+   "frame": "N1355863292_2",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "saturn16-uv2-movie",
+   "group": "hard",
+   "watch": "Saturn 2016 ring movie playing its gray filter: its UV2 frame (29) played its own dark look between clear frames (odd_frame 21); takes the gray frame (held band, HOLD_REACH)",
+   "frame": "N1835156927_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "titan16-methane-movie",
+   "group": "hard",
+   "watch": "Titan 2016 movie playing CB3: its MT3 and UV1 frames played their own dark haze (odd_frame 9.7); take the CB3 frame (held band, HOLD_REACH)",
+   "frame": "N1855129601_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "skathi11-veil-movie",
+   "group": "hard",
+   "watch": "Skathi 2011 speck movie: a 460 s full-resolution frame among 220 s summed ones every few dozen frames, a gray veil flash (odd_frame 57); held (veiled_frame)",
+   "frame": "N1680197448_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "dione139-mosaic",
+   "group": "hard",
+   "watch": "Dione 2010 colour map (139DI REGMAP001): no brightness step across the moon between tile rows, no green band",
+   "frame": "N1665974059_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "titan059-mosaic",
+   "group": "hard",
+   "watch": "Titan 2008 CB3/MT1 map (059TI GLOBMAP001): tiles of one brightness and tint",
+   "frame": "N1582413047_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "enceladus144-mosaic",
+   "group": "hard",
+   "watch": "Enceladus 2011 plume map (144EN PLMHPHR002): no gray squares under the plume, the jets over black sky",
+   "frame": "N1675140861_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "rx-saturn14-movie",
+   "group": "hard",
+   "watch": "Saturn 2014 ring colour scan (209RI RDCOLSCNM001): unfit UV2/UV1 frames 34-35 must not hold the blurred UV3 frame 33 (it played three times); spot 11-22 regression",
+   "frame": "N1792225807_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "m-aegaeon15-pass2",
+   "group": "hard",
+   "watch": "spot 11-22 flash/jump: small moons/Jupiter 11-20: AEGAEON movie AEGAEON_ISS_228AG_AEGAEON001_PIE_W_0_r53 (4)",
+   "frame": "W1829223369_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "m-himalia00-pass",
+   "group": "hard",
+   "watch": "spot 11-22 flash/jump: small moons/Jupiter 11-20: HIMALIA movie HIMALIA_VIMS_C23HI_HIMA1X1001_PRIME_N_0 (20)",
+   "frame": "N1355863292_2",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "m-mundilfari07-pass",
+   "group": "hard",
+   "watch": "spot 11-22 flash/jump: small moons/Jupiter 11-20: MUNDILFARI movie MUNDILFARI_ISS_044OT_OUTERSATS127_PRIME_N_0_c1 (11)",
+   "frame": "N1557225940_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "m-pallene17-pass",
+   "group": "hard",
+   "watch": "spot 11-22 flash/jump: small moons/Jupiter 11-20: PALLENE movie PALLENE_ISS_256RI_ARCORBIT001_PRIME_N_0_r32.5 (15)",
+   "frame": "N1862704239_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "rx-saturn09-movie",
+   "group": "hard",
+   "watch": "spot 11-22 flash/jump: rand-movie: SATURN_ISS_116RI_SHADBNDLE001_PRIME_N_0_r44_g9 (54 frames, 2009-222T0)",
+   "frame": "N1628567068_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "rx-sun02-cruise",
+   "group": "hard",
+   "watch": "spot 11-22 flash/jump: odd-cruise: SUN_ISS_C33IC_SCATLIGHT001_PRIME_N_1_g9 (11 frames, 2002-196T0)",
+   "frame": "N1405400916_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "ry-methone12-movie",
+   "group": "hard",
+   "watch": "spot 11-22 flash/jump: target-movie: METHONE_ISS_176RI_ARCORBIT001_PRIME_N_0_r64.5 (47 frames, 2012-347T0)",
+   "frame": "N1733983737_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "rz-enceladus13-movie",
+   "group": "hard",
+   "watch": "spot 11-22 flash/jump: movie ENCELADUS_ISS_188EN_PLMMPMR001_PIE_N_0_r65 (62 fr)",
+   "frame": "N1746102589_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "m-janus10-pass",
+   "group": "hard",
+   "watch": "spot 11-22 lifted gray sky / colour after #609: small moons/Jupiter 11-20: JANUS movie JANUS_ISS_128JA_MUTUALEVE004_PRIME_N_0_r5",
+   "frame": "N1648397319_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "rz-saturn12-movie",
+   "group": "hard",
+   "watch": "spot 11-22 lifted gray sky / colour after #609: spot 11-20 movie SATURN_ISS_176SA_AURSTARE002_UVIS_N_0_r100 (49 fr) | KNOWN FAIL",
+   "frame": "N1733625714_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "rz-saturn09-movie3",
+   "group": "hard",
+   "watch": "spot 11-22 lifted gray sky / colour after #609: spot 11-20 movie SATURN_ISS_119SU_SWAURPTG007_CAPS_N_0_r100 (97 fr) | KNOWN FAIL",
+   "frame": "N1633636904_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "m-pallene06-still",
+   "group": "hard",
+   "watch": "spot 11-22 lifted gray sky / colour after #609: small moons/Jupiter 11-20: PALLENE still ISSNA (CL1,CL2) | KNOWN FAILURE",
+   "frame": "N1523883045_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "m-calypso05-still",
+   "group": "hard",
+   "watch": "spot 11-22 lifted gray sky / colour after #609: small moons/Jupiter 11-20: CALYPSO still ISSNA (CL1,CL2) | KNOWN FAILURE",
+   "frame": "N1511290086_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "m-polydeuces12-still",
+   "group": "hard",
+   "watch": "spot 11-22 lifted gray sky / colour after #609: small moons/Jupiter 11-20: POLYDEUCES still ISSNA (CL1,CL2) | KNOWN FAILURE",
+   "frame": "N1726540043_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "m-siarnaq10-still",
+   "group": "hard",
+   "watch": "spot 11-22 lifted gray sky / colour after #609: small moons/Jupiter 11-20: SIARNAQ still ISSNA (BL1,CL2) | KNOWN FAILURE",
+   "frame": "N1671700783_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "m-telesto06-still",
+   "group": "hard",
+   "watch": "spot 11-22 lifted gray sky / colour after #609: small moons/Jupiter 11-20: TELESTO still ISSWA (CL1,CL2) | KNOWN FAILURE",
+   "frame": "W1524686058_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "rz-iapetus11-still",
+   "group": "hard",
+   "watch": "spot 11-22 lifted gray sky / colour after #609: spot 11-20 still ISSNA (CL1,CL2) IAPETUS | KNOWN FAILURE",
+   "frame": "N1686229427_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "aurstare13-movie",
+   "group": "hard",
+   "watch": "182SA AURSTARE001 night side: drawn near white on 7d4edf16",
+   "frame": "N1740330477_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "m-io00-pass",
+   "group": "hard",
+   "watch": "spot 11-23 hold regression: small moons/Jupiter 11-20: IO movie IO_VIMS_C23IO_IOECL001_PRIME_N_0_r26.5 (88)",
+   "frame": "N1356924114_2",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "adj-m-io00-pass-yr",
+   "group": "hard",
+   "watch": "spot 11-23 hold regression: same target/kind other year as m-io00-pass: IO_ISS_C23IO_IOECLPSC_PRIME_N_0_r72_c1 2001-001T2",
+   "frame": "N1357078639_3",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "adj-m-jupiter01-pass2-obs",
+   "group": "hard",
+   "watch": "spot 11-23 hold regression: same observation as m-jupiter01-pass2: JUPITER_CIRS_C23JU_FEATURE004_PRIME_N_0_g3",
+   "frame": "N1356899720_4",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "rz-saturn06-movie",
+   "group": "hard",
+   "watch": "spot 11-23 hold regression: spot 11-20 movie SATURN_ISS_028RI_HIPHASA001_PRIME_N_0_r57_g8 (14 fr)",
+   "frame": "N1536743096_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "ry-saturn16-movie2",
+   "group": "hard",
+   "watch": "spot 11-23 hold regression: spot 11-20 ring-movie: SATURN_ISS_232RI_RINGCAL001_PRIME_N_0 (52 frames, 2016-057T0)",
+   "frame": "N1835156927_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "ry-dione17-movie",
+   "group": "hard",
+   "watch": "spot 11-23 hold regression: spot 11-20 target-movie: DIONE_ISS_275DI_HIPHASE001_VIMS_N_0_r84_c1 (15 frames, 2017-143T1)",
+   "frame": "N1874248538_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "adj-rz-enceladus06-movie-yr",
+   "group": "hard",
+   "watch": "spot 11-23 hold regression: same target/kind other year as rz-enceladus06-movie: ENCELADUS_ISS_061EN_FP3HOTSPT001_CIRS_W_1_r75 2008-072T1",
+   "frame": "W1584043691_2",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "adj-ry-saturn04-mosaic-obs",
+   "group": "hard",
+   "watch": "spot 11-23 hold regression: same observation as ry-saturn04-mosaic: SATURN_ISS_000SA_AURORAA011_UVIS_N_0",
+   "frame": "N1472136099_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "rz-saturn09-movie2",
+   "group": "hard",
+   "watch": "spot 11-23 hold regression: spot 11-20 movie SATURN_ISS_101SA_AURORA003_UVIS_W_0_g3 (42 fr)",
+   "frame": "W1611761388_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "rz-saturn17-movie3",
+   "group": "hard",
+   "watch": "spot 11-23 hold regression: spot 11-20 movie SATURN_ISS_282RI_HRESCOLBC001_PRIME_N_0_g3 (14 fr)",
+   "frame": "N1877993177_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "rx-saturn05-movie",
+   "group": "hard",
+   "watch": "spot 11-23 hold regression: spot 11-20 rand-movie: SATURN_ISS_003SA_3X3MOVIEA003_PRIME_W_0 (27 frames, 2005-039T1)",
+   "frame": "W1486551174_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "rz-saturn08-movie",
+   "group": "hard",
+   "watch": "spot 11-23 hold regression: spot 11-20 movie SATURN_IOSIC_085RI_VCASLSLP001_SI_W_0_g9 (22 fr)",
+   "frame": "W1600444766_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "regmap195-titan-movie",
+   "group": "hard",
+   "watch": "Titan T-93 NAC (195TI REGMAP001 N 1): stretched 3.4x its still from its 1st percentile, grain, specks and line bands up (Titan thread, Sam 12-01); no harsher than the still",
+   "frame": "N1753528994_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "compsit003-rings-movie",
+   "group": "hard",
+   "watch": "Saturn 2013-08-12 (196SA COMPSIT003): the rings crushed to black in Full while Color kept them (Sam 12-01); tile own black 0.040 over a sky of 0.003",
+   "frame": "W1755029119_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "featrak191-movie",
+   "group": "hard",
+   "watch": "Saturn 2013 feature track (191SA FEATRAK001 W): 178 of 216 tiles drawn 3-22x their sky's black",
+   "frame": "W1749054357_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "lrmonitor197-movie",
+   "group": "hard",
+   "watch": "Titan 2013 (197TI LRMONITOR002): 103 of 131 tiles drawn 3-5x their sky's black, haze crushed",
+   "frame": "N1757152455_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "tea181-movie",
+   "group": "hard",
+   "watch": "Titan 2013 (181TI TEA002): 77 of 79 tiles drawn 3-7x their sky's black",
+   "frame": "N1740007676_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "mutualeve189-movie",
+   "group": "hard",
+   "watch": "Mimas 2013 mutual event (189MI MUTUALEVE001): every tile 3-9x its sky's black",
+   "frame": "N1747230021_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "spokemov183-movie",
+   "group": "hard",
+   "watch": "ring spokes 2013 (183RI SPOKEMOV001): every tile 3-12x its sky's black, not by the whole-codes rule (watch, may stay known)",
+   "frame": "W1741302783_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "mimas185-mosaic",
+   "group": "hard",
+   "watch": "Mimas 2013 (185MI MIPLUME001): a small lit moon on black sky, blank under the 99th percentile rule (gray fog before, PR 678)",
+   "frame": "N1743593709_1",
+   "time": "2013-04-02T10:40:14",
+   "target": true,
+   "note": "",
+   "pictures": {
+    "mosaic.webp": {
+     "status": "only in candidate"
+    },
+    "mosaic_full.webp": {
+     "status": "only in candidate"
+    }
+   },
+   "seconds": [
+    25.0,
+    24.4
+   ],
+   "seam_missing": [],
+   "pass": [
+    "MIMAS_ISS_185MI_MIPLUME001_PIE_N_0",
+    "MIMAS_ISS_185MI_MIPLUME001_PIE_N_0"
+   ],
+   "changed": [
+    "mosaic.webp",
+    "mosaic_full.webp"
+   ],
+   "of": 2,
+   "worse": {},
+   "status": "changed",
+   "checks": {
+    "missing_panel": {
+     "base": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "a mosaic, not a mosaic movie: one slot a tile"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "a mosaic, not a mosaic movie: one slot a tile"
+     },
+     "verdict": "pass"
+    }
+   }
+  },
+  {
+   "name": "hyperion025-movie",
+   "group": "hard",
+   "watch": "Hyperion 2006 (025HY GEOLOG004): its Mosaic view a small moon on black sky, blank before PR 678",
+   "frame": "N1530247610_1",
+   "time": "2006-06-29T04:15:48",
+   "target": true,
+   "note": "",
+   "pictures": {
+    "evened000.webp": {
+     "status": "identical"
+    },
+    "evened001.webp": {
+     "status": "identical"
+    },
+    "evened002.webp": {
+     "status": "identical"
+    },
+    "evened003.webp": {
+     "status": "identical"
+    },
+    "evened004.webp": {
+     "status": "identical"
+    },
+    "evened005.webp": {
+     "status": "identical"
+    },
+    "evened006.webp": {
+     "status": "identical"
+    },
+    "evened007.webp": {
+     "status": "identical"
+    },
+    "evened008.webp": {
+     "status": "identical"
+    },
+    "evened009.webp": {
+     "status": "identical"
+    },
+    "evened010.webp": {
+     "status": "identical"
+    },
+    "evened011.webp": {
+     "status": "identical"
+    },
+    "evened012.webp": {
+     "status": "identical"
+    },
+    "evened013.webp": {
+     "status": "identical"
+    },
+    "evened014.webp": {
+     "status": "identical"
+    },
+    "evened015.webp": {
+     "status": "identical"
+    },
+    "evened016.webp": {
+     "status": "identical"
+    },
+    "evened017.webp": {
+     "status": "identical"
+    },
+    "evened018.webp": {
+     "status": "identical"
+    },
+    "evened019.webp": {
+     "status": "identical"
+    },
+    "evened020.webp": {
+     "status": "identical"
+    },
+    "evened021.webp": {
+     "status": "identical"
+    },
+    "evened022.webp": {
+     "status": "identical"
+    },
+    "evened023.webp": {
+     "status": "identical"
+    },
+    "evened024.webp": {
+     "status": "identical"
+    },
+    "evened025.webp": {
+     "status": "identical"
+    },
+    "evened026.webp": {
+     "status": "identical"
+    },
+    "evened027.webp": {
+     "status": "identical"
+    },
+    "evened028.webp": {
+     "status": "identical"
+    },
+    "evened029.webp": {
+     "status": "identical"
+    },
+    "evened030.webp": {
+     "status": "identical"
+    },
+    "evened031.webp": {
+     "status": "identical"
+    },
+    "evened032.webp": {
+     "status": "identical"
+    },
+    "evened033.webp": {
+     "status": "identical"
+    },
+    "evened034.webp": {
+     "status": "identical"
+    },
+    "evened035.webp": {
+     "status": "identical"
+    },
+    "evened036.webp": {
+     "status": "identical"
+    },
+    "evened037.webp": {
+     "status": "identical"
+    },
+    "evened038.webp": {
+     "status": "identical"
+    },
+    "evened039.webp": {
+     "status": "identical"
+    },
+    "evened040.webp": {
+     "status": "identical"
+    },
+    "evened041.webp": {
+     "status": "identical"
+    },
+    "evened042.webp": {
+     "status": "identical"
+    },
+    "evened043.webp": {
+     "status": "identical"
+    },
+    "evened044.webp": {
+     "status": "identical"
+    },
+    "evened045.webp": {
+     "status": "identical"
+    },
+    "evened046.webp": {
+     "status": "identical"
+    },
+    "evened047.webp": {
+     "status": "identical"
+    },
+    "evened048.webp": {
+     "status": "identical"
+    },
+    "evened049.webp": {
+     "status": "identical"
+    },
+    "evened050.webp": {
+     "status": "identical"
+    },
+    "evened051.webp": {
+     "status": "identical"
+    },
+    "evened052.webp": {
+     "status": "identical"
+    },
+    "evened053.webp": {
+     "status": "identical"
+    },
+    "evened054.webp": {
+     "status": "identical"
+    },
+    "evened055.webp": {
+     "status": "identical"
+    },
+    "evened056.webp": {
+     "status": "identical"
+    },
+    "evened057.webp": {
+     "status": "identical"
+    },
+    "evened058.webp": {
+     "status": "identical"
+    },
+    "evened059.webp": {
+     "status": "identical"
+    },
+    "evened060.webp": {
+     "status": "identical"
+    },
+    "evened061.webp": {
+     "status": "identical"
+    },
+    "evened062.webp": {
+     "status": "identical"
+    },
+    "evened063.webp": {
+     "status": "identical"
+    },
+    "evened064.webp": {
+     "status": "identical"
+    },
+    "evened065.webp": {
+     "status": "identical"
+    },
+    "evened066.webp": {
+     "status": "identical"
+    },
+    "evened067.webp": {
+     "status": "identical"
+    },
+    "evened068.webp": {
+     "status": "identical"
+    },
+    "frame000.webp": {
+     "status": "identical"
+    },
+    "frame001.webp": {
+     "status": "identical"
+    },
+    "frame002.webp": {
+     "status": "identical"
+    },
+    "frame003.webp": {
+     "status": "identical"
+    },
+    "frame004.webp": {
+     "status": "identical"
+    },
+    "frame005.webp": {
+     "status": "identical"
+    },
+    "frame006.webp": {
+     "status": "identical"
+    },
+    "frame007.webp": {
+     "status": "identical"
+    },
+    "frame008.webp": {
+     "status": "identical"
+    },
+    "frame009.webp": {
+     "status": "identical"
+    },
+    "frame010.webp": {
+     "status": "identical"
+    },
+    "frame011.webp": {
+     "status": "identical"
+    },
+    "frame012.webp": {
+     "status": "identical"
+    },
+    "frame013.webp": {
+     "status": "identical"
+    },
+    "frame014.webp": {
+     "status": "identical"
+    },
+    "frame015.webp": {
+     "status": "identical"
+    },
+    "frame016.webp": {
+     "status": "identical"
+    },
+    "frame017.webp": {
+     "status": "identical"
+    },
+    "frame018.webp": {
+     "status": "identical"
+    },
+    "frame019.webp": {
+     "status": "identical"
+    },
+    "frame020.webp": {
+     "status": "identical"
+    },
+    "frame021.webp": {
+     "status": "identical"
+    },
+    "frame022.webp": {
+     "status": "identical"
+    },
+    "frame023.webp": {
+     "status": "identical"
+    },
+    "frame024.webp": {
+     "status": "identical"
+    },
+    "frame025.webp": {
+     "status": "identical"
+    },
+    "frame026.webp": {
+     "status": "identical"
+    },
+    "frame027.webp": {
+     "status": "identical"
+    },
+    "frame028.webp": {
+     "status": "identical"
+    },
+    "frame029.webp": {
+     "status": "identical"
+    },
+    "frame030.webp": {
+     "status": "identical"
+    },
+    "frame031.webp": {
+     "status": "identical"
+    },
+    "frame032.webp": {
+     "status": "identical"
+    },
+    "frame033.webp": {
+     "status": "identical"
+    },
+    "frame034.webp": {
+     "status": "identical"
+    },
+    "frame035.webp": {
+     "status": "identical"
+    },
+    "frame036.webp": {
+     "status": "identical"
+    },
+    "frame037.webp": {
+     "status": "identical"
+    },
+    "frame038.webp": {
+     "status": "identical"
+    },
+    "frame039.webp": {
+     "status": "identical"
+    },
+    "frame040.webp": {
+     "status": "identical"
+    },
+    "frame041.webp": {
+     "status": "identical"
+    },
+    "frame042.webp": {
+     "status": "identical"
+    },
+    "frame043.webp": {
+     "status": "identical"
+    },
+    "frame044.webp": {
+     "status": "identical"
+    },
+    "frame045.webp": {
+     "status": "identical"
+    },
+    "frame046.webp": {
+     "status": "identical"
+    },
+    "frame047.webp": {
+     "status": "identical"
+    },
+    "frame048.webp": {
+     "status": "identical"
+    },
+    "frame049.webp": {
+     "status": "identical"
+    },
+    "frame050.webp": {
+     "status": "identical"
+    },
+    "frame051.webp": {
+     "status": "identical"
+    },
+    "frame052.webp": {
+     "status": "identical"
+    },
+    "frame053.webp": {
+     "status": "identical"
+    },
+    "frame054.webp": {
+     "status": "identical"
+    },
+    "frame055.webp": {
+     "status": "identical"
+    },
+    "frame056.webp": {
+     "status": "identical"
+    },
+    "frame057.webp": {
+     "status": "identical"
+    },
+    "frame058.webp": {
+     "status": "identical"
+    },
+    "frame059.webp": {
+     "status": "identical"
+    },
+    "frame060.webp": {
+     "status": "identical"
+    },
+    "frame061.webp": {
+     "status": "identical"
+    },
+    "frame062.webp": {
+     "status": "identical"
+    },
+    "frame063.webp": {
+     "status": "identical"
+    },
+    "frame064.webp": {
+     "status": "identical"
+    },
+    "frame065.webp": {
+     "status": "identical"
+    },
+    "frame066.webp": {
+     "status": "identical"
+    },
+    "frame067.webp": {
+     "status": "identical"
+    },
+    "frame068.webp": {
+     "status": "identical"
+    },
+    "mosaic_at003.webp": {
+     "status": "only in candidate"
+    },
+    "mosaic_at040.webp": {
+     "status": "only in candidate"
+    },
+    "mosaic_at069.webp": {
+     "status": "only in candidate"
+    }
+   },
+   "seconds": [
+    177.7,
+    181.8
+   ],
+   "seam_missing": [],
+   "pass": [
+    "HYPERION_ISS_025HY_GEOLOG004_PRIME_N_0",
+    "HYPERION_ISS_025HY_GEOLOG004_PRIME_N_0"
+   ],
+   "changed": [
+    "mosaic_at003.webp",
+    "mosaic_at040.webp",
+    "mosaic_at069.webp"
+   ],
+   "of": 141,
+   "worse": {},
+   "status": "changed",
+   "checks": {
+    "channel_registration": {
+     "base": {
+      "value": 0.102,
+      "limit": 0.7,
+      "ok": true,
+      "detail": "red or blue channel off green: p90 0.10 px, largest 0.11 px (69 colour frames)",
+      "where": "frame012.webp",
+      "values": {}
+     },
+     "cand": {
+      "value": 0.102,
+      "limit": 0.7,
+      "ok": true,
+      "detail": "red or blue channel off green: p90 0.10 px, largest 0.11 px (69 colour frames)",
+      "where": "frame012.webp",
+      "values": {}
+     },
+     "verdict": "pass"
+    },
+    "full_banding": {
+     "base": {
+      "value": 0.0,
+      "limit": 1.0,
+      "ok": true,
+      "detail": "Full sky banding up to 0.00 levels where Processed has black sky (0 of 16 frames over 1.0)",
+      "where": "frame068.webp",
+      "values": {
+       "frame000.webp": 0.0,
+       "frame005.webp": 0.0,
+       "frame009.webp": 0.0,
+       "frame014.webp": 0.0,
+       "frame018.webp": 0.0,
+       "frame023.webp": 0.0,
+       "frame027.webp": 0.0,
+       "frame032.webp": 0.0,
+       "frame036.webp": 0.0,
+       "frame041.webp": 0.0,
+       "frame045.webp": 0.0,
+       "frame050.webp": 0.0,
+       "frame054.webp": 0.0,
+       "frame059.webp": 0.0,
+       "frame063.webp": 0.0,
+       "frame068.webp": 0.0
+      },
+      "judged": 16
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 1.0,
+      "ok": true,
+      "detail": "Full sky banding up to 0.00 levels where Processed has black sky (0 of 16 frames over 1.0)",
+      "where": "frame068.webp",
+      "values": {
+       "frame000.webp": 0.0,
+       "frame005.webp": 0.0,
+       "frame009.webp": 0.0,
+       "frame014.webp": 0.0,
+       "frame018.webp": 0.0,
+       "frame023.webp": 0.0,
+       "frame027.webp": 0.0,
+       "frame032.webp": 0.0,
+       "frame036.webp": 0.0,
+       "frame041.webp": 0.0,
+       "frame045.webp": 0.0,
+       "frame050.webp": 0.0,
+       "frame054.webp": 0.0,
+       "frame059.webp": 0.0,
+       "frame063.webp": 0.0,
+       "frame068.webp": 0.0
+      },
+      "judged": 16
+     },
+     "verdict": "pass"
+    },
+    "full_black": {
+     "base": {
+      "value": -0.57,
+      "limit": 20.0,
+      "ok": true,
+      "detail": "black sky lost at Full: up to -1 points (99% of frame068.webp black at Processed, 99% at Full; 0 of 16 frames over 20)",
+      "where": "frame068.webp",
+      "values": {
+       "frame000.webp": -1.3,
+       "frame005.webp": -1.4,
+       "frame009.webp": -2.6,
+       "frame014.webp": -3.8,
+       "frame018.webp": -2.3,
+       "frame023.webp": -2.2,
+       "frame027.webp": -3.3,
+       "frame032.webp": -2.9,
+       "frame036.webp": -2.5,
+       "frame041.webp": -22.2,
+       "frame045.webp": -2.5,
+       "frame050.webp": -2.2,
+       "frame054.webp": -0.8,
+       "frame059.webp": -1.0,
+       "frame063.webp": -1.0,
+       "frame068.webp": -0.6
+      },
+      "judged": 16
+     },
+     "cand": {
+      "value": -0.57,
+      "limit": 20.0,
+      "ok": true,
+      "detail": "black sky lost at Full: up to -1 points (99% of frame068.webp black at Processed, 99% at Full; 0 of 16 frames over 20)",
+      "where": "frame068.webp",
+      "values": {
+       "frame000.webp": -1.3,
+       "frame005.webp": -1.4,
+       "frame009.webp": -2.6,
+       "frame014.webp": -3.8,
+       "frame018.webp": -2.3,
+       "frame023.webp": -2.2,
+       "frame027.webp": -3.3,
+       "frame032.webp": -2.9,
+       "frame036.webp": -2.5,
+       "frame041.webp": -22.2,
+       "frame045.webp": -2.5,
+       "frame050.webp": -2.2,
+       "frame054.webp": -0.8,
+       "frame059.webp": -1.0,
+       "frame063.webp": -1.0,
+       "frame068.webp": -0.6
+      },
+      "judged": 16
+     },
+     "verdict": "pass"
+    },
+    "full_own_black": {
+     "base": {
+      "value": 0.0,
+      "limit": 3.0,
+      "ok": true,
+      "detail": "no tile drew a black of its own"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 3.0,
+      "ok": true,
+      "detail": "no tile drew a black of its own"
+     },
+     "verdict": "pass"
+    },
+    "odd_frame": {
+     "base": {
+      "value": 1.2822,
+      "limit": 4.0,
+      "ok": true,
+      "detail": "worst 1.3 at frame035.webp (0 of 16 frames over 4.0)",
+      "where": "frame035.webp",
+      "values": {}
+     },
+     "cand": {
+      "value": 1.2822,
+      "limit": 4.0,
+      "ok": true,
+      "detail": "worst 1.3 at frame035.webp (0 of 16 frames over 4.0)",
+      "where": "frame035.webp",
+      "values": {}
+     },
+     "verdict": "pass"
+    },
+    "pointing_creep": {
+     "base": {
+      "value": 0.0,
+      "limit": 5.0,
+      "ok": true,
+      "detail": "largest snap back after a slide: 0.0 px (0 over 5 px)"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 5.0,
+      "ok": true,
+      "detail": "largest snap back after a slide: 0.0 px (0 over 5 px)"
+     },
+     "verdict": "pass"
+    },
+    "pointing_jitter": {
+     "base": {
+      "value": 0.4598,
+      "limit": 3.0,
+      "ok": true,
+      "detail": "frame-to-frame jump past the movie's own motion: p90 0.5 px, largest 2.5 px (68 pairs)",
+      "where": "frame065.webp",
+      "values": {}
+     },
+     "cand": {
+      "value": 0.4598,
+      "limit": 3.0,
+      "ok": true,
+      "detail": "frame-to-frame jump past the movie's own motion: p90 0.5 px, largest 2.5 px (68 pairs)",
+      "where": "frame065.webp",
+      "values": {}
+     },
+     "verdict": "pass"
+    },
+    "pointing_sources": {
+     "base": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 69 frames at SPICE's raw pointing, 0 on SPICE's step among frames the pictures place; 69 placed by the pictures, 0 on the smoothed path (stabilized by default)"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 69 frames at SPICE's raw pointing, 0 on SPICE's step among frames the pictures place; 69 placed by the pictures, 0 on the smoothed path (stabilized by default)"
+     },
+     "verdict": "pass"
+    },
+    "repeat_frames": {
+     "base": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 18 played frames repeat the picture before (by the commit's movie_shown)"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 18 played frames repeat the picture before (by the commit's movie_shown)"
+     },
+     "verdict": "pass"
+    },
+    "sets_played_grey": {
+     "base": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "8 colour sets of 2+ colour filters; 69 of 69 frames shown in colour",
+      "judged": 69
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "8 colour sets of 2+ colour filters; 69 of 69 frames shown in colour",
+      "judged": 69
+     },
+     "verdict": "pass"
+    },
+    "view_hops": {
+     "base": {
+      "value": 0.0,
+      "limit": 1,
+      "ok": true,
+      "detail": "centred on its body in all 69 frames: the views do not jump"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 1,
+      "ok": true,
+      "detail": "centred on its body in all 69 frames: the views do not jump"
+     },
+     "verdict": "pass"
+    }
+   }
+  },
+  {
+   "name": "iapetus025-mosaic",
+   "group": "hard",
+   "watch": "Iapetus 2006 (025IA HILLSPHEF001): star streaks only before PR 678, the moon now",
+   "frame": "N1529732820_1",
+   "time": "2006-06-23T05:15:35",
+   "target": true,
+   "note": "",
+   "pictures": {
+    "mosaic.webp": {
+     "status": "only in candidate"
+    },
+    "mosaic_full.webp": {
+     "status": "only in candidate"
+    }
+   },
+   "seconds": [
+    12.2,
+    13.3
+   ],
+   "seam_missing": [],
+   "pass": [
+    "IAPETUS_ISS_025IA_HILLSPHEF001_PRIME_N_0",
+    "IAPETUS_ISS_025IA_HILLSPHEF001_PRIME_N_0"
+   ],
+   "changed": [
+    "mosaic.webp",
+    "mosaic_full.webp"
+   ],
+   "of": 2,
+   "worse": {},
+   "status": "changed",
+   "checks": {
+    "missing_panel": {
+     "base": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "a mosaic, not a mosaic movie: one slot a tile"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "a mosaic, not a mosaic movie: one slot a tile"
+     },
+     "verdict": "pass"
+    }
+   }
+  },
+  {
+   "name": "iapetusnav009-mosaic",
+   "group": "hard",
+   "watch": "Iapetus 2005 nav frames (009SK OPNAV541): a small white highlight on the moon, a flat white cap, stays blank (PR 678 clip rule)",
+   "frame": "N1496459790_2",
+   "time": "2005-06-03T02:49:06",
+   "target": false,
+   "note": "kept blank on purpose by the clip rule: a flat white cap over the disc (0.17 to 0.19 of the body's width); the window keeps its frame",
+   "pictures": {},
+   "seconds": [
+    11.8,
+    12.0
+   ],
+   "seam_missing": [],
+   "pass": [
+    "IAPETUS_NAV_009SK_OPNAV541_PRIME_N_0",
+    "IAPETUS_NAV_009SK_OPNAV541_PRIME_N_0"
+   ],
+   "changed": [],
+   "of": 0,
+   "worse": {},
+   "status": "identical",
+   "checks": {
+    "missing_panel": {
+     "base": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "a mosaic, not a mosaic movie: one slot a tile"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "a mosaic, not a mosaic movie: one slot a tile"
+     },
+     "verdict": "pass"
+    }
+   }
+  },
+  {
+   "name": "mimas015-mosaic",
+   "group": "hard",
+   "watch": "Mimas 2005 (015OT SATELLORB033): the camera saturated 65% of the moon; its last picture stays blank (PR 678 clip rule)",
+   "frame": "N1506716999_1",
+   "time": "2005-09-29T20:01:29",
+   "target": false,
+   "note": "kept blank on purpose by the clip rule: the camera saturated 65% of the moon (white patch 0.37 of the body's width); the window keeps its frame",
+   "pictures": {},
+   "seconds": [
+    9.8,
+    10.0
+   ],
+   "seam_missing": [],
+   "pass": [
+    "MIMAS_ISS_015OT_SATELLORB033_PRIME_N_0",
+    "MIMAS_ISS_015OT_SATELLORB033_PRIME_N_0"
+   ],
+   "changed": [],
+   "of": 0,
+   "worse": {},
+   "status": "identical",
+   "checks": {
+    "missing_panel": {
+     "base": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "a mosaic, not a mosaic movie: one slot a tile"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "a mosaic, not a mosaic movie: one slot a tile"
+     },
+     "verdict": "pass"
+    }
+   }
+  },
+  {
+   "name": "helene027-movie",
+   "group": "hard",
+   "watch": "Helene 2006 (027HE GEOLOG001): Mosaic view a clipped white crescent on the pass's scale; stays blank (PR 678 clip rule)",
+   "frame": "N1534483492_1",
+   "time": "2006-08-17T04:53:24",
+   "target": false,
+   "note": "unchanged on purpose: its Mosaic view at frame 14 is already a picture on main (sky 5 levels after #676), so the blank rule does not apply; the clipped crescent is a separate follow-up",
+   "pictures": {
+    "evened000.webp": {
+     "status": "identical"
+    },
+    "evened001.webp": {
+     "status": "identical"
+    },
+    "evened002.webp": {
+     "status": "identical"
+    },
+    "evened003.webp": {
+     "status": "identical"
+    },
+    "evened004.webp": {
+     "status": "identical"
+    },
+    "evened005.webp": {
+     "status": "identical"
+    },
+    "evened006.webp": {
+     "status": "identical"
+    },
+    "evened007.webp": {
+     "status": "identical"
+    },
+    "evened008.webp": {
+     "status": "identical"
+    },
+    "evened009.webp": {
+     "status": "identical"
+    },
+    "evened010.webp": {
+     "status": "identical"
+    },
+    "evened011.webp": {
+     "status": "identical"
+    },
+    "evened012.webp": {
+     "status": "identical"
+    },
+    "evened013.webp": {
+     "status": "identical"
+    },
+    "frame000.webp": {
+     "status": "identical"
+    },
+    "frame001.webp": {
+     "status": "identical"
+    },
+    "frame002.webp": {
+     "status": "identical"
+    },
+    "frame003.webp": {
+     "status": "identical"
+    },
+    "frame004.webp": {
+     "status": "identical"
+    },
+    "frame005.webp": {
+     "status": "identical"
+    },
+    "frame006.webp": {
+     "status": "identical"
+    },
+    "frame007.webp": {
+     "status": "identical"
+    },
+    "frame008.webp": {
+     "status": "identical"
+    },
+    "frame009.webp": {
+     "status": "identical"
+    },
+    "frame010.webp": {
+     "status": "identical"
+    },
+    "frame011.webp": {
+     "status": "identical"
+    },
+    "frame012.webp": {
+     "status": "identical"
+    },
+    "frame013.webp": {
+     "status": "identical"
+    },
+    "mosaic_at014.webp": {
+     "status": "identical"
+    }
+   },
+   "seconds": [
+    52.5,
+    51.4
+   ],
+   "seam_missing": [],
+   "pass": [
+    "HELENE_ISS_027HE_GEOLOG001_PRIME_N_0",
+    "HELENE_ISS_027HE_GEOLOG001_PRIME_N_0"
+   ],
+   "changed": [],
+   "of": 29,
+   "worse": {},
+   "status": "identical",
+   "checks": {
+    "channel_registration": {
+     "base": {
+      "value": 0.03,
+      "limit": 0.7,
+      "ok": true,
+      "detail": "red or blue channel off green: p90 0.03 px, largest 0.07 px (14 colour frames)",
+      "where": "frame000.webp",
+      "values": {}
+     },
+     "cand": {
+      "value": 0.03,
+      "limit": 0.7,
+      "ok": true,
+      "detail": "red or blue channel off green: p90 0.03 px, largest 0.07 px (14 colour frames)",
+      "where": "frame000.webp",
+      "values": {}
+     },
+     "verdict": "pass"
+    },
+    "full_banding": {
+     "base": {
+      "value": 0.0,
+      "limit": 1.0,
+      "ok": true,
+      "detail": "Full sky banding up to 0.00 levels where Processed has black sky (0 of 14 frames over 1.0)",
+      "where": "frame013.webp",
+      "values": {
+       "frame000.webp": 0.0,
+       "frame001.webp": 0.0,
+       "frame002.webp": 0.0,
+       "frame003.webp": 0.0,
+       "frame004.webp": 0.0,
+       "frame005.webp": 0.0,
+       "frame006.webp": 0.0,
+       "frame007.webp": 0.0,
+       "frame008.webp": 0.0,
+       "frame009.webp": 0.0,
+       "frame010.webp": 0.0,
+       "frame011.webp": 0.0,
+       "frame012.webp": 0.0,
+       "frame013.webp": 0.0
+      },
+      "judged": 14
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 1.0,
+      "ok": true,
+      "detail": "Full sky banding up to 0.00 levels where Processed has black sky (0 of 14 frames over 1.0)",
+      "where": "frame013.webp",
+      "values": {
+       "frame000.webp": 0.0,
+       "frame001.webp": 0.0,
+       "frame002.webp": 0.0,
+       "frame003.webp": 0.0,
+       "frame004.webp": 0.0,
+       "frame005.webp": 0.0,
+       "frame006.webp": 0.0,
+       "frame007.webp": 0.0,
+       "frame008.webp": 0.0,
+       "frame009.webp": 0.0,
+       "frame010.webp": 0.0,
+       "frame011.webp": 0.0,
+       "frame012.webp": 0.0,
+       "frame013.webp": 0.0
+      },
+      "judged": 14
+     },
+     "verdict": "pass"
+    },
+    "full_black": {
+     "base": {
+      "value": -0.06,
+      "limit": 20.0,
+      "ok": true,
+      "detail": "black sky lost at Full: up to -0 points (99% of frame012.webp black at Processed, 99% at Full; 0 of 14 frames over 20)",
+      "where": "frame012.webp",
+      "values": {
+       "frame000.webp": -0.2,
+       "frame001.webp": -0.3,
+       "frame002.webp": -0.3,
+       "frame003.webp": -0.3,
+       "frame004.webp": -0.3,
+       "frame005.webp": -0.3,
+       "frame006.webp": -0.3,
+       "frame007.webp": -0.3,
+       "frame008.webp": -0.3,
+       "frame009.webp": -0.3,
+       "frame010.webp": -0.3,
+       "frame011.webp": -0.3,
+       "frame012.webp": -0.1,
+       "frame013.webp": -0.1
+      },
+      "judged": 14
+     },
+     "cand": {
+      "value": -0.06,
+      "limit": 20.0,
+      "ok": true,
+      "detail": "black sky lost at Full: up to -0 points (99% of frame012.webp black at Processed, 99% at Full; 0 of 14 frames over 20)",
+      "where": "frame012.webp",
+      "values": {
+       "frame000.webp": -0.2,
+       "frame001.webp": -0.3,
+       "frame002.webp": -0.3,
+       "frame003.webp": -0.3,
+       "frame004.webp": -0.3,
+       "frame005.webp": -0.3,
+       "frame006.webp": -0.3,
+       "frame007.webp": -0.3,
+       "frame008.webp": -0.3,
+       "frame009.webp": -0.3,
+       "frame010.webp": -0.3,
+       "frame011.webp": -0.3,
+       "frame012.webp": -0.1,
+       "frame013.webp": -0.1
+      },
+      "judged": 14
+     },
+     "verdict": "pass"
+    },
+    "full_own_black": {
+     "base": {
+      "value": 0.0,
+      "limit": 3.0,
+      "ok": true,
+      "detail": "no tile drew a black of its own"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 3.0,
+      "ok": true,
+      "detail": "no tile drew a black of its own"
+     },
+     "verdict": "pass"
+    },
+    "odd_frame": {
+     "base": {
+      "value": 0.9846,
+      "limit": 4.0,
+      "ok": true,
+      "detail": "worst 1.0 at frame001.webp (0 of 1 frames over 4.0)",
+      "where": "frame001.webp",
+      "values": {}
+     },
+     "cand": {
+      "value": 0.9846,
+      "limit": 4.0,
+      "ok": true,
+      "detail": "worst 1.0 at frame001.webp (0 of 1 frames over 4.0)",
+      "where": "frame001.webp",
+      "values": {}
+     },
+     "verdict": "pass"
+    },
+    "pointing_creep": {
+     "base": {
+      "value": 0.0,
+      "limit": 5.0,
+      "ok": true,
+      "detail": "largest snap back after a slide: 0.0 px (0 over 5 px)"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 5.0,
+      "ok": true,
+      "detail": "largest snap back after a slide: 0.0 px (0 over 5 px)"
+     },
+     "verdict": "pass"
+    },
+    "pointing_jitter": {
+     "base": {
+      "value": 9.9449,
+      "limit": 3.0,
+      "ok": false,
+      "detail": "frame-to-frame jump past the movie's own motion: p90 9.9 px, largest 37.3 px (12 pairs)",
+      "where": "frame012.webp",
+      "values": {
+       "frame009.webp": 4.0,
+       "frame010.webp": 5.6,
+       "frame011.webp": 7.3,
+       "frame012.webp": 37.3,
+       "frame013.webp": 10.2
+      }
+     },
+     "cand": {
+      "value": 9.9449,
+      "limit": 3.0,
+      "ok": false,
+      "detail": "frame-to-frame jump past the movie's own motion: p90 9.9 px, largest 37.3 px (12 pairs)",
+      "where": "frame012.webp",
+      "values": {
+       "frame009.webp": 4.0,
+       "frame010.webp": 5.6,
+       "frame011.webp": 7.3,
+       "frame012.webp": 37.3,
+       "frame013.webp": 10.2
+      }
+     },
+     "verdict": "known"
+    },
+    "pointing_sources": {
+     "base": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 14 frames at SPICE's raw pointing, 0 on SPICE's step among frames the pictures place; 13 placed by the pictures, 1 on the smoothed path (stabilized by default)"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 14 frames at SPICE's raw pointing, 0 on SPICE's step among frames the pictures place; 13 placed by the pictures, 1 on the smoothed path (stabilized by default)"
+     },
+     "verdict": "pass"
+    },
+    "repeat_frames": {
+     "base": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 3 played frames repeat the picture before (by the commit's movie_shown)"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 3 played frames repeat the picture before (by the commit's movie_shown)"
+     },
+     "verdict": "pass"
+    },
+    "sets_played_grey": {
+     "base": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "1 colour sets of 2+ colour filters; 14 of 14 frames shown in colour",
+      "judged": 14
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "1 colour sets of 2+ colour filters; 14 of 14 frames shown in colour",
+      "judged": 14
+     },
+     "verdict": "pass"
+    },
+    "view_hops": {
+     "base": {
+      "value": 0.0,
+      "limit": 1,
+      "ok": true,
+      "detail": "centred on its body in all 14 frames: the views do not jump"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 1,
+      "ok": true,
+      "detail": "centred on its body in all 14 frames: the views do not jump"
+     },
+     "verdict": "pass"
+    }
+   }
+  },
+  {
+   "name": "titancloud199-movie",
+   "group": "hard",
+   "watch": "Titan cloud watch 199TI CLOUD001's second pass: its two visits' colour sets in colour (CB3/MT1 pair), not 14 grey frames (Sam 2026-12-01)",
+   "frame": "N1764402689_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "fring274-movie",
+   "group": "hard",
+   "watch": "F ring movie, 2017-05-14 (Sam's level-bar report): the Full level keeps the black sky the Processed level has (full_black)",
+   "frame": "N1873441317_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "titanwac195-composite",
+   "group": "hard",
+   "watch": "T-93 Titan WAC colour set: the limb haze the camera saturated is the light round it, not a white blob (Sam 12-01)",
+   "frame": "W1753514020_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "titanwac195-movie",
+   "group": "hard",
+   "watch": "T-93 Titan WAC colour movie (195TI EUVFUV001): no violet, white and orange bands on the saturated limb (Sam 12-01)",
+   "frame": "W1753514020_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "titanwac195-still",
+   "group": "plain",
+   "watch": "T-93 Titan WAC RED still: no burnt white streak on the saturated limb haze (Sam 12-01)",
+   "frame": "W1753514020_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "npole0908-mosaicmovie",
+   "group": "hard",
+   "watch": "a panel missing most of the time: the 2x2's columns are half a frame apart and were drawn as one slot",
+   "frame": "W1883571253_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "encset293-movie",
+   "group": "hard",
+   "watch": "Enceladus setting behind Saturn: steady to the end, no frame at SPICE's raw pointing (2026-11-18)",
+   "frame": "N1884013382_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "daphnis257n1-movie",
+   "group": "hard",
+   "watch": "Daphnis colour movie: channels line up along the Keeler gap edge, no blue-violet fringe (#602 regression)",
+   "frame": "N1863264697_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "fring039-movie",
+   "group": "hard",
+   "watch": "2007 F ring movie (039RF FMOVIE001): no jitter (#602 regression, p90 16.5 to 31 px)",
+   "frame": "N1551253524_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "fring183-movie",
+   "group": "hard",
+   "watch": "2013 F ring movie (183RF FMOVIE001): no jitter (#602 regression, p90 19.5 to 28.8 px)",
+   "frame": "N1741151683_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "titancloud264-movie",
+   "group": "hard",
+   "watch": "Titan cloud watch: steady, no frame at SPICE's raw pointing",
+   "frame": "N1867408664_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "hexagon199-movie",
+   "group": "hard",
+   "watch": "2013 north pole map (199SA NREGMAP001 WAC): plays the hexagon view, the other view's frame each lap stepped over, no jumping back and forth, no repeated picture (Sam 2026-12-01)",
+   "frame": "W1764314558_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  },
+  {
+   "name": "featrak191w-movie",
+   "group": "hard",
+   "watch": "2013 WAC beside the NAC's hexagon feature track (191SA FEATRAK001): known hops (views of equal share, per-view movies a follow-up); must not get worse",
+   "frame": "W1749054357_1",
+   "time": null,
+   "target": false,
+   "note": "",
+   "pictures": {},
+   "status": "not built",
+   "why": "base: not built; candidate: not built"
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+jupiter {"listed":64,"cams":"N","sum":"64 of 64 frames in the movie","sel":"N1355252338_3"}
+  step 2 N1355252408_1: the same picture as the step before
+  step 3 N1355252441_1: the same picture as the step before
+  step 4 N1355252738_1: the same picture as the step before
+  step 5 N1355252775_1: the same picture as the step before
+  step 7 N1355252845_1: the same picture as the step before
+  step 8 N1355253257_1: the same picture as the step before
+  step 9 N1355253327_1: the same picture as the step before
+  step 10 N1355253419_1: the same picture as the step before
+  step 11 N1355253580_1: the same picture as the step before
+  step 12 N1355253919_1: the same picture as the step before
+  step 13 N1355253987_1: the same picture as the step before
+  step 14 N1355254079_1: the same picture as the step before
+  step 15 N1355254240_1: the same picture as the step before
+  step 16 N1355254579_1: the same picture as the step before
+  step 17 N1355254647_1: the same picture as the step before
+  step 18 N1355254739_1: the same picture as the step before
+  step 19 N1355254900_1: the same picture as the step before
+  step 20 N1355255239_1: the same picture as the step before
+  step 21 N1355255307_1: the same picture as the step before
+  step 22 N1355255399_1: the same picture as the step before
+  step 23 N1355255560_1: the same picture as the step before
+ok jupiter: 24 steps looked at
+FAIL jupiter: 21 of 24 steps show the same picture as the step before
+hexagon {"listed":160,"cams":"W","sum":"160 of 160 frames in the movie","sel":"W1732751913_1"}
+  step 2 W1732751950_1: the same picture as the step before
+  step 3 W1732751967_1: the same picture as the step before
+  step 5 W1732752001_1: the same picture as the step before
+  step 6 W1732752025_1: the same picture as the step before
+  step 7 W1732752042_1: the same picture as the step before
+  step 8 W1732752462_1: the same picture as the step before
+  step 9 W1732752481_1: the same picture as the step before
+  step 10 W1732752499_1: the same picture as the step before
+  step 11 W1732752516_1: the same picture as the step before
+  step 13 W1732752550_1: the same picture as the step before
+  step 14 W1732752574_1: the same picture as the step before
+  step 15 W1732752591_1: the same picture as the step before
+  step 16 W1732753745_1: the same picture as the step before
+  step 17 W1732753764_1: the same picture as the step before
+  step 18 W1732753782_1: the same picture as the step before
+  step 19 W1732753799_1: the same picture as the step before
+ok hexagon: 20 steps looked at
+FAIL hexagon: 16 of 20 steps show the same picture as the step before
+FAIL W only after the other camera: 20 listed, "0 of 20 frames in the movie · 20 left out, hidden"
+FAIL N only after the other camera: 23 listed, "0 of 23 frames in the movie · 23 left out, hidden"

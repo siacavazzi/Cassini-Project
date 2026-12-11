@@ -1,0 +1,9 @@
+{
+ "plume279-movie": "#rings (claude/movie-still-black): whole-codes black spread over the sky alone, frames whose own black was raised over faint light keep a lower black; 6% of pixels, the first frames' scattered-light wedge stays as on main (Fable: same)",
+ "approach-movie": "#rings (claude/movie-still-black): whole-codes black spread over the sky alone, tiles no longer draw an own black (full_own_black 5.9 -> 0); 0.4% of pixels",
+ "titan127-movie": "#grain (claude/movie-grain-spread): filled-pass stretch capped at 2.5x its contrast, (Titan fills the frames) plus #rings (claude/movie-still-black) (own black 3.9x -> 2.5x); 0.6% of pixels; channel_registration within limit at this head",
+ "aurstare289-movie": "#rings (claude/movie-still-black): whole-codes black spread over the sky alone, 0.06% of pixels",
+ "titan16-methane-movie": "PR 632 (Titan colour sets played grey): plays in colour, sets_played_grey fixed; plus #grain (claude/movie-grain-spread): filled-pass stretch capped at 2.5x its contrast, (Full no longer black, Fable)",
+ "skathi11-veil-movie": "#rings (claude/movie-still-black): whole-codes black spread over the sky alone, 0.03% of pixels (a few star pixels' black)",
+ "titancloud264-movie": "#grain (claude/movie-grain-spread): filled-pass stretch capped at 2.5x its contrast, plus #rings (claude/movie-still-black) (own black 3.0x -> 2.6x); 0.8% of pixels"
+}

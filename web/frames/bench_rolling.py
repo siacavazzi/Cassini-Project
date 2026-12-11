@@ -2,7 +2,7 @@
 reading the archive, data_source._read_at, apart from the rest), and the rolling mosaic each frame asks for
 (obs_mosaic.rolling_webp), first made and then from the cache.
 
-    python web/frames/bench_rolling.py N0969...  --cache /Volumes/LaCie/claude_scratch_spk/bench-rolling --tiles 40
+    python web/frames/bench_rolling.py N0969...  --cache /Volumes/SAM_IAC_PHOTO/claude-scratch/<thread>/bench-rolling --tiles 40
 
 Run it with the frame server's environment (CASSINI_DATA, CASSINI_KERNELS, CASSINI_GEOMETRY_CACHE). A new
 --cache folder times everything cold; the same one again times it warm. Prints one JSON line per step and a

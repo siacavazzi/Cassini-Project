@@ -207,10 +207,16 @@ body.phone #mbar .mrow.mlenrow { grid-template-columns: 40px minmax(0, 1fr) 48px
     li.dataset.et = e.et; li.dataset.body = x.body; li.dataset.type = x.type;
     if (TYPE[x.type]) li.style.setProperty("--c", TYPE[x.type].c);
     const d = new Date(etToMs(e.et)), cams = { N: "NAC", W: "WAC", NW: "NAC + WAC" };
-    const s = e.kind === "milestone" ? d.toISOString().slice(11, 16) + " UTC"
+    let s = e.kind === "milestone" ? d.toISOString().slice(11, 16) + " UTC"
       : e.kind === "flyby" ? `${fmtInt(e.altitude_km)} km · ${e.speed_km_s.toFixed(1)} km/s`
       : e.kind === "observation" ? `${fmtInt(e.frames)} pictures${e.rgb_sets ? ` · ${e.rgb_sets} in color` : ""} · ${fmtSpan(e.end_et - e.et)}`
       : [cams[e.cam], e.steps ? `${fmtInt(e.steps)} steps` : "", `${fmtInt(e.frames)} pictures`, e.color ? "color" : "", x.len ? fmtSpan(x.len) : ""].filter(Boolean).join(" · ");
+    // (moment_pictures.py: no picture was taken within half a day of it, so it plays in the 3D view alone; or its
+    // pictures are hours from it, where a jump opens)
+    // (short: the row is narrow; a flyby's speed gives way to it)
+    const lead = e.kind === "flyby" ? `${fmtInt(e.altitude_km)} km` : s;
+    if (e.no_pics) s = `${lead} · 3D view only`;
+    else if (e.pics_et != null && e.kind === "flyby") { const h = Math.abs(e.et - (e.pics_et > e.et ? e.pics_et : e.pics_end)) / 3600; s = `${lead} · pictures ${h < 10 ? h.toFixed(1) : Math.round(h)} h ${e.pics_et > e.et ? "after" : "before"}`; }
     const n = Math.min(5, Math.max(1, Math.round(x.score / 20)));
     const right = x.score ? `<span class="sc" title="How good its pictures are, one to five stars (photo score ${Math.round(x.score)})">${"★".repeat(n) + "·".repeat(5 - n)}</span>`
       : `<span class="ty">${x.potential && x.type !== "movie" ? "potential" : ""}</span>`;
@@ -272,7 +278,7 @@ body.phone #mbar .mrow.mlenrow { grid-template-columns: 40px minmax(0, 1fr) 48px
       : n === picks.length && !V.movies && !V.potential ? `${fmtInt(n)} moments, ${ms} milestone${ms === 1 ? "" : "s"}` : `${fmtInt(n)} shown`)
       + (window.cassiniSlice && cassiniSlice.spans ? ` · ${cassiniSlice.label} only` : "")
       + (V.movies || V.potential ? ` · ${fmtInt(pot)} potential in all` : "");
-    foot.title = "Potential moments: the movie catalog and the finds and transits nobody has picked yet (Potential movies, and the switch above)";
+    foot.title = "Potential moments: movies, finds and transits nobody has picked yet (Potential movies, and the switch above)";
   }
 
   // the list's entries arrive with the viewer's picks (buildUi -> studyMoments); the chrome's own part still runs first

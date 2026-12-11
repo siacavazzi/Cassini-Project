@@ -18,7 +18,8 @@
       "additionalProperties": {"type": "string", "pattern": "^t[0-9a-f]{12}$"},
       "minProperties": 7
     },
-    "slices": {"description": "the /frames/slices.json answer for what was published (slices.covered's shape: {spans: [[from, until], ...] or null, phases: {...}})", "type": "object", "required": ["spans"]},
+    "slices": {"description": "the /frames/slices.json answer for what was published (slices.covered's shape: {spans: [[from, until], ...] or null, phases: {...}})", "type": "object", "required": ["spans"],
+      "properties": {"revisions": {"description": "{family: {rev: \"N15000 W15001 ...\"}}: the frame shards (keys.json shard_rule; * for a key naming no frame) whose pictures a publish to this target wrote over at the same key under the family's current tag, by the revision (base 36 seconds since 2026-01-01, larger for a later publish) of the manifest that first named them (web/frames/publish.py with_revisions). The page asks a picture of such a shard with x=<rev>, which keys.json drops from the key, so a browser's year-long copy of the old picture is not shown and every other picture keeps its address.", "type": "object", "additionalProperties": {"type": "object", "propertyNames": {"pattern": "^[0-9a-z]{1,12}$"}, "additionalProperties": {"type": "string"}}}}},
     "version": {"description": "the /version.json answer (frame_server.site_version's shape) for the site and pictures published", "type": "object"},
     "counts": {"description": "published.json's summary: objects and bytes per family and year", "type": "object"}
   }

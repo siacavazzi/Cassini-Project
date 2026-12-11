@@ -53,7 +53,7 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
     <div class="exrow"><span>Cameras</span><div class="exseg" id="excams"><button data-v="NW">Both</button><button data-v="N">NAC</button><button data-v="W">WAC</button></div></div>
     <div class="exrow"><span>Frame rate</span><label class="chk"><input type="checkbox" id="exauto"> Adaptive</label><input type="range" id="exfps" min="2" max="30" step="1" aria-label="Pictures per second"><span class="val" id="exfpsv"></span></div>
     <div class="exrow"><span>Picture size</span><input type="range" id="exsize" min="0" max="3" step="1" aria-label="Picture size per camera"><span class="val" id="exsizev"></span></div>
-    <div class="exrow"><span></span><label class="chk"><input type="checkbox" id="exsound"> Sound</label><label class="chk"><input type="checkbox" id="excap"> Captions</label><label class="chk" id="exboomw" title="Play the movie forward, then back to its first picture"><input type="checkbox" id="exboom"> Boomerang</label><label class="chk" title="HDR video (HDR10): highlights brighter than white on an HDR screen"><input type="checkbox" id="exhdr"> HDR</label></div>
+    <div class="exrow"><span></span><label class="chk"><input type="checkbox" id="exsound"> Sound</label><label class="chk"><input type="checkbox" id="excap"> Captions</label><label class="chk" id="exboomw" title="Play the movie forward, then back to its first picture"><input type="checkbox" id="exboom"> Boomerang</label><label class="chk" title="HDR video (HDR10): highlights brighter than white on an HDR screen"><input type="checkbox" id="exhdr"> HDR</label><label class="chk" id="exvieww" title="The 3D view beside the pictures: where Cassini is and what it points at, at the moment of each picture, drawn as the page draws it"><input type="checkbox" id="exview"> 3D view</label></div>
     <div class="exrow"><button class="exbtn go" id="exgo" disabled>Export</button><button class="exbtn" id="exclear">Clear marks</button><button class="exbtn" id="exedit" title="Pick the frames and the look of this movie (Movie Editor)">Edit frames…</button><span id="exstate"></span></div>
     <div id="exbar"><i></i></div>
     <div id="exdone" hidden>
@@ -100,15 +100,17 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
     D({ key: "export.size", label: "Picture size", type: "choice", value: 1024, options: [[512, "512 px"], [1024, "1024 px"], ...(PUBLIC_AT_START ? [] : [[2048, "Up to 2048 px"]])],
         hint: "Pixels per camera in an exported film; 1024 is a full Cassini frame. Up to 2048, mosaics are drawn up to that size, each only as big as its pass has detail for." });
     D({ key: "export.full", label: "Mosaics at full resolution", type: "toggle", value: false,
-        hint: "Picture size Full: a mosaic or mosaic movie keeps every pixel its frames took (up to 4096 px a side) instead of fitting 1024. Extra work on the frame server, made only when asked for: pre-process the stretch first." });
+        hint: "Picture size Full: a mosaic or mosaic movie keeps every pixel its frames took (up to 4096 px a side) instead of fitting 1024. Extra work for the server, made only when asked for: pre-process the stretch first." });
     D({ key: "export.sound", label: "Sound", type: "toggle", value: false, was: [true], hint: "Exported films carry the picture sounds, set as in Settings > Sound." });
     D({ key: "export.boomerang", label: "Boomerang", type: "toggle", value: false,
         hint: "The film plays forward, then back to its first picture: twice as long, good for a movie of a few frames. Suggested when a film would last under a second." });
     D({ key: "export.hdr", label: "HDR film", type: "toggle", value: false,
-        hint: "The film as HDR video (HEVC, HDR10): the bright parts the usual film rolls off at white (lit rings, bright limbs, glare) shine brighter than white on an HDR screen (an iPhone, a recent Mac or TV). Made by the frame server; plays as the usual film's brightness on other screens only where the player tone maps it, so keep it off for films meant for anywhere." });
+        hint: "The film as HDR video (HEVC, HDR10): the bright parts the usual film rolls off at white (lit rings, bright limbs, glare) shine brighter than white on an HDR screen (an iPhone, a recent Mac or TV). Made by the server; plays as the usual film's brightness on other screens only where the player tone maps it, so keep it off for films meant for anywhere." });
+    D({ key: "export.view", label: "3D view beside the pictures", type: "toggle", value: false,
+        hint: "The film gets a square pane beside the pictures with the 3D view at the moment of each picture: Cassini, its camera cones, the bodies, orbits and labels, drawn the way the page draws them (the view as you have set it: the follow camera, or your own). Made in this browser; the page's view jumps along while it is made." });
     D({ key: "export.caption", label: "Captions", type: "toggle", value: true, hint: "A strip under each camera with the time, target, filters and kind of picture." });
     D({ key: "export.local", label: "Make films on this computer", type: "toggle", value: true,
-        hint: "The film is put together and encoded by this browser from the pictures the frame server already has (and the movie steps worked out here), so making it costs the server nothing but the pictures. Off, or at sizes above 1024, Mosaics at full resolution or in a browser that cannot encode video, the frame server makes it." });
+        hint: "The film is put together and encoded by this browser from the pictures the server already has (and the movie steps worked out here), so making it costs the server nothing but the pictures. Off, or at sizes above 1024, Mosaics at full resolution or in a browser that cannot encode video, the server makes it." });
   }
   const opt = (k, d) => (S && S.get(k) !== undefined ? S.get(k) : d);
   const setOpt = (k, v) => { if (S) S.set(k, v); };
@@ -119,8 +121,8 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
   const PUB = () => !!window.cassiniPublic || document.documentElement.classList.contains("public");
   const PUBLIC_MOST = 1024;
   const PL = () => window.cassiniPlanLocal;
-  const NO_PLAN = "This page cannot plan films yet (its film planner is missing).";
-  const NO_CODEC = "This browser cannot make films: it has no video encoder (WebCodecs). A recent Chrome, Edge or Safari can.";
+  const NO_PLAN = "Films cannot be made here yet.";
+  const NO_CODEC = "This browser cannot make films: it has no video encoder. A recent Chrome, Edge or Safari can.";
   // a film key's options as the planner takes them (export.py options: every value a string, as parse_qs gives it)
   const optionsOf = key => Object.fromEntries(new URLSearchParams(key));
   // the film's plan (export.py plan + public_plan): the page's own on the public site, else the frame server's.
@@ -128,11 +130,11 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
   async function planOf(key) {
     if (PUB()) {
       if (!PL() || !PL().plan) return { ok: false, error: NO_PLAN };
-      try { const p = await PL().plan(optionsOf(key)); return p && !p.error ? { ok: true, plan: p } : { ok: false, error: (p && p.error) || "The page cannot plan that film." }; }
-      catch (err) { return { ok: false, error: `The page cannot plan that film: ${err.message || err}` }; }
+      try { const p = await PL().plan(optionsOf(key)); return p && !p.error ? { ok: true, plan: p } : { ok: false, error: window.cassiniPlain(p && p.error, "The page cannot plan that film.") }; }
+      catch (err) { return { ok: false, error: window.cassiniPlain(err, "The page cannot plan that film.") }; }
     }
     const r = await fetch(`${FRAMES}/export/plan.json?${key}`), p = await r.json();
-    return r.ok ? { ok: true, plan: p } : { ok: false, error: p.error || "The server cannot plan that film." };
+    return r.ok ? { ok: true, plan: p } : { ok: false, error: window.cassiniPlain(p.error, "The server cannot plan that film.") };
   }
   // Even out's change for each picture of a film (export.py levels "even"): the page's own on the public site
   // (levels-local.js, over the plan's pictures), else measured by the frame server (/export/levels.json), asked again
@@ -270,7 +272,16 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
     if (made && X.a != null && X.b - X.a > 1) marked();
     else if (made) clear();
   }, true);
-  window.addEventListener("pointercancel", () => { press = null; }, true);
+  // a pointer the browser took away (a touch that turned into a scroll, a system gesture): the drag ends where it got
+  // to, as if it were let go there; left alone, the highlight went on following the next finger or the mouse
+  window.addEventListener("pointercancel", () => {
+    press = null;
+    if (!drag) return;
+    const made = !drag.edge;
+    drag = null; tl.style.cursor = "";
+    if (made && X.a != null && X.b - X.a > 1) marked();
+    else if (made) clear();
+  }, true);
   // the cursor says when an edge can be dragged
   tl.addEventListener("pointermove", e => {
     if (drag || !catalog) return;
@@ -310,6 +321,12 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
     $("exsum").textContent = "Counting pictures…";
     // another stretch than the one the Cameras were picked for (and not set by hand since): pick them for it
     if (X.auto && X.cams === X.auto.cams && (X.a !== X.auto.a || X.b !== X.auto.b)) { X.cams = null; segs(); }
+    // with one camera window closed its camera is off (cassiniFeeds.liveCams): the open one's frames alone are planned,
+    // never both cameras' first (the Cameras buttons still load the other)
+    if (!X.cams) {
+      const lc = window.cassiniFeeds && cassiniFeeds.liveCams ? cassiniFeeds.liveCams() : null;
+      if (lc) { X.cams = lc; X.auto = { cams: lc, a: X.a, b: X.b }; segs(); }
+    }
     timer = setTimeout(async () => {
       const key = params();
       try {
@@ -330,16 +347,27 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
         const n = { N: 0, W: 0 }; p.pictures.forEach(e => n[e.cam]++);
         // measured on the Mac Mini: about 0.065 MB a second of film at 1024 x 1072, 0.11 at 2048 x 1072, sound included
         // (a Full film, mostly a mosaic's dark sky, about half that a pixel: 3.6 MB for 19 s at 3078 x 3222)
-        const mb = p.frames ? Math.max(0.1, p.seconds * (0.03 + (p.full ? 0.017 : 0.035) * p.width * p.height / (1024 * 1072))) : 0;
+        // A film made in this browser (the public site) is bigger: its encoder is given a bitrate, not a quality.
+        // Measured in Chrome on a MacBook, 2026-12-08: at 1024 x 1072, 0.09 to 0.14 MB a second (25 to 33 MB for 4 min
+        // 37 s, 280 MB for 33 min); at 2048 x 1072, 0.15 (783 MB for 85 min). The line said a half to two thirds of it
+        const area = p.width * p.height / (1024 * 1072);
+        const mb = p.frames ? Math.max(0.1, p.seconds * (PUB() && !p.full ? 0.06 + 0.05 * area : 0.03 + (p.full ? 0.017 : 0.035) * area)) : 0;
+        // A long film made here: it is held in this browser's memory until it is saved, with the pictures on their way
+        // into it. Chrome's memory peaked at 3.3 GB for 1,373 pictures, 6.3 GB for 12,998 and 8.7 GB for 24,830 (the 85
+        // min film, 821 MB) on a 48 GB MacBook: about 3 GB and a quarter more for every 1,000 pictures (hereGB). Not
+        // tried on a computer with less, where the tab may stop part way with nothing saved, so from HERE_LONG
+        // pictures the plan says what it takes (and what this device has, where the browser tells: Chrome, up to 8 GB)
+        const dm = navigator.deviceMemory || 0, need = hereGB(p.count);
+        const long = PUB() && p.count >= HERE_LONG ? `<br><span class="warn">A long film: this browser makes it in memory, about ${need} GB for this one${dm && dm < 8 && dm < need ? ` (this device has about ${dm} GB)` : ""}. With less free the tab may stop part way and nothing is saved; a shorter stretch is safer.</span>` : "";
         const edited = window.cassiniMovieCut && window.cassiniMovieCut() ? " · edited in the Movie Editor" : "";
         // Boomerang: suggested (not turned on) for a film under BOOM_SUGGEST seconds of three pictures or more
         const suggest = !p.boomerang && !opt("export.boomerang", false) && p.count >= 3 && p.seconds < BOOM_SUGGEST;
         $("exboomw").classList.toggle("suggest", suggest);
         const boom = p.boomerang ? " · boomerang (forward, then back)" : suggest ? `<br><span class="tip">A short film: Boomerang plays it forward, then back, to linger on it.</span>` : "";
-        $("exsum").innerHTML = p.count ? `${p.count.toLocaleString()} pictures (NAC ${n.N.toLocaleString()}, WAC ${n.W.toLocaleString()}) · film ${fmtDur(p.seconds)} at ${p.width}×${p.height} · about ${mb.toFixed(mb < 10 ? 1 : 0)} MB${p.seconds > SOUND_MOST ? " · without sound (over 30 min)" : ""}${edited}${boom}${fullNote(p.full)}` : `<span class="warn">No pictures in this stretch.</span>`;
+        $("exsum").innerHTML = p.count ? `${p.count.toLocaleString()} pictures (NAC ${n.N.toLocaleString()}, WAC ${n.W.toLocaleString()}) · film ${fmtDur(p.seconds)} at ${p.width + (viewOn() ? viewPane(p) : 0)}×${p.height}${viewOn() ? " with the 3D view" : ""} · about ${mb.toFixed(mb < 10 ? 1 : 0)} MB${p.seconds > SOUND_MOST ? " · without sound (over 30 min)" : ""}${edited}${boom}${long}${fullNote(p.full)}` : `<span class="warn">No pictures in this stretch.</span>`;
         $("exgo").disabled = !p.count;
         if (PUB() && p.count && !(await videoCodec(p.width, p.height))) { $("exsum").innerHTML += `<br><span class="warn">${NO_CODEC}</span>`; $("exgo").disabled = true; }
-      } catch (err) { $("exsum").innerHTML = `<span class="warn">${PUB() ? `Could not plan the film: ${err.message || err}` : `No frame server at ${FRAMES}.`}</span>`; }
+      } catch (err) { $("exsum").innerHTML = `<span class="warn">${window.cassiniPlain(err, "Could not plan the film.")}</span>`; }
     }, 250);
   }
 
@@ -373,6 +401,8 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
     $("exgo").disabled = true; setState("Starting…", 0); $("exdone").hidden = true;
     const plan = X.plan;
     if (await canMakeHere(plan)) return makeHere(plan, X.planKey);
+    // the 3D view is drawn by this page, so a film with it is made here or not at all
+    if (viewOn()) { $("exgo").disabled = false; return setState(opt("export.hdr", false) ? "A film with the 3D view is made in this browser: turn HDR off." : plan.full || paneOf(plan) > 1024 ? "A film with the 3D view is made in this browser: pick 1024 px or smaller." : (await videoCodec(plan.width + viewPane(plan), plan.height)) ? "This film cannot be made in the page." : NO_CODEC, 0); }
     // the public site has no frame server to make it (D1)
     if (PUB()) { $("exgo").disabled = false; return setState(await videoCodec(plan.width, plan.height) ? "This film cannot be made in the page." : NO_CODEC, 0); }
     try {
@@ -384,15 +414,17 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
       X.job = job;
       if (opt("export.sound", false) && !job.audio && job.state !== "failed") soundtrack(job.id, plan);
       follow(job);
-    } catch (err) { setState("No frame server.", 0); }
+    } catch (err) { setState(window.cassiniPlain(err, "Cannot reach the server."), 0); }
   }
   function setState(text, frac) { $("exstate").textContent = text; $("exbar").firstElementChild.style.width = `${(frac * 100).toFixed(1)}%`; }
   function follow(job) {
     clearTimeout(X.poll);
     const id = job.id;
     if (!X.job || X.job.id !== id) return;
+    // done or failed: Export can be pressed again while the plan shown is still this stretch's
+    if (job.state === "done" || job.state === "failed") $("exgo").disabled = !(X.plan && X.plan.count && X.planKey === params());
     if (job.state === "done") return done(job);
-    if (job.state === "failed") return setState(`Failed: ${job.error || "see the server log"}`, 0);
+    if (job.state === "failed") return setState(window.cassiniPlain(job.error, "The film could not be made."), 0);
     const frac = job.total ? job.done / job.total : 0;
     setState(job.state === "queued" ? "Waiting for the film before it…" : job.state === "sound" ? "Adding the sound…"
       : `${job.done.toLocaleString()} of ${job.total.toLocaleString()} pictures${job.eta != null ? ` · ${fmtDur(job.eta)} left` : ""}`, frac * 0.97);
@@ -425,6 +457,11 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
   // ~1.4 GB), so a longer film (a month of pictures) is saved silent, as the plan's summary says, instead of
   // taking the tab down with it
   const SOUND_MOST = 30 * 60;
+  // a film made here of this many pictures or more says what memory it takes before it starts (estimate)
+  const HERE_LONG = 8000, hereGB = n => Math.round(3 + n / 4000);
+  // a film that did not fit: the browser refuses the memory (a RangeError, "Array buffer allocation failed", "out of memory")
+  const NO_ROOM = "The film did not fit in this browser's memory. Try a shorter stretch, or one camera.";
+  const noRoom = err => err instanceof RangeError || /alloc|out of memory/i.test(String((err && err.message) || err));
   const BOOM_SUGGEST = 1;   // seconds: a film shorter than this has Boomerang suggested
   async function soundtrack(id, plan) {
     const snd = window.cassiniSound;
@@ -543,17 +580,21 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
   }
   // the pane's side: the film is a pane per camera wide (export.py width)
   const paneOf = (plan, cams = X.cams || "NW") => plan.width / cams.length;
+  // the 3D view's pane beside the pictures: square, as tall as a camera's picture (its caption strip under it)
+  const viewPane = (plan, cams = X.cams || "NW") => paneOf(plan, cams);
+  const viewOn = () => !!window.cassiniExportView && !!opt("export.view", false);
+  const spaceView = px => window.cassiniExportView.start(px);
   // export.py caption_h
   const capH = (plan, caption = opt("export.caption", true), cams) => (caption ? 2 * Math.round(CAPTION * paneOf(plan, cams) / 1024 / 2) : 0);
   // whether this film is made here: the setting, a size the windows' pictures already come in (not Full, not "up
   // to"), a plan that lists its tries, a look the studio's renderer can draw, and a browser that encodes video. On the
   // public site the setting and HDR do not count (every film is made here: D1)
-  async function canMakeHere(plan, F = filmOf(X.planKey)) {
-    if (!PUB() && (!opt("export.local", true) || opt("export.hdr", false))) return false;
+  async function canMakeHere(plan, F = filmOf(X.planKey), view = viewOn()) {
+    if (!PUB() && ((!opt("export.local", true) && !view) || opt("export.hdr", false))) return false;
     if (plan.full || !plan.pictures.length || !plan.pictures[0].tries) return false;
     if (paneOf(plan, F.cams) > 1024 || plan.height !== paneOf(plan, F.cams) + capH(plan, F.caption, F.cams)) return false;
     if (editedHere(F.key) && !(window.cassiniStudio && window.cassiniStudio.renderer)) return false;
-    return !!(await videoCodec(plan.width, plan.height));
+    return !!(await videoCodec(plan.width + (view ? viewPane(plan, F.cams) : 0), plan.height));
   }
   // a picture's address at the pane's size, with the look and movie style the plan was made with (the makers
   // export.py's Pictures.make calls)
@@ -568,8 +609,20 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
   const onHost = src => (/^https?:/.test(src) ? src : `${FRAMES}${src}`);
   // plain: a picture shown on its own as it is (the stand-in when the server does not centre it, 404); cut: the
   // film's key (its Movie Editor choices), else the editor's now
+  // Stabilize for a film of every frame on its own (the Movie Editor's Pictures processed or raw, its stabilize=; else
+  // Auto center): each frame placed by SPICE, raw ones as the archive frame placed (off=all&center=1, the camera windows'
+  // Raw); null for a film of any other pictures. Its moves to the movie passes' steady places come as nudges (framing)
+  const stillsOn = (cut = cutNow()) => {
+    const p = /[&?]pictures=(\w+)/.exec(cut);
+    if (!p || (p[1] !== "processed" && p[1] !== "raw")) return null;
+    const m = /[&?]stabilize=([01])/.exec(cut);
+    return m ? m[1] === "1" : centreOn(cut);
+  };
   function pictureUrl(kind, src, size, plain, cut) {
-    const sep = src.includes("?") ? "&" : "?", center = centreOn(cut), look = window.cassiniLook({ center: center && !plain && (kind === "color" || kind === "processed") }),
+    const still = stillsOn(cut);
+    if (kind === "frame" && still && !plain && /^\/frames\/[^/?]+\.webp$/.test(src) && /[&?]pictures=raw/.test(cut ?? cutNow()))
+      return publicUrl(`${onHost(src.replace(/^\/frames\//, "/frames/processed/"))}?size=${size}&off=all&center=1`);
+    const sep = src.includes("?") ? "&" : "?", center = still ?? centreOn(cut), look = window.cassiniLook({ center: center && !plain && (kind === "color" || kind === "processed") }),
       style = window.cassiniMovieStyle ? window.cassiniMovieStyle({ center }) : "";
     if (kind === "movie") return publicUrl(`${onHost(src)}${sep}size=${size}&color=1${style}${look}`);
     if (kind === "rolling") return publicUrl(`${onHost(src)}${sep}size=${size}${style}${look}${wholeLaps(cut) ? "&whole=1" : ""}`);
@@ -780,18 +833,32 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
 
   // the Export window's film made here
   async function makeHere(plan, key) {
-    const job = X.job = { id: "here:" + key, here: true };
-    const out = await filmHere(plan, key, { alive: () => X.job === job, tell: setState });
+    // from: where the stretch started when the film was asked for (the marks may move while it is made: the film's
+    // name and its Gallery entry are this stretch's, not the one marked when it is done)
+    const job = X.job = { id: "here:" + key, here: true }, from = X.a;
+    let out = null;
+    try { out = await filmHere(plan, key, { alive: () => X.job === job, tell: setState, view: viewOn() }); }
+    catch (err) {
+      // (a part of the film maker that did not load, an encoder that gave up: said, instead of "Making the film
+      // here…" for good)
+      console.warn("export here", err);
+      if (X.job === job) setState(noRoom(err) ? NO_ROOM : "The film could not be made. Check the connection and try again.", 0);
+    }
+    // done, stopped or failed: Export can be pressed again while the plan shown is still this stretch's (it stayed
+    // off until an option was changed)
+    if (X.job === job) $("exgo").disabled = !(X.plan && X.plan.count && X.planKey === params());
     if (!out) return;
     X.made = out.made;
-    doneHere(out.blob, plan, out.took, out.audio);
+    doneHere(out.blob, plan, out.took, out.audio, key, from);
   }
   // a film made here from its plan and key (export.py render and Film): ui.alive() says whether it is still wanted,
   // ui.tell(text, fraction) how far it is. Answers { blob, took, audio, made }, or null when it stopped or failed
   // (ui.tell has said why)
   async function filmHere(plan, key, ui) {
     const F = filmOf(key), setState = ui.tell, bg = () => F.bg;
-    const stop = { done: false }, cams = F.cams, size = paneOf(plan, cams), ch = capH(plan, F.caption, cams), W = plan.width, H = plan.height;
+    const stop = { done: false }, cams = F.cams, size = paneOf(plan, cams), ch = capH(plan, F.caption, cams), H = plan.height;
+    // the 3D view beside the pictures (export.view): a square pane right of the cameras, its caption under it
+    const VW = ui.view ? viewPane(plan, cams) : 0, W = plan.width + VW;
     const t0 = performance.now();
     await steadied(stop, setState);
     if (!ui.alive()) return null;
@@ -808,6 +875,11 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
                       on: (e, n) => !!(editOf(key) || ex.own.has(e.id) || ex.ev[n]) };
     }
     const vc = await videoCodec(W, H), { Muxer, ArrayBufferTarget } = await import(MUXER);
+    if (!vc) { setState(NO_CODEC, 0); return null; }
+    let space = null, viewEts = null;
+    if (VW) {
+      try { space = spaceView(VW); } catch (err) { setState(window.cassiniPlain(err, "The 3D view cannot be drawn in this browser."), 0); return null; }
+    }
     // the soundtrack first (the live sound's synth, offline, as soundtrack makes it), so the film is written in one go
     let sound = null;
     if (F.sound && window.cassiniSound && window.cassiniSound.render) {
@@ -832,7 +904,7 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
     const film = document.createElement("canvas"); film.width = W; film.height = H;
     const g = film.getContext("2d", { alpha: false }); g.fillStyle = "#000"; g.fillRect(0, 0, W, H);
     const font = Math.max(10, Math.round(ch * 0.36)), small = Math.max(9, Math.round(ch * 0.3)), mono = `Menlo, "DejaVu Sans Mono", monospace`;
-    const pics = plan.pictures, ahead = 6, todo = [], building = {}, kinds = {};
+    const pics = plan.pictures, todo = [], building = {}, kinds = {};
     let nxt = 0, at = 0, lastKey = -Infinity, shown = null, lastHold = 0;
     // the film never repeats a frame (export.py Film): the plan's steps are its own rate's (a fixed rate film is a video
     // at that rate, one frame a picture), and each picture on screen is one frame lasting its whole hold, encoded once
@@ -858,6 +930,12 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
     // measured as it comes in, and each color picture moved toward the palette of the film's pictures round it of its
     // camera and target (CS.SPAN either side: those pictures are among the ones fetched ahead)
     const CS = window.cassiniColourSmooth, cs = CS ? F.cs : 0, past = [];
+    // the pictures fetched and worked out ahead of the one being drawn: 6 on their way at a time from this Mac's frame
+    // server (which may be making them), 16 from the public site's cache, where a picture is a file that takes its
+    // 150 to 400 ms to come however many are asked at once. Past the ones Color smoothing waits for: it reads CS.SPAN
+    // pictures on before it draws one, so with 6 ahead in all only one or two were ever on their way and a film was
+    // made nearly a picture at a time (2026-12-08: 1,373 pictures 121 s, now 26 s; over a 250 ms network 350 s, now 50 s)
+    const ahead = (PUB() ? 16 : 6) + (cs ? CS.SPAN : 0);
     const groupOf = e => `${e.cam}|${e.target || ""}`;
     const measured = (e, p) => !cs ? p : p.then(r => {
       if (!r.bmp) return r;
@@ -868,7 +946,7 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
     });
     try {
       for (let n = 0; n < pics.length; n++) {
-        if (!ui.alive()) { stop.done = true; if (shown) shown.vf.close(); venc.close(); return null; }
+        if (!ui.alive()) { stop.done = true; if (shown) shown.vf.close(); venc.close(); if (space) space.end(); return null; }
         if (failed) throw failed;
         while (nxt < pics.length && nxt < n + ahead) { todo.push(measured(pics[nxt], pictureOf(pics[nxt], size, stop, key))); nxt++; }
         const e = pics[n], got = await todo.shift(), { what } = got;
@@ -925,7 +1003,20 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
             if (e.skipped) { g.textAlign = "right"; g.fillStyle = "rgb(138,182,255)"; g.font = `${small}px ${mono}`; g.fillText(`skipped ${durOf(e.skipped)}`, x0 + size - ch * 0.35, size + ch / 2); }
           }
         }
-        if (shown && (held || same)) shown.frames += e.frames;
+        // the 3D view at this picture's moment (a picture taken at the same second as the one before shows the same view)
+        let viewMoved = false;
+        if (space && e.t !== space.t) {
+          const vimg = await space.at(e.t);
+          if (!ui.alive()) continue;
+          g.drawImage(vimg, plan.width, 0, VW, VW);
+          if (ch) {
+            g.fillStyle = "rgb(8,10,14)"; g.fillRect(plan.width, VW, VW, ch);
+            g.textBaseline = "middle"; g.textAlign = "left"; g.fillStyle = "rgb(222,228,236)"; g.font = `${font}px ${mono}`;
+            g.fillText(space.caption(e), plan.width + ch * 0.35, VW + ch / 2);
+          }
+          viewMoved = true;
+        }
+        if (shown && (held || same) && !viewMoved) shown.frames += e.frames;
         else {
           flush();
           shown = { at, frames: e.frames, vf: new VideoFrame(film, { timestamp: Math.round(at * 1e6 / RATE), duration: Math.round(e.frames * 1e6 / RATE) }) };
@@ -944,17 +1035,24 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
       await venc.flush();
       if (failed) throw failed;
       venc.close();
+      if (space) { viewEts = space.ets; space.end(); space = null; }
       if (ac) await encodeSound(sound, ac, muxer);
       muxer.finalize();
     } catch (err) {
       stop.done = true;
+      if (space) space.end();
       try { if (shown) shown.vf.close(); venc.close(); } catch (e) {}
       console.warn("export here", err);
-      setState(`Failed here: ${err.message || err}`, 0);
+      setState(noRoom(err) ? NO_ROOM : window.cassiniPlain(err, "The film could not be made."), 0);
       return null;
     }
-    const blob = new Blob([lastHeld(target.buffer, lastHold / 1e6)], { type: "video/mp4" }), took = (performance.now() - t0) / 1000;
-    return { blob, took, audio: !!ac, made: { kinds, codec: vc.codec, audio: ac ? ac.codec : null, seconds: took, bytes: blob.size, frames: at } };
+    // (the film whole, once more: where a film too big for the browser's memory is refused when the making was not)
+    let blob;
+    try { blob = new Blob([lastHeld(target.buffer, lastHold / 1e6)], { type: "video/mp4" }); }
+    catch (err) { console.warn("export here", err); setState(noRoom(err) ? NO_ROOM : window.cassiniPlain(err, "The film could not be made."), 0); return null; }
+    const took = (performance.now() - t0) / 1000;
+    return { blob, took, audio: !!ac, made: { kinds, codec: vc.codec, audio: ac ? ac.codec : null, seconds: took, bytes: blob.size, frames: at, width: W, height: H, view: !!VW,
+      ...(viewEts ? { views: viewEts.length, viewOff: viewEts.reduce((m, [a, b]) => Math.max(m, Math.abs(a - b)), 0), viewSpan: viewEts.length ? viewEts.reduce((m, v) => Math.max(m, v[1]), -Infinity) - viewEts.reduce((m, v) => Math.min(m, v[1]), Infinity) : 0 } : {}) } };
   }
   // the soundtrack's AudioBuffer (soundtrack's, kept here instead of sent)
   async function soundOf(plan) {
@@ -990,7 +1088,7 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
   async function makeFilm(key, ui = {}) {
     ui = { alive: ui.alive || (() => true), tell: ui.tell || (() => {}) };
     ui.tell("Planning the film…", 0);
-    const got = await planOf(key).catch(err => ({ ok: false, error: String(err.message || err) }));
+    const got = await planOf(key).catch(err => ({ ok: false, error: window.cassiniPlain(err, "Could not plan the film.") }));
     if (!got.ok) return { error: got.error };
     const plan = got.plan, F = filmOf(key);
     if (!plan.count) return { error: "No pictures in this stretch." };
@@ -1015,14 +1113,16 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
     if (!r.ok) throw new Error(r.status);
     return createImageBitmap(await r.blob());
   }
-  function doneHere(blob, plan, took, audio) {
-    const url = URL.createObjectURL(blob), name = nameOf(plan, iso(X.a));
+  let hereUrl = null;   // the last film made here, let go of when the next one is done
+  function doneHere(blob, plan, took, audio, key = X.planKey, start = X.a) {
+    if (hereUrl) URL.revokeObjectURL(hereUrl);
+    const url = hereUrl = URL.createObjectURL(blob), name = nameOf(plan, iso(start)).replace(/\.mp4$/, X.made && X.made.view ? "-3d.mp4" : ".mp4");
     setState(`Done here in ${fmtDur(Math.max(1, Math.round(took)))}${audio ? " · with sound" : ""}`, 1);
     $("exdone").hidden = false;
     const v = $("exvid"); v.hidden = false; v.src = url; v.dataset.src = url;
     $("exdl").href = url; $("exdl").setAttribute("download", name);
     $("exsize2").textContent = `${(blob.size / 1048576).toFixed(1)} MB · ${name}`;
-    const film = X.planKey, from = X.a;
+    const film = key, from = start;
     $("exgal").hidden = !window.cassiniGallery;
     $("exgal").textContent = "Add to Gallery";
     $("exgal").onclick = async () => {
@@ -1048,6 +1148,7 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
     $("exhdr").parentElement.style.display = PUB() ? "none" : "";
     $("exsize").value = full ? SIZES.length - 1 : near; $("exsizev").textContent = full ? "Full" : sz > 1024 ? `≤ ${sz} px` : `${sz} px`;
     $("exsound").checked = opt("export.sound", false); $("excap").checked = opt("export.caption", true); $("exboom").checked = opt("export.boomerang", false); $("exhdr").checked = opt("export.hdr", false);
+    $("exview").checked = viewOn(); $("exvieww").hidden = !window.cassiniExportView;
     segs();
   }
   // o.full: opens on Picture size Full, or off it (the highlighted stretch's "Full resolution…" and "Save movie…", segment.html)
@@ -1079,13 +1180,20 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
   $("excap").addEventListener("change", e => { setOpt("export.caption", e.target.checked); estimate(); });
   $("exboom").addEventListener("change", e => { setOpt("export.boomerang", e.target.checked); estimate(); });
   $("exhdr").addEventListener("change", e => { setOpt("export.hdr", e.target.checked); estimate(); });
+  $("exview").addEventListener("change", e => { setOpt("export.view", e.target.checked); estimate(); });
   $("exgo").addEventListener("click", go);
   $("exclear").addEventListener("click", () => { clear(); X.cams = null; });
   card.addEventListener("click", e => { if (e.target.closest(".close")) { e.stopPropagation(); close(); } }, true);
   // I and O mark the start and end at the mission clock, E opens the window, Escape closes it
   window.addEventListener("keydown", e => {
     if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || !catalog) return;
+    // a key another window took (E: Cassini Studio edits the picture in front) is not this window's as well
+    if (e.defaultPrevented) return;
     const k = e.key.toLowerCase();
+    // while the Movie Editor is in front the letters are its own: I and O moved the marks under it (and the film then
+    // lost the editor's cut), E opened this window over it
+    const me = $("mecard");
+    if ((k === "i" || k === "o" || k === "e") && me && !me.hidden && me.classList.contains("front")) return;
     if (k === "i") { mark(state.et, null); if (X.b != null) marked(); }
     else if (k === "o") { mark(null, state.et); marked(); }
     else if (k === "e") { card.hidden ? open() : close(); }
@@ -1093,5 +1201,142 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
   });
   const go2 = $("gomenu");
   if (go2) { const li = document.createElement("li"); li.innerHTML = '<button id="goexport">Export Movie…<span class="kbd">E</span></button>'; go2.appendChild(li); li.querySelector("button").addEventListener("click", () => open()); }
+})();
+
+// ---------- the 3D view for a film (export.view): the page's own view, drawn at each picture's moment ----------
+// window.cassiniExportView.start(px) takes over the view for a film and answers { t, at(t), caption(e), end() }:
+// at(t) moves the mission clock to t (unix seconds, a picture's time), lets the page's own frame loop draw it (the
+// bodies, Cassini and its pointing, the camera cones, orbits and trail with their glow, the labels), and answers a
+// px x px canvas: the middle square of the 3D view, the HUD screen-blended over it as the page does (#hud), and the
+// labels as the page places them. Nothing is drawn a second way: the frame is the page's, read back as it is drawn
+// (the canvases keep no drawing buffer, so it is read in the same task, from cassiniPerf.frame). The follow camera is
+// set on the boresight at each moment (the easing the live view uses would lag a film that jumps from picture to
+// picture). end() gives the view back: the clock, play, the resolution and the background pause as they were.
+(function () {
+  const WAIT_MS = 6000;     // a frame not drawn by then: the tab is hidden, or the page stopped drawing
+  const raf = () => new Promise(r => requestAnimationFrame(r));
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const etOf = t => utcToEt(new Date(t * 1000).toISOString().slice(0, 19));
+  const titled = s => (s || "").replace(/_/g, " ").toLowerCase().replace(/(^|[^a-z])([a-z])/g, (m, a, b) => a + b.toUpperCase());
+  function start(px) {
+    const P = window.cassiniPerf, A = window.cassiniAway;
+    if (typeof renderer === "undefined" || typeof state === "undefined" || !P) throw new Error("no 3D view on this page");
+    const was = { et: state.et, playing: state.playing, keep: A ? A.keepRunning : false, frame: P.frame, coverage: coverage.slice() };
+    // the clock may go anywhere the mission's tracks reach while the film is made, not only where the page's pictures
+    // are built (Settings > Playback > Only years with pictures built narrows coverage): a film's picture outside them
+    // is still drawn at its own moment
+    if (typeof mission !== "undefined" && mission && mission.coverage) coverage = [Math.min(coverage[0], mission.coverage[0] + 1), Math.max(coverage[1], mission.coverage[1] - 1)];
+    if (state.playing) setPlaying(false);
+    // the page keeps drawing while the film is made, even behind another window (cassiniAway)
+    if (A) { A.keepRunning = true; A.check(); }
+    // drawn sharp enough for the pane: the canvas's shorter side at least px pixels (at most 3x the screen's CSS pixels)
+    const css = Math.max(1, Math.min(canvas.clientWidth, canvas.clientHeight));
+    const pr = Math.min(3, Math.max(Math.min(window.devicePixelRatio || 1, 2), px / css));
+    renderer.setPixelRatio(pr); if (hudRenderer) hudRenderer.setPixelRatio(pr); resize();
+    const out = document.createElement("canvas"); out.width = out.height = px;
+    const g = out.getContext("2d", { alpha: false });
+    let want = null, drawn = 0;
+    // automatic quality would lower the resolution while the film is made (every frame waits on pictures): it is not
+    // asked while the view is taken over; each frame the page draws counts, the second after the clock moved is kept
+    P.frame = (now, drew) => {
+      if (!drew || !want) return;
+      if (++drawn < 2) { P.invalidate(); return; }
+      try { grab(); want.ok(out); } catch (err) { want.fail(err); }
+      want = null;
+    };
+    function grab() {
+      const cw = canvas.width, chh = canvas.height, s = Math.min(cw, chh);
+      g.fillStyle = "#000"; g.fillRect(0, 0, px, px);
+      g.imageSmoothingQuality = "high";
+      g.drawImage(canvas, (cw - s) / 2, (chh - s) / 2, s, s, 0, 0, px, px);
+      if (typeof hudCanvas !== "undefined" && hudCanvas && !document.body.classList.contains("nohud")) {
+        const hw = hudCanvas.width, hh = hudCanvas.height, hs = Math.min(hw, hh);
+        g.globalCompositeOperation = "screen";
+        g.drawImage(hudCanvas, (hw - hs) / 2, (hh - hs) / 2, hs, hs, 0, 0, px, px);
+        g.globalCompositeOperation = "source-over";
+      }
+      labels();
+    }
+    // the labels as the page placed them (updateLabels, #labels): each line of text at its own place, size and color,
+    // with the tick before it; at the opacity the page gives them when the interface shows (not its idle fade)
+    function labels() {
+      const box = document.getElementById("labels");
+      if (!box || document.body.classList.contains("s-nolabels") || getComputedStyle(box).display === "none") return;
+      const r0 = canvas.getBoundingClientRect(), side = Math.min(r0.width, r0.height), k = px / side;
+      const ox = r0.left + (r0.width - side) / 2, oy = r0.top + (r0.height - side) / 2;
+      const range = document.createRange();
+      for (const el of box.children) {
+        if (el.hidden || !el.classList.contains("lbl")) continue;
+        const cs = getComputedStyle(el);
+        if (cs.display === "none" || cs.visibility === "hidden") continue;
+        const r = el.getBoundingClientRect();
+        if (r.right < ox || r.left > ox + side || r.bottom < oy || r.top > oy + side) continue;
+        g.save();
+        g.globalAlpha = el.classList.contains("focus") || el.classList.contains("cassini") || el.classList.contains("probe") ? 1 : el.classList.contains("site") ? 0.78 : 0.75;
+        g.textBaseline = "middle"; g.textAlign = "left";
+        const glow = el.classList.contains("site") ? 0 : 6 * k;
+        // the tick (.lbl::before): 12 px of line, 2 px in, 7 px down
+        g.fillStyle = cs.color; g.shadowColor = cs.color; g.shadowBlur = glow;
+        g.fillRect((r.left - ox + 2) * k, (r.top - oy + 7) * k, 12 * k, Math.max(1, k));
+        for (const node of el.childNodes) {
+          const text = (node.textContent || "").trim();
+          if (!text) continue;
+          const ns = node.nodeType === 1 ? getComputedStyle(node) : cs;
+          if (node.nodeType === 1 && ns.display === "none") continue;
+          range.selectNodeContents(node);
+          const tr = range.getBoundingClientRect();
+          if (!tr.width) continue;
+          g.font = `${ns.fontStyle} ${ns.fontWeight} ${parseFloat(ns.fontSize) * k}px ${ns.fontFamily}`;
+          if ("letterSpacing" in g) g.letterSpacing = `${(parseFloat(ns.letterSpacing) || 0) * k}px`;
+          g.fillStyle = ns.color; g.shadowColor = ns.color; g.shadowBlur = node.nodeType === 1 ? 0 : glow;
+          g.fillText(ns.textTransform === "uppercase" ? text.toUpperCase() : text, (tr.left - ox) * k, (tr.top + tr.height / 2 - oy) * k);
+        }
+        g.restore();
+      }
+    }
+    const V = {
+      t: null,
+      ets: [],     // [the picture's moment, the moment drawn] for each view drawn (test_export_view.mjs)
+      async at(t) {
+        const et = etOf(t);
+        setTime(et);
+        // a moment the view cannot reach is said, never drawn at another moment
+        if (Math.abs(state.et - et) > 1) throw new Error(`the 3D view has no data for ${new Date(t * 1000).toISOString().slice(0, 19)} UTC`);
+        // the data of the moment (a year or month of tracks, pointing and pictures) before it is drawn
+        for (let w = 0; typeof yearReady === "function" && !yearReady() && w < 600; w++) await sleep(50);
+        updateBodies();
+        // the follow camera straight on the boresight of the camera that took the latest picture (updateFollow eases
+        // 1 - e^(-dt/tau) of the way: a long dt is all of it)
+        if (state.follow && typeof updateFollow === "function") updateFollow(1e4);
+        V.t = t;
+        V.ets.push([et, state.et]);
+        drawn = 0;
+        const got = new Promise((ok, fail) => { want = { ok, fail }; });
+        P.invalidate();
+        const late = sleep(WAIT_MS).then(() => { if (want) throw new Error("the 3D view stopped drawing: keep Cassini OS on screen while the film is made"); });
+        try { return await Promise.race([got, late]); } finally { want = null; }
+      },
+      // the pane's caption: the moment, then where Cassini is from the picture's target
+      caption(e) {
+        const when = new Date(e.t * 1000).toISOString().slice(0, 19).replace("T", " ") + " UTC";
+        const tg = e.target && typeof pos !== "undefined" && pos[e.target] && pos.CASSINI ? e.target : null;
+        const km = tg ? Math.hypot(pos[tg][0] - pos.CASSINI[0], pos[tg][1] - pos.CASSINI[1], pos[tg][2] - pos.CASSINI[2]) : 0;
+        return [when, "Cassini", tg ? `${Math.round(km).toLocaleString("en-US")} km from ${titled(tg)}` : ""].filter(Boolean).join(" · ");
+      },
+      end() {
+        P.frame = was.frame;
+        want = null;
+        if (A) { A.keepRunning = was.keep; A.check(); }
+        coverage = was.coverage;
+        setTime(was.et);
+        if (was.playing) setPlaying(true);
+        // the resolution automatic quality chose (perf.html applies it again on a resize)
+        window.dispatchEvent(new Event("resize"));
+        P.invalidate();
+      }
+    };
+    return V;
+  }
+  window.cassiniExportView = { start };
 })();
 </script>
