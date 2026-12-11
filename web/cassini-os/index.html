@@ -1793,6 +1793,19 @@ body.phone #about { left: 8px !important; top: calc(env(safe-area-inset-top, 0px
 body.phone #about .abody { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
 body.phone #about nav { flex-direction: row; border-right: 0; border-bottom: 1px solid var(--q-line); overflow-x: auto; }
 
+#landcap { position: fixed; z-index: 1450; top: calc(env(safe-area-inset-top, 0px) + 34px); left: 50%; transform: translate(-50%, -4px);
+  max-width: calc(100vw - 24px); box-sizing: border-box; padding: 5px 14px; border-radius: 999px; pointer-events: auto;
+  background: rgba(16,17,20,.78); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid var(--q-line);
+  color: var(--q-text); font: 12.5px/1.4 var(--ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  opacity: 0; transition: opacity .6s ease, transform .6s ease; cursor: default; }
+#landcap.on { opacity: 1; transform: translate(-50%, 0); }
+#landcap[hidden] { display: none; }
+#landcap b { font-weight: normal; color: #fff; }
+#landcap .lcdate { color: var(--q-dim); margin-left: 8px; }
+body.idlehint #landcap { top: calc(env(safe-area-inset-top, 0px) + 44px); }   /* below the idle hint pill (#idlehint, +10px) */
+body.phone #landcap { top: calc(env(safe-area-inset-top, 0px) + 40px); font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { #landcap { transition: none; transform: translate(-50%, 0); } }
+
 #welcome { position: fixed; inset: 0; z-index: 1600; display: grid; place-items: center; padding: 24px;
   background: radial-gradient(ellipse at 50% 45%, rgba(6,7,10,.38), rgba(6,7,10,.72));
   -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); opacity: 0; transition: opacity .45s ease; }
@@ -3040,13 +3053,22 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
   // the first minute is something a visitor may know and something happens in it. Each starts a little before its
   // pictures at a speed that plays them in about a minute. Start time can pin any one of them. No cutscene moments
   // (Huygens, Saturn arrival, the Grand Finale): those are for visitors who go to them (Sam, 2026-11-01).
+  // (Sam, 2026-12-07: twelve moments, each busy and recognisable in its first minute on the finished cache; the choice page
+  // with every candidate's first minute is docs/landing-moments/shots-1206.) full: the moment's picture is a whole-planet
+  // mosaic that builds in the wide-angle window, so that window opens in full view until the mosaic is done (fullUntil,
+  // mission time). movie: the moment plays in movie mode. landing-caption.html names the moment on screen.
   const LANDINGS = window.cassiniLandings = [
-    { t: "2006-09-15T14:28:00", speed: 600, label: "In Saturn's Shadow" },
-    { t: "2013-07-19T22:23:19", speed: 600, label: "The Day the Earth Smiled" },
-    { t: "2010-11-30T07:25:10", speed: 600, label: "The plumes of Enceladus" },
+    { t: "2006-09-15T14:28:00", speed: 600, label: "In Saturn's Shadow", full: "W", fullUntil: "2006-09-15T17:07:00" },
+    { t: "2013-07-19T22:23:19", speed: 600, label: "The Day the Earth Smiled", full: "W", fullUntil: "2013-07-20T02:43:00" },
+    { t: "2012-11-27T03:47:13", speed: 600, label: "The Rose, Saturn's north pole" },
+    { t: "2010-12-20T15:17:49", speed: 60, label: "The plumes of Enceladus" },
     { t: "2005-09-26T00:40:07", speed: 600, label: "Hyperion, the sponge moon" },
     { t: "2010-02-13T17:54:31", speed: 60, label: "Mimas, the Death Star moon" },
     { t: "2000-12-29T03:04:00", speed: 600, label: "Jupiter portrait" },
+    { t: "2015-04-11T16:08:17", speed: 120, label: "Tethys up close" },
+    { t: "2007-09-10T22:40:48", speed: 120, label: "Iapetus, the two-faced moon" },
+    { t: "2009-07-18T01:11:37", speed: 600, label: "Titan's shadow on Saturn" },
+    { t: "2013-06-13T13:04:11", speed: 60, label: "Saturn's hexagon", movie: true },
     { t: "2017-04-26T07:48:14", speed: 60, label: "The first dive inside the rings" }
   ];
   const OLD_STARTS = [["2005-01-14T09:30:00", "Huygens lands"], ["2004-07-01T00:00:00", "Saturn arrival"]];
@@ -3071,7 +3093,7 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
     const keep = u.search.slice(1);
     const put = l => {
       window.cassiniLanding = l;
-      try { history.replaceState(history.state, "", u.pathname + `?t=${l.t}&speed=${l.speed}` + (keep ? "&" + keep : "") + u.hash); } catch (e) {}
+      try { history.replaceState(history.state, "", u.pathname + `?t=${l.t}&speed=${l.speed}` + (l.movie ? "&movie=1" : "") + (keep ? "&" + keep : "") + u.hash); } catch (e) {}
     };
     put(pick);
     // the viewer, when the picture cache holds only some years and the landing is outside them (Only years with
@@ -17765,7 +17787,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"771dad27a696";
+  const BUILD = /*BUILD*/"a89819dd7eb8";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
@@ -17787,6 +17809,60 @@ void main() {
     e.preventDefault(); e.stopPropagation(); document.querySelectorAll(".menu.open").forEach(m => m.classList.remove("open"));
     b.dataset.about ? open("Credits", b.dataset.about) : open("Cassini OS");
   }, true);
+})();
+</script>
+<script>
+(function () {
+  const L = window.cassiniLanding;
+  const cap = document.createElement("div");
+  cap.id = "landcap"; cap.hidden = true; cap.setAttribute("role", "status");
+  document.body.appendChild(cap);
+  const SHOW_MS = 10000;
+  let shownFor = 0, gone = false, hideT = null;
+  function show(text, date) {
+    cap.innerHTML = "";
+    const b = document.createElement("b"); b.textContent = text; cap.appendChild(b);
+    if (date) { const d = document.createElement("span"); d.className = "lcdate"; d.textContent = date; cap.appendChild(d); }
+    cap.hidden = false; cap.offsetWidth; cap.classList.add("on");
+  }
+  function hide() {
+    gone = true; cap.classList.remove("on");
+    clearTimeout(hideT); hideT = setTimeout(() => { cap.hidden = true; }, 650);
+  }
+  cap.addEventListener("click", hide);
+  window.cassiniLandingCaption = { show: (t, d) => { gone = false; show(t, d); }, hide };
+  if (!L) return;
+
+  const date = new Date(L.t + "Z").toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const ready = () => typeof state !== "undefined" && document.getElementById("loading") && document.getElementById("loading").hidden;
+  // covered: the welcome is up, or due and not yet seen (on a first visit it opens only after a few quiet seconds, so the
+  // caption waits for it rather than showing first), or a cutscene or ambient mode is
+  const W = () => window.cassiniWelcome;
+  const covered = () => (W() && (W().on || (W().due && !W().seen))) || [...document.querySelectorAll(".cutscene, #ambient")].some(e => !e.hidden && e.offsetParent);
+  const win = L.full === "W" ? document.getElementById("wacard") : L.full === "N" ? document.getElementById("imgcard") : null;
+  let until = null;                                        // utcToEt is defined in a later script: read it on the first ready tick
+  let fullState = win && L.fullUntil ? "wait" : "done";   // wait, on, done
+  let seenAt = 0;                                          // wall clock of the last uncovered tick: ticks slow down on a busy page
+
+  const tick = setInterval(() => {
+    if (!ready()) return;
+    if (until === null && L.fullUntil) until = utcToEt(L.fullUntil);
+    // the mosaic's window in full view while its mosaic builds (under the welcome too: the clock waits with it)
+    if (fullState === "wait" && window.cassiniWM && !win.hidden) { cassiniWM.full(win, true); fullState = "on"; }
+    else if (fullState === "on") {
+      if (!win.classList.contains("full")) fullState = "done";                  // the visitor left full view
+      else if (state.et > until) { cassiniWM.full(win, false); fullState = "done"; }
+    }
+    // the caption, for its time on an uncovered view
+    if (!gone && !covered()) {
+      const now = Date.now();
+      if (!seenAt && !shownFor) show(L.label, date);
+      if (seenAt) shownFor += now - seenAt;
+      seenAt = now;
+      if (shownFor >= SHOW_MS) hide();
+    } else seenAt = 0;
+    if (gone && fullState === "done") clearInterval(tick);
+  }, 250);
 })();
 </script>
 <script>

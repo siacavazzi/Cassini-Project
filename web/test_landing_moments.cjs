@@ -8,7 +8,7 @@
 const { chromium } = require("playwright");
 const [base, three] = process.argv.slice(2);
 const KEY = "cassini-os-settings-v1";
-async function open(br, path, seed, keepLast, slices) {
+async function open(br, path, seed, keepLast, slices, wait = 700) {
   const ctx = await br.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   // a picture cache of some years only (Settings > Only years with pictures built)
@@ -22,8 +22,13 @@ async function open(br, path, seed, keepLast, slices) {
   }, [KEY, seed, keepLast]);
   await page.goto(`${base}/${path}`);
   await page.waitForFunction(() => document.getElementById("loading").hidden && typeof state !== "undefined", null, { timeout: 240000 });
-  await page.waitForTimeout(700);
+  // wait: milliseconds, or a mission time to play past (the clock waits on pictures, so playback can run well behind speed)
+  if (typeof wait === "string") { await page.waitForFunction(t => state.et > utcToEt(t), wait, { timeout: 300000, polling: 500 }); await page.waitForTimeout(1500); }
+  else await page.waitForTimeout(wait);
   const r = await page.evaluate(() => ({
+    caption: (() => { const c = document.getElementById("landcap"); return c && !c.hidden && c.classList.contains("on") ? c.textContent : ""; })(),
+    wacFull: document.getElementById("wacard").classList.contains("full"), movie: !!(window.cassiniMovie && cassiniMovie.on),
+    welcome: !!(window.cassiniWelcome && cassiniWelcome.on),
     t: new Date(etToMs(state.et)).toISOString().slice(0, 19), speed: state.speed, follow: state.follow, focus: state.focus,
     landing: window.cassiniLanding || null, list: window.cassiniLandings, q: new URLSearchParams(location.search).toString()
   }));
@@ -92,6 +97,28 @@ async function open(br, path, seed, keepLast, slices) {
   // ... and one with no landing inside it starts on its first moment, as before
   const none = await open(br, "", null, null, [["2003-01-01T00:00:00", "2004-01-01T00:00:00"]]);
   check("cache of 2003 only: opens in 2003", /^2003/.test(none.t), none.t);
+  // the caption names the moment once the view is uncovered, and goes after about ten seconds (landing-caption.html)
+  const byLabel = re => list.find(m => re.test(m.label));
+  const rose = byLabel(/Rose/), shadow = byLabel(/Saturn's Shadow/), earth = byLabel(/Earth Smiled/), hex = byLabel(/hexagon/);
+  check("twelve landing moments", list.length === 12, list.length);
+  const rc = await open(br, "?welcome=0", { "playback.start": rose.t, "~defaults": { "playback.start": "random" } }, null, null, 1500);
+  check("caption names the moment and its date", rc.caption.startsWith(rose.label) && /2012/.test(rc.caption), rc.caption);
+  check("  ... and a moment without a mosaic leaves the wide-angle window as it is", !rc.wacFull);
+  const rl = await open(br, "?welcome=0", { "playback.start": rose.t, "~defaults": { "playback.start": "random" } }, null, null, 12500);
+  check("  ... gone after about ten seconds", !rl.caption, rl.caption);
+  const wc = await open(br, "", { "playback.start": rose.t, "~defaults": { "playback.start": "random" } }, null, null, 2500);
+  check("caption waits while the welcome is up", !wc.welcome || !wc.caption, [wc.welcome, wc.caption]);
+  // In Saturn's Shadow and Earth Smiled: their whole-planet mosaic builds in the wide-angle window, opened in full view
+  for (const m of [shadow, earth]) {
+    const r = await open(br, "?welcome=0", { "playback.start": m.t, "~defaults": { "playback.start": "random" } }, null, null, 1500);
+    check(`${m.label}: the wide-angle window opens in full view`, r.wacFull);
+  }
+  // ...and leaves it once the mosaic is done (fullUntil)
+  const sl = await open(br, `?welcome=0`, { "playback.start": shadow.t, "~defaults": { "playback.start": "random" } }, null, null, shadow.fullUntil);
+  check(`${shadow.label}: back to its own size once the mosaic is done`, !sl.wacFull, sl.t);
+  // the hexagon plays in movie mode, and its address says so
+  const hx = await open(br, "?welcome=0", { "playback.start": hex.t, "~defaults": { "playback.start": "random" } }, null, null, 1500);
+  check("Saturn's hexagon opens in movie mode", hx.movie && new URLSearchParams(hx.q).get("movie") === "1", hx.q);
   await br.close();
   console.log(bad ? `${bad} FAILED` : "ok");
   process.exit(bad ? 1 : 0);
