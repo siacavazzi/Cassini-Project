@@ -205,8 +205,9 @@ body.phone .win:not(.camwin, #dock) > .titlebar .lights :is(.min, .zoom) { displ
 body.phone .win:not(.camwin, #dock) > .titlebar .lights .close { width: 32px; height: 32px; background: rgba(255,255,255,.1); color: var(--q-text); font: 400 22px/1 var(--ui); }
 body.phone :is(#moments, #galcard) > .titlebar .lights { display: none; }
 body.phone .win:not(.camwin, #dock) > .titlebar :is(.fullbtn, .flagbtn, .galadd, .winopt) { transform: translate(-44px, 13px); }   /* a window's own buttons: beside the close button */
-body.phone #mlist button { height: 54px; grid-template-columns: 64px minmax(0, 1fr) 78px; font-size: 14px; }
-body.phone #mlist button > span { padding: 0 6px 0 14px; }
+body.phone #mlist button { height: auto; min-height: 54px; padding: 6px 0; grid-template-columns: 72px minmax(0, 1fr) 74px; font-size: 14px; }
+body.phone #mlist button > span { padding: 0 6px 0 12px; }
+body.phone #mlist .s { white-space: normal; line-height: 1.25; }   /* the line under a name wraps rather than end in "..." (a 320 px phone) */
 body.phone #mlist :is(.s, .sc, .d i) { font-size: 11.5px; }
 body.phone #mlist li.yr { padding: 14px 14px 4px; font-size: 12px; }
 body.phone #moments > footer, body.phone #moments .mfoot { font-size: 11.5px; }
@@ -218,6 +219,8 @@ body.phone :is(#settings, #about) nav { flex-wrap: wrap; overflow-x: visible; }
 body.phone:not(.hasfull) #modepill:not([hidden], [data-mode="world"]) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; row-gap: 2px; align-items: center;
   position: fixed; left: var(--side); right: var(--sider); top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--dockh, 150px) + var(--appdockh, 0px) + var(--gap));
   height: auto; margin: 0; box-sizing: border-box; z-index: 1250; padding: 6px 6px 6px 12px; border-radius: 14px; border-color: var(--q-line); background: rgba(14,15,18,.86); font-size: 13px; }
+body.phone:has(#dock.phmore) #modepill { display: none !important; }
+body.phone.phone-land:not(.hasfull) #modepill { left: calc(var(--side) + var(--col) + var(--gap)); }   /* sideways: beside the pictures, as the drawer is */   /* the open drawer reaches up to the pictures: the line would sit on them (Movie mode has its switch there) */
 body.phone #modepill .mk { grid-area: 1 / 1; font: 10px/1.2 var(--hudf, monospace); letter-spacing: .06em; text-transform: uppercase; color: var(--q-dim); }
 body.phone #modepill .md { grid-area: 2 / 1; display: block; color: var(--q-text); font-weight: 500; }
 body.phone #modepill .mx { grid-row: 1 / span 2; height: auto; line-height: 1.2; padding: 8px 12px; border-radius: 10px; font-size: 12.5px; }
