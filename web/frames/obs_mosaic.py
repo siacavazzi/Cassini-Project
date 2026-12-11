@@ -9018,6 +9018,11 @@ TINT_SET_MOVE = 10.0   # canvas px: a colour set whose bodies the movie moves fu
 SET_HUE_DISK = 0.9      # of the target's radius: set_hue measures the set's colour on its disk this far in
 SET_HUE_LIT = 0.25      # of the disk's bright end (99th percentile): its lit pixels
 SET_HUE_LEAST = 100     # lit pixels: fewer on the disk, and the set's frames play grey (a speck's)
+SET_HUE_OFF = 1.1       # of the target's radius: set_hues measures the rest of the picture's colour outside this ...
+SET_HUE_OFF_SHARE = 0.01  # ... from its lit pixels (SET_HUE_LIT of the set's bright end), when they are this share of
+#                         the picture or more: another body the frame shows past the target (Titan filling 162EN
+#                         MUTUALEVE001's frames behind a 40 px Enceladus, Saturn behind a moon). One hue measured on the
+#                         target's disk alone was drawn over it too: Titan and Saturn came out the moon's grey (Sam 12-11)
 
 
 def true_colour_set(used):
@@ -9053,9 +9058,15 @@ SET_HUE_REACH = 3   # filter cycles either side: a set Full color cannot registe
 def set_hue_near(u, js):
     """set_hue of the colour set of frames js (one a filter), or of the nearest set made of each filter's frames that
     many cycles earlier or later (0, -1, +1, ... SET_HUE_REACH) that registers; None when none does."""
+    return set_hues_near(u, js, both=False)[0]
+
+
+def set_hues_near(u, js, both=True):
+    """set_hues of the colour set of frames js, or of the nearest set (as set_hue_near) that gives either hue (with
+    both; else the disk's); (None, None) when none does."""
     frames = u["frames"]
     if not js:
-        return None
+        return None, None
     by = {}
     for j, fr in enumerate(frames):
         by.setdefault(fr[2], []).append(j)
@@ -9063,21 +9074,28 @@ def set_hue_near(u, js):
     for c in [0] + [d for k in range(1, SET_HUE_REACH + 1) for d in (-k, k)]:
         if not all(0 <= i + c < len(lst) for lst, i in pos):
             continue
-        got = set_hue(u, [frames[lst[i + c]][1] for lst, i in pos])
-        if got is not None:
+        got = set_hues(u, [frames[lst[i + c]][1] for lst, i in pos])
+        if got[0] is not None or both and got[1] is not None:
             return got
-    return None
+    return None, None
 
 
 def set_hue(u, ids):
-    """The one colour (R, G, B each over their mean, as drawn) of a colour set's lit pixels, measured on the set drawn as
-    Full color draws it (color_image.load_aligned: its channels registered on the pictures, every body on its own),
-    or None when that registration leaves a channel unplaced or fails on a body (then the movie draws the set's frames
-    grey) or the set has no three channels or too little lit."""
+    """The colour of a colour set's lit pixels on the target's disk (set_hues' first)."""
+    return set_hues(u, ids)[0]
+
+
+def set_hues(u, ids):
+    """(the colour, R, G, B each over their mean, as drawn, of a colour set's lit pixels on the target's disk, the colour
+    of its lit pixels off the disk), measured on the set drawn as Full color draws it (color_image.load_aligned: its
+    channels registered on the pictures, every body on its own). Either is None when that registration leaves a channel
+    unplaced or fails on a body (then the movie draws the set's frames grey), when the set has no three channels, or
+    when too little is lit there (off the disk: under SET_HUE_OFF_SHARE of the picture, so dark sky and glare take
+    none)."""
     key = tuple(ids)
     if key in _set_hues:
         return _set_hues[key]
-    got = None
+    got = off = None
     try:
         path = {fr[1]: fr[0] for fr in u["frames"]}
         if len(ids) == 3 and all(i in path for i in ids):
@@ -9093,26 +9111,35 @@ def set_hue(u, ids):
                 disk = color_image._still_disk(lbl, disp.shape[:2]) if lbl is not None else None
                 if disk is not None:
                     yy, xx = np.ogrid[:disp.shape[0], :disp.shape[1]]
-                    ok &= (xx - disk[0]) ** 2 + (yy - disk[1]) ** 2 <= (SET_HUE_DISK * disk[2]) ** 2
+                    d2 = (xx - disk[0]) ** 2 + (yy - disk[1]) ** 2
+                    # (the rest of the picture: another body the frame shows, measured apart, set_hues' second)
+                    out = ok & (d2 > (SET_HUE_OFF * disk[2]) ** 2)
+                    if ok.any():
+                        lit = out & (y > SET_HUE_LIT * float(np.percentile(y[ok], 99)))
+                        if lit.sum() >= max(SET_HUE_LEAST, SET_HUE_OFF_SHARE * lit.size):
+                            off = np.median(disp[lit] / y[lit][:, None], axis=0).astype(np.float32)
+                    ok &= d2 <= (SET_HUE_DISK * disk[2]) ** 2
                 if ok.sum() >= SET_HUE_LEAST:
                     lit = ok & (y > SET_HUE_LIT * float(np.percentile(y[ok], 99)))
                     if lit.sum() >= SET_HUE_LEAST:
                         got = np.median(disp[lit] / y[lit][:, None], axis=0).astype(np.float32)
     except Exception as e:   # noqa: BLE001  (no registered set: grey, as a set whose registration fails)
         print(f"No registered hue for the set {ids}: {e}", flush=True)
-        got = None
+        got = off = None
     if len(_set_hues) > 256:
         _set_hues.clear()
-    _set_hues[key] = got
-    return got
+    _set_hues[key] = (got, off)
+    return got, off
 
 
-def tinted_frame(colour, grey, gamma=2.2, same=False, body=None, speck=False, one_hue=None):
+def tinted_frame(colour, grey, gamma=2.2, same=False, body=None, speck=False, one_hue=None, off_hue=None):
     """A movie frame's own picture (grey: RGBA, its first channel the frame on the pass's display scale) drawn in the
     colour of a colour set (colour: colour_picture's RGBA on the same canvas): in linear light, the set's hue (each
     channel over its luminance) times the frame's brightness, brought to the set's over the lit part both cover. Where
     the set has no picture, or is dark, the hue is the set's mean over its lit part, so the frame keeps its whole
-    place in one colour. The frame's alpha. (set_shown: the frames between sets play their own moment in colour.)"""
+    place in one colour. The frame's alpha. (set_shown: the frames between sets play their own moment in colour.)
+    off_hue: with one_hue and body, the hue drawn off the target's disk (set_hues' second, as tint_hue gives it): one_hue
+    on the disk, this past it, the two blended over TINT_EDGE."""
     lin = lambda v: calibration.decode(v.astype(np.float32) / 255, gamma)
     colour = _onto_frame(colour, grey)
     ca = colour[..., 3].astype(np.float32) / 255
@@ -9200,7 +9227,14 @@ def tinted_frame(colour, grey, gamma=2.2, same=False, body=None, speck=False, on
     w = (seen * trust)[..., None] * frame_lit
     if speck or one_hue is not None:
         w = np.zeros_like(w)   # (a speck: gray, no hue of the set's at any pixel; one_hue: that hue at every pixel)
-    rest = hue[None, None, :] * frame_lit + (1 - frame_lit)
+    if one_hue is not None and off_hue is not None and body is not None and not speck:
+        # (the target's disk in its own hue, the rest of the picture, another body behind or beside it, in its own:
+        # SET_HUE_OFF)
+        on = cv2.GaussianBlur(body.astype(np.float32), (0, 0), max(1.0, TINT_EDGE * side))[..., None]
+        hue = hue[None, None, :] * on + np.asarray(off_hue, np.float32)[None, None, :] * (1 - on)
+        rest = hue * frame_lit + (1 - frame_lit)
+    else:
+        rest = hue[None, None, :] * frame_lit + (1 - frame_lit)
     h = own * w + rest * (1 - w)
     out = h * (g * match)[..., None]
     if one_hue is not None:
@@ -13173,14 +13207,22 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
                 if not speck and not body.any():
                     body = None
 
-            one_hue, greyed = None, False
+            one_hue, off_hue, greyed = None, None, False
             if tint and moved and set_moves(moved) > TINT_SET_MOVE and true_colour_set(used):
                 # (a set whose bodies moved apart between its filters, past TINT_SET_MOVE: one hue, measured on the set
-                # registered as Full color registers it (set_hue); grey when that registration fails)
-                drawn_hue = set_hue_near(u, [got[f] for f in used if f in got])
+                # registered as Full color registers it (set_hue); grey when that registration fails. The rest of the
+                # picture, another body the frame shows, takes its own (set_hues, SET_HUE_OFF): the target's hue alone
+                # drew Titan grey behind Enceladus in 162EN MUTUALEVE001; with no hue on a disk too small to measure,
+                # the rest's hue serves the whole frame)
+                drawn_hue, drawn_off = set_hues_near(u, [got[f] for f in used if f in got])
+                if drawn_hue is None:
+                    drawn_hue, drawn_off = drawn_off, None
                 greyed = drawn_hue is None
                 rep["set_hue"] = "grey" if greyed else [round(float(v), 3) for v in drawn_hue]
                 one_hue = None if greyed else tint_hue(drawn_hue, gamma)
+                if drawn_off is not None and body is not None and not speck:
+                    rep["set_hue_off"] = [round(float(v), 3) for v in drawn_off]
+                    off_hue = tint_hue(drawn_off, gamma)
 
             def in_colour():
                 on = planes
@@ -13195,7 +13237,7 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
                     made = _shade_rgb(made, gain, gamma)
                 if tint:
                     # frame n's own picture in the set's colour (set_shown): its brightness and detail, the set's hue
-                    made = tinted_frame(made, shown, gamma, tint == "near", body, speck or greyed, one_hue)
+                    made = tinted_frame(made, shown, gamma, tint == "near", body, speck or greyed, one_hue, off_hue)
                 return made
             # (the next frames of the filter cycle show this frame in this set again: the same planes, frame and
             # numbers, so the picture as it was made for the frame before, _as_before)
@@ -13203,7 +13245,8 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
                               (folder(u, cache), u["key"], p["display_scale"], list(used), tint, bool(moved),
                                gain if late else None, gamma, speck)
                               + ((greyed, None if one_hue is None else tuple(round(float(v), 6) for v in one_hue))
-                                 if (greyed or one_hue is not None) else ()))
+                                 if (greyed or one_hue is not None) else ())
+                              + ((tuple(round(float(v), 6) for v in off_hue),) if off_hue is not None else ()))
             rep["color"] = used
             rep["ids"] = [newest[f]["id"] for f in used]
             if tint:
