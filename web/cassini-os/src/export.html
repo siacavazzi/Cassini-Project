@@ -634,13 +634,14 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
   // frame: export.Pictures.finished_mosaic), up to export.MOSAIC_WAIT, then the next try stands in, as there; null when
   // there is none. The wait rule is levels-local.js's (cassiniPlanLocal.fetchFinished), the one the exposure graph
   // measures with, so a film, its graph and the pictures kept ahead (below) see the same picture.
-  async function fetchBlob(url, stop) {
-    const r = await window.cassiniPlanLocal.fetchFinished(url, stop);
+  // (why: gets the refusal's text, NO_TILE's test)
+  async function fetchBlob(url, stop, why) {
+    const r = await window.cassiniPlanLocal.fetchFinished(url, stop, why);
     if (!r) return null;
     try { return await r.blob(); } catch (e) { return null; }
   }
-  async function fetchPicture(url, stop) {
-    const b = await fetchBlob(url, stop);
+  async function fetchPicture(url, stop, why) {
+    const b = await fetchBlob(url, stop, why);
     try { return b ? await createImageBitmap(b) : null; } catch (e) { return null; }
   }
   // a movie frame whose steps this computer works out (steady-local.html): the base frame moved, gained and mixed
@@ -697,9 +698,15 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
   // one being made already (Pre-process, the stage, Play's look ahead) is waited for, not made again; it stops only
   // once every caller waiting on it has stopped (the stage moving on leaves Pre-process's picture to be made)
   const making = new Map();
+  // the frame server's refusal of a mosaic movie's frame before its pass draws any tile (obs_mosaic.rolling_webp,
+  // resolve._no_tile): no picture of the film, the one before stays up (export.py Pictures.no_tile, NO_TILE), never
+  // the raw tile (a full-size grey tile between whole-disk mosaics: the 2000 Jupiter ATM 2x2s' first laps). Such an
+  // entry's file is {blob: null, noTile: true}, and its key is kept in noTileKeys (it has no file to keep)
+  const NO_TILE = /no tile placed yet/i, noTileKeys = new Set(), NO_TILE_FILE = { blob: null, what: "", here: false, noTile: true };
   function fileOf(e, size, stop) {
     const k = keyOf(e, size);
     if (keptFiles.has(k)) return Promise.resolve(keptFiles.get(k));
+    if (noTileKeys.has(k)) return Promise.resolve(NO_TILE_FILE);
     const m = making.get(k);
     if (m) { m.stops.push(stop); return m.p; }
     const entry = { stops: [stop] }, all = { get done() { return entry.stops.every(s => s && s.done); } };
@@ -710,12 +717,14 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
   async function makeFile(e, size, stop, k) {
     for (const [kind, src] of e.tries || []) {
       let here = true, blob = kind === "movie" ? await movieHere(e.id, size, stop, centreOn(), true) : kind === "rolling" ? await rollingHere(e.id, size, stop, centreOn(), true) : null;
+      const why = {};
       if (!blob) {
         here = false;
-        blob = await fetchBlob(pictureUrl(kind, src, size), stop)
+        blob = await fetchBlob(pictureUrl(kind, src, size), stop, why)
           || (pictureUrl(kind, src, size, true) !== pictureUrl(kind, src, size) ? await fetchBlob(pictureUrl(kind, src, size, true), stop) : null);
       }
       if (blob) { const v = { blob, what: WHAT[kind], here }; keep(k, v); return v; }
+      if (kind === "rolling" && NO_TILE.test(why.text || "")) { noTileKeys.add(k); return NO_TILE_FILE; }
     }
     return null;
   }
@@ -725,11 +734,13 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
   async function pictureOf(e, size, stop, cut) {
     const kp = keptFiles.get(keyOf(e, size, cut));
     if (kp) { try { return { bmp: await createImageBitmap(kp.blob), what: kp.what }; } catch (err) {} }
+    if (noTileKeys.has(keyOf(e, size, cut))) return { bmp: null, what: "", noTile: true };
     for (const [kind, src] of e.tries) {
-      const center = centreOn(cut);
-      const bmp = (kind === "movie" ? await movieHere(e.id, size, stop, center) : kind === "rolling" ? await rollingHere(e.id, size, stop, center) : null) || await fetchPicture(pictureUrl(kind, src, size, false, cut), stop)
+      const center = centreOn(cut), why = {};
+      const bmp = (kind === "movie" ? await movieHere(e.id, size, stop, center) : kind === "rolling" ? await rollingHere(e.id, size, stop, center) : null) || await fetchPicture(pictureUrl(kind, src, size, false, cut), stop, why)
         || (pictureUrl(kind, src, size, true, cut) !== pictureUrl(kind, src, size, false, cut) ? await fetchPicture(pictureUrl(kind, src, size, true, cut), stop) : null);
       if (bmp) return { bmp, what: WHAT[kind] };
+      if (kind === "rolling" && NO_TILE.test(why.text || "")) return { bmp: null, what: "", noTile: true };
     }
     return { bmp: null, what: "" };
   }
@@ -972,11 +983,13 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
         if (bmp) bmp = framedHere(bmp, fr.cropAt(mirror(n, plan.boomerang), plan.boomerang || pics.length), fr.nudgeOf(e.id));
         kinds[what || "none"] = (kinds[what || "none"] || 0) + 1;
         // a mosaic stays up while its observation goes on (render's building)
+        // a mosaic movie's frame before its pass draws a tile: the picture up stays longer, never the raw tile
         let held = false;
-        if (what === "mosaic" || what === "mosaic movie") building[e.cam] = e.obs;
+        if (got.noTile) { held = true; kinds["no tile yet"] = (kinds["no tile yet"] || 0) + 1; }
+        else if (what === "mosaic" || what === "mosaic movie") building[e.cam] = e.obs;
         else if (building[e.cam] === e.obs && e.obs) held = true;
         else delete building[e.cam];
-        if (held) kinds["held behind mosaic"] = (kinds["held behind mosaic"] || 0) + 1;
+        if (held && !got.noTile) kinds["held behind mosaic"] = (kinds["held behind mosaic"] || 0) + 1;
         else if (same) { kinds["same picture as before"] = (kinds["same picture as before"] || 0) + 1; if (bmp && bmp.close) bmp.close(); }
         else {
           panes[e.cam] = src || "blank";

@@ -2502,6 +2502,10 @@ function targetLabel(k) {
     }
     const drawn = (v, p) => { drawingKey = v.key; return p.finally(() => { if (drawingKey === v.key) drawingKey = null; }); };
     const missing = new Set();  // frames the server does not have
+    // mosaic movie pictures the server has no tile for yet (its 404 "no tile placed yet": a colour pass before its
+    // first set is whole), or being asked whether it has: the picture up stays, never the frame's raw tile in their
+    // place, and the clock does not wait on them (export.html does the same in a film)
+    const noTile = new Set(), tileAsked = new Set(), NO_TILE = /no tile placed yet/i;
     // full view always asks for the full resolution picture ("full"), playing or not; every other window for the
     // picture's true resolution (1024, the cameras' full frame), or 512 when it is shown that small (cassiniWM.sized)
     const size = () => win.classList.contains("full") && S.get("cameras.fullRes") ? "full" : window.cassiniWM.sized(win, well);
@@ -3077,6 +3081,16 @@ function targetLabel(k) {
         } else if (v.key.includes("/frames/processed/")) {   // not made by the pipeline: the archive frame
           processedFailed.add(catalog.id[v.k]);
           if (want && want.key === v.key) want = view(v.k, catalog.et[v.k]);
+        } else if (v.rolling && !noTile.has(v.key) && !tileAsked.has(v.key)) {
+          // a mosaic movie's picture refused: no tile placed yet keeps the picture up (asked once; the window does
+          // not ask for it again); any other answer is a movie frame not steadied (asked again, it goes below)
+          noTile.add(v.key);
+          const c0 = catalog;
+          fetch(v.key, { priority: "low" }).then(async r => [r.status, `${r.statusText} ${r.ok ? "" : await r.text().catch(() => "")}`], () => [503, ""]).then(([status, why]) => {
+            if (catalog !== c0 || (status === 404 && NO_TILE.test(why))) return;
+            noTile.delete(v.key); tileAsked.add(v.key);
+            pump();
+          });
         } else if (v.movie) {   // not steadied (the server is still working the pass out, or SPICE could not place it): the frame itself
           // the whole pass plays its frames as they are for a while, so the clock never waits on a pass being
           // worked out (the server answers 503), and its steady frame is asked for again, paused or playing; any
@@ -3150,7 +3164,7 @@ function targetLabel(k) {
         // the frame itself; for a composite, as the stand-in unless this frame is already up
         // (a movie frame whose pass's frame list is on its way waits for it, playsFrom: the list's answer asks again)
         // (Color pictures only: no black-and-white stand-in; the colour picture before stays up until the set's is in)
-        if (!lane.frame && drawingKey !== plain.key && !missing.has(plain.key) && !plain.listPending && (want.set < 0 || !(shown && shown.k === want.k) && !colourOnly())) request("frame", plain);
+        if (!lane.frame && drawingKey !== plain.key && !missing.has(plain.key) && !noTile.has(plain.key) && !plain.listPending && (want.set < 0 || !(shown && shown.k === want.k) && !colourOnly())) request("frame", plain);
       }
       // look ahead while a lane is free: the next frames, and the next composite, so they are made before the
       // clock gets there. Each is asked for once, and only one composite per window is ever being made
@@ -4338,6 +4352,7 @@ function targetLabel(k) {
       const pos = q => lastOfCam(cam, catalog.et[q], body), now = performance.now();
       // nothing up yet (the window's first picture, or a month that just came in): the picture asked for counts as
       // one behind until it is up, so movie mode waits for a mosaic movie's first whole lap instead of running past
+      if (noTile.has(want.key)) return 0;
       if (!shown || shown.cat !== catalog) return now - wantAt < (want.rolling && wholeLaps() ? WHOLE_STUCK : STUCK) ? 1 : 0;
       // a whole lap of a mosaic movie (Whole mosaics) may take the server a while to make cold: waited for longer
       const stuck = want.rolling && wholeLaps() ? WHOLE_STUCK : STUCK;

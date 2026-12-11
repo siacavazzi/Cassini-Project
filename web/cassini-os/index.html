@@ -5783,7 +5783,8 @@ onmessage = async e => {
   // its exposure graph asks for: export.html's fetchPicture uses it as cassiniPlanLocal.fetchFinished.
   const WAIT_MOST = 900e3, sleep = ms => new Promise(r => setTimeout(r, ms));
   const behind = r => { try { return (JSON.parse(r.headers.get("X-Reel") || "{}").behind || 0) > 0; } catch (e) { return false; } };
-  async function fetchFinished(url, stop) {
+  // (why: gets a refusal's text, export.html's NO_TILE test)
+  async function fetchFinished(url, stop, why) {
     const t0 = Date.now();
     for (let wait = 500, again = false; !(stop && stop.done); wait = Math.min(4000, wait * 1.5), again = true) {
       let r;
@@ -5793,6 +5794,7 @@ onmessage = async e => {
         await sleep(wait);
         continue;
       }
+      if (!r.ok && why) why.text = `${r.statusText} ${await r.text().catch(() => "")}`;
       return r.ok ? r : null;
     }
     return null;
@@ -7954,6 +7956,10 @@ function targetLabel(k) {
     }
     const drawn = (v, p) => { drawingKey = v.key; return p.finally(() => { if (drawingKey === v.key) drawingKey = null; }); };
     const missing = new Set();  // frames the server does not have
+    // mosaic movie pictures the server has no tile for yet (its 404 "no tile placed yet": a colour pass before its
+    // first set is whole), or being asked whether it has: the picture up stays, never the frame's raw tile in their
+    // place, and the clock does not wait on them (export.html does the same in a film)
+    const noTile = new Set(), tileAsked = new Set(), NO_TILE = /no tile placed yet/i;
     // full view always asks for the full resolution picture ("full"), playing or not; every other window for the
     // picture's true resolution (1024, the cameras' full frame), or 512 when it is shown that small (cassiniWM.sized)
     const size = () => win.classList.contains("full") && S.get("cameras.fullRes") ? "full" : window.cassiniWM.sized(win, well);
@@ -8529,6 +8535,16 @@ function targetLabel(k) {
         } else if (v.key.includes("/frames/processed/")) {   // not made by the pipeline: the archive frame
           processedFailed.add(catalog.id[v.k]);
           if (want && want.key === v.key) want = view(v.k, catalog.et[v.k]);
+        } else if (v.rolling && !noTile.has(v.key) && !tileAsked.has(v.key)) {
+          // a mosaic movie's picture refused: no tile placed yet keeps the picture up (asked once; the window does
+          // not ask for it again); any other answer is a movie frame not steadied (asked again, it goes below)
+          noTile.add(v.key);
+          const c0 = catalog;
+          fetch(v.key, { priority: "low" }).then(async r => [r.status, `${r.statusText} ${r.ok ? "" : await r.text().catch(() => "")}`], () => [503, ""]).then(([status, why]) => {
+            if (catalog !== c0 || (status === 404 && NO_TILE.test(why))) return;
+            noTile.delete(v.key); tileAsked.add(v.key);
+            pump();
+          });
         } else if (v.movie) {   // not steadied (the server is still working the pass out, or SPICE could not place it): the frame itself
           // the whole pass plays its frames as they are for a while, so the clock never waits on a pass being
           // worked out (the server answers 503), and its steady frame is asked for again, paused or playing; any
@@ -8602,7 +8618,7 @@ function targetLabel(k) {
         // the frame itself; for a composite, as the stand-in unless this frame is already up
         // (a movie frame whose pass's frame list is on its way waits for it, playsFrom: the list's answer asks again)
         // (Color pictures only: no black-and-white stand-in; the colour picture before stays up until the set's is in)
-        if (!lane.frame && drawingKey !== plain.key && !missing.has(plain.key) && !plain.listPending && (want.set < 0 || !(shown && shown.k === want.k) && !colourOnly())) request("frame", plain);
+        if (!lane.frame && drawingKey !== plain.key && !missing.has(plain.key) && !noTile.has(plain.key) && !plain.listPending && (want.set < 0 || !(shown && shown.k === want.k) && !colourOnly())) request("frame", plain);
       }
       // look ahead while a lane is free: the next frames, and the next composite, so they are made before the
       // clock gets there. Each is asked for once, and only one composite per window is ever being made
@@ -9790,6 +9806,7 @@ function targetLabel(k) {
       const pos = q => lastOfCam(cam, catalog.et[q], body), now = performance.now();
       // nothing up yet (the window's first picture, or a month that just came in): the picture asked for counts as
       // one behind until it is up, so movie mode waits for a mosaic movie's first whole lap instead of running past
+      if (noTile.has(want.key)) return 0;
       if (!shown || shown.cat !== catalog) return now - wantAt < (want.rolling && wholeLaps() ? WHOLE_STUCK : STUCK) ? 1 : 0;
       // a whole lap of a mosaic movie (Whole mosaics) may take the server a while to make cold: waited for longer
       const stuck = want.rolling && wholeLaps() ? WHOLE_STUCK : STUCK;
@@ -12266,13 +12283,14 @@ function targetLabel(k) {
   // frame: export.Pictures.finished_mosaic), up to export.MOSAIC_WAIT, then the next try stands in, as there; null when
   // there is none. The wait rule is levels-local.js's (cassiniPlanLocal.fetchFinished), the one the exposure graph
   // measures with, so a film, its graph and the pictures kept ahead (below) see the same picture.
-  async function fetchBlob(url, stop) {
-    const r = await window.cassiniPlanLocal.fetchFinished(url, stop);
+  // (why: gets the refusal's text, NO_TILE's test)
+  async function fetchBlob(url, stop, why) {
+    const r = await window.cassiniPlanLocal.fetchFinished(url, stop, why);
     if (!r) return null;
     try { return await r.blob(); } catch (e) { return null; }
   }
-  async function fetchPicture(url, stop) {
-    const b = await fetchBlob(url, stop);
+  async function fetchPicture(url, stop, why) {
+    const b = await fetchBlob(url, stop, why);
     try { return b ? await createImageBitmap(b) : null; } catch (e) { return null; }
   }
   // a movie frame whose steps this computer works out (steady-local.html): the base frame moved, gained and mixed
@@ -12329,9 +12347,15 @@ function targetLabel(k) {
   // one being made already (Pre-process, the stage, Play's look ahead) is waited for, not made again; it stops only
   // once every caller waiting on it has stopped (the stage moving on leaves Pre-process's picture to be made)
   const making = new Map();
+  // the frame server's refusal of a mosaic movie's frame before its pass draws any tile (obs_mosaic.rolling_webp,
+  // resolve._no_tile): no picture of the film, the one before stays up (export.py Pictures.no_tile, NO_TILE), never
+  // the raw tile (a full-size grey tile between whole-disk mosaics: the 2000 Jupiter ATM 2x2s' first laps). Such an
+  // entry's file is {blob: null, noTile: true}, and its key is kept in noTileKeys (it has no file to keep)
+  const NO_TILE = /no tile placed yet/i, noTileKeys = new Set(), NO_TILE_FILE = { blob: null, what: "", here: false, noTile: true };
   function fileOf(e, size, stop) {
     const k = keyOf(e, size);
     if (keptFiles.has(k)) return Promise.resolve(keptFiles.get(k));
+    if (noTileKeys.has(k)) return Promise.resolve(NO_TILE_FILE);
     const m = making.get(k);
     if (m) { m.stops.push(stop); return m.p; }
     const entry = { stops: [stop] }, all = { get done() { return entry.stops.every(s => s && s.done); } };
@@ -12342,12 +12366,14 @@ function targetLabel(k) {
   async function makeFile(e, size, stop, k) {
     for (const [kind, src] of e.tries || []) {
       let here = true, blob = kind === "movie" ? await movieHere(e.id, size, stop, centreOn(), true) : kind === "rolling" ? await rollingHere(e.id, size, stop, centreOn(), true) : null;
+      const why = {};
       if (!blob) {
         here = false;
-        blob = await fetchBlob(pictureUrl(kind, src, size), stop)
+        blob = await fetchBlob(pictureUrl(kind, src, size), stop, why)
           || (pictureUrl(kind, src, size, true) !== pictureUrl(kind, src, size) ? await fetchBlob(pictureUrl(kind, src, size, true), stop) : null);
       }
       if (blob) { const v = { blob, what: WHAT[kind], here }; keep(k, v); return v; }
+      if (kind === "rolling" && NO_TILE.test(why.text || "")) { noTileKeys.add(k); return NO_TILE_FILE; }
     }
     return null;
   }
@@ -12357,11 +12383,13 @@ function targetLabel(k) {
   async function pictureOf(e, size, stop, cut) {
     const kp = keptFiles.get(keyOf(e, size, cut));
     if (kp) { try { return { bmp: await createImageBitmap(kp.blob), what: kp.what }; } catch (err) {} }
+    if (noTileKeys.has(keyOf(e, size, cut))) return { bmp: null, what: "", noTile: true };
     for (const [kind, src] of e.tries) {
-      const center = centreOn(cut);
-      const bmp = (kind === "movie" ? await movieHere(e.id, size, stop, center) : kind === "rolling" ? await rollingHere(e.id, size, stop, center) : null) || await fetchPicture(pictureUrl(kind, src, size, false, cut), stop)
+      const center = centreOn(cut), why = {};
+      const bmp = (kind === "movie" ? await movieHere(e.id, size, stop, center) : kind === "rolling" ? await rollingHere(e.id, size, stop, center) : null) || await fetchPicture(pictureUrl(kind, src, size, false, cut), stop, why)
         || (pictureUrl(kind, src, size, true, cut) !== pictureUrl(kind, src, size, false, cut) ? await fetchPicture(pictureUrl(kind, src, size, true, cut), stop) : null);
       if (bmp) return { bmp, what: WHAT[kind] };
+      if (kind === "rolling" && NO_TILE.test(why.text || "")) return { bmp: null, what: "", noTile: true };
     }
     return { bmp: null, what: "" };
   }
@@ -12604,11 +12632,13 @@ function targetLabel(k) {
         if (bmp) bmp = framedHere(bmp, fr.cropAt(mirror(n, plan.boomerang), plan.boomerang || pics.length), fr.nudgeOf(e.id));
         kinds[what || "none"] = (kinds[what || "none"] || 0) + 1;
         // a mosaic stays up while its observation goes on (render's building)
+        // a mosaic movie's frame before its pass draws a tile: the picture up stays longer, never the raw tile
         let held = false;
-        if (what === "mosaic" || what === "mosaic movie") building[e.cam] = e.obs;
+        if (got.noTile) { held = true; kinds["no tile yet"] = (kinds["no tile yet"] || 0) + 1; }
+        else if (what === "mosaic" || what === "mosaic movie") building[e.cam] = e.obs;
         else if (building[e.cam] === e.obs && e.obs) held = true;
         else delete building[e.cam];
-        if (held) kinds["held behind mosaic"] = (kinds["held behind mosaic"] || 0) + 1;
+        if (held && !got.noTile) kinds["held behind mosaic"] = (kinds["held behind mosaic"] || 0) + 1;
         else if (same) { kinds["same picture as before"] = (kinds["same picture as before"] || 0) + 1; if (bmp && bmp.close) bmp.close(); }
         else {
           panes[e.cam] = src || "blank";
@@ -15756,6 +15786,7 @@ void main() {
     if (!e) { shown = shownE = null; paint(); return; }
     $("metag").textContent = `${hms(e)} UTC · ${name(e.target)} · ${e.cam === "N" ? "NAC" : "WAC"} ${e.filters} · ${ME.src === "raw" ? "raw frame" : { mosaic: "mosaic", rolling: "mosaic movie", movie: "movie pass", color: "color", processed: "processed", frame: "frame" }[e.first] || ""} · ${e.id}${evOf(e) ? ` · ${fmtEv(evOf(e))}` : ""}${ME.fedit.has(e.id) ? " · own look" : ""}`;
     // the picture the film shows; one that cannot be centered as it is, and one that cannot be made the raw frame, as in the film
+    const was = shown, wasE = shownE;
     shown = null;
     const urls = tries(e, 1024); let got = -1;
     // made in this browser (the Pre-process here, or now): the picture the film made here shows
@@ -15765,6 +15796,8 @@ void main() {
         // (stopped once the stage moves on to another frame, so a picture still being worked out holds nothing up)
         const f = PH.kept(e, 1024) || await PH.fileOf(e, 1024, { get done() { return n !== drawn; } });
         if (n !== drawn) return;
+        // a mosaic movie's frame before its pass draws a tile: the film holds the picture before, and so does the stage
+        if (f && f.noTile) { shown = was; shownE = wasE; $("metag").textContent += " · no tile placed yet: the picture before stays up"; paint(); return shown; }
         if (f) { shown = await createImageBitmap(f.blob); got = 0; }
       } catch (err) { if (n !== drawn) return; }
     }
@@ -18119,7 +18152,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"96555c8de689";
+  const BUILD = /*BUILD*/"af8bc20563dc";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {

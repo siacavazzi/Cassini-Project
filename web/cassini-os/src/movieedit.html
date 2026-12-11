@@ -1108,6 +1108,7 @@ body.phone #mestripin { grid-template-columns: repeat(auto-fill, 72px); grid-aut
     if (!e) { shown = shownE = null; paint(); return; }
     $("metag").textContent = `${hms(e)} UTC · ${name(e.target)} · ${e.cam === "N" ? "NAC" : "WAC"} ${e.filters} · ${ME.src === "raw" ? "raw frame" : { mosaic: "mosaic", rolling: "mosaic movie", movie: "movie pass", color: "color", processed: "processed", frame: "frame" }[e.first] || ""} · ${e.id}${evOf(e) ? ` · ${fmtEv(evOf(e))}` : ""}${ME.fedit.has(e.id) ? " · own look" : ""}`;
     // the picture the film shows; one that cannot be centered as it is, and one that cannot be made the raw frame, as in the film
+    const was = shown, wasE = shownE;
     shown = null;
     const urls = tries(e, 1024); let got = -1;
     // made in this browser (the Pre-process here, or now): the picture the film made here shows
@@ -1117,6 +1118,8 @@ body.phone #mestripin { grid-template-columns: repeat(auto-fill, 72px); grid-aut
         // (stopped once the stage moves on to another frame, so a picture still being worked out holds nothing up)
         const f = PH.kept(e, 1024) || await PH.fileOf(e, 1024, { get done() { return n !== drawn; } });
         if (n !== drawn) return;
+        // a mosaic movie's frame before its pass draws a tile: the film holds the picture before, and so does the stage
+        if (f && f.noTile) { shown = was; shownE = wasE; $("metag").textContent += " · no tile placed yet: the picture before stays up"; paint(); return shown; }
         if (f) { shown = await createImageBitmap(f.blob); got = 0; }
       } catch (err) { if (n !== drawn) return; }
     }
