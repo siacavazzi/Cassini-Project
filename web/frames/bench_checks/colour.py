@@ -76,18 +76,6 @@ def limb_fringe(p, limit=0.05):
     the pixels with some light (over 8 % of the picture's 99.5th percentile) that are strongly one colour (saturation
     over FRINGE_SAT). Titan in front of Dione (N1650468075_1, 130TI MUTUALEVE006) with its haze ring left on Dione's
     alignment drew a red band and a gray one: 0.18; lined up, 0.0. Natural limbs, Titan's backlit haze included, sit at 0."""
-
-
-DIMMED = 0.8   # the biggest lit body's 99th percentile under this share of white, with another body beside it: dimmed
-
-
-@check("body_dimmed", kinds=("composite",), default=("composite",),
-       about="the picture's main body drawn dim because a smaller, brighter body beside it set the white")
-def body_dimmed(p, limit=DIMMED):
-    """When the picture has another lit body (100 px or more) beside its biggest one: the biggest body's 99th
-    percentile brightest channel, as a share of white. Titan with Tethys at the frame's edge (139TI SFAD002,
-    N1666108461_1): Tethys set the white and Titan read olive, 0.68; its white from Titan, 0.98. A body alone is not
-    judged (its own white is the picture's)."""
     import cv2
     import numpy as np
     f = p.main()
@@ -135,6 +123,23 @@ def lost_channel(p, limit=0.25):
                   + (f"; left out: {', '.join(rep['dropped'])}" if rep.get("dropped") else ""), where=f)
 
 
+DIMMED = 0.8   # the biggest lit body's 99th percentile under this share of white, with another body beside it: dimmed
+
+
+@check("body_dimmed", kinds=("composite",), default=("composite",),
+       about="the picture's main body drawn dim because a smaller, brighter body beside it set the white")
+def body_dimmed(p, limit=DIMMED):
+    """When the picture has another lit body (100 px or more) beside its biggest one: the biggest body's 99th
+    percentile brightest channel, as a share of white. Titan with Tethys at the frame's edge (139TI SFAD002,
+    N1666108461_1): Tethys set the white and Titan read olive, 0.68; its white from Titan, 0.98. A body alone is not
+    judged (its own white is the picture's)."""
+    import cv2
+    import numpy as np
+    f = p.main()
+    a = p.load(f)
+    cov = a[..., 3] > 0
+    if not cov.any():
+        return Result(None, limit, True, "no picture")
     lum = a[..., :3].astype(np.float32).max(axis=2)
     top = float(np.percentile(lum[cov], 99.5))
     lit = (cov & (lum > 0.15 * top)).astype(np.uint8)
