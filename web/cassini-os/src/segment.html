@@ -192,9 +192,9 @@ body.phone #segbar button { padding: 6px 11px; }
       try {
         const r = await fetch(`${FRAMES}/prebuild?${params(a, b)}&most=${most()}`, { method: "POST" }), j = await r.json().catch(() => ({}));
         if (me.gone) return;
-        if (!r.ok) { tell({ state: "failed", error: j.error || "The frame server cannot make that ahead.", done: 0, total: 0 }); if (J === me) J = null; return; }
+        if (!r.ok) { tell({ state: "failed", error: j.error || "The server cannot make that ahead.", done: 0, total: 0 }); if (J === me) J = null; return; }
         follow(j);
-      } catch (err) { if (!me.gone) { tell({ state: "failed", error: `No frame server at ${FRAMES} that makes pictures ahead.`, unsupported: true, done: 0, total: 0 }); if (J === me) J = null; } }
+      } catch (err) { if (!me.gone) { tell({ state: "failed", error: "Cannot reach the server to make pictures ahead.", unsupported: true, done: 0, total: 0 }); if (J === me) J = null; } }
     })();
     return me;
   }
