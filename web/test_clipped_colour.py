@@ -96,3 +96,15 @@ print("a band's missing edge is not read as a ratio of 0 (%s); ok" % (c,))
 assert om.camera_clipped([{"filter": "RED", "saturated": 0.38}, {"filter": "GRN"}], ["RED", "GRN", "BL1"])
 assert not om.camera_clipped([{"filter": "RED", "saturated": 0.003}, {"filter": "CL1", "saturated": 0.9}], ["RED", "GRN", "BL1"])
 print("pictures of frames the camera saturated are the ones filled unheld; ok")
+
+# two filters (CB3, MT1: green is their mean): one saturated over the bright side of Titan's haze. Green is the mean of
+# the filled bands, so the bright side is no greener than its neighbours (it came out mint green: 159TI HIGHRES001)
+c1 = np.full((200, 200), 150.0); c2 = np.full((200, 200), 200.0)
+c1[:, 100:] = 255; c2[:, 100:] = 215
+two = [planes(c1, c1, c1)[0], planes(c2, c2, c2)[0]]
+ut = {"key": ("TITAN", "TEST", "N", 0)}
+a = om.colour_picture(ut, p, ["CB3", "MT1"], two, saturated=True).astype(int)
+l, rr = a[100, 30, :3], a[100, 170, :3]
+share = lambda px: px[1] / (px[0] + px[2])
+assert abs(share(rr) - share(l)) < 0.03 * share(l), ("bright side greener than its neighbours", l, rr)
+print(f"two filters: the middle band is the mean of the filled ones ({a[100, 30, :3]} beside {a[100, 170, :3]}); ok")
