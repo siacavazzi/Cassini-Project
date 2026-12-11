@@ -598,8 +598,20 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
   const onHost = src => (/^https?:/.test(src) ? src : `${FRAMES}${src}`);
   // plain: a picture shown on its own as it is (the stand-in when the server does not centre it, 404); cut: the
   // film's key (its Movie Editor choices), else the editor's now
+  // Stabilize for a film of every frame on its own (the Movie Editor's Pictures processed or raw, its stabilize=; else
+  // Auto center): each frame placed by SPICE, raw ones as the archive frame placed (off=all&center=1, the camera windows'
+  // Raw); null for a film of any other pictures. Its moves to the movie passes' steady places come as nudges (framing)
+  const stillsOn = (cut = cutNow()) => {
+    const p = /[&?]pictures=(\w+)/.exec(cut);
+    if (!p || (p[1] !== "processed" && p[1] !== "raw")) return null;
+    const m = /[&?]stabilize=([01])/.exec(cut);
+    return m ? m[1] === "1" : centreOn(cut);
+  };
   function pictureUrl(kind, src, size, plain, cut) {
-    const sep = src.includes("?") ? "&" : "?", center = centreOn(cut), look = window.cassiniLook({ center: center && !plain && (kind === "color" || kind === "processed") }),
+    const still = stillsOn(cut);
+    if (kind === "frame" && still && !plain && /^\/frames\/[^/?]+\.webp$/.test(src) && /[&?]pictures=raw/.test(cut ?? cutNow()))
+      return publicUrl(`${onHost(src.replace(/^\/frames\//, "/frames/processed/"))}?size=${size}&off=all&center=1`);
+    const sep = src.includes("?") ? "&" : "?", center = still ?? centreOn(cut), look = window.cassiniLook({ center: center && !plain && (kind === "color" || kind === "processed") }),
       style = window.cassiniMovieStyle ? window.cassiniMovieStyle({ center }) : "";
     if (kind === "movie") return publicUrl(`${onHost(src)}${sep}size=${size}&color=1${style}${look}`);
     if (kind === "rolling") return publicUrl(`${onHost(src)}${sep}size=${size}${style}${look}${wholeLaps(cut) ? "&whole=1" : ""}`);
