@@ -9617,7 +9617,18 @@ def _target_off(ref, g, at, r, guess=(0.0, 0.0), exclude=None, wide=False):
     return float(best[1]), float(best[2])
 
 
-def colour_picture(u, p, colour, planes, away=None):
+THIN_CLIP = 15        # (colour_picture) a saturated line narrower than this many pixels beside the unlit picture is held at what it reads
+SAT_FILL_LEAST = 0.01   # (camera_clipped) the share of a colour tile the camera saturated from which its picture is filled unheld
+
+
+def camera_clipped(tiles, colour):
+    """(colour_picture's saturated) Whether these tiles (reports) hold a colour filter's frame the camera saturated over
+    SAT_FILL_LEAST of it or more: its saturated patches are drawn white in its tile (calibration.saturated_code), not
+    as bright as they were."""
+    return any(t.get("filter") in colour and (t.get("saturated") or 0) >= SAT_FILL_LEAST for t in tiles if t)
+
+
+def colour_picture(u, p, colour, planes, away=None, saturated=False):
     """The colour picture of a pass's three colour filters' planes (RGBA, each on the pass's display scale), RGBA:
     the pass's mosaic and its movie frames mixed alike. Natural color: a true color pass turned into what an eye
     would see, a false color one balanced so the body comes out gray, on the pass's own measure of its body
@@ -9649,22 +9660,55 @@ def colour_picture(u, p, colour, planes, away=None):
         x = calibration.decode(np.moveaxis(rgb.astype(np.float32) / 255, -1, 0), g).astype(np.float32)
         # (away: the other bodies of a movie frame (_per_body_planes), whose color is not the clipped body's: Rhea
         # saturated over Titan took Titan's orange)
-        filled, every = calibration.fill_saturated(list(x), clipped, CLIP_REACH * max(x.shape[1:]),
-                                                   where=None if away is None else ~away)
-        # never under what the band read: a clipped band is at least as bright as its clipped value, and the ratio
-        # the fill reads is measured where the band did not clip, its dimmer part, so where most of a frame clipped
-        # it came out under the band's own reading and turned the tile green, blue or flat yellow with ragged edges
-        # along each band's clipping (289SA SHEMMAP001, a VIMS ride-along map: RED saturated over 17-90% of every
-        # frame, GRN up to 66%, BL1 up to 67%). Floored, a band meets its own clipping edge without a step.
-        # Not for a band clipped over most of the picture (calibration.mostly_saturated), whose fill keeps the others'
-        # colour, as the camera window's fill does.
-        lit = calibration.lit_of(x)
-        filled = [f if calibration.mostly_saturated(m, lit) else np.maximum(f, c) for f, c, m in zip(filled, x, clipped)]
+        if saturated:
+            # a picture of frames the camera saturated (camera_clipped): the clipped band filled from the others and
+            # not held at what it reads, and its ratio read only where every filter has the picture.
+            # Not held: a saturated patch is drawn white in its tile (calibration.saturated_code: one with an edge, or
+            # whose clip is drawn past SAT_WHITE, as most of a lit disk is), so "never under what the band read" kept
+            # it white wherever the camera saturated it, and held at the brightest the band read unclipped
+            # (fill_saturated's floor, the top of all the picture's tiles, each saturating at its own exposure) it
+            # still stood out: the VIMS ride-along Saturn maps' long WAC exposures saturate RED over 40-90% of the
+            # disk, and every picture of them had salmon and pink patches with ragged edges along RED's clipping
+            # (2014-09-14 NREGMOV001, 2012-11-27 NPOLMAP001; the storm of 2011-07-12 NHEMMOVIE001 green and orange;
+            # Sam 12-11). The fill's ratio is read round the patch (CLIP_REACH), so the band meets its own unclipped
+            # part in its colour.
+            # Where every filter has the picture: past a tile's edge a band reads 0, and a ratio of 0 read beside a
+            # clipped band filled it black, a vivid green stripe down the 2012 north storm map movie (176SA NORSTRM001)
+            seen = alpha > 0 if away is None else (alpha > 0) & ~away
+            filled, every = calibration.fill_saturated(list(x), clipped, CLIP_REACH * max(x.shape[1:]), where=seen,
+                                                       floor=False)
+            # a thin clipped line still held at what it reads: a saturated limb or ring edge a few pixels wide, each
+            # filter's line a pixel or two from the others', filled from a ratio read in the dark sky beside it came
+            # out ragged and dashed with dark gaps (the rings' full-phase mosaic, ringsFA). A clipped line narrower
+            # than THIN_CLIP pixels beside the unlit picture (a limb, an edge) is held as before; one inside the lit
+            # body, a finger of a saturated patch, is filled like the patch (held, the 2012 storm's fingers drew pink)
+            kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (THIN_CLIP, THIN_CLIP))
+            edge = cv2.dilate((~calibration.lit_of(x)).view(np.uint8), kernel).astype(bool)
+            filled = [np.where(c & edge & ~cv2.morphologyEx(c.view(np.uint8), cv2.MORPH_OPEN, kernel).astype(bool),
+                               np.maximum(f, b), f) for f, b, c in zip(filled, x, clipped)]
+        else:
+            filled, every = calibration.fill_saturated(list(x), clipped, CLIP_REACH * max(x.shape[1:]),
+                                                       where=None if away is None else ~away)
+            # never under what the band read: a clipped band is at least as bright as its clipped value, and the ratio
+            # the fill reads is measured where the band did not clip, its dimmer part, so where most of a frame clipped
+            # it came out under the band's own reading and turned the tile green, blue or flat yellow with ragged edges
+            # along each band's clipping (289SA SHEMMAP001, a VIMS ride-along map: RED saturated over 17-90% of every
+            # frame, GRN up to 66%, BL1 up to 67%). Floored, a band meets its own clipping edge without a step.
+            # Not for a band clipped over most of the picture (calibration.mostly_saturated), whose fill keeps the
+            # others' colour, as the camera window's fill does.
+            lit = calibration.lit_of(x)
+            filled = [f if calibration.mostly_saturated(m, lit) else np.maximum(f, c) for f, c, m in zip(filled, x, clipped)]
         # (eased in from CLIP_FROM to white: a tile's clipped white, resampled and blended onto the canvas, comes in a
         # few levels under 255 along its edges)
         w = np.clip((rgb.astype(np.float32) - CLIP_FROM) / (255 - CLIP_FROM), 0, 1)
         w = np.moveaxis(w * w * (3 - 2 * w), -1, 0)
         x = x + w * (np.stack(filled) - x)
+        if saturated and len(planes) == 2:
+            # two filters: green is their mean (calibration.two_bands), so it is the mean of the filled bands, not of
+            # what they read. Left from the readings it stayed as bright as a saturated band that the fill had brought
+            # down, and Titan's haze in a CB3/MT1 mosaic came out mint green (159TI HIGHRES001, MT1 saturated over up
+            # to 95% of a tile)
+            x[1] = (x[0] + x[2]) / 2
         if every is not None:
             every &= np.logical_and.reduce([c >= 255 for c in np.moveaxis(rgb, -1, 0)])
         if mix is not None:
@@ -9775,7 +9819,7 @@ def so_far(u, n, cache, made=None, out=OUT):
     if len(used) > 1:
         colour = used
         acc = colour_planes(u, p, colour, tiles, rect, cache, ref, tag)
-        rgba, used = colour_picture(u, p, colour, acc), colour
+        rgba, used = colour_picture(u, p, colour, acc, saturated=camera_clipped([t for t in tiles if t.get("drawn", True)], colour)), colour
         if base:
             grey = filter_mosaic(u, p, LUM, tiles, rect, cache, None, tag)
             if mixes(u, p, tiles, colour):
@@ -13209,7 +13253,7 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
                     # from the frame, and their limbs then crossed the frame's disk as ghost arcs, blue on one side and
                     # orange on the other (133TI CLOUD002, CB3 + MT1; Sam 11-08)
                     on = [_onto_frame(plane, shown) for plane in planes]
-                made = colour_picture(u, p, used, on, away)
+                made = colour_picture(u, p, used, on, away, saturated=camera_clipped([newest.get(f) for f in used], used))
                 if late:
                     made = _shade_rgb(made, gain, gamma)
                 if tint:
@@ -15455,7 +15499,8 @@ def pointing_picture(frame_id, n, cache, size="full", fmt="webp", slots=None, ch
     tint = None
     if not colour and len(used) > 1 and layers[0][1] == LUM and channel is None:
         ref = max(used, key=lambda g: count[g])
-        tint = grey_gain(colour_picture(u, p, used, [filter_mosaic(u, p, g, tiles, rect, cache, ref) for g in used]),
+        tint = grey_gain(colour_picture(u, p, used, [filter_mosaic(u, p, g, tiles, rect, cache, ref) for g in used],
+                                        saturated=camera_clipped(tiles, used)),
                          filter_mosaic(u, p, LUM, tiles, rect, cache), p["k"], p["display_scale"]["gamma"])
     if channel is not None and not 0 <= channel < len(layers):
         return None
@@ -15509,7 +15554,7 @@ def _pointing(u, p, tiles, rect, count, used, layers, cache, channel=None, tint=
     if channel is not None:
         rgba = planes[channel]
     elif len(planes) > 1:
-        rgba = colour_picture(u, p, used, planes)
+        rgba = colour_picture(u, p, used, planes, saturated=camera_clipped([t for t, _ in layers], used))
     elif tint is not None:
         rgba = np.dstack([(tinted(planes[0], tint, p["display_scale"]["gamma"]) + 0.5).astype(np.uint8), planes[0][..., 3]])
     else:
