@@ -248,6 +248,10 @@ STARE_UNION = 2.0    # lie on less ground than this many frames, is a time-lapse
                      # (_stare): the CIRS ride-along ring stares (106RI_TDIFS45HP001's second pass, eight CL1/CL2
                      # frames 10 to 28 minutes apart within 0.8 x 0.85 of a frame, drawn as a mosaic of one view
                      # stacked eight times, audit 11-16)
+RING_HELD_MOST = 0.5   # of a frame: a ring pass of Saturn whose rings, in every frame, sit within this of where the first
+RING_HELD_SPREAD = 3.0 # frame shows them, while the places on the canvas spread this many times further, is one view (_ring_held)
+RING_HELD_GRID = 17    # rays a side through each frame (_ring_view)
+RING_HELD_SEEN = 0.3   # the least share of a frame's rays, and of their reprojection into the first frame, on the rings
 DRIFT_LAPS = 0.5     # the least share of a frame the places of a time series' laps in a row overlap by (median) as they drift
 TOUCH_GAP = 0.2      # frames of a mosaic this share of a frame apart or less touch (_touching): a grid of tiles taken as Cassini
                      # closes in, each tile smaller on the canvas than the step between them (016DI_TARGFLYBY001's ring of
@@ -1122,6 +1126,99 @@ def _stare(u):
     return bool(grid.sum() / k ** 2 < STARE_UNION)
 
 
+def _ring_view(fid, t):
+    """(_ring_held) Frame fid, taken at t, from SPICE: (Cassini's place from Saturn, Saturn's pole, camera to J2000,
+    pixel scale, the ring plane's points (J2000 km from Saturn) under a RING_HELD_GRID square of rays through the frame
+    with their sample and line, where those rays meet the rings, and whether any meets Saturn's disk); None when the
+    geometry cache or SPICE has no answer."""
+    import bootleg_autonav as ba
+    import reproject as rp
+    if not ba.GEOMETRY_CACHE or not os.path.exists(ba.GEOMETRY_CACHE):
+        return None
+    got = ba._geometry_db().execute("SELECT et, camera FROM target WHERE frame = ? AND version = ? AND error IS NULL",
+                                    (fid, ba.GEOMETRY_VERSION)).fetchone()
+    if not got or not got[1]:
+        return None
+    et, camera = got
+    import spiceypy as sp
+    with _spice_lock:
+        if not _with_kernels(t):
+            return None
+        try:
+            pos = np.array(sp.spkpos("CASSINI", et, "J2000", "NONE", "SATURN")[0])
+            pole = np.array(sp.pxform("IAU_SATURN", "J2000", et)) @ np.array([0.0, 0.0, 1.0])
+            cam = np.array(sp.pxform(camera, "J2000", et))
+            scale = ba.pixel_scale(camera)
+        except Exception:   # noqa: BLE001  (no pointing: the pass is judged as before)
+            return None
+    g = np.linspace(0, ba.FULL_FRAME - 1, RING_HELD_GRID)
+    s, l = np.meshgrid(g, g)
+    ray = np.stack([(ba.CCD_CENTER - s) / scale, (ba.CCD_CENTER - l) / scale, np.ones_like(s)], -1) @ cam.T
+    along = ray @ pole
+    t_plane = np.where(np.abs(along) > 1e-12, -(pos @ pole) / np.where(np.abs(along) > 1e-12, along, 1.0), -1.0)
+    point = pos + t_plane[..., None] * ray
+    radius = np.linalg.norm(point - (point @ pole)[..., None] * pole, axis=-1)
+    b, aa = ray @ pos, (ray * ray).sum(-1)
+    disc = b * b - aa * (pos @ pos - RADIUS["SATURN"] ** 2)
+    disk = (disc > 0) & ((-b - np.sqrt(np.maximum(disc, 0))) > 0)
+    on = (t_plane > 0) & (radius >= rp.RING_INNER) & (radius <= rp.RING_OUTER)
+    return {"pos": pos, "cam": cam, "scale": scale, "centre": ba.CCD_CENTER, "point": point, "s": s, "l": l, "on": on, "disk": bool(disk.any())}
+
+
+def _ring_held(u):
+    """Pass u is one view of Saturn's rings, not a mosaic: a ring pass (_ring) whose frames all show the rings where its
+    first frame shows them, within RING_HELD_MOST of a frame (each frame's ring points, fixed in space, put back into the
+    first frame by SPICE, median), while its places on the canvas, on Saturn's centre, spread RING_HELD_SPREAD times as
+    far. Cassini near the rings and moving fast sees the planet's centre slide past a patch of ring the camera holds:
+    227RI_PROPRETRG001 (2015-12-06) follows one spot of the outer A ring 1 degree above the ring plane, at 134,087 km in
+    every frame, the canvas stepping 0.3 of a frame a frame while the rings move 0.02, and drawn as a mosaic it laid
+    the one view out 14 times in a staircase (Sam 12-10). A scan whose rings move with its places (098RI_TMAPN30LP001,
+    ratio 1) is the mosaic it looks. A frame with Saturn's disk in it, or not on the rings, leaves the pass as judged."""
+    if not _ring(u):
+        return False
+    fr = [f for f in u["frames"] if f[7]]
+    if len(fr) < MIN_PLACES:
+        return False
+    key = (tuple(u["key"]), tuple(f[1] for f in fr))
+    with _lock:
+        if key in _ring_helds:
+            return _ring_helds[key]
+    got = _ring_held_of(u, fr)
+    with _lock:
+        if len(_ring_helds) > 100000:
+            _ring_helds.clear()
+        _ring_helds[key] = got
+    return got
+
+
+_ring_helds = {}   # (pass key, its placed frames) -> _ring_held's answer
+
+
+def _ring_held_of(u, fr):
+    first = None
+    moved, spread = [], []
+    xy = np.array([(-f[5] * f[7] / u["z"], -f[6] * f[7] / u["z"]) for f in fr]) / FRAME
+    for f, p in zip(fr, xy):
+        v = _ring_view(f[1], f[3])
+        if v is None or v["disk"] or v["on"].mean() < RING_HELD_SEEN:
+            return False
+        if first is None:
+            first = v
+            continue
+        d = (v["point"] - first["pos"]) @ first["cam"]
+        ahead = d[..., 2] > 0
+        z = np.where(ahead, d[..., 2], 1.0)
+        sx = first["centre"] - first["scale"] * d[..., 0] / z
+        sy = first["centre"] - first["scale"] * d[..., 1] / z
+        use = v["on"] & ahead
+        if use.mean() < RING_HELD_SEEN:
+            return False
+        moved.append(float(np.median(np.hypot(sx - v["s"], sy - v["l"])[use])) / FRAME)
+        spread.append(float(np.hypot(*(p - xy[0]))))
+    most = max(moved)
+    return bool(most <= RING_HELD_MOST and max(spread) >= max(RING_HELD_SPREAD * most, mosaic.min_step))
+
+
 def _drifting(u):
     """Pass u is a time series of one view drifting over the canvas: its frames are laps (a lap ends where a filter
     comes again), at least MIN_PLACES of them, the places of laps in a row overlapping by at least DRIFT_LAPS of a
@@ -1562,8 +1659,15 @@ def _judge_kind(u):
             return
         u["drift"], u["pair"] = True, False
         return
-    if kind == "mosaic" and not u["pair"] and _stare(u):
-        # a time-lapse of one view: a movie held on its own view, as a feature track is (track_places: each frame
+    held = kind == "mosaic" and not u["pair"] and _ring_held(u)
+    if held and len({f[2] for f in u["frames"]}) == len(u["frames"]):
+        # one filter set of the one view (262RI_CPLTSTRKF001's sets of five filters, drawn as four panels of one
+        # view): its frames and colour sets, as _one_view's are
+        u["drift"], u["pair"] = True, False
+        return
+    if kind == "mosaic" and not u["pair"] and (held or _stare(u)):
+        # a time-lapse of one view (or the rings held in view while Saturn's centre slides by, _ring_held): a movie
+        # held on its own view, as a feature track is (track_places: each frame
         # where the one before it is, as the pictures line up), so every frame is drawn whole in the window; held on
         # the body's center instead, a ring stare slid round a canvas as big as its drift, small and off center
         u["movie"], u["kind"], u["revisit"], u["pair"], u["panned"], u["track"] = True, "movie", True, False, False, True
