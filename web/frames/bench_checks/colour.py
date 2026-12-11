@@ -63,3 +63,33 @@ def body_tint(p, limit=0.06, rgb=(1.0, 1.0, 1.0)):
     val = max(abs(np.log((r / g) / (er / eg))), abs(np.log((b / g) / (eb / eg))))
     return Result(val, limit, val <= limit, f"disk colour R:G:B {r / g:.2f}:1:{b / g:.2f} (expected {er / eg:.2f}:1:{eb / eg:.2f})",
                   where=f)
+
+
+DIMMED = 0.8   # the biggest lit body's 99th percentile under this share of white, with another body beside it: dimmed
+
+
+@check("body_dimmed", kinds=("composite",), default=("composite",),
+       about="the picture's main body drawn dim because a smaller, brighter body beside it set the white")
+def body_dimmed(p, limit=DIMMED):
+    """When the picture has another lit body (100 px or more) beside its biggest one: the biggest body's 99th
+    percentile brightest channel, as a share of white. Titan with Tethys at the frame's edge (139TI SFAD002,
+    N1666108461_1): Tethys set the white and Titan read olive, 0.68; its white from Titan, 0.98. A body alone is not
+    judged (its own white is the picture's)."""
+    import cv2
+    import numpy as np
+    f = p.main()
+    a = p.load(f)
+    cov = a[..., 3] > 0
+    if not cov.any():
+        return Result(None, limit, True, "no picture")
+    lum = a[..., :3].astype(np.float32).max(axis=2)
+    top = float(np.percentile(lum[cov], 99.5))
+    lit = (cov & (lum > 0.15 * top)).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(lit, connectivity=8)
+    if n < 3:
+        return Result(None, limit, True, "one body")
+    order = 1 + np.argsort(-st[1:, cv2.CC_STAT_AREA])
+    if not any(st[k, cv2.CC_STAT_AREA] >= 100 for k in order[1:]):
+        return Result(None, limit, True, "one body")
+    level = float(np.percentile(lum[lab == order[0]], 99)) / 255
+    return Result(round(level, 3), limit, level >= limit, f"main body's highlights at {level:.0%} of white", where=f)

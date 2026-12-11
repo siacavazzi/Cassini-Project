@@ -77,6 +77,7 @@ checks (`web/frames/bench_checks/`), on the base and on the candidate:
 | `body_tint` | items that name it | a colour cast on a near-neutral body | enceladus-eye-composite: R:G:B 1.04:1:0.89 (0.122) on 02598865, 1.01:1:0.99 (0.009) on main (limit 0.06) |
 | `clipped_white` | items that name it, with their own limit | white blown out | ringmosaic04 13% at white on 1dcd9027, 0.08% after |
 | `limb_halo` | items that name it | a black gap then a glow past a lit limb on black sky | saturn-limb-still: 0.185 on e755fd89, 0.031 on main (limit 0.08) |
+| `body_dimmed` | every composite | the main body drawn dim because a smaller, brighter body beside it set the white | titan-tethys-composite: 0.68 on 55903d83 (olive Titan, Tethys at the edge), 0.98 after (limit 0.8) |
 
 `odd_frame`'s limit is the tight one: a good movie that pans (saturn05, a 3x3 movie whose played frames are each
 a different crop) scores up to 3.3 on today's main, the doubled frame 5.6, the gray flash and the jump between views
