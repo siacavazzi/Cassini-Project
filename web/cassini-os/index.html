@@ -5769,8 +5769,14 @@ function targetLabel(k) {
       for (let y = yearOf(a); y <= yearOf(b); y++) if (mission.catalog[String(y)]) out.push({ file: mission.catalog[String(y)].file, span: [utcToEt(`${y}-01-01T00:00:00`), utcToEt(`${y + 1}-01-01T00:00:00`)] });
       return out;
     }
-    // one file's frames in time order (et, cam, target, filter class), or null while it is on its way
+    // one file's frames in time order (et, cam, target, filter class), or null while it is on its way. A file that
+    // did not come (offline, a server hiccup) is asked for again no sooner than RETRY later: forgotten at once, it
+    // was fetched again by every redraw of the timeline, many times a second, for as long as it kept failing
+    const RETRY = 15000;
+    const failed = file => { const e = got.get(file); return !!(e && e.failed); };
     function cat(file) {
+      const was = got.get(file);
+      if (was && was.failed && performance.now() - was.failed > RETRY) got.delete(file);
       if (!got.has(file)) {
         const e = { cat: null };
         got.set(file, e);
@@ -5779,11 +5785,11 @@ function targetLabel(k) {
           e.cat = { et: Float64Array.from(ks, k => c.et[k]), cam: ks.map(k => c.cam[k]), target: ks.map(k => c.target[k]), cls: Uint8Array.from(ks, k => classify(c.f1[k], c.f2[k])) };
           if (typeof drawTimeline === "function" && catalog) drawTimeline();
           document.dispatchEvent(new CustomEvent("cassini:part", { detail: { file } }));
-        }).catch(() => got.delete(file));
+        }).catch(() => { e.failed = performance.now(); document.dispatchEvent(new CustomEvent("cassini:part", { detail: { file, failed: true } })); });
       }
       return got.get(file).cat;
     }
-    return { files, cat };
+    return { files, cat, failed };
   })();
   function unloadedBars(g, w, h, lc) {
     if (typeof mission === "undefined" || !mission || !mission.frames_per_day) return;
@@ -8888,7 +8894,11 @@ function targetLabel(k) {
     if (window.cassiniWM) window.cassiniWM.syncMenu();
     // a phone has no room for the list while a highlight plays
     if (document.body.classList.contains("phone") && auto) card.hidden = true;
+    // (another highlight picked while this one's months load: that one's, not this one's end, is what Play watches;
+    // this one's end is earlier than the later pick's clock, so it stopped the moment it started)
+    const mine = H.run = (H.run || 0) + 1;
     await jump(e);
+    if (mine !== H.run) return;
     H.left = e.end_et + 60; H.jumping = false;
   }
   function stop() { H.auto = false; untuck(); mark(); }
@@ -9560,7 +9570,16 @@ function targetLabel(k) {
     if (made && X.a != null && X.b - X.a > 1) marked();
     else if (made) clear();
   }, true);
-  window.addEventListener("pointercancel", () => { press = null; }, true);
+  // a pointer the browser took away (a touch that turned into a scroll, a system gesture): the drag ends where it got
+  // to, as if it were let go there; left alone, the highlight went on following the next finger or the mouse
+  window.addEventListener("pointercancel", () => {
+    press = null;
+    if (!drag) return;
+    const made = !drag.edge;
+    drag = null; tl.style.cursor = "";
+    if (made && X.a != null && X.b - X.a > 1) marked();
+    else if (made) clear();
+  }, true);
   // the cursor says when an edge can be dragged
   tl.addEventListener("pointermove", e => {
     if (drag || !catalog) return;
@@ -9678,6 +9697,8 @@ function targetLabel(k) {
     clearTimeout(X.poll);
     const id = job.id;
     if (!X.job || X.job.id !== id) return;
+    // done or failed: Export can be pressed again while the plan shown is still this stretch's
+    if (job.state === "done" || job.state === "failed") $("exgo").disabled = !(X.plan && X.plan.count && X.planKey === params());
     if (job.state === "done") return done(job);
     if (job.state === "failed") return setState(`Failed: ${job.error || "see the server log"}`, 0);
     const frac = job.total ? job.done / job.total : 0;
@@ -10257,7 +10278,13 @@ function targetLabel(k) {
   // I and O mark the start and end at the mission clock, E opens the window, Escape closes it
   window.addEventListener("keydown", e => {
     if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || !catalog) return;
+    // a key another window took (E: Cassini Studio edits the picture in front) is not this window's as well
+    if (e.defaultPrevented) return;
     const k = e.key.toLowerCase();
+    // while the Movie Editor is in front the letters are its own: I and O moved the marks under it (and the film then
+    // lost the editor's cut), E opened this window over it
+    const me = $("mecard");
+    if ((k === "i" || k === "o" || k === "e") && me && !me.hidden && me.classList.contains("front")) return;
     if (k === "i") { mark(state.et, null); if (X.b != null) marked(); }
     else if (k === "o") { mark(null, state.et); marked(); }
     else if (k === "e") { card.hidden ? open() : close(); }
@@ -10338,20 +10365,22 @@ function targetLabel(k) {
       let n = 0; for (let i = i0; i < i1; i++) { const k = order[i]; if (cams.includes(catalog.cam[k]) && (!vb || catalog.target[k] === vb)) n++; }
       return n;
     }
-    let n = 0, waiting = false;
+    // (-1: a file did not come, so the count is not known; the bar says the stretch's length alone and Edit stays on,
+    // rather than "counting frames…" for good)
+    let n = 0, waiting = false, lost = false;
     for (const { file } of cassiniParts.files(a, b)) {
       const c = cassiniParts.cat(file);
-      if (!c) { waiting = true; continue; }
+      if (!c) { if (cassiniParts.failed && cassiniParts.failed(file)) lost = true; else waiting = true; continue; }
       for (let k = 0; k < c.et.length; k++) if (c.et[k] > a && c.et[k] <= b && cams.includes(c.cam[k]) && (!vb || c.target[k] === vb)) n++;
     }
-    return waiting ? null : n;
+    return waiting ? null : lost ? -1 : n;
   }
 
   // ---- the bar, over the stretch on the timeline ----
   function summary() {
     $("segwhen").textContent = `${short(P.a)} → ${short(P.b)} UTC`;
     const n = frames(P.a, P.b);
-    $("segwhat").textContent = n == null ? `· ${fmtDur(P.b - P.a)} · counting frames…` : n ? `· ${fmtDur(P.b - P.a)} · ${n.toLocaleString()} frame${n === 1 ? "" : "s"}` : `· ${fmtDur(P.b - P.a)} · no pictures`;
+    $("segwhat").textContent = n == null ? `· ${fmtDur(P.b - P.a)} · counting frames…` : n < 0 ? `· ${fmtDur(P.b - P.a)}` : n ? `· ${fmtDur(P.b - P.a)} · ${n.toLocaleString()} frame${n === 1 ? "" : "s"}` : `· ${fmtDur(P.b - P.a)} · no pictures`;
     $("segedit").disabled = !n;
   }
   // a stretch marked (export.html's marks, also its window's From and Until): the bar comes up for it
@@ -13325,7 +13354,11 @@ void main() {
       quit(); stopPlay(); ME.a = a; ME.b = b; ME.undo = []; ME.sel = -1; ME.picked = new Set(); ME.none = false; ME.scope = "movie";
       take(r || recalled(a, b) || ""); remember();
       begin();
-    } else { render(); levelsSoon(0); }
+    }
+    // the same stretch again after its frames could not be listed (offline, a hiccup): listed again, where it showed
+    // the old error with no way to try again short of marking another stretch
+    else if (ME.error && !ME.frames.length && !ME.loading) begin();
+    else { render(); levelsSoon(0); }
     setTimeout(paint);
   }
   // L: the stretch loading: its frames listed (plan), and its pictures made ahead on the frame server (job, from
@@ -13405,7 +13438,12 @@ void main() {
     stopPlay(); quit(); card.hidden = true; card.classList.remove("big", "loading"); if (WM) WM.syncMenu();
     // the stretch marked for Save movie… goes with the editor, unless the Export window has it
     if (same() && (!$("excard") || $("excard").hidden)) EX.clear(true);
+    // a link's edit (&cut=) leaves the address with the editor: kept there, a reload opened the editor again and
+    // Go > Copy Link shared the edit with every moment copied afterwards
+    if (/[?&]cut=/.test(location.search)) { try { history.replaceState(history.state, "", noCut(location.href)); } catch (e) {} }
   }
+  // an address without its &cut=
+  const noCut = href => href.replace(/([?&])cut=[^&#]*&?/, "$1").replace(/[?&](#|$)/, "$1");
   // the editor holds stretch a-b (the highlighted stretch's bar stays down for it: Save movie… marks it)
   const holds = (a, b) => !card.hidden && ME.a != null && a != null && Math.abs(a - ME.a) < 1 && Math.abs(b - ME.b) < 1;
   $("mlcancel").addEventListener("click", close);
@@ -13436,7 +13474,9 @@ void main() {
   // Save movie…: the Export window, its stretch this one (marked for it again: Edit let the highlight go)
   $("meexport").addEventListener("click", () => { stopPlay(); if (same()) EX.mark(); else EX.mark(ME.a, ME.b, "new"); EX.open(); });
   $("mecopy").addEventListener("click", async () => {
-    const base = window.cassiniLink && window.cassiniLink.href ? window.cassiniLink.href() : location.href.replace(/[?&]cut=[^&]*/, "");
+    // (the page's link keeps what else the address holds, an opened link's own cut= too: taken out, or the link
+    // copied here carried two and opened the old edit)
+    const base = noCut(window.cassiniLink && window.cassiniLink.href ? window.cassiniLink.href() : location.href);
     const url = `${base}${base.includes("?") ? "&" : "?"}cut=${encodeURIComponent(recipe())}`;
     try { await navigator.clipboard.writeText(url); $("mecopy").textContent = "Copied"; setTimeout(() => { $("mecopy").textContent = "Copy link"; }, 1500); } catch (e) { prompt("Link to this movie edit", url); }
   });
@@ -14140,10 +14180,16 @@ void main() {
     li.dataset.et = e.et; li.dataset.body = x.body; li.dataset.type = x.type;
     if (TYPE[x.type]) li.style.setProperty("--c", TYPE[x.type].c);
     const d = new Date(etToMs(e.et)), cams = { N: "NAC", W: "WAC", NW: "NAC + WAC" };
-    const s = e.kind === "milestone" ? d.toISOString().slice(11, 16) + " UTC"
+    let s = e.kind === "milestone" ? d.toISOString().slice(11, 16) + " UTC"
       : e.kind === "flyby" ? `${fmtInt(e.altitude_km)} km · ${e.speed_km_s.toFixed(1)} km/s`
       : e.kind === "observation" ? `${fmtInt(e.frames)} pictures${e.rgb_sets ? ` · ${e.rgb_sets} in color` : ""} · ${fmtSpan(e.end_et - e.et)}`
       : [cams[e.cam], e.steps ? `${fmtInt(e.steps)} steps` : "", `${fmtInt(e.frames)} pictures`, e.color ? "color" : "", x.len ? fmtSpan(x.len) : ""].filter(Boolean).join(" · ");
+    // (moment_pictures.py: no picture was taken within half a day of it, so it plays in the 3D view alone; or its
+    // pictures are hours from it, where a jump opens)
+    // (short: the row is narrow; a flyby's speed gives way to it)
+    const lead = e.kind === "flyby" ? `${fmtInt(e.altitude_km)} km` : s;
+    if (e.no_pics) s = `${lead} · 3D view only`;
+    else if (e.pics_et != null && e.kind === "flyby") { const h = Math.abs(e.et - (e.pics_et > e.et ? e.pics_et : e.pics_end)) / 3600; s = `${lead} · pictures ${h < 10 ? h.toFixed(1) : Math.round(h)} h ${e.pics_et > e.et ? "after" : "before"}`; }
     const n = Math.min(5, Math.max(1, Math.round(x.score / 20)));
     const right = x.score ? `<span class="sc" title="Photo score ${Math.round(x.score)}">${"★".repeat(n) + "·".repeat(5 - n)}</span>`
       : `<span class="ty">${x.potential && x.type !== "movie" ? "potential" : ""}</span>`;
@@ -14723,7 +14769,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"12dce0bf062a";
+  const BUILD = /*BUILD*/"b45e6d0eccf6";
   const FRAMES = (() => {                       // the frame server, chosen as the camera window chooses it
     const q = new URLSearchParams(location.search).get("frames");
     if (q) return q.replace(/\/$/, "");
@@ -16408,7 +16454,8 @@ async function load(startEt) {
   momentsAsked.catch(() => {}); probeAsked.catch(() => {});   // (heard below; a file that is missing is no unhandled error)
   try { mission = await fetchJson("data/mission.json"); } catch (err) { mission = null; }
   if (mission) {
-    bodies = mission.bodies; encounters = await momentsAsked;
+    // (hide: a pass of a small moon the cameras never took, moment_pictures.py: not a moment)
+    bodies = mission.bodies; encounters = (await momentsAsked).filter(e => !e.hide);
     coverage = [mission.coverage[0] + 1, mission.coverage[1] - 1];
     // a picture cache of some years only (Cassini OS: studyCoverage): the timeline and Moments keep to them, and a
     // start outside them moves to their first moment
@@ -17601,8 +17648,22 @@ async function jump(e) {
   const [lead, speed, span] = session ? [60, SPEEDS.map(s => s[0]).filter(v => v >= 60).find(v => (e.end_et - e.et) / v <= 90) || 3600, Math.max(3 * 3600, 2 * (e.end_et - e.et))]
     : huy ? [/lands/.test(e.label) ? 900 : 300, 60, 6 * 3600] : launch ? [0, 60, 86400]
     : JUMP[body] || [body === "TITAN" ? 3 * 3600 : 2 * 3600, 600, 2 * 86400];
-  setTime(e.et - lead);
+  // a flyby or milestone whose pictures were taken hours from it (moment_pictures.py: at most Titan flybys the radar
+  // had closest approach and the cameras the approach and departure) opens a minute before those pictures, not on
+  // empty camera windows at closest approach
+  const pics = !session && e.pics_et != null;
+  setTime(pics ? e.pics_et - 60 : e.et - lead);
+  // the moment's own stretches, played at the speed set here even where no pictures were taken (quiet.html: a flyby
+  // inside a long stretch without pictures was sped past within a second or two of jumping to it): its pictures,
+  // and the moment itself; the hours between them are still sped through
+  window.cassiniMomentHold = session ? [[e.et - lead - 1, e.end_et + 60]]
+    : pics ? [[e.pics_et - 61, e.pics_end + 60], [e.et - 1800, e.et + 1800]]
+    : [[e.et - lead - 1, e.et + Math.max(lead, 3600)]];
+  // (a second jump while this one's months load is the one that counts: finishing after it, this one would put its
+  // own timeline span and speed on the later moment)
+  const mine = jump.n = (jump.n || 0) + 1;
   if (mission) { setPlaying(false); lastWantedYear = partOf(state.et); await requestYears(lastWantedYear); }
+  if (mine !== jump.n) return;
   setView(span, e.et);
   updateBodies();
   // the view stays on Cassini; the focus chips still move it to the flyby body on request
