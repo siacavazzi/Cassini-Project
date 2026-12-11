@@ -591,18 +591,6 @@ body.s-steady .info dd { white-space: nowrap; overflow: hidden; text-overflow: e
 #speedv { font-size: 12.5px; color: var(--q-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 #speedeff { font-size: 9.5px; color: var(--q-dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .speedtool.nopics #speedv { color: var(--q-dim); }
-/* Settings > Playback > Speed control, "Minus and plus" (the default): the speed in words between a − and a +, which
-   step along the same ladder as comma and period; no slider, no arrows */
-.spstep { all: unset; display: none; place-items: center; width: 20px; height: 20px; flex: none; border-radius: 50%; border: 1px solid var(--q-line); color: var(--q-text); font-size: 14px; line-height: 1; cursor: default; }
-.spstep:hover { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.3); }
-.spstep:focus-visible { outline: 1px solid var(--q-accent); outline-offset: 1px; }
-body.warp-plain .spstep { display: grid; }
-body.warp-plain .speedtool :is(input[type=range], .warp), body.warp-plain .speedtool > svg { display: none; }
-body.warp-plain .speedtool { padding: 0 8px; }
-body.warp-plain .speedval { min-width: 132px; text-align: center; }
-body.warp-plain.phone .speedval { min-width: 64px; }
-/* Back to now shows only while the timeline has been scrolled away from the clock */
-#tlnow[aria-pressed="true"] { visibility: hidden; }
 /* movie mode: the slider sets pictures a second (movie.fps); its read-out takes the Movie button's accent */
 .speedtool.movie #speedeff { color: var(--q-accent, #8ab6ff); }
 /* time warp: a fixed ladder of speeds as a row of arrows, filled up to the current step (, and . step down and up, a
@@ -840,32 +828,11 @@ body.idle .win.full .titlebar { opacity: 0; }
 
   <nav id="menubar" aria-label="Menu bar">
     <div class="menu app"><button aria-haspopup="true"><svg viewBox="0 0 40 28" aria-hidden="true"><circle cx="20" cy="14" r="8" fill="#222"/><ellipse cx="20" cy="14" rx="18" ry="5" fill="none" stroke="#222" stroke-width="2.4" transform="rotate(-16 20 14)"/></svg>Cassini OS</button>
-      <ul><li><button data-act="about">About Cassini OS</button></li><li class="sep"></li><li><button data-act="settings">Settings…<span class="kbd">⌘,</span></button></li></ul></div>
-    <!-- Go is only for going places: a moment, a date, a world (the worlds open as the dock's icons do) -->
-    <div class="menu"><button aria-haspopup="true">Go</button>
-      <ul id="gomenu">
-        <li><button data-act="next">Next Moment<span class="kbd">⌘]</span></button></li>
-        <li><button data-act="prev">Previous Moment<span class="kbd">⌘[</span></button></li>
-        <li><button data-act="godate">Go to a Date…<span class="kbd">D</span></button></li>
-        <li class="sep"></li>
-        <li><button data-act="go" data-body="CASSINI">Cassini</button></li>
-        <li><button data-act="go" data-body="SATURN">Saturn</button></li>
-        <li><button data-act="go" data-body="TITAN">Titan</button></li>
-        <li><button data-act="go" data-body="ENCELADUS">Enceladus</button></li>
-        <li><button data-act="worlds">All Worlds…</button></li>
-        <li class="sep"></li>
-        <li><button data-act="copylink">Copy Link to This Moment<span class="kbd">⇧⌘C</span></button></li>
-      </ul></div>
-    <!-- Tools: the apps and the two modes; each module adds its own entry (gallery, movieedit, export, studio, movie, ambient) -->
-    <div class="menu"><button aria-haspopup="true">Tools</button>
-      <ul id="toolsmenu"><li class="sep" data-o="50"></li></ul></div>
+      <ul><li><button data-act="about">About Cassini OS</button></li><li><button data-act="welcome">Welcome</button></li><li><button data-act="tour">Tour of Cassini OS</button></li><li class="sep"></li><li><button data-act="settings">Settings…<span class="kbd">⌘,</span></button></li><li class="sep"></li><li><button data-act="hud" role="menuitemcheckbox" aria-checked="true">Neon HUD</button></li><li><button data-act="autohide" role="menuitemcheckbox" aria-checked="true">Hide Interface When Idle</button></li></ul></div>
     <div class="menu"><button aria-haspopup="true">View</button>
       <ul>
-        <li><button data-act="hud" role="menuitemcheckbox" aria-checked="true">Glowing Orbit Lines</button></li>
-        <li><button data-act="orbits" role="menuitemcheckbox" aria-checked="false">Show All Moons<span class="kbd">⌘M</span></button></li>
+        <li><button data-act="orbits" role="menuitemcheckbox" aria-checked="false">All Moons<span class="kbd">⌘M</span></button></li>
         <li><button data-act="enlarge" role="menuitemcheckbox" aria-checked="false">Enlarge Moons ×10</button></li>
-        <li class="sep"></li>
-        <li><button data-act="autohide" role="menuitemcheckbox" aria-checked="true">Hide Menus When Idle</button></li>
         <li class="sep"></li>
         <li><button data-act="span" data-v="86400">Timeline: Day</button></li>
         <li><button data-act="span" data-v="604800">Timeline: Week</button></li>
@@ -874,21 +841,19 @@ body.idle .win.full .titlebar { opacity: 0; }
         <li data-rate class="slider"><label for="maxrate">Bursts: at most <b id="maxratev">10 images/s</b></label>
           <input type="range" id="maxrate" min="0" max="24" step="1" value="10" aria-label="Maximum new images per second during imaging bursts"></li>
       </ul></div>
+    <div class="menu"><button aria-haspopup="true">Go</button>
+      <ul id="gomenu">
+        <li><button data-act="prev">Previous Moment<span class="kbd">⌘[</span></button></li>
+        <li><button data-act="next">Next Moment<span class="kbd">⌘]</span></button></li>
+        <li><button data-act="copylink">Copy Link to This Moment<span class="kbd">⇧⌘C</span></button></li>
+        <li class="sep"></li>
+      </ul></div>
     <div class="menu"><button aria-haspopup="true">Window</button>
       <ul>
-        <li><button data-act="tidy">Tidy Up Windows</button></li>
-        <li class="sep"></li>
-        <li><button data-act="win" data-win="dock" role="menuitemcheckbox" aria-checked="true">Timeline</button></li>
+        <li><button data-act="win" data-win="dock" role="menuitemcheckbox" aria-checked="true">Cassini Replay</button></li>
         <li><button data-act="win" data-win="imgcard" role="menuitemcheckbox" aria-checked="true">Narrow-angle Camera</button></li>
         <li><button data-act="win" data-win="wacard" role="menuitemcheckbox" aria-checked="true">Wide-angle Camera</button></li>
         <li><button data-act="win" data-win="moments" role="menuitemcheckbox" aria-checked="true">Moments</button></li>
-      </ul></div>
-    <div class="menu"><button aria-haspopup="true">Help</button>
-      <ul id="helpmenu">
-        <li><button data-act="welcome">Welcome</button></li>
-        <li><button data-act="tour">Take the Tour</button></li>
-        <li><button data-act="keys">Keyboard Shortcuts</button></li>
-        <li><button data-act="how">How the Pictures Are Made</button></li>
       </ul></div>
     <div class="menuright"><span id="mread" title="Cassini's altitude above the nearest body and its speed relative to it"></span><button id="gplay" aria-label="Pause" title="Pause (Space)"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="pz" d="M5 3.5v9M11 3.5v9"/><path class="pl" d="M5 3l8 5-8 5z"/></svg></button><div id="tray"></div><button id="sgear" aria-pressed="false" aria-label="Settings" title="Settings (⌘,)"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.3"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/></svg></button><span id="mclock">—</span></div>
   </nav>
@@ -940,7 +905,7 @@ body.idle .win.full .titlebar { opacity: 0; }
   </aside>
 
   <div class="win" id="dock">
-    <div class="titlebar"><span class="lights"><button class="close" aria-label="Close">×</button><button class="min" aria-label="Minimize">–</button><button class="zoom" aria-label="Zoom">+</button></span>Timeline</div>
+    <div class="titlebar"><span class="lights"><button class="close" aria-label="Close">×</button><button class="min" aria-label="Minimize">–</button><button class="zoom" aria-label="Zoom">+</button></span>Cassini Replay</div>
     <div class="toolbar">
       <div class="col">
         <div class="seg" id="speeds" aria-label="Playback speed"></div>
@@ -956,12 +921,9 @@ body.idle .win.full .titlebar { opacity: 0; }
           </div>
           <div class="speedtool" id="speedtool" title="Playback speed: how much mission time passes each second">
             <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.6 12a6 6 0 1 1 10.8 0"/><path d="M8 10l3.2-3.6"/></svg>
-            <button type="button" class="spstep" id="spdown" aria-label="Slower" title="Slower (comma)">−</button>
             <input type="range" id="speed" min="0" max="1000" step="1" value="500" aria-label="Playback speed">
             <div class="warp" id="warp" role="group" aria-label="Time warp: comma slows down, period speeds up"></div>
             <div class="speedval"><span id="speedv">—</span><span id="speedeff" hidden></span></div>
-            <button type="button" class="spstep" id="spup" aria-label="Faster" title="Faster (period)">+</button>
-            <!--MOVIE-->
           </div>
           <div class="clockbox">
             <div class="clock" id="clock">—</div>
@@ -1021,7 +983,7 @@ function targetLabel(k) {
   const START = Date.UTC(1997, 9, 15, 8, 43), END = Date.UTC(2017, 8, 15, 10, 32);
   const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"], MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const fmt = n => Math.round(n).toLocaleString("en-US");
-  const NAMES = { dock: "Timeline", imgcard: "Narrow-angle", wacard: "Wide-angle", moments: "Moments" };
+  const NAMES = { dock: "Cassini Replay", imgcard: "Narrow-angle", wacard: "Wide-angle", moments: "Moments" };
   // Aero glass is on unless the page is opened with ?skin=metal (the plain brushed-metal look)
   const glass = new URLSearchParams(location.search).get("skin") === "glass";
   document.body.classList.toggle("glass", glass);
@@ -1281,35 +1243,10 @@ function targetLabel(k) {
     if (a === "span") setView(+btn.dataset.v);
     if (a === "prev") $("prev").click();
     if (a === "next") $("next").click();
-    // a world opens as its dock icon does (its own view); without the dock the 3D view flies there
-    if (a === "go") { if (window.cassiniDock && cassiniDock.go) cassiniDock.go(btn.dataset.body); else setFocus(btn.dataset.body); }
-    // (after this click has finished: a click anywhere else closes the folder and the cards)
-    if (a === "worlds" && window.cassiniDock) setTimeout(() => cassiniDock.worlds(), 0);
-    if (a === "tidy") tidy();
-    if (a === "godate" || a === "keys") setTimeout(() => { const D = window.cassiniDesk; if (D) D[a === "keys" ? "keys" : "date"](); }, 0);
-    if (a === "how") window.open("how/", "_blank", "noopener");
+    if (a === "go") setFocus(btn.dataset.body);
     if (a === "win") { const w = $(btn.dataset.win); (w.hidden || w.classList.contains("shaded")) ? restore(w) : minimize(w); }
   }
   document.querySelectorAll(".menu ul").forEach(ul => ul.addEventListener("click", e => { const b = e.target.closest("button"); if (b) act(b); }));
-  // Window > Tidy Up Windows: every window back in its own place and size (what a drag, a resize or a zoom changed),
-  // and the two camera windows back on screen; Moments stays open or in the dock, as the viewer left it
-  function tidy() {
-    document.querySelectorAll(".win:not(.bodywin)").forEach(w => {
-      if (w.classList.contains("full")) return;
-      for (const k of ["left", "top", "right", "bottom", "transform", "width", "height"]) w.style[k] = "";
-      w.classList.remove("zoomed", "shaded");
-    });
-    for (const id of ["imgcard", "wacard", "dock"]) { const w = $(id); if (w && (w.hidden || w.dataset.min)) restore(w); }
-    dispatchEvent(new Event("resize"));
-  }
-  // the Tools menu: each app adds its own entry (order: the apps under 50, then the line, then the modes), and the
-  // dock's Tools icon lists the same entries
-  window.cassiniTools = (order, html, onclick) => {
-    const ul = $("toolsmenu"), li = document.createElement("li"); li.dataset.o = order; li.innerHTML = html;
-    ul.insertBefore(li, [...ul.children].find(c => +c.dataset.o > order) || null);
-    if (onclick) li.querySelector("button").addEventListener("click", onclick);
-    return li;
-  };
   window.addEventListener("keydown", e => {
     if (!(e.metaKey || e.ctrlKey)) return;
     if (e.key === "[") { e.preventDefault(); $("prev").click(); }
@@ -1361,8 +1298,6 @@ function targetLabel(k) {
   const spPos = (v, K = spScale()) => Math.round(1000 * Math.log(Math.min(K.max, Math.max(K.min, v)) / K.min) / Math.log(K.max / K.min));
   const spAt = (p, K = spScale()) => { const v = K.min * Math.pow(K.max / K.min, p / 1000); return K.stops.reduce((a, b) => Math.abs(Math.log(b / v)) < Math.abs(Math.log(a / v)) ? b : a); };
   let spShown = "", spHeld = false;
-  // the read-out: whole words where there is room ("10 minutes per second", "5 pictures a second"), short on a phone
-  const spWords = v => { const K = spScale(), wide = !document.body.classList.contains("phone") && document.body.classList.contains("warp-plain"); return wide && K.words ? K.words(v) : K.label(v); };
   function syncSpeedTool() {
     syncWarp();
     if (inMovie()) return syncMovieSpeed();
@@ -1377,7 +1312,7 @@ function targetLabel(k) {
     el.style.setProperty("--cut", cap >= SP.max ? "100%" : (spPos(cap, SP) / 10).toFixed(1) + "%");
     el.setAttribute("aria-label", "Playback speed");
     el.setAttribute("aria-valuetext", SP.label(v));
-    $("speedv").textContent = spWords(v);
+    $("speedv").textContent = SP.label(v);
     $("speedeff").hidden = !eff; $("speedeff").textContent = eff;
     $("speedtool").classList.toggle("nopics", fast);
     $("speedtool").classList.remove("movie");
@@ -1389,7 +1324,7 @@ function targetLabel(k) {
   // windows waiting on the frame server; movie mode slows, it never skips a picture)
   function syncMovieSpeed() {
     const v = cassiniMovie.fps(), real = state.playing ? cassiniMovie.rate() : 0;
-    const eff = real && real < v - 0.5 ? `showing ${real < 10 ? real.toFixed(1) : Math.round(real)} a second` : "movie mode";
+    const eff = real && real < v - 0.5 ? `showing ${real < 10 ? real.toFixed(1) : Math.round(real)}/s` : "movie mode";
     const key = `movie|${v}|${eff}`;
     if (key === spShown) return;
     spShown = key;
@@ -1398,7 +1333,7 @@ function targetLabel(k) {
     el.style.setProperty("--cut", "100%");
     el.setAttribute("aria-label", "Movie mode speed");
     el.setAttribute("aria-valuetext", `${MF.label(v)}, pictures a second`);
-    $("speedv").textContent = spWords(v);
+    $("speedv").textContent = MF.label(v);
     $("speedeff").hidden = false; $("speedeff").textContent = eff;
     $("speedtool").classList.remove("nopics");
     $("speedtool").classList.add("movie");
@@ -1472,13 +1407,9 @@ function targetLabel(k) {
     warpStep(e.key === "." ? 1 : -1);
   });
   window.cassiniSettings.on("playback.speedControl", v => {
-    document.body.classList.toggle("warp-steps", v === "warp" || v === "both");
+    document.body.classList.toggle("warp-steps", v !== "slider");
     document.body.classList.toggle("warp-only", v === "warp");
-    document.body.classList.toggle("warp-plain", v === "plain");
-    spShown = "";
   });
-  $("spdown").addEventListener("click", e => { warpStep(-1); e.currentTarget.blur(); });
-  $("spup").addEventListener("click", e => { warpStep(1); e.currentTarget.blur(); });
   $("tlout").addEventListener("click", () => zoomTimeline(tlSpanNow() * 2));
   $("tlin").addEventListener("click", () => zoomTimeline(tlSpanNow() / 2));
   $("tlnow").addEventListener("click", () => recenterTimeline());
@@ -1498,6 +1429,8 @@ function targetLabel(k) {
     const ms = picks.filter(e => e.kind === "milestone").length;
     $("mfoot").textContent = `${picks.length} moments, ${ms} milestone${ms === 1 ? "" : "s"}` + (cassiniSlice.spans ? ` · ${cassiniSlice.label} only` : "");
     if (cassiniSlice.spans) $("mfoot").title = `Pictures are available for ${cassiniSlice.label} only`;
+    const go = $("gomenu");
+    for (const n of FOCUS_LIST) { const li = document.createElement("li"); li.innerHTML = `<button data-act="go" data-body="${n}">${titleCase(n)}</button>`; go.appendChild(li); }
   };
 
   // body tags: name plus live range from Cassini; the focused body gets a target bracket
@@ -1729,8 +1662,6 @@ function targetLabel(k) {
   const FILTER_NM = /*FILTER_NM*/{};
   const SET_GAP = 300, SET_REPEAT_GAP = 120, SET_REPEAT_MAX = 5;   // sets_passes.SET_GAP, REPEAT_GAP, REPEAT_MAX
   const KIND = { true: "True color", false: "False color", two: "Two-filter color (approximate)" };
-  // (while a set is still being taken: "Color picture, 2 of 3 filters taken so far")
-  const PICTURE = { true: "Color picture", false: "False-color picture", two: "Two-filter color picture" };
   // a frame of a colour set whose every channel is taken by et (a camera window's Color pictures only)
   // (not a set the server drew gray, its report's grey or a single filter left: known once its composite has been
   // asked for, howMade, so such a set is shown once at most and skipped from then on)
@@ -2204,7 +2135,7 @@ function targetLabel(k) {
     let n = 0, nN = 0, sets = 0;
     for (let j = lastImageIndex(state.et - 86400) + 1; j <= i; j++) { const q = order[j]; n++; if (catalog.cam[q] === "N") nN++; }
     for (const st of catalog.sets) if (st.ready > state.et - 86400 && st.ready <= state.et) sets++;
-    $("l24").innerHTML = `Last 24 h: <b>${fmt(n)}</b> pictures · <b>${fmt(nN)}</b> narrow-angle · <b>${fmt(n - nN)}</b> wide-angle · <b>${fmt(sets)}</b> color sets`;
+    $("l24").innerHTML = `Last 24 h: <b>${fmt(n)}</b> frames · <b>${fmt(nN)}</b> NAC · <b>${fmt(n - nN)}</b> WAC · <b>${fmt(sets)}</b> color sets`;
   };
 
   // ---------- real frames, fetched one at a time from the frame server (web/frames/frame_server.py) ----------
@@ -2271,7 +2202,7 @@ function targetLabel(k) {
   window.addEventListener("keydown", e => {
     if (e.key !== "Escape" || !holding.size || e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
     if (document.querySelector(".menu.open")) return;
-    const panel = document.querySelector("#settings.front, #godate:not([hidden]), #deskkeys:not([hidden]), #reelcard.front, #excard.front");
+    const panel = document.querySelector("#settings.front, #hlcard.front, #reelcard.front, #excard.front");
     if (panel && !panel.hidden) return;
     const list = [...holding], h = list.find(x => x.win.classList.contains("full")) || list.find(x => x.win.classList.contains("front")) || list[list.length - 1];
     e.stopImmediatePropagation(); h.back();
@@ -2290,10 +2221,10 @@ function targetLabel(k) {
   // (raw: /frames/<ID>, the frames phase; processed: /frames/processed/<ID>, the processed phase; color:
   // /frames/color.webp, the composites phase; full: what the window shows with every step, mosaics and movies). A
   // new stop is a row here, in its place in the pipeline, and its picture in the feed's viewOf
-  const LEVELS = [["raw", "As sent", "the frame as Cassini sent it, nothing done to it; with Auto center, placed by SPICE"],
-    ["processed", "Cleaned", "each frame on its own: repeats stacked, calibrated, cleaned, on the display stretch"],
+  const LEVELS = [["raw", "Raw", "the frame as Cassini sent it, nothing done to it; with Auto center, placed by SPICE"],
+    ["processed", "Processed", "each frame on its own: repeats stacked, calibrated, cleaned, on the display stretch"],
     ["color", "Color", "a filter set's frames put together as one color picture; in a movie pass, placed as its movie is (no brightness evening or trail); no mosaics"],
-    ["full", "Finished", "everything: color, mosaics, steadied movies"]];
+    ["full", "Full", "everything: color, mosaics, steadied movies"]];
   function winOpts(win, card) {
     const key = win.id || `body:${card.dataset.body}|${card.dataset.cam}`;
     const all = () => { try { return JSON.parse(localStorage.getItem(WINOPTS)) || {}; } catch (e) { return {}; } };
@@ -4222,7 +4153,7 @@ function targetLabel(k) {
       // still; after a jump to another frame, an old one is idle as at any time, never brought up)
       const keep = lastK >= 0 && k === lastK && well.classList.contains("has-frame") && window.cassiniPin && cassiniPin.pinned();
       if (k < 0 || (!holdUp && !keep && state.et - catalog.et[k] > stale * 3600)) {
-        field("status").textContent = k < 0 ? "Camera" : `Last picture ${fmtDur(state.et - catalog.et[k])} ago`;
+        field("status").textContent = k < 0 ? "Camera" : `Last frame ${fmtDur(state.et - catalog.et[k])} ago`;
         strip(null); filmstrip(-1);
         if (lastK !== -1) {
           lastK = -1; want = null; shownKey = null; shown = null; well.classList.remove("inpass");
@@ -4237,7 +4168,7 @@ function targetLabel(k) {
         return;
       }
       const ago = state.et - catalog.et[k];
-      field("status").textContent = coming ? `Next picture in ${fmtDur(-ago)}` : live ? "Taking pictures now" : `Last picture ${fmtDur(ago)} ago`;
+      field("status").textContent = coming ? `Next picture in ${fmtDur(-ago)}` : live ? "Imaging now" : `Last frame ${fmtDur(ago)} ago`;
       const si = catalog.setOf[k], s = si >= 0 ? catalog.sets[si] : null, ready = !!s && s.ready <= state.et;
       const held = !s && steady() ? nearSet(k) : null;
       strip(s || held, state.et, k);
@@ -4275,7 +4206,7 @@ function targetLabel(k) {
       if (!want.movie) { field("frame").innerHTML = pdsLinks(`${targetLabel(k)} · ${catalog.id[k]}`); rangeLine(k); }
       if (!want.movie) field("filter").innerHTML = filterHtml(k);
       field("colour").textContent = !s ? (colourFilter(k) ? "Single filter" : "Clear, no color") : ready
-        ? colourText(s, si) : `${PICTURE[s.kind]}, ${s.use.filter(q => catalog.et[q] <= state.et).length} of ${s.use.length} filters taken so far`;
+        ? colourText(s, si) : `${KIND[s.kind]} set, ${s.use.filter(q => catalog.et[q] <= state.et).length} of ${s.use.length} channels taken`;
       const n24 = p - lastOfCam(cam, state.et - 86400, body);
       field("details").textContent = `${fmt(n24)} frames in the last 24 h`;
       field("obs").textContent = catalog.obs ? catalog.obs[k] || "" : "";
