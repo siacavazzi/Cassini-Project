@@ -1,0 +1,9389 @@
+{
+ "verdict": "NEEDS EYES",
+ "fails": [],
+ "identical": 1,
+ "changed": [
+  "mutual162-titan-enceladus-movie",
+  "mutual128-dione-titan-movie",
+  "mutual128-rhea-saturn-movie",
+  "mutual148-titan-saturn-movie"
+ ],
+ "collateral": [],
+ "worse_target": [
+  "mutual128-rhea-saturn-movie"
+ ],
+ "unbuilt": [],
+ "items": 5,
+ "no_seams": [],
+ "checks": {
+  "regressions": [],
+  "known": [
+   "transit141-dione-movie: pointing_jitter",
+   "mutual128-dione-titan-movie: odd_frame",
+   "mutual128-dione-titan-movie: pointing_jitter",
+   "mutual128-dione-titan-movie: tint_off_body",
+   "mutual128-rhea-saturn-movie: full_banding",
+   "mutual148-titan-saturn-movie: full_own_black"
+  ],
+  "fixed": [
+   "mutual162-titan-enceladus-movie: tint_off_body",
+   "mutual128-rhea-saturn-movie: tint_off_body",
+   "mutual148-titan-saturn-movie: tint_off_body"
+  ],
+  "errors": []
+ },
+ "base": "55903d83df2ff29a899db1b6a6c101f0c2406f9c",
+ "candidate": "4c0fe6776b279079fd9516d72569e50c5a55ab92",
+ "base_versions": {
+  "frame_server.QSUFFIX": "-q95",
+  "frame_server.FRAME_VERSION": "frames-q95",
+  "frame_server.COLOR_VERSIONS": {
+   "balanced": "color-v91",
+   "raw": "color-v67",
+   "eye": "color-v91-eye",
+   "false": "color-v91-false",
+   "classic": "color-v62"
+  },
+  "frame_server.PROC_VERSIONS": {
+   "balanced": "proc-v50",
+   "raw": "proc-v46",
+   "eye": "proc-v50",
+   "false": "proc-v50",
+   "classic": "proc-v40"
+  },
+  "frame_server.CENTRE_VERSION": "ctr13",
+  "frame_server.THUMB_VERSION": "thumb-v79",
+  "obs_mosaic.VERSIONS": {
+   "balanced": "obs-v174",
+   "raw": "obs-v157",
+   "eye": "obs-v174-eye",
+   "false": "obs-v174-false",
+   "classic": "obs-v143-classic"
+  },
+  "reel.VERSIONS": {
+   "balanced": "reel-v145",
+   "raw": "reel-v128",
+   "eye": "reel-v145-eye",
+   "false": "reel-v145-false",
+   "classic": "reel-v122"
+  }
+ },
+ "candidate_versions": {
+  "frame_server.QSUFFIX": "-q95",
+  "frame_server.FRAME_VERSION": "frames-q95",
+  "frame_server.COLOR_VERSIONS": {
+   "balanced": "color-v91",
+   "raw": "color-v67",
+   "eye": "color-v91-eye",
+   "false": "color-v91-false",
+   "classic": "color-v62"
+  },
+  "frame_server.PROC_VERSIONS": {
+   "balanced": "proc-v50",
+   "raw": "proc-v46",
+   "eye": "proc-v50",
+   "false": "proc-v50",
+   "classic": "proc-v40"
+  },
+  "frame_server.CENTRE_VERSION": "ctr13",
+  "frame_server.THUMB_VERSION": "thumb-v79",
+  "obs_mosaic.VERSIONS": {
+   "balanced": "obs-v174",
+   "raw": "obs-v157",
+   "eye": "obs-v174-eye",
+   "false": "obs-v174-false",
+   "classic": "obs-v143-classic"
+  },
+  "reel.VERSIONS": {
+   "balanced": "reel-v145",
+   "raw": "reel-v128",
+   "eye": "reel-v145-eye",
+   "false": "reel-v145-false",
+   "classic": "reel-v122"
+  }
+ },
+ "seconds": {
+  "base": 522,
+  "candidate": 383
+ },
+ "tool": "bench-v3",
+ "at": "2026-12-11T02:31:45Z",
+ "targets": [
+  "mutual128-dione-titan-movie",
+  "mutual128-rhea-saturn-movie",
+  "mutual148-titan-saturn-movie",
+  "mutual162-titan-enceladus-movie"
+ ],
+ "rows": [
+  {
+   "name": "transit141-dione-movie",
+   "group": "hard",
+   "watch": "Dione with Tethys passing, 2010-12-06: pink and green streaks and a yellow cast in movie mode only",
+   "frame": "N1670312859_1",
+   "time": "2010-12-06T07:00:35",
+   "target": false,
+   "note": "",
+   "pictures": {
+    "evened000.webp": {
+     "status": "identical"
+    },
+    "evened001.webp": {
+     "status": "identical"
+    },
+    "evened002.webp": {
+     "status": "identical"
+    },
+    "evened003.webp": {
+     "status": "identical"
+    },
+    "evened004.webp": {
+     "status": "identical"
+    },
+    "evened005.webp": {
+     "status": "identical"
+    },
+    "evened006.webp": {
+     "status": "identical"
+    },
+    "evened007.webp": {
+     "status": "identical"
+    },
+    "evened008.webp": {
+     "status": "identical"
+    },
+    "evened009.webp": {
+     "status": "identical"
+    },
+    "evened010.webp": {
+     "status": "identical"
+    },
+    "evened011.webp": {
+     "status": "identical"
+    },
+    "evened012.webp": {
+     "status": "identical"
+    },
+    "evened013.webp": {
+     "status": "identical"
+    },
+    "evened014.webp": {
+     "status": "identical"
+    },
+    "evened015.webp": {
+     "status": "identical"
+    },
+    "evened016.webp": {
+     "status": "identical"
+    },
+    "evened017.webp": {
+     "status": "identical"
+    },
+    "evened018.webp": {
+     "status": "identical"
+    },
+    "evened019.webp": {
+     "status": "identical"
+    },
+    "evened020.webp": {
+     "status": "identical"
+    },
+    "evened021.webp": {
+     "status": "identical"
+    },
+    "evened022.webp": {
+     "status": "identical"
+    },
+    "evened023.webp": {
+     "status": "identical"
+    },
+    "evened024.webp": {
+     "status": "identical"
+    },
+    "evened025.webp": {
+     "status": "identical"
+    },
+    "evened026.webp": {
+     "status": "identical"
+    },
+    "evened027.webp": {
+     "status": "identical"
+    },
+    "evened028.webp": {
+     "status": "identical"
+    },
+    "evened029.webp": {
+     "status": "identical"
+    },
+    "evened030.webp": {
+     "status": "identical"
+    },
+    "evened031.webp": {
+     "status": "identical"
+    },
+    "evened032.webp": {
+     "status": "identical"
+    },
+    "evened033.webp": {
+     "status": "identical"
+    },
+    "evened034.webp": {
+     "status": "identical"
+    },
+    "evened035.webp": {
+     "status": "identical"
+    },
+    "evened036.webp": {
+     "status": "identical"
+    },
+    "evened037.webp": {
+     "status": "identical"
+    },
+    "evened038.webp": {
+     "status": "identical"
+    },
+    "evened039.webp": {
+     "status": "identical"
+    },
+    "evened040.webp": {
+     "status": "identical"
+    },
+    "evened041.webp": {
+     "status": "identical"
+    },
+    "evened042.webp": {
+     "status": "identical"
+    },
+    "evened043.webp": {
+     "status": "identical"
+    },
+    "evened044.webp": {
+     "status": "identical"
+    },
+    "evened045.webp": {
+     "status": "identical"
+    },
+    "evened046.webp": {
+     "status": "identical"
+    },
+    "evened047.webp": {
+     "status": "identical"
+    },
+    "evened048.webp": {
+     "status": "identical"
+    },
+    "evened049.webp": {
+     "status": "identical"
+    },
+    "evened050.webp": {
+     "status": "identical"
+    },
+    "evened051.webp": {
+     "status": "identical"
+    },
+    "evened052.webp": {
+     "status": "identical"
+    },
+    "evened053.webp": {
+     "status": "identical"
+    },
+    "evened054.webp": {
+     "status": "identical"
+    },
+    "evened055.webp": {
+     "status": "identical"
+    },
+    "evened056.webp": {
+     "status": "identical"
+    },
+    "evened057.webp": {
+     "status": "identical"
+    },
+    "evened058.webp": {
+     "status": "identical"
+    },
+    "evened059.webp": {
+     "status": "identical"
+    },
+    "evened060.webp": {
+     "status": "identical"
+    },
+    "evened061.webp": {
+     "status": "identical"
+    },
+    "evened062.webp": {
+     "status": "identical"
+    },
+    "evened063.webp": {
+     "status": "identical"
+    },
+    "evened064.webp": {
+     "status": "identical"
+    },
+    "evened065.webp": {
+     "status": "identical"
+    },
+    "evened066.webp": {
+     "status": "identical"
+    },
+    "evened067.webp": {
+     "status": "identical"
+    },
+    "evened068.webp": {
+     "status": "identical"
+    },
+    "evened069.webp": {
+     "status": "identical"
+    },
+    "evened070.webp": {
+     "status": "identical"
+    },
+    "evened071.webp": {
+     "status": "identical"
+    },
+    "evened072.webp": {
+     "status": "identical"
+    },
+    "evened073.webp": {
+     "status": "identical"
+    },
+    "evened074.webp": {
+     "status": "identical"
+    },
+    "frame000.webp": {
+     "status": "identical"
+    },
+    "frame001.webp": {
+     "status": "identical"
+    },
+    "frame002.webp": {
+     "status": "identical"
+    },
+    "frame003.webp": {
+     "status": "identical"
+    },
+    "frame004.webp": {
+     "status": "identical"
+    },
+    "frame005.webp": {
+     "status": "identical"
+    },
+    "frame006.webp": {
+     "status": "identical"
+    },
+    "frame007.webp": {
+     "status": "identical"
+    },
+    "frame008.webp": {
+     "status": "identical"
+    },
+    "frame009.webp": {
+     "status": "identical"
+    },
+    "frame010.webp": {
+     "status": "identical"
+    },
+    "frame011.webp": {
+     "status": "identical"
+    },
+    "frame012.webp": {
+     "status": "identical"
+    },
+    "frame013.webp": {
+     "status": "identical"
+    },
+    "frame014.webp": {
+     "status": "identical"
+    },
+    "frame015.webp": {
+     "status": "identical"
+    },
+    "frame016.webp": {
+     "status": "identical"
+    },
+    "frame017.webp": {
+     "status": "identical"
+    },
+    "frame018.webp": {
+     "status": "identical"
+    },
+    "frame019.webp": {
+     "status": "identical"
+    },
+    "frame020.webp": {
+     "status": "identical"
+    },
+    "frame021.webp": {
+     "status": "identical"
+    },
+    "frame022.webp": {
+     "status": "identical"
+    },
+    "frame023.webp": {
+     "status": "identical"
+    },
+    "frame024.webp": {
+     "status": "identical"
+    },
+    "frame025.webp": {
+     "status": "identical"
+    },
+    "frame026.webp": {
+     "status": "identical"
+    },
+    "frame027.webp": {
+     "status": "identical"
+    },
+    "frame028.webp": {
+     "status": "identical"
+    },
+    "frame029.webp": {
+     "status": "identical"
+    },
+    "frame030.webp": {
+     "status": "identical"
+    },
+    "frame031.webp": {
+     "status": "identical"
+    },
+    "frame032.webp": {
+     "status": "identical"
+    },
+    "frame033.webp": {
+     "status": "identical"
+    },
+    "frame034.webp": {
+     "status": "identical"
+    },
+    "frame035.webp": {
+     "status": "identical"
+    },
+    "frame036.webp": {
+     "status": "identical"
+    },
+    "frame037.webp": {
+     "status": "identical"
+    },
+    "frame038.webp": {
+     "status": "identical"
+    },
+    "frame039.webp": {
+     "status": "identical"
+    },
+    "frame040.webp": {
+     "status": "identical"
+    },
+    "frame041.webp": {
+     "status": "identical"
+    },
+    "frame042.webp": {
+     "status": "identical"
+    },
+    "frame043.webp": {
+     "status": "identical"
+    },
+    "frame044.webp": {
+     "status": "identical"
+    },
+    "frame045.webp": {
+     "status": "identical"
+    },
+    "frame046.webp": {
+     "status": "identical"
+    },
+    "frame047.webp": {
+     "status": "identical"
+    },
+    "frame048.webp": {
+     "status": "identical"
+    },
+    "frame049.webp": {
+     "status": "identical"
+    },
+    "frame050.webp": {
+     "status": "identical"
+    },
+    "frame051.webp": {
+     "status": "identical"
+    },
+    "frame052.webp": {
+     "status": "identical"
+    },
+    "frame053.webp": {
+     "status": "identical"
+    },
+    "frame054.webp": {
+     "status": "identical"
+    },
+    "frame055.webp": {
+     "status": "identical"
+    },
+    "frame056.webp": {
+     "status": "identical"
+    },
+    "frame057.webp": {
+     "status": "identical"
+    },
+    "frame058.webp": {
+     "status": "identical"
+    },
+    "frame059.webp": {
+     "status": "identical"
+    },
+    "frame060.webp": {
+     "status": "identical"
+    },
+    "frame061.webp": {
+     "status": "identical"
+    },
+    "frame062.webp": {
+     "status": "identical"
+    },
+    "frame063.webp": {
+     "status": "identical"
+    },
+    "frame064.webp": {
+     "status": "identical"
+    },
+    "frame065.webp": {
+     "status": "identical"
+    },
+    "frame066.webp": {
+     "status": "identical"
+    },
+    "frame067.webp": {
+     "status": "identical"
+    },
+    "frame068.webp": {
+     "status": "identical"
+    },
+    "frame069.webp": {
+     "status": "identical"
+    },
+    "frame070.webp": {
+     "status": "identical"
+    },
+    "frame071.webp": {
+     "status": "identical"
+    },
+    "frame072.webp": {
+     "status": "identical"
+    },
+    "frame073.webp": {
+     "status": "identical"
+    },
+    "frame074.webp": {
+     "status": "identical"
+    }
+   },
+   "seconds": [
+    511.8,
+    376.7
+   ],
+   "seam_missing": [],
+   "pass": [
+    "DIONE_ISS_141DI_MUTUALEVE002_PRIME_N_0",
+    "DIONE_ISS_141DI_MUTUALEVE002_PRIME_N_0"
+   ],
+   "changed": [],
+   "of": 150,
+   "worse": {},
+   "status": "identical",
+   "checks": {
+    "channel_registration": {
+     "base": {
+      "value": 0.12,
+      "limit": 0.7,
+      "ok": true,
+      "detail": "red or blue channel off green: p90 0.12 px, largest 0.16 px (75 colour frames)",
+      "where": "frame041.webp",
+      "values": {}
+     },
+     "cand": {
+      "value": 0.12,
+      "limit": 0.7,
+      "ok": true,
+      "detail": "red or blue channel off green: p90 0.12 px, largest 0.16 px (75 colour frames)",
+      "where": "frame041.webp",
+      "values": {}
+     },
+     "verdict": "pass"
+    },
+    "full_banding": {
+     "base": {
+      "value": 0.0,
+      "limit": 1.0,
+      "ok": true,
+      "detail": "Full sky banding up to 0.00 levels where Processed has black sky (0 of 16 frames over 1.0)",
+      "where": "frame074.webp",
+      "values": {
+       "frame000.webp": 0.0,
+       "frame005.webp": 0.0,
+       "frame010.webp": 0.0,
+       "frame015.webp": 0.0,
+       "frame020.webp": 0.0,
+       "frame025.webp": 0.0,
+       "frame030.webp": 0.0,
+       "frame035.webp": 0.0,
+       "frame039.webp": 0.0,
+       "frame044.webp": 0.0,
+       "frame049.webp": 0.0,
+       "frame054.webp": 0.0,
+       "frame059.webp": 0.0,
+       "frame064.webp": 0.0,
+       "frame069.webp": 0.0,
+       "frame074.webp": 0.0
+      },
+      "judged": 16
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 1.0,
+      "ok": true,
+      "detail": "Full sky banding up to 0.00 levels where Processed has black sky (0 of 16 frames over 1.0)",
+      "where": "frame074.webp",
+      "values": {
+       "frame000.webp": 0.0,
+       "frame005.webp": 0.0,
+       "frame010.webp": 0.0,
+       "frame015.webp": 0.0,
+       "frame020.webp": 0.0,
+       "frame025.webp": 0.0,
+       "frame030.webp": 0.0,
+       "frame035.webp": 0.0,
+       "frame039.webp": 0.0,
+       "frame044.webp": 0.0,
+       "frame049.webp": 0.0,
+       "frame054.webp": 0.0,
+       "frame059.webp": 0.0,
+       "frame064.webp": 0.0,
+       "frame069.webp": 0.0,
+       "frame074.webp": 0.0
+      },
+      "judged": 16
+     },
+     "verdict": "pass"
+    },
+    "full_black": {
+     "base": {
+      "value": -1.21,
+      "limit": 20.0,
+      "ok": true,
+      "detail": "black sky lost at Full: up to -1 points (98% of frame000.webp black at Processed, 99% at Full; 0 of 16 frames over 20)",
+      "where": "frame000.webp",
+      "values": {
+       "frame000.webp": -1.2,
+       "frame005.webp": -1.2,
+       "frame010.webp": -1.2,
+       "frame015.webp": -1.3,
+       "frame020.webp": -1.6,
+       "frame025.webp": -1.8,
+       "frame030.webp": -1.8,
+       "frame035.webp": -1.7,
+       "frame039.webp": -1.8,
+       "frame044.webp": -1.9,
+       "frame049.webp": -2.0,
+       "frame054.webp": -1.9,
+       "frame059.webp": -1.4,
+       "frame064.webp": -1.4,
+       "frame069.webp": -1.4,
+       "frame074.webp": -1.3
+      },
+      "judged": 16
+     },
+     "cand": {
+      "value": -1.21,
+      "limit": 20.0,
+      "ok": true,
+      "detail": "black sky lost at Full: up to -1 points (98% of frame000.webp black at Processed, 99% at Full; 0 of 16 frames over 20)",
+      "where": "frame000.webp",
+      "values": {
+       "frame000.webp": -1.2,
+       "frame005.webp": -1.2,
+       "frame010.webp": -1.2,
+       "frame015.webp": -1.3,
+       "frame020.webp": -1.6,
+       "frame025.webp": -1.8,
+       "frame030.webp": -1.8,
+       "frame035.webp": -1.7,
+       "frame039.webp": -1.8,
+       "frame044.webp": -1.9,
+       "frame049.webp": -2.0,
+       "frame054.webp": -1.9,
+       "frame059.webp": -1.4,
+       "frame064.webp": -1.4,
+       "frame069.webp": -1.4,
+       "frame074.webp": -1.3
+      },
+      "judged": 16
+     },
+     "verdict": "pass"
+    },
+    "full_own_black": {
+     "base": {
+      "value": 0.0,
+      "limit": 3.0,
+      "ok": true,
+      "detail": "no tile drew a black of its own"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 3.0,
+      "ok": true,
+      "detail": "no tile drew a black of its own"
+     },
+     "verdict": "pass"
+    },
+    "odd_frame": {
+     "base": {
+      "value": 1.6551,
+      "limit": 4.0,
+      "ok": true,
+      "detail": "worst 1.7 at frame053.webp (0 of 24 frames over 4.0)",
+      "where": "frame053.webp",
+      "values": {}
+     },
+     "cand": {
+      "value": 1.6551,
+      "limit": 4.0,
+      "ok": true,
+      "detail": "worst 1.7 at frame053.webp (0 of 24 frames over 4.0)",
+      "where": "frame053.webp",
+      "values": {}
+     },
+     "verdict": "pass"
+    },
+    "pointing_creep": {
+     "base": {
+      "value": 0.0,
+      "limit": 5.0,
+      "ok": true,
+      "detail": "largest snap back after a slide: 0.0 px (0 over 5 px)"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 5.0,
+      "ok": true,
+      "detail": "largest snap back after a slide: 0.0 px (0 over 5 px)"
+     },
+     "verdict": "pass"
+    },
+    "pointing_jitter": {
+     "base": {
+      "value": 9.7063,
+      "limit": 3.0,
+      "ok": false,
+      "detail": "frame-to-frame jump past the movie's own motion: p90 9.7 px, largest 24.3 px (74 pairs)",
+      "where": "frame029.webp",
+      "values": {
+       "frame028.webp": 3.5,
+       "frame029.webp": 24.3,
+       "frame030.webp": 3.6,
+       "frame031.webp": 3.2,
+       "frame032.webp": 3.0,
+       "frame035.webp": 4.0,
+       "frame036.webp": 4.3,
+       "frame037.webp": 5.6,
+       "frame038.webp": 22.3,
+       "frame039.webp": 7.8,
+       "frame040.webp": 8.6,
+       "frame041.webp": 20.1,
+       "frame042.webp": 9.4,
+       "frame043.webp": 9.6,
+       "frame044.webp": 19.4,
+       "frame045.webp": 9.7,
+       "frame046.webp": 9.7,
+       "frame047.webp": 19.2,
+       "frame048.webp": 9.7,
+       "frame049.webp": 9.6,
+       "frame050.webp": 20.9,
+       "frame051.webp": 8.8,
+       "frame052.webp": 8.0,
+       "frame053.webp": 22.9,
+       "frame054.webp": 5.5,
+       "frame055.webp": 4.1,
+       "frame056.webp": 3.9
+      }
+     },
+     "cand": {
+      "value": 9.7063,
+      "limit": 3.0,
+      "ok": false,
+      "detail": "frame-to-frame jump past the movie's own motion: p90 9.7 px, largest 24.3 px (74 pairs)",
+      "where": "frame029.webp",
+      "values": {
+       "frame028.webp": 3.5,
+       "frame029.webp": 24.3,
+       "frame030.webp": 3.6,
+       "frame031.webp": 3.2,
+       "frame032.webp": 3.0,
+       "frame035.webp": 4.0,
+       "frame036.webp": 4.3,
+       "frame037.webp": 5.6,
+       "frame038.webp": 22.3,
+       "frame039.webp": 7.8,
+       "frame040.webp": 8.6,
+       "frame041.webp": 20.1,
+       "frame042.webp": 9.4,
+       "frame043.webp": 9.6,
+       "frame044.webp": 19.4,
+       "frame045.webp": 9.7,
+       "frame046.webp": 9.7,
+       "frame047.webp": 19.2,
+       "frame048.webp": 9.7,
+       "frame049.webp": 9.6,
+       "frame050.webp": 20.9,
+       "frame051.webp": 8.8,
+       "frame052.webp": 8.0,
+       "frame053.webp": 22.9,
+       "frame054.webp": 5.5,
+       "frame055.webp": 4.1,
+       "frame056.webp": 3.9
+      }
+     },
+     "verdict": "known"
+    },
+    "pointing_sources": {
+     "base": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 75 frames at SPICE's raw pointing, 0 on SPICE's step among frames the pictures place; 75 placed by the pictures, 0 on the smoothed path (stabilized by default)"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 75 frames at SPICE's raw pointing, 0 on SPICE's step among frames the pictures place; 75 placed by the pictures, 0 on the smoothed path (stabilized by default)"
+     },
+     "verdict": "pass"
+    },
+    "repeat_frames": {
+     "base": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 26 played frames repeat the picture before (by the commit's movie_shown)"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 26 played frames repeat the picture before (by the commit's movie_shown)"
+     },
+     "verdict": "pass"
+    },
+    "scene_bright": {
+     "base": {
+      "value": 0.0,
+      "limit": 0.25,
+      "ok": true,
+      "detail": "0 of 12 sampled frames far brighter than their stills",
+      "values": {},
+      "judged": 12
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0.25,
+      "ok": true,
+      "detail": "0 of 12 sampled frames far brighter than their stills",
+      "values": {},
+      "judged": 12
+     },
+     "verdict": "pass"
+    },
+    "scene_dark": {
+     "base": {
+      "value": null,
+      "limit": 0.25,
+      "ok": true,
+      "detail": "no sampled frame's still is well lit: nothing asked to be bright"
+     },
+     "cand": {
+      "value": null,
+      "limit": 0.25,
+      "ok": true,
+      "detail": "no sampled frame's still is well lit: nothing asked to be bright"
+     },
+     "verdict": "pass"
+    },
+    "set_hue_streaks": {
+     "base": {
+      "value": 0.0653,
+      "limit": 0.12,
+      "ok": true,
+      "detail": "hue spread on the lit body, worst 0.065 at frame065.webp (0 of 75 moved-set frames over 0.12)",
+      "where": "frame065.webp",
+      "values": {},
+      "judged": 75
+     },
+     "cand": {
+      "value": 0.0653,
+      "limit": 0.12,
+      "ok": true,
+      "detail": "hue spread on the lit body, worst 0.065 at frame065.webp (0 of 75 moved-set frames over 0.12)",
+      "where": "frame065.webp",
+      "values": {},
+      "judged": 75
+     },
+     "verdict": "pass"
+    },
+    "sets_played_grey": {
+     "base": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "25 colour sets of 2+ colour filters; 75 of 75 frames shown in colour",
+      "judged": 75
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "25 colour sets of 2+ colour filters; 75 of 75 frames shown in colour",
+      "judged": 75
+     },
+     "verdict": "pass"
+    },
+    "view_hops": {
+     "base": {
+      "value": 0.0,
+      "limit": 1,
+      "ok": true,
+      "detail": "centred on its body in all 75 frames: the views do not jump"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 1,
+      "ok": true,
+      "detail": "centred on its body in all 75 frames: the views do not jump"
+     },
+     "verdict": "pass"
+    }
+   }
+  },
+  {
+   "name": "mutual162-titan-enceladus-movie",
+   "group": "hard",
+   "watch": "2012-03-12 Enceladus in front of Titan (162EN MUTUALEVE001): Titan fills the frame in its own orange, not Enceladus' grey (Sam 12-11, set_hues off the disk)",
+   "frame": "N1710205015_1",
+   "time": "2012-03-12T00:05:39",
+   "target": true,
+   "note": "",
+   "pictures": {
+    "evened000.webp": {
+     "base": {
+      "lit": 0.1021,
+      "clipped": 0.0,
+      "mean": 10.86,
+      "p99": 134.3,
+      "chroma": 1.07,
+      "detail": 0.1971,
+      "centre": [
+       13.5,
+       -94.2
+      ]
+     },
+     "cand": {
+      "lit": 0.1021,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 10.66,
+      "p99": 132.0,
+      "chroma": 17.93,
+      "detail": 0.1983,
+      "centre": [
+       13.5,
+       -94.0
+      ]
+     },
+     "diff": {
+      "max": 22,
+      "moved": 0.08297,
+      "mean": 1.191,
+      "at": [
+       416,
+       779
+      ]
+     },
+     "status": "changed"
+    },
+    "evened001.webp": {
+     "base": {
+      "lit": 0.1021,
+      "clipped": 0.0,
+      "mean": 10.86,
+      "p99": 134.3,
+      "chroma": 1.07,
+      "detail": 0.1971,
+      "centre": [
+       13.5,
+       -94.2
+      ]
+     },
+     "cand": {
+      "lit": 0.1021,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 10.66,
+      "p99": 132.0,
+      "chroma": 17.93,
+      "detail": 0.1983,
+      "centre": [
+       13.5,
+       -94.0
+      ]
+     },
+     "diff": {
+      "max": 22,
+      "moved": 0.08297,
+      "mean": 1.191,
+      "at": [
+       416,
+       779
+      ]
+     },
+     "status": "changed"
+    },
+    "evened002.webp": {
+     "base": {
+      "lit": 0.1446,
+      "clipped": 0.0,
+      "mean": 14.67,
+      "p99": 138.3,
+      "chroma": 1.06,
+      "detail": 0.1373,
+      "centre": [
+       108.5,
+       -77.3
+      ]
+     },
+     "cand": {
+      "lit": 0.1444,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 14.41,
+      "p99": 135.0,
+      "chroma": 17.82,
+      "detail": 0.1416,
+      "centre": [
+       108.6,
+       -77.2
+      ]
+     },
+     "diff": {
+      "max": 22,
+      "moved": 0.11405,
+      "mean": 1.606,
+      "at": [
+       421,
+       891
+      ]
+     },
+     "status": "changed"
+    },
+    "evened003.webp": {
+     "base": {
+      "lit": 0.1446,
+      "clipped": 0.0,
+      "mean": 14.67,
+      "p99": 138.3,
+      "chroma": 1.06,
+      "detail": 0.1373,
+      "centre": [
+       108.5,
+       -77.3
+      ]
+     },
+     "cand": {
+      "lit": 0.1444,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 14.41,
+      "p99": 135.0,
+      "chroma": 17.82,
+      "detail": 0.1416,
+      "centre": [
+       108.6,
+       -77.2
+      ]
+     },
+     "diff": {
+      "max": 22,
+      "moved": 0.11405,
+      "mean": 1.606,
+      "at": [
+       421,
+       891
+      ]
+     },
+     "status": "changed"
+    },
+    "evened004.webp": {
+     "base": {
+      "lit": 0.1446,
+      "clipped": 0.0,
+      "mean": 14.67,
+      "p99": 138.3,
+      "chroma": 1.06,
+      "detail": 0.1373,
+      "centre": [
+       108.5,
+       -77.3
+      ]
+     },
+     "cand": {
+      "lit": 0.1444,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 14.41,
+      "p99": 135.0,
+      "chroma": 17.82,
+      "detail": 0.1416,
+      "centre": [
+       108.6,
+       -77.2
+      ]
+     },
+     "diff": {
+      "max": 22,
+      "moved": 0.11405,
+      "mean": 1.606,
+      "at": [
+       421,
+       891
+      ]
+     },
+     "status": "changed"
+    },
+    "evened005.webp": {
+     "base": {
+      "lit": 0.1768,
+      "clipped": 0.0,
+      "mean": 16.82,
+      "p99": 141.3,
+      "chroma": 3.1,
+      "detail": 0.1316,
+      "centre": [
+       92.5,
+       -73.9
+      ]
+     },
+     "cand": {
+      "lit": 0.1772,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 16.51,
+      "p99": 138.0,
+      "chroma": 19.99,
+      "detail": 0.1364,
+      "centre": [
+       92.3,
+       -73.8
+      ]
+     },
+     "diff": {
+      "max": 24,
+      "moved": 0.12945,
+      "mean": 1.985,
+      "at": [
+       422,
+       798
+      ]
+     },
+     "status": "changed"
+    },
+    "evened006.webp": {
+     "base": {
+      "lit": 0.1768,
+      "clipped": 0.0,
+      "mean": 16.82,
+      "p99": 141.3,
+      "chroma": 3.1,
+      "detail": 0.1316,
+      "centre": [
+       92.5,
+       -73.9
+      ]
+     },
+     "cand": {
+      "lit": 0.1772,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 16.51,
+      "p99": 138.0,
+      "chroma": 19.99,
+      "detail": 0.1364,
+      "centre": [
+       92.3,
+       -73.8
+      ]
+     },
+     "diff": {
+      "max": 24,
+      "moved": 0.12945,
+      "mean": 1.985,
+      "at": [
+       422,
+       798
+      ]
+     },
+     "status": "changed"
+    },
+    "evened007.webp": {
+     "base": {
+      "lit": 0.1768,
+      "clipped": 0.0,
+      "mean": 16.82,
+      "p99": 141.3,
+      "chroma": 3.1,
+      "detail": 0.1316,
+      "centre": [
+       92.5,
+       -73.9
+      ]
+     },
+     "cand": {
+      "lit": 0.1772,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 16.51,
+      "p99": 138.0,
+      "chroma": 19.99,
+      "detail": 0.1364,
+      "centre": [
+       92.3,
+       -73.8
+      ]
+     },
+     "diff": {
+      "max": 24,
+      "moved": 0.12945,
+      "mean": 1.985,
+      "at": [
+       422,
+       798
+      ]
+     },
+     "status": "changed"
+    },
+    "evened008.webp": {
+     "base": {
+      "lit": 0.1728,
+      "clipped": 0.0,
+      "mean": 16.19,
+      "p99": 138.3,
+      "chroma": 2.71,
+      "detail": 0.1337,
+      "centre": [
+       31.6,
+       -77.3
+      ]
+     },
+     "cand": {
+      "lit": 0.1729,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 15.88,
+      "p99": 135.0,
+      "chroma": 20.2,
+      "detail": 0.1345,
+      "centre": [
+       31.6,
+       -77.3
+      ]
+     },
+     "diff": {
+      "max": 24,
+      "moved": 0.12477,
+      "mean": 1.979,
+      "at": [
+       417,
+       443
+      ]
+     },
+     "status": "changed"
+    },
+    "evened009.webp": {
+     "base": {
+      "lit": 0.1728,
+      "clipped": 0.0,
+      "mean": 16.19,
+      "p99": 138.3,
+      "chroma": 2.71,
+      "detail": 0.1337,
+      "centre": [
+       31.6,
+       -77.3
+      ]
+     },
+     "cand": {
+      "lit": 0.1729,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 15.88,
+      "p99": 135.0,
+      "chroma": 20.2,
+      "detail": 0.1345,
+      "centre": [
+       31.6,
+       -77.3
+      ]
+     },
+     "diff": {
+      "max": 24,
+      "moved": 0.12477,
+      "mean": 1.979,
+      "at": [
+       417,
+       443
+      ]
+     },
+     "status": "changed"
+    },
+    "evened010.webp": {
+     "base": {
+      "lit": 0.1728,
+      "clipped": 0.0,
+      "mean": 16.19,
+      "p99": 138.3,
+      "chroma": 2.71,
+      "detail": 0.1337,
+      "centre": [
+       31.6,
+       -77.3
+      ]
+     },
+     "cand": {
+      "lit": 0.1729,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 15.88,
+      "p99": 135.0,
+      "chroma": 20.2,
+      "detail": 0.1345,
+      "centre": [
+       31.6,
+       -77.3
+      ]
+     },
+     "diff": {
+      "max": 24,
+      "moved": 0.12477,
+      "mean": 1.979,
+      "at": [
+       417,
+       443
+      ]
+     },
+     "status": "changed"
+    },
+    "evened011.webp": {
+     "base": {
+      "lit": 0.1745,
+      "clipped": 0.0,
+      "mean": 17.32,
+      "p99": 144.0,
+      "chroma": 2.88,
+      "detail": 0.1289,
+      "centre": [
+       -30.9,
+       -76.7
+      ]
+     },
+     "cand": {
+      "lit": 0.1747,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 16.97,
+      "p99": 141.0,
+      "chroma": 20.28,
+      "detail": 0.1292,
+      "centre": [
+       -31.0,
+       -76.6
+      ]
+     },
+     "diff": {
+      "max": 24,
+      "moved": 0.13291,
+      "mean": 2.047,
+      "at": [
+       417,
+       450
+      ]
+     },
+     "status": "changed"
+    },
+    "evened012.webp": {
+     "base": {
+      "lit": 0.1745,
+      "clipped": 0.0,
+      "mean": 17.32,
+      "p99": 144.0,
+      "chroma": 2.88,
+      "detail": 0.1289,
+      "centre": [
+       -30.9,
+       -76.7
+      ]
+     },
+     "cand": {
+      "lit": 0.1747,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 16.97,
+      "p99": 141.0,
+      "chroma": 20.28,
+      "detail": 0.1292,
+      "centre": [
+       -31.0,
+       -76.6
+      ]
+     },
+     "diff": {
+      "max": 24,
+      "moved": 0.13291,
+      "mean": 2.047,
+      "at": [
+       417,
+       450
+      ]
+     },
+     "status": "changed"
+    },
+    "evened013.webp": {
+     "base": {
+      "lit": 0.1745,
+      "clipped": 0.0,
+      "mean": 17.32,
+      "p99": 144.0,
+      "chroma": 2.88,
+      "detail": 0.1289,
+      "centre": [
+       -30.9,
+       -76.7
+      ]
+     },
+     "cand": {
+      "lit": 0.1747,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 16.97,
+      "p99": 141.0,
+      "chroma": 20.28,
+      "detail": 0.1292,
+      "centre": [
+       -31.0,
+       -76.6
+      ]
+     },
+     "diff": {
+      "max": 24,
+      "moved": 0.13291,
+      "mean": 2.047,
+      "at": [
+       417,
+       450
+      ]
+     },
+     "status": "changed"
+    },
+    "evened014.webp": {
+     "base": {
+      "lit": 0.1806,
+      "clipped": 0.0,
+      "mean": 17.04,
+      "p99": 137.7,
+      "chroma": 3.15,
+      "detail": 0.1269,
+      "centre": [
+       -90.8,
+       -76.1
+      ]
+     },
+     "cand": {
+      "lit": 0.1808,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 16.76,
+      "p99": 135.0,
+      "chroma": 21.04,
+      "detail": 0.1318,
+      "centre": [
+       -90.7,
+       -76.0
+      ]
+     },
+     "diff": {
+      "max": 22,
+      "moved": 0.13422,
+      "mean": 2.047,
+      "at": [
+       419,
+       147
+      ]
+     },
+     "status": "changed"
+    },
+    "evened015.webp": {
+     "base": {
+      "lit": 0.1806,
+      "clipped": 0.0,
+      "mean": 17.04,
+      "p99": 137.7,
+      "chroma": 3.15,
+      "detail": 0.1269,
+      "centre": [
+       -90.8,
+       -76.1
+      ]
+     },
+     "cand": {
+      "lit": 0.1808,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 16.76,
+      "p99": 135.0,
+      "chroma": 21.04,
+      "detail": 0.1318,
+      "centre": [
+       -90.7,
+       -76.0
+      ]
+     },
+     "diff": {
+      "max": 22,
+      "moved": 0.13422,
+      "mean": 2.047,
+      "at": [
+       419,
+       147
+      ]
+     },
+     "status": "changed"
+    },
+    "evened016.webp": {
+     "base": {
+      "lit": 0.1806,
+      "clipped": 0.0,
+      "mean": 17.04,
+      "p99": 137.7,
+      "chroma": 3.15,
+      "detail": 0.1269,
+      "centre": [
+       -90.8,
+       -76.1
+      ]
+     },
+     "cand": {
+      "lit": 0.1808,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 16.76,
+      "p99": 135.0,
+      "chroma": 21.04,
+      "detail": 0.1318,
+      "centre": [
+       -90.7,
+       -76.0
+      ]
+     },
+     "diff": {
+      "max": 22,
+      "moved": 0.13422,
+      "mean": 2.047,
+      "at": [
+       419,
+       147
+      ]
+     },
+     "status": "changed"
+    },
+    "evened017.webp": {
+     "base": {
+      "lit": 0.1419,
+      "clipped": 0.0,
+      "mean": 13.69,
+      "p99": 135.0,
+      "chroma": 2.89,
+      "detail": 0.1511,
+      "centre": [
+       -50.9,
+       -89.2
+      ]
+     },
+     "cand": {
+      "lit": 0.1421,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 13.42,
+      "p99": 132.0,
+      "chroma": 19.95,
+      "detail": 0.1534,
+      "centre": [
+       -50.7,
+       -89.1
+      ]
+     },
+     "diff": {
+      "max": 23,
+      "moved": 0.10443,
+      "mean": 1.602,
+      "at": [
+       415,
+       101
+      ]
+     },
+     "status": "changed"
+    },
+    "evened018.webp": {
+     "base": {
+      "lit": 0.1419,
+      "clipped": 0.0,
+      "mean": 13.69,
+      "p99": 135.0,
+      "chroma": 2.89,
+      "detail": 0.1511,
+      "centre": [
+       -50.9,
+       -89.2
+      ]
+     },
+     "cand": {
+      "lit": 0.1421,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 13.42,
+      "p99": 132.0,
+      "chroma": 19.95,
+      "detail": 0.1534,
+      "centre": [
+       -50.7,
+       -89.1
+      ]
+     },
+     "diff": {
+      "max": 23,
+      "moved": 0.10443,
+      "mean": 1.602,
+      "at": [
+       415,
+       101
+      ]
+     },
+     "status": "changed"
+    },
+    "evened019.webp": {
+     "base": {
+      "lit": 0.1419,
+      "clipped": 0.0,
+      "mean": 13.69,
+      "p99": 135.0,
+      "chroma": 2.89,
+      "detail": 0.1511,
+      "centre": [
+       -50.9,
+       -89.2
+      ]
+     },
+     "cand": {
+      "lit": 0.1421,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 13.42,
+      "p99": 132.0,
+      "chroma": 19.95,
+      "detail": 0.1534,
+      "centre": [
+       -50.7,
+       -89.1
+      ]
+     },
+     "diff": {
+      "max": 23,
+      "moved": 0.10443,
+      "mean": 1.602,
+      "at": [
+       415,
+       101
+      ]
+     },
+     "status": "changed"
+    },
+    "evened020.webp": {
+     "base": {
+      "lit": 0.1114,
+      "clipped": 0.0,
+      "mean": 11.58,
+      "p99": 130.0,
+      "chroma": 3.36,
+      "detail": 0.1634,
+      "centre": [
+       8.9,
+       -96.8
+      ]
+     },
+     "cand": {
+      "lit": 0.1112,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 11.4,
+      "p99": 127.7,
+      "chroma": 19.01,
+      "detail": 0.1634,
+      "centre": [
+       9.0,
+       -96.7
+      ]
+     },
+     "diff": {
+      "max": 19,
+      "moved": 0.08707,
+      "mean": 1.153,
+      "at": [
+       415,
+       131
+      ]
+     },
+     "status": "changed"
+    },
+    "evened021.webp": {
+     "base": {
+      "lit": 0.1114,
+      "clipped": 0.0,
+      "mean": 11.58,
+      "p99": 130.0,
+      "chroma": 3.36,
+      "detail": 0.1634,
+      "centre": [
+       8.9,
+       -96.8
+      ]
+     },
+     "cand": {
+      "lit": 0.1112,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 11.4,
+      "p99": 127.7,
+      "chroma": 19.01,
+      "detail": 0.1634,
+      "centre": [
+       9.0,
+       -96.7
+      ]
+     },
+     "diff": {
+      "max": 19,
+      "moved": 0.08707,
+      "mean": 1.153,
+      "at": [
+       415,
+       131
+      ]
+     },
+     "status": "changed"
+    },
+    "evened022.webp": {
+     "base": {
+      "lit": 0.1114,
+      "clipped": 0.0,
+      "mean": 11.58,
+      "p99": 130.0,
+      "chroma": 3.36,
+      "detail": 0.1634,
+      "centre": [
+       8.9,
+       -96.8
+      ]
+     },
+     "cand": {
+      "lit": 0.1112,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 11.4,
+      "p99": 127.7,
+      "chroma": 19.01,
+      "detail": 0.1634,
+      "centre": [
+       9.0,
+       -96.7
+      ]
+     },
+     "diff": {
+      "max": 19,
+      "moved": 0.08707,
+      "mean": 1.153,
+      "at": [
+       415,
+       131
+      ]
+     },
+     "status": "changed"
+    },
+    "evened023.webp": {
+     "status": "identical"
+    },
+    "frame000.webp": {
+     "base": {
+      "lit": 0.1022,
+      "clipped": 0.0,
+      "mean": 11.31,
+      "p99": 140.0,
+      "chroma": 1.67,
+      "detail": 0.1913,
+      "centre": [
+       13.6,
+       -94.2
+      ]
+     },
+     "cand": {
+      "lit": 0.1022,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 11.11,
+      "p99": 137.0,
+      "chroma": 18.87,
+      "detail": 0.1959,
+      "centre": [
+       13.5,
+       -94.1
+      ]
+     },
+     "diff": {
+      "max": 22,
+      "moved": 0.08284,
+      "mean": 1.213,
+      "at": [
+       418,
+       901
+      ]
+     },
+     "status": "changed"
+    },
+    "frame001.webp": {
+     "base": {
+      "lit": 0.1022,
+      "clipped": 0.0,
+      "mean": 11.31,
+      "p99": 140.0,
+      "chroma": 1.67,
+      "detail": 0.1913,
+      "centre": [
+       13.6,
+       -94.2
+      ]
+     },
+     "cand": {
+      "lit": 0.1022,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 11.11,
+      "p99": 137.0,
+      "chroma": 18.87,
+      "detail": 0.1959,
+      "centre": [
+       13.5,
+       -94.1
+      ]
+     },
+     "diff": {
+      "max": 22,
+      "moved": 0.08284,
+      "mean": 1.213,
+      "at": [
+       418,
+       901
+      ]
+     },
+     "status": "changed"
+    },
+    "frame002.webp": {
+     "base": {
+      "lit": 0.1446,
+      "clipped": 0.0,
+      "mean": 14.67,
+      "p99": 138.3,
+      "chroma": 1.06,
+      "detail": 0.1373,
+      "centre": [
+       108.5,
+       -77.3
+      ]
+     },
+     "cand": {
+      "lit": 0.1444,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 14.41,
+      "p99": 135.0,
+      "chroma": 17.82,
+      "detail": 0.1416,
+      "centre": [
+       108.6,
+       -77.2
+      ]
+     },
+     "diff": {
+      "max": 22,
+      "moved": 0.11405,
+      "mean": 1.606,
+      "at": [
+       421,
+       891
+      ]
+     },
+     "status": "changed"
+    },
+    "frame003.webp": {
+     "base": {
+      "lit": 0.1446,
+      "clipped": 0.0,
+      "mean": 14.67,
+      "p99": 138.3,
+      "chroma": 1.06,
+      "detail": 0.1373,
+      "centre": [
+       108.5,
+       -77.3
+      ]
+     },
+     "cand": {
+      "lit": 0.1444,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 14.41,
+      "p99": 135.0,
+      "chroma": 17.82,
+      "detail": 0.1416,
+      "centre": [
+       108.6,
+       -77.2
+      ]
+     },
+     "diff": {
+      "max": 22,
+      "moved": 0.11405,
+      "mean": 1.606,
+      "at": [
+       421,
+       891
+      ]
+     },
+     "status": "changed"
+    },
+    "frame004.webp": {
+     "base": {
+      "lit": 0.1446,
+      "clipped": 0.0,
+      "mean": 14.67,
+      "p99": 138.3,
+      "chroma": 1.06,
+      "detail": 0.1373,
+      "centre": [
+       108.5,
+       -77.3
+      ]
+     },
+     "cand": {
+      "lit": 0.1444,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 14.41,
+      "p99": 135.0,
+      "chroma": 17.82,
+      "detail": 0.1416,
+      "centre": [
+       108.6,
+       -77.2
+      ]
+     },
+     "diff": {
+      "max": 22,
+      "moved": 0.11405,
+      "mean": 1.606,
+      "at": [
+       421,
+       891
+      ]
+     },
+     "status": "changed"
+    },
+    "frame005.webp": {
+     "base": {
+      "lit": 0.1772,
+      "clipped": 0.0,
+      "mean": 16.5,
+      "p99": 138.0,
+      "chroma": 3.09,
+      "detail": 0.1333,
+      "centre": [
+       92.5,
+       -73.9
+      ]
+     },
+     "cand": {
+      "lit": 0.1773,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 16.17,
+      "p99": 135.0,
+      "chroma": 19.5,
+      "detail": 0.1333,
+      "centre": [
+       92.4,
+       -73.7
+      ]
+     },
+     "diff": {
+      "max": 23,
+      "moved": 0.12745,
+      "mean": 1.958,
+      "at": [
+       422,
+       777
+      ]
+     },
+     "status": "changed"
+    },
+    "frame006.webp": {
+     "base": {
+      "lit": 0.1772,
+      "clipped": 0.0,
+      "mean": 16.5,
+      "p99": 138.0,
+      "chroma": 3.09,
+      "detail": 0.1333,
+      "centre": [
+       92.5,
+       -73.9
+      ]
+     },
+     "cand": {
+      "lit": 0.1773,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 16.17,
+      "p99": 135.0,
+      "chroma": 19.5,
+      "detail": 0.1333,
+      "centre": [
+       92.4,
+       -73.7
+      ]
+     },
+     "diff": {
+      "max": 23,
+      "moved": 0.12745,
+      "mean": 1.958,
+      "at": [
+       422,
+       777
+      ]
+     },
+     "status": "changed"
+    },
+    "frame007.webp": {
+     "base": {
+      "lit": 0.1772,
+      "clipped": 0.0,
+      "mean": 16.5,
+      "p99": 138.0,
+      "chroma": 3.09,
+      "detail": 0.1333,
+      "centre": [
+       92.5,
+       -73.9
+      ]
+     },
+     "cand": {
+      "lit": 0.1773,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 16.17,
+      "p99": 135.0,
+      "chroma": 19.5,
+      "detail": 0.1333,
+      "centre": [
+       92.4,
+       -73.7
+      ]
+     },
+     "diff": {
+      "max": 23,
+      "moved": 0.12745,
+      "mean": 1.958,
+      "at": [
+       422,
+       777
+      ]
+     },
+     "status": "changed"
+    },
+    "frame008.webp": {
+     "base": {
+      "lit": 0.1728,
+      "clipped": 0.0,
+      "mean": 15.94,
+      "p99": 136.0,
+      "chroma": 2.62,
+      "detail": 0.1325,
+      "centre": [
+       31.7,
+       -77.3
+      ]
+     },
+     "cand": {
+      "lit": 0.1729,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 15.64,
+      "p99": 132.3,
+      "chroma": 19.88,
+      "detail": 0.1332,
+      "centre": [
+       31.6,
+       -77.2
+      ]
+     },
+     "diff": {
+      "max": 24,
+      "moved": 0.12292,
+      "mean": 1.947,
+      "at": [
+       420,
+       515
+      ]
+     },
+     "status": "changed"
+    },
+    "frame009.webp": {
+     "base": {
+      "lit": 0.1728,
+      "clipped": 0.0,
+      "mean": 15.94,
+      "p99": 136.0,
+      "chroma": 2.62,
+      "detail": 0.1325,
+      "centre": [
+       31.7,
+       -77.3
+      ]
+     },
+     "cand": {
+      "lit": 0.1729,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 15.64,
+      "p99": 132.3,
+      "chroma": 19.88,
+      "detail": 0.1332,
+      "centre": [
+       31.6,
+       -77.2
+      ]
+     },
+     "diff": {
+      "max": 24,
+      "moved": 0.12292,
+      "mean": 1.947,
+      "at": [
+       420,
+       515
+      ]
+     },
+     "status": "changed"
+    },
+    "frame010.webp": {
+     "base": {
+      "lit": 0.1728,
+      "clipped": 0.0,
+      "mean": 15.94,
+      "p99": 136.0,
+      "chroma": 2.62,
+      "detail": 0.1325,
+      "centre": [
+       31.7,
+       -77.3
+      ]
+     },
+     "cand": {
+      "lit": 0.1729,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 15.64,
+      "p99": 132.3,
+      "chroma": 19.88,
+      "detail": 0.1332,
+      "centre": [
+       31.6,
+       -77.2
+      ]
+     },
+     "diff": {
+      "max": 24,
+      "moved": 0.12292,
+      "mean": 1.947,
+      "at": [
+       420,
+       515
+      ]
+     },
+     "status": "changed"
+    },
+    "frame011.webp": {
+     "base": {
+      "lit": 0.1736,
+      "clipped": 0.0,
+      "mean": 16.33,
+      "p99": 136.0,
+      "chroma": 2.89,
+      "detail": 0.1288,
+      "centre": [
+       -30.9,
+       -76.7
+      ]
+     },
+     "cand": {
+      "lit": 0.1737,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 16.02,
+      "p99": 133.0,
+      "chroma": 19.15,
+      "detail": 0.1344,
+      "centre": [
+       -30.9,
+       -76.7
+      ]
+     },
+     "diff": {
+      "max": 23,
+      "moved": 0.12703,
+      "mean": 1.875,
+      "at": [
+       417,
+       280
+      ]
+     },
+     "status": "changed"
+    },
+    "frame012.webp": {
+     "base": {
+      "lit": 0.1736,
+      "clipped": 0.0,
+      "mean": 16.33,
+      "p99": 136.0,
+      "chroma": 2.89,
+      "detail": 0.1288,
+      "centre": [
+       -30.9,
+       -76.7
+      ]
+     },
+     "cand": {
+      "lit": 0.1737,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 16.02,
+      "p99": 133.0,
+      "chroma": 19.15,
+      "detail": 0.1344,
+      "centre": [
+       -30.9,
+       -76.7
+      ]
+     },
+     "diff": {
+      "max": 23,
+      "moved": 0.12703,
+      "mean": 1.875,
+      "at": [
+       417,
+       280
+      ]
+     },
+     "status": "changed"
+    },
+    "frame013.webp": {
+     "base": {
+      "lit": 0.1736,
+      "clipped": 0.0,
+      "mean": 16.33,
+      "p99": 136.0,
+      "chroma": 2.89,
+      "detail": 0.1288,
+      "centre": [
+       -30.9,
+       -76.7
+      ]
+     },
+     "cand": {
+      "lit": 0.1737,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 16.02,
+      "p99": 133.0,
+      "chroma": 19.15,
+      "detail": 0.1344,
+      "centre": [
+       -30.9,
+       -76.7
+      ]
+     },
+     "diff": {
+      "max": 23,
+      "moved": 0.12703,
+      "mean": 1.875,
+      "at": [
+       417,
+       280
+      ]
+     },
+     "status": "changed"
+    },
+    "frame014.webp": {
+     "base": {
+      "lit": 0.1807,
+      "clipped": 0.0,
+      "mean": 16.69,
+      "p99": 134.3,
+      "chroma": 3.18,
+      "detail": 0.1279,
+      "centre": [
+       -90.8,
+       -76.1
+      ]
+     },
+     "cand": {
+      "lit": 0.1808,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 16.41,
+      "p99": 132.3,
+      "chroma": 20.49,
+      "detail": 0.126,
+      "centre": [
+       -90.8,
+       -76.0
+      ]
+     },
+     "diff": {
+      "max": 23,
+      "moved": 0.13187,
+      "mean": 1.988,
+      "at": [
+       414,
+       65
+      ]
+     },
+     "status": "changed"
+    },
+    "frame015.webp": {
+     "base": {
+      "lit": 0.1807,
+      "clipped": 0.0,
+      "mean": 16.69,
+      "p99": 134.3,
+      "chroma": 3.18,
+      "detail": 0.1279,
+      "centre": [
+       -90.8,
+       -76.1
+      ]
+     },
+     "cand": {
+      "lit": 0.1808,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 16.41,
+      "p99": 132.3,
+      "chroma": 20.49,
+      "detail": 0.126,
+      "centre": [
+       -90.8,
+       -76.0
+      ]
+     },
+     "diff": {
+      "max": 23,
+      "moved": 0.13187,
+      "mean": 1.988,
+      "at": [
+       414,
+       65
+      ]
+     },
+     "status": "changed"
+    },
+    "frame016.webp": {
+     "base": {
+      "lit": 0.1807,
+      "clipped": 0.0,
+      "mean": 16.69,
+      "p99": 134.3,
+      "chroma": 3.18,
+      "detail": 0.1279,
+      "centre": [
+       -90.8,
+       -76.1
+      ]
+     },
+     "cand": {
+      "lit": 0.1808,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 16.41,
+      "p99": 132.3,
+      "chroma": 20.49,
+      "detail": 0.126,
+      "centre": [
+       -90.8,
+       -76.0
+      ]
+     },
+     "diff": {
+      "max": 23,
+      "moved": 0.13187,
+      "mean": 1.988,
+      "at": [
+       414,
+       65
+      ]
+     },
+     "status": "changed"
+    },
+    "frame017.webp": {
+     "base": {
+      "lit": 0.1421,
+      "clipped": 0.0,
+      "mean": 13.57,
+      "p99": 133.7,
+      "chroma": 2.86,
+      "detail": 0.1509,
+      "centre": [
+       -50.7,
+       -89.2
+      ]
+     },
+     "cand": {
+      "lit": 0.1422,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 13.3,
+      "p99": 131.0,
+      "chroma": 19.61,
+      "detail": 0.155,
+      "centre": [
+       -50.6,
+       -89.1
+      ]
+     },
+     "diff": {
+      "max": 21,
+      "moved": 0.10361,
+      "mean": 1.6,
+      "at": [
+       415,
+       107
+      ]
+     },
+     "status": "changed"
+    },
+    "frame018.webp": {
+     "base": {
+      "lit": 0.1421,
+      "clipped": 0.0,
+      "mean": 13.57,
+      "p99": 133.7,
+      "chroma": 2.86,
+      "detail": 0.1509,
+      "centre": [
+       -50.7,
+       -89.2
+      ]
+     },
+     "cand": {
+      "lit": 0.1422,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 13.3,
+      "p99": 131.0,
+      "chroma": 19.61,
+      "detail": 0.155,
+      "centre": [
+       -50.6,
+       -89.1
+      ]
+     },
+     "diff": {
+      "max": 21,
+      "moved": 0.10361,
+      "mean": 1.6,
+      "at": [
+       415,
+       107
+      ]
+     },
+     "status": "changed"
+    },
+    "frame019.webp": {
+     "base": {
+      "lit": 0.1421,
+      "clipped": 0.0,
+      "mean": 13.57,
+      "p99": 133.7,
+      "chroma": 2.86,
+      "detail": 0.1509,
+      "centre": [
+       -50.7,
+       -89.2
+      ]
+     },
+     "cand": {
+      "lit": 0.1422,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 13.3,
+      "p99": 131.0,
+      "chroma": 19.61,
+      "detail": 0.155,
+      "centre": [
+       -50.6,
+       -89.1
+      ]
+     },
+     "diff": {
+      "max": 21,
+      "moved": 0.10361,
+      "mean": 1.6,
+      "at": [
+       415,
+       107
+      ]
+     },
+     "status": "changed"
+    },
+    "frame020.webp": {
+     "base": {
+      "lit": 0.1114,
+      "clipped": 0.0,
+      "mean": 12.09,
+      "p99": 135.0,
+      "chroma": 3.34,
+      "detail": 0.1592,
+      "centre": [
+       8.8,
+       -96.8
+      ]
+     },
+     "cand": {
+      "lit": 0.1112,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 11.89,
+      "p99": 133.3,
+      "chroma": 19.76,
+      "detail": 0.1611,
+      "centre": [
+       8.6,
+       -96.6
+      ]
+     },
+     "diff": {
+      "max": 20,
+      "moved": 0.09213,
+      "mean": 1.225,
+      "at": [
+       416,
+       311
+      ]
+     },
+     "status": "changed"
+    },
+    "frame021.webp": {
+     "base": {
+      "lit": 0.1114,
+      "clipped": 0.0,
+      "mean": 12.09,
+      "p99": 135.0,
+      "chroma": 3.34,
+      "detail": 0.1592,
+      "centre": [
+       8.8,
+       -96.8
+      ]
+     },
+     "cand": {
+      "lit": 0.1112,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 11.89,
+      "p99": 133.3,
+      "chroma": 19.76,
+      "detail": 0.1611,
+      "centre": [
+       8.6,
+       -96.6
+      ]
+     },
+     "diff": {
+      "max": 20,
+      "moved": 0.09213,
+      "mean": 1.225,
+      "at": [
+       416,
+       311
+      ]
+     },
+     "status": "changed"
+    },
+    "frame022.webp": {
+     "base": {
+      "lit": 0.1114,
+      "clipped": 0.0,
+      "mean": 12.09,
+      "p99": 135.0,
+      "chroma": 3.34,
+      "detail": 0.1592,
+      "centre": [
+       8.8,
+       -96.8
+      ]
+     },
+     "cand": {
+      "lit": 0.1112,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 11.89,
+      "p99": 133.3,
+      "chroma": 19.76,
+      "detail": 0.1611,
+      "centre": [
+       8.6,
+       -96.6
+      ]
+     },
+     "diff": {
+      "max": 20,
+      "moved": 0.09213,
+      "mean": 1.225,
+      "at": [
+       416,
+       311
+      ]
+     },
+     "status": "changed"
+    },
+    "frame023.webp": {
+     "status": "identical"
+    }
+   },
+   "seconds": [
+    183.7,
+    142.0
+   ],
+   "seam_missing": [],
+   "pass": [
+    "ENCELADUS_ISS_162EN_MUTUALEVE001_PRIME_N_0",
+    "ENCELADUS_ISS_162EN_MUTUALEVE001_PRIME_N_0"
+   ],
+   "sheet": "sheets/mutual162-titan-enceladus-movie.jpg",
+   "changed": [
+    "evened000.webp",
+    "evened001.webp",
+    "evened002.webp",
+    "evened003.webp",
+    "evened004.webp",
+    "evened005.webp",
+    "evened006.webp",
+    "evened007.webp",
+    "evened008.webp",
+    "evened009.webp",
+    "evened010.webp",
+    "evened011.webp",
+    "evened012.webp",
+    "evened013.webp",
+    "evened014.webp",
+    "evened015.webp",
+    "evened016.webp",
+    "evened017.webp",
+    "evened018.webp",
+    "evened019.webp",
+    "evened020.webp",
+    "evened021.webp",
+    "evened022.webp",
+    "frame000.webp",
+    "frame001.webp",
+    "frame002.webp",
+    "frame003.webp",
+    "frame004.webp",
+    "frame005.webp",
+    "frame006.webp",
+    "frame007.webp",
+    "frame008.webp",
+    "frame009.webp",
+    "frame010.webp",
+    "frame011.webp",
+    "frame012.webp",
+    "frame013.webp",
+    "frame014.webp",
+    "frame015.webp",
+    "frame016.webp",
+    "frame017.webp",
+    "frame018.webp",
+    "frame019.webp",
+    "frame020.webp",
+    "frame021.webp",
+    "frame022.webp"
+   ],
+   "of": 48,
+   "worse": {},
+   "status": "changed",
+   "checks": {
+    "channel_registration": {
+     "base": {
+      "value": 0.18,
+      "limit": 0.7,
+      "ok": true,
+      "detail": "red or blue channel off green: p90 0.18 px, largest 0.34 px (24 colour frames)",
+      "where": "frame023.webp",
+      "values": {}
+     },
+     "cand": {
+      "value": 0.557,
+      "limit": 0.7,
+      "ok": true,
+      "detail": "red or blue channel off green: p90 0.56 px, largest 0.59 px (24 colour frames)",
+      "where": "frame008.webp",
+      "values": {}
+     },
+     "verdict": "pass"
+    },
+    "full_banding": {
+     "base": {
+      "value": 0.0,
+      "limit": 1.0,
+      "ok": true,
+      "detail": "Full sky banding up to 0.00 levels where Processed has black sky (0 of 16 frames over 1.0)",
+      "where": "frame023.webp",
+      "values": {
+       "frame000.webp": 0.0,
+       "frame002.webp": 0.0,
+       "frame003.webp": 0.0,
+       "frame005.webp": 0.0,
+       "frame006.webp": 0.0,
+       "frame008.webp": 0.0,
+       "frame009.webp": 0.0,
+       "frame011.webp": 0.0,
+       "frame012.webp": 0.0,
+       "frame014.webp": 0.0,
+       "frame015.webp": 0.0,
+       "frame017.webp": 0.0,
+       "frame018.webp": 0.0,
+       "frame020.webp": 0.0,
+       "frame021.webp": 0.0,
+       "frame023.webp": 0.0
+      },
+      "judged": 16
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 1.0,
+      "ok": true,
+      "detail": "Full sky banding up to 0.00 levels where Processed has black sky (0 of 16 frames over 1.0)",
+      "where": "frame023.webp",
+      "values": {
+       "frame000.webp": 0.0,
+       "frame002.webp": 0.0,
+       "frame003.webp": 0.0,
+       "frame005.webp": 0.0,
+       "frame006.webp": 0.0,
+       "frame008.webp": 0.0,
+       "frame009.webp": 0.0,
+       "frame011.webp": 0.0,
+       "frame012.webp": 0.0,
+       "frame014.webp": 0.0,
+       "frame015.webp": 0.0,
+       "frame017.webp": 0.0,
+       "frame018.webp": 0.0,
+       "frame020.webp": 0.0,
+       "frame021.webp": 0.0,
+       "frame023.webp": 0.0
+      },
+      "judged": 16
+     },
+     "verdict": "pass"
+    },
+    "full_black": {
+     "base": {
+      "value": -2.26,
+      "limit": 20.0,
+      "ok": true,
+      "detail": "black sky lost at Full: up to -2 points (79% of frame011.webp black at Processed, 81% at Full; 0 of 16 frames over 20)",
+      "where": "frame011.webp",
+      "values": {
+       "frame000.webp": -3.0,
+       "frame002.webp": -2.9,
+       "frame003.webp": -2.9,
+       "frame005.webp": -2.4,
+       "frame006.webp": -2.4,
+       "frame008.webp": -2.4,
+       "frame009.webp": -2.4,
+       "frame011.webp": -2.3,
+       "frame012.webp": -2.3,
+       "frame014.webp": -2.4,
+       "frame015.webp": -2.4,
+       "frame017.webp": -2.6,
+       "frame018.webp": -2.6,
+       "frame020.webp": -3.0,
+       "frame021.webp": -3.0,
+       "frame023.webp": -3.1
+      },
+      "judged": 16
+     },
+     "cand": {
+      "value": -2.25,
+      "limit": 20.0,
+      "ok": true,
+      "detail": "black sky lost at Full: up to -2 points (79% of frame011.webp black at Processed, 81% at Full; 0 of 16 frames over 20)",
+      "where": "frame011.webp",
+      "values": {
+       "frame000.webp": -3.0,
+       "frame002.webp": -2.9,
+       "frame003.webp": -2.9,
+       "frame005.webp": -2.3,
+       "frame006.webp": -2.3,
+       "frame008.webp": -2.4,
+       "frame009.webp": -2.4,
+       "frame011.webp": -2.3,
+       "frame012.webp": -2.3,
+       "frame014.webp": -2.4,
+       "frame015.webp": -2.4,
+       "frame017.webp": -2.5,
+       "frame018.webp": -2.5,
+       "frame020.webp": -3.0,
+       "frame021.webp": -3.0,
+       "frame023.webp": -3.1
+      },
+      "judged": 16
+     },
+     "verdict": "pass"
+    },
+    "full_own_black": {
+     "base": {
+      "value": 0.0,
+      "limit": 3.0,
+      "ok": true,
+      "detail": "no tile drew a black of its own"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 3.0,
+      "ok": true,
+      "detail": "no tile drew a black of its own"
+     },
+     "verdict": "pass"
+    },
+    "odd_frame": {
+     "base": {
+      "value": 2.0363,
+      "limit": 4.0,
+      "ok": true,
+      "detail": "worst 2.0 at frame002.webp (0 of 7 frames over 4.0)",
+      "where": "frame002.webp",
+      "values": {}
+     },
+     "cand": {
+      "value": 2.0439,
+      "limit": 4.0,
+      "ok": true,
+      "detail": "worst 2.0 at frame002.webp (0 of 7 frames over 4.0)",
+      "where": "frame002.webp",
+      "values": {}
+     },
+     "verdict": "pass"
+    },
+    "pointing_creep": {
+     "base": {
+      "value": 0.0,
+      "limit": 5.0,
+      "ok": true,
+      "detail": "largest snap back after a slide: 0.0 px (0 over 5 px)"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 5.0,
+      "ok": true,
+      "detail": "largest snap back after a slide: 0.0 px (0 over 5 px)"
+     },
+     "verdict": "pass"
+    },
+    "pointing_jitter": {
+     "base": {
+      "value": 0.1237,
+      "limit": 3.0,
+      "ok": true,
+      "detail": "frame-to-frame jump past the movie's own motion: p90 0.1 px, largest 0.2 px (23 pairs)",
+      "where": "frame002.webp",
+      "values": {}
+     },
+     "cand": {
+      "value": 0.0934,
+      "limit": 3.0,
+      "ok": true,
+      "detail": "frame-to-frame jump past the movie's own motion: p90 0.1 px, largest 0.2 px (23 pairs)",
+      "where": "frame002.webp",
+      "values": {}
+     },
+     "verdict": "pass"
+    },
+    "pointing_sources": {
+     "base": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 24 frames at SPICE's raw pointing, 0 on SPICE's step among frames the pictures place; 24 placed by the pictures, 0 on the smoothed path (stabilized by default)"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 24 frames at SPICE's raw pointing, 0 on SPICE's step among frames the pictures place; 24 placed by the pictures, 0 on the smoothed path (stabilized by default)"
+     },
+     "verdict": "pass"
+    },
+    "repeat_frames": {
+     "base": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 9 played frames repeat the picture before (by the commit's movie_shown)"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 9 played frames repeat the picture before (by the commit's movie_shown)"
+     },
+     "verdict": "pass"
+    },
+    "scene_bright": {
+     "base": {
+      "value": 0.0,
+      "limit": 0.25,
+      "ok": true,
+      "detail": "0 of 12 sampled frames far brighter than their stills",
+      "values": {},
+      "judged": 12
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0.25,
+      "ok": true,
+      "detail": "0 of 12 sampled frames far brighter than their stills",
+      "values": {},
+      "judged": 12
+     },
+     "verdict": "pass"
+    },
+    "scene_dark": {
+     "base": {
+      "value": 0.0,
+      "limit": 0.25,
+      "ok": true,
+      "detail": "0 of 12 sampled frames far darker than their stills",
+      "values": {},
+      "judged": 12
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0.25,
+      "ok": true,
+      "detail": "0 of 12 sampled frames far darker than their stills",
+      "values": {},
+      "judged": 12
+     },
+     "verdict": "pass"
+    },
+    "sets_played_grey": {
+     "base": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "8 colour sets of 2+ colour filters; 24 of 24 frames shown in colour",
+      "judged": 24
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "8 colour sets of 2+ colour filters; 24 of 24 frames shown in colour",
+      "judged": 24
+     },
+     "verdict": "pass"
+    },
+    "tint_off_body": {
+     "base": {
+      "value": 0.1274,
+      "limit": 0.05,
+      "ok": false,
+      "detail": "drawn hue off the set's off-disk hue, worst 0.127 at frame008.webp (23 of 23 over 0.05)",
+      "where": "frame008.webp",
+      "values": {
+       "frame000.webp": 0.1132,
+       "frame001.webp": 0.1132,
+       "frame002.webp": 0.1132,
+       "frame003.webp": 0.1132,
+       "frame004.webp": 0.1132,
+       "frame005.webp": 0.1231,
+       "frame006.webp": 0.1231,
+       "frame007.webp": 0.1231,
+       "frame008.webp": 0.1274,
+       "frame009.webp": 0.1274,
+       "frame010.webp": 0.1274,
+       "frame011.webp": 0.1213,
+       "frame012.webp": 0.1213,
+       "frame013.webp": 0.1213,
+       "frame014.webp": 0.1181,
+       "frame015.webp": 0.1181,
+       "frame016.webp": 0.1181,
+       "frame017.webp": 0.1214,
+       "frame018.webp": 0.1214,
+       "frame019.webp": 0.1214,
+       "frame020.webp": 0.1042,
+       "frame021.webp": 0.1042,
+       "frame022.webp": 0.1042
+      },
+      "judged": 23
+     },
+     "cand": {
+      "value": 0.0044,
+      "limit": 0.05,
+      "ok": true,
+      "detail": "drawn hue off the set's off-disk hue, worst 0.004 at frame005.webp (0 of 23 over 0.05)",
+      "where": "frame005.webp",
+      "values": {},
+      "judged": 23
+     },
+     "verdict": "fixed"
+    },
+    "view_hops": {
+     "base": {
+      "value": 0.0,
+      "limit": 1,
+      "ok": true,
+      "detail": "centred on its body in all 24 frames: the views do not jump"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 1,
+      "ok": true,
+      "detail": "centred on its body in all 24 frames: the views do not jump"
+     },
+     "verdict": "pass"
+    }
+   }
+  },
+  {
+   "name": "mutual128-dione-titan-movie",
+   "group": "hard",
+   "watch": "2012 Dione in front of Titan (128DI MUTUALEVE001): Titan in its own colour behind a grey Dione",
+   "frame": "N1647091889_1",
+   "time": "2010-03-12T12:47:09",
+   "target": true,
+   "note": "",
+   "pictures": {
+    "evened000.webp": {
+     "base": {
+      "lit": 0.0363,
+      "clipped": 0.0,
+      "mean": 3.67,
+      "p99": 163.0,
+      "chroma": 6.1,
+      "detail": 0.1127,
+      "centre": [
+       269.9,
+       -130.5
+      ]
+     },
+     "cand": {
+      "lit": 0.0363,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 3.59,
+      "p99": 159.3,
+      "chroma": 31.74,
+      "detail": 0.1155,
+      "centre": [
+       269.6,
+       -130.3
+      ]
+     },
+     "diff": {
+      "max": 49,
+      "moved": 0.02217,
+      "mean": 0.677,
+      "at": [
+       377,
+       775
+      ]
+     },
+     "status": "changed"
+    },
+    "evened001.webp": {
+     "base": {
+      "lit": 0.0363,
+      "clipped": 0.0,
+      "mean": 3.67,
+      "p99": 163.0,
+      "chroma": 6.1,
+      "detail": 0.1127,
+      "centre": [
+       269.9,
+       -130.5
+      ]
+     },
+     "cand": {
+      "lit": 0.0363,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 3.59,
+      "p99": 159.3,
+      "chroma": 31.74,
+      "detail": 0.1155,
+      "centre": [
+       269.6,
+       -130.3
+      ]
+     },
+     "diff": {
+      "max": 49,
+      "moved": 0.02217,
+      "mean": 0.677,
+      "at": [
+       377,
+       775
+      ]
+     },
+     "status": "changed"
+    },
+    "evened002.webp": {
+     "base": {
+      "lit": 0.037,
+      "clipped": 0.0,
+      "mean": 3.7,
+      "p99": 163.7,
+      "chroma": 6.26,
+      "detail": 0.1156,
+      "centre": [
+       207.4,
+       -139.5
+      ]
+     },
+     "cand": {
+      "lit": 0.037,
+      "clipped": 0.00025,
+      "crushed": 0.0,
+      "mean": 3.63,
+      "p99": 159.3,
+      "chroma": 32.06,
+      "detail": 0.1175,
+      "centre": [
+       207.1,
+       -139.3
+      ]
+     },
+     "diff": {
+      "max": 50,
+      "moved": 0.02263,
+      "mean": 0.69,
+      "at": [
+       367,
+       708
+      ]
+     },
+     "status": "changed"
+    },
+    "evened003.webp": {
+     "base": {
+      "lit": 0.037,
+      "clipped": 0.0,
+      "mean": 3.7,
+      "p99": 163.7,
+      "chroma": 6.26,
+      "detail": 0.1156,
+      "centre": [
+       207.4,
+       -139.5
+      ]
+     },
+     "cand": {
+      "lit": 0.037,
+      "clipped": 0.00025,
+      "crushed": 0.0,
+      "mean": 3.63,
+      "p99": 159.3,
+      "chroma": 32.06,
+      "detail": 0.1175,
+      "centre": [
+       207.1,
+       -139.3
+      ]
+     },
+     "diff": {
+      "max": 50,
+      "moved": 0.02263,
+      "mean": 0.69,
+      "at": [
+       367,
+       708
+      ]
+     },
+     "status": "changed"
+    },
+    "evened004.webp": {
+     "base": {
+      "lit": 0.037,
+      "clipped": 0.0,
+      "mean": 3.7,
+      "p99": 163.7,
+      "chroma": 6.26,
+      "detail": 0.1156,
+      "centre": [
+       207.4,
+       -139.5
+      ]
+     },
+     "cand": {
+      "lit": 0.037,
+      "clipped": 0.00025,
+      "crushed": 0.0,
+      "mean": 3.63,
+      "p99": 159.3,
+      "chroma": 32.06,
+      "detail": 0.1175,
+      "centre": [
+       207.1,
+       -139.3
+      ]
+     },
+     "diff": {
+      "max": 50,
+      "moved": 0.02263,
+      "mean": 0.69,
+      "at": [
+       367,
+       708
+      ]
+     },
+     "status": "changed"
+    },
+    "evened005.webp": {
+     "base": {
+      "lit": 0.0293,
+      "clipped": 0.0,
+      "mean": 1.22,
+      "p99": 50.0,
+      "chroma": 2.47,
+      "detail": 0.1745,
+      "centre": [
+       116.4,
+       -138.7
+      ]
+     },
+     "cand": {
+      "lit": 0.0293,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 1.2,
+      "p99": 48.7,
+      "chroma": 12.85,
+      "detail": 0.1814,
+      "centre": [
+       116.1,
+       -138.5
+      ]
+     },
+     "diff": {
+      "max": 18,
+      "moved": 0.00976,
+      "mean": 0.21,
+      "at": [
+       278,
+       649
+      ]
+     },
+     "status": "changed"
+    },
+    "evened006.webp": {
+     "base": {
+      "lit": 0.0293,
+      "clipped": 0.0,
+      "mean": 1.22,
+      "p99": 50.0,
+      "chroma": 2.47,
+      "detail": 0.1745,
+      "centre": [
+       116.4,
+       -138.7
+      ]
+     },
+     "cand": {
+      "lit": 0.0293,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 1.2,
+      "p99": 48.7,
+      "chroma": 12.85,
+      "detail": 0.1814,
+      "centre": [
+       116.1,
+       -138.5
+      ]
+     },
+     "diff": {
+      "max": 18,
+      "moved": 0.00976,
+      "mean": 0.21,
+      "at": [
+       278,
+       649
+      ]
+     },
+     "status": "changed"
+    },
+    "evened007.webp": {
+     "base": {
+      "lit": 0.0293,
+      "clipped": 0.0,
+      "mean": 1.22,
+      "p99": 50.0,
+      "chroma": 2.47,
+      "detail": 0.1745,
+      "centre": [
+       116.4,
+       -138.7
+      ]
+     },
+     "cand": {
+      "lit": 0.0293,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 1.2,
+      "p99": 48.7,
+      "chroma": 12.85,
+      "detail": 0.1814,
+      "centre": [
+       116.1,
+       -138.5
+      ]
+     },
+     "diff": {
+      "max": 18,
+      "moved": 0.00976,
+      "mean": 0.21,
+      "at": [
+       278,
+       649
+      ]
+     },
+     "status": "changed"
+    },
+    "evened008.webp": {
+     "base": {
+      "lit": 0.0383,
+      "clipped": 0.0,
+      "mean": 3.85,
+      "p99": 167.7,
+      "chroma": 5.22,
+      "detail": 0.1159,
+      "centre": [
+       46.3,
+       -138.0
+      ]
+     },
+     "cand": {
+      "lit": 0.0382,
+      "clipped": 8e-05,
+      "crushed": 0.0,
+      "mean": 3.78,
+      "p99": 164.7,
+      "chroma": 25.89,
+      "detail": 0.1182,
+      "centre": [
+       46.2,
+       -137.8
+      ]
+     },
+     "diff": {
+      "max": 37,
+      "moved": 0.0207,
+      "mean": 0.508,
+      "at": [
+       371,
+       537
+      ]
+     },
+     "status": "changed"
+    },
+    "evened009.webp": {
+     "base": {
+      "lit": 0.0383,
+      "clipped": 0.0,
+      "mean": 3.85,
+      "p99": 167.7,
+      "chroma": 5.22,
+      "detail": 0.1159,
+      "centre": [
+       46.3,
+       -138.0
+      ]
+     },
+     "cand": {
+      "lit": 0.0382,
+      "clipped": 8e-05,
+      "crushed": 0.0,
+      "mean": 3.78,
+      "p99": 164.7,
+      "chroma": 25.89,
+      "detail": 0.1182,
+      "centre": [
+       46.2,
+       -137.8
+      ]
+     },
+     "diff": {
+      "max": 37,
+      "moved": 0.0207,
+      "mean": 0.508,
+      "at": [
+       371,
+       537
+      ]
+     },
+     "status": "changed"
+    },
+    "evened010.webp": {
+     "base": {
+      "lit": 0.0383,
+      "clipped": 0.0,
+      "mean": 3.85,
+      "p99": 167.7,
+      "chroma": 5.22,
+      "detail": 0.1159,
+      "centre": [
+       46.3,
+       -138.0
+      ]
+     },
+     "cand": {
+      "lit": 0.0382,
+      "clipped": 8e-05,
+      "crushed": 0.0,
+      "mean": 3.78,
+      "p99": 164.7,
+      "chroma": 25.89,
+      "detail": 0.1182,
+      "centre": [
+       46.2,
+       -137.8
+      ]
+     },
+     "diff": {
+      "max": 37,
+      "moved": 0.0207,
+      "mean": 0.508,
+      "at": [
+       371,
+       537
+      ]
+     },
+     "status": "changed"
+    },
+    "evened011.webp": {
+     "base": {
+      "lit": 0.0372,
+      "clipped": 0.0,
+      "mean": 3.81,
+      "p99": 163.7,
+      "chroma": 6.3,
+      "detail": 0.1035,
+      "centre": [
+       30.2,
+       -143.0
+      ]
+     },
+     "cand": {
+      "lit": 0.0371,
+      "clipped": 3e-05,
+      "crushed": 0.0,
+      "mean": 3.72,
+      "p99": 159.7,
+      "chroma": 33.47,
+      "detail": 0.1054,
+      "centre": [
+       30.3,
+       -143.0
+      ]
+     },
+     "diff": {
+      "max": 40,
+      "moved": 0.02343,
+      "mean": 0.627,
+      "at": [
+       375,
+       518
+      ]
+     },
+     "status": "changed"
+    },
+    "evened012.webp": {
+     "base": {
+      "lit": 0.0372,
+      "clipped": 0.0,
+      "mean": 3.81,
+      "p99": 163.7,
+      "chroma": 6.3,
+      "detail": 0.1035,
+      "centre": [
+       30.2,
+       -143.0
+      ]
+     },
+     "cand": {
+      "lit": 0.0371,
+      "clipped": 3e-05,
+      "crushed": 0.0,
+      "mean": 3.72,
+      "p99": 159.7,
+      "chroma": 33.47,
+      "detail": 0.1054,
+      "centre": [
+       30.3,
+       -143.0
+      ]
+     },
+     "diff": {
+      "max": 40,
+      "moved": 0.02343,
+      "mean": 0.627,
+      "at": [
+       375,
+       518
+      ]
+     },
+     "status": "changed"
+    },
+    "evened013.webp": {
+     "base": {
+      "lit": 0.0372,
+      "clipped": 0.0,
+      "mean": 3.81,
+      "p99": 163.7,
+      "chroma": 6.3,
+      "detail": 0.1035,
+      "centre": [
+       30.2,
+       -143.0
+      ]
+     },
+     "cand": {
+      "lit": 0.0371,
+      "clipped": 3e-05,
+      "crushed": 0.0,
+      "mean": 3.72,
+      "p99": 159.7,
+      "chroma": 33.47,
+      "detail": 0.1054,
+      "centre": [
+       30.3,
+       -143.0
+      ]
+     },
+     "diff": {
+      "max": 40,
+      "moved": 0.02343,
+      "mean": 0.627,
+      "at": [
+       375,
+       518
+      ]
+     },
+     "status": "changed"
+    },
+    "evened014.webp": {
+     "base": {
+      "lit": 0.0398,
+      "clipped": 0.0,
+      "mean": 3.32,
+      "p99": 135.0,
+      "chroma": 3.17,
+      "detail": 0.1627,
+      "centre": [
+       -120.4,
+       -133.3
+      ]
+     },
+     "cand": {
+      "lit": 0.0398,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 3.26,
+      "p99": 133.0,
+      "chroma": 16.22,
+      "detail": 0.165,
+      "centre": [
+       -120.5,
+       -133.0
+      ]
+     },
+     "diff": {
+      "max": 45,
+      "moved": 0.01374,
+      "mean": 0.369,
+      "at": [
+       376,
+       384
+      ]
+     },
+     "status": "changed"
+    },
+    "evened015.webp": {
+     "base": {
+      "lit": 0.0398,
+      "clipped": 0.0,
+      "mean": 3.32,
+      "p99": 135.0,
+      "chroma": 3.17,
+      "detail": 0.1627,
+      "centre": [
+       -120.4,
+       -133.3
+      ]
+     },
+     "cand": {
+      "lit": 0.0398,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 3.26,
+      "p99": 133.0,
+      "chroma": 16.22,
+      "detail": 0.165,
+      "centre": [
+       -120.5,
+       -133.0
+      ]
+     },
+     "diff": {
+      "max": 45,
+      "moved": 0.01374,
+      "mean": 0.369,
+      "at": [
+       376,
+       384
+      ]
+     },
+     "status": "changed"
+    },
+    "evened016.webp": {
+     "base": {
+      "lit": 0.0398,
+      "clipped": 0.0,
+      "mean": 3.32,
+      "p99": 135.0,
+      "chroma": 3.17,
+      "detail": 0.1627,
+      "centre": [
+       -120.4,
+       -133.3
+      ]
+     },
+     "cand": {
+      "lit": 0.0398,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 3.26,
+      "p99": 133.0,
+      "chroma": 16.22,
+      "detail": 0.165,
+      "centre": [
+       -120.5,
+       -133.0
+      ]
+     },
+     "diff": {
+      "max": 45,
+      "moved": 0.01374,
+      "mean": 0.369,
+      "at": [
+       376,
+       384
+      ]
+     },
+     "status": "changed"
+    },
+    "evened017.webp": {
+     "base": {
+      "lit": 0.038,
+      "clipped": 0.0,
+      "mean": 3.64,
+      "p99": 151.0,
+      "chroma": 5.18,
+      "detail": 0.1435,
+      "centre": [
+       -183.0,
+       -133.5
+      ]
+     },
+     "cand": {
+      "lit": 0.038,
+      "clipped": 3e-05,
+      "crushed": 0.0,
+      "mean": 3.53,
+      "p99": 146.3,
+      "chroma": 30.85,
+      "detail": 0.1452,
+      "centre": [
+       -182.7,
+       -133.3
+      ]
+     },
+     "diff": {
+      "max": 47,
+      "moved": 0.02295,
+      "mean": 0.659,
+      "at": [
+       391,
+       291
+      ]
+     },
+     "status": "changed"
+    },
+    "evened018.webp": {
+     "base": {
+      "lit": 0.038,
+      "clipped": 0.0,
+      "mean": 3.64,
+      "p99": 151.0,
+      "chroma": 5.18,
+      "detail": 0.1435,
+      "centre": [
+       -183.0,
+       -133.5
+      ]
+     },
+     "cand": {
+      "lit": 0.038,
+      "clipped": 3e-05,
+      "crushed": 0.0,
+      "mean": 3.53,
+      "p99": 146.3,
+      "chroma": 30.85,
+      "detail": 0.1452,
+      "centre": [
+       -182.7,
+       -133.3
+      ]
+     },
+     "diff": {
+      "max": 47,
+      "moved": 0.02295,
+      "mean": 0.659,
+      "at": [
+       391,
+       291
+      ]
+     },
+     "status": "changed"
+    },
+    "evened019.webp": {
+     "base": {
+      "lit": 0.038,
+      "clipped": 0.0,
+      "mean": 3.64,
+      "p99": 151.0,
+      "chroma": 5.18,
+      "detail": 0.1435,
+      "centre": [
+       -183.0,
+       -133.5
+      ]
+     },
+     "cand": {
+      "lit": 0.038,
+      "clipped": 3e-05,
+      "crushed": 0.0,
+      "mean": 3.53,
+      "p99": 146.3,
+      "chroma": 30.85,
+      "detail": 0.1452,
+      "centre": [
+       -182.7,
+       -133.3
+      ]
+     },
+     "diff": {
+      "max": 47,
+      "moved": 0.02295,
+      "mean": 0.659,
+      "at": [
+       391,
+       291
+      ]
+     },
+     "status": "changed"
+    },
+    "evened020.webp": {
+     "base": {
+      "lit": 0.0394,
+      "clipped": 0.0,
+      "mean": 3.94,
+      "p99": 170.0,
+      "chroma": 5.55,
+      "detail": 0.1141,
+      "centre": [
+       -251.4,
+       -135.0
+      ]
+     },
+     "cand": {
+      "lit": 0.0394,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 3.83,
+      "p99": 165.3,
+      "chroma": 31.79,
+      "detail": 0.1186,
+      "centre": [
+       -250.8,
+       -134.8
+      ]
+     },
+     "diff": {
+      "max": 48,
+      "moved": 0.02345,
+      "mean": 0.708,
+      "at": [
+       373,
+       219
+      ]
+     },
+     "status": "changed"
+    },
+    "evened021.webp": {
+     "base": {
+      "lit": 0.0394,
+      "clipped": 0.0,
+      "mean": 3.94,
+      "p99": 170.0,
+      "chroma": 5.55,
+      "detail": 0.1141,
+      "centre": [
+       -251.4,
+       -135.0
+      ]
+     },
+     "cand": {
+      "lit": 0.0394,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 3.83,
+      "p99": 165.3,
+      "chroma": 31.79,
+      "detail": 0.1186,
+      "centre": [
+       -250.8,
+       -134.8
+      ]
+     },
+     "diff": {
+      "max": 48,
+      "moved": 0.02345,
+      "mean": 0.708,
+      "at": [
+       373,
+       219
+      ]
+     },
+     "status": "changed"
+    },
+    "evened022.webp": {
+     "base": {
+      "lit": 0.0394,
+      "clipped": 0.0,
+      "mean": 3.94,
+      "p99": 170.0,
+      "chroma": 5.55,
+      "detail": 0.1141,
+      "centre": [
+       -251.4,
+       -135.0
+      ]
+     },
+     "cand": {
+      "lit": 0.0394,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 3.83,
+      "p99": 165.3,
+      "chroma": 31.79,
+      "detail": 0.1186,
+      "centre": [
+       -250.8,
+       -134.8
+      ]
+     },
+     "diff": {
+      "max": 48,
+      "moved": 0.02345,
+      "mean": 0.708,
+      "at": [
+       373,
+       219
+      ]
+     },
+     "status": "changed"
+    },
+    "evened023.webp": {
+     "base": {
+      "lit": 0.04,
+      "clipped": 0.0,
+      "mean": 4.03,
+      "p99": 172.3,
+      "chroma": 5.09,
+      "detail": 0.1161,
+      "centre": [
+       -321.1,
+       -134.3
+      ]
+     },
+     "cand": {
+      "lit": 0.0399,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 3.88,
+      "p99": 164.7,
+      "chroma": 27.61,
+      "detail": 0.1209,
+      "centre": [
+       -321.1,
+       -134.2
+      ]
+     },
+     "diff": {
+      "max": 46,
+      "moved": 0.02442,
+      "mean": 0.718,
+      "at": [
+       372,
+       145
+      ]
+     },
+     "status": "changed"
+    },
+    "evened024.webp": {
+     "base": {
+      "lit": 0.04,
+      "clipped": 0.0,
+      "mean": 4.03,
+      "p99": 172.3,
+      "chroma": 5.09,
+      "detail": 0.1161,
+      "centre": [
+       -321.1,
+       -134.3
+      ]
+     },
+     "cand": {
+      "lit": 0.0399,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 3.88,
+      "p99": 164.7,
+      "chroma": 27.61,
+      "detail": 0.1209,
+      "centre": [
+       -321.1,
+       -134.2
+      ]
+     },
+     "diff": {
+      "max": 46,
+      "moved": 0.02442,
+      "mean": 0.718,
+      "at": [
+       372,
+       145
+      ]
+     },
+     "status": "changed"
+    },
+    "evened025.webp": {
+     "base": {
+      "lit": 0.04,
+      "clipped": 0.0,
+      "mean": 4.03,
+      "p99": 172.3,
+      "chroma": 5.09,
+      "detail": 0.1161,
+      "centre": [
+       -321.1,
+       -134.3
+      ]
+     },
+     "cand": {
+      "lit": 0.0399,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 3.88,
+      "p99": 164.7,
+      "chroma": 27.61,
+      "detail": 0.1209,
+      "centre": [
+       -321.1,
+       -134.2
+      ]
+     },
+     "diff": {
+      "max": 46,
+      "moved": 0.02442,
+      "mean": 0.718,
+      "at": [
+       372,
+       145
+      ]
+     },
+     "status": "changed"
+    },
+    "evened026.webp": {
+     "base": {
+      "lit": 0.0387,
+      "clipped": 0.0,
+      "mean": 3.65,
+      "p99": 153.3,
+      "chroma": 4.17,
+      "detail": 0.1221,
+      "centre": [
+       -320.4,
+       -134.3
+      ]
+     },
+     "cand": {
+      "lit": 0.0388,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 3.56,
+      "p99": 148.7,
+      "chroma": 30.44,
+      "detail": 0.1267,
+      "centre": [
+       -320.4,
+       -134.3
+      ]
+     },
+     "diff": {
+      "max": 41,
+      "moved": 0.02378,
+      "mean": 0.674,
+      "at": [
+       333,
+       153
+      ]
+     },
+     "status": "changed"
+    },
+    "frame000.webp": {
+     "base": {
+      "lit": 0.0363,
+      "clipped": 0.0,
+      "mean": 3.67,
+      "p99": 163.0,
+      "chroma": 6.1,
+      "detail": 0.1127,
+      "centre": [
+       269.9,
+       -130.5
+      ]
+     },
+     "cand": {
+      "lit": 0.0363,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 3.59,
+      "p99": 159.3,
+      "chroma": 31.74,
+      "detail": 0.1155,
+      "centre": [
+       269.6,
+       -130.3
+      ]
+     },
+     "diff": {
+      "max": 49,
+      "moved": 0.02217,
+      "mean": 0.677,
+      "at": [
+       377,
+       775
+      ]
+     },
+     "status": "changed"
+    },
+    "frame001.webp": {
+     "base": {
+      "lit": 0.0363,
+      "clipped": 0.0,
+      "mean": 3.67,
+      "p99": 163.0,
+      "chroma": 6.1,
+      "detail": 0.1127,
+      "centre": [
+       269.9,
+       -130.5
+      ]
+     },
+     "cand": {
+      "lit": 0.0363,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 3.59,
+      "p99": 159.3,
+      "chroma": 31.74,
+      "detail": 0.1155,
+      "centre": [
+       269.6,
+       -130.3
+      ]
+     },
+     "diff": {
+      "max": 49,
+      "moved": 0.02217,
+      "mean": 0.677,
+      "at": [
+       377,
+       775
+      ]
+     },
+     "status": "changed"
+    },
+    "frame002.webp": {
+     "base": {
+      "lit": 0.037,
+      "clipped": 0.0,
+      "mean": 3.7,
+      "p99": 163.7,
+      "chroma": 6.26,
+      "detail": 0.1156,
+      "centre": [
+       207.4,
+       -139.5
+      ]
+     },
+     "cand": {
+      "lit": 0.037,
+      "clipped": 0.00025,
+      "crushed": 0.0,
+      "mean": 3.63,
+      "p99": 159.3,
+      "chroma": 32.06,
+      "detail": 0.1175,
+      "centre": [
+       207.1,
+       -139.3
+      ]
+     },
+     "diff": {
+      "max": 50,
+      "moved": 0.02263,
+      "mean": 0.69,
+      "at": [
+       367,
+       708
+      ]
+     },
+     "status": "changed"
+    },
+    "frame003.webp": {
+     "base": {
+      "lit": 0.037,
+      "clipped": 0.0,
+      "mean": 3.7,
+      "p99": 163.7,
+      "chroma": 6.26,
+      "detail": 0.1156,
+      "centre": [
+       207.4,
+       -139.5
+      ]
+     },
+     "cand": {
+      "lit": 0.037,
+      "clipped": 0.00025,
+      "crushed": 0.0,
+      "mean": 3.63,
+      "p99": 159.3,
+      "chroma": 32.06,
+      "detail": 0.1175,
+      "centre": [
+       207.1,
+       -139.3
+      ]
+     },
+     "diff": {
+      "max": 50,
+      "moved": 0.02263,
+      "mean": 0.69,
+      "at": [
+       367,
+       708
+      ]
+     },
+     "status": "changed"
+    },
+    "frame004.webp": {
+     "base": {
+      "lit": 0.037,
+      "clipped": 0.0,
+      "mean": 3.7,
+      "p99": 163.7,
+      "chroma": 6.26,
+      "detail": 0.1156,
+      "centre": [
+       207.4,
+       -139.5
+      ]
+     },
+     "cand": {
+      "lit": 0.037,
+      "clipped": 0.00025,
+      "crushed": 0.0,
+      "mean": 3.63,
+      "p99": 159.3,
+      "chroma": 32.06,
+      "detail": 0.1175,
+      "centre": [
+       207.1,
+       -139.3
+      ]
+     },
+     "diff": {
+      "max": 50,
+      "moved": 0.02263,
+      "mean": 0.69,
+      "at": [
+       367,
+       708
+      ]
+     },
+     "status": "changed"
+    },
+    "frame005.webp": {
+     "base": {
+      "lit": 0.0293,
+      "clipped": 0.0,
+      "mean": 1.22,
+      "p99": 50.0,
+      "chroma": 2.47,
+      "detail": 0.1745,
+      "centre": [
+       116.4,
+       -138.7
+      ]
+     },
+     "cand": {
+      "lit": 0.0293,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 1.2,
+      "p99": 48.7,
+      "chroma": 12.85,
+      "detail": 0.1814,
+      "centre": [
+       116.1,
+       -138.5
+      ]
+     },
+     "diff": {
+      "max": 18,
+      "moved": 0.00976,
+      "mean": 0.21,
+      "at": [
+       278,
+       649
+      ]
+     },
+     "status": "changed"
+    },
+    "frame006.webp": {
+     "base": {
+      "lit": 0.0293,
+      "clipped": 0.0,
+      "mean": 1.22,
+      "p99": 50.0,
+      "chroma": 2.47,
+      "detail": 0.1745,
+      "centre": [
+       116.4,
+       -138.7
+      ]
+     },
+     "cand": {
+      "lit": 0.0293,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 1.2,
+      "p99": 48.7,
+      "chroma": 12.85,
+      "detail": 0.1814,
+      "centre": [
+       116.1,
+       -138.5
+      ]
+     },
+     "diff": {
+      "max": 18,
+      "moved": 0.00976,
+      "mean": 0.21,
+      "at": [
+       278,
+       649
+      ]
+     },
+     "status": "changed"
+    },
+    "frame007.webp": {
+     "base": {
+      "lit": 0.0293,
+      "clipped": 0.0,
+      "mean": 1.22,
+      "p99": 50.0,
+      "chroma": 2.47,
+      "detail": 0.1745,
+      "centre": [
+       116.4,
+       -138.7
+      ]
+     },
+     "cand": {
+      "lit": 0.0293,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 1.2,
+      "p99": 48.7,
+      "chroma": 12.85,
+      "detail": 0.1814,
+      "centre": [
+       116.1,
+       -138.5
+      ]
+     },
+     "diff": {
+      "max": 18,
+      "moved": 0.00976,
+      "mean": 0.21,
+      "at": [
+       278,
+       649
+      ]
+     },
+     "status": "changed"
+    },
+    "frame008.webp": {
+     "base": {
+      "lit": 0.0383,
+      "clipped": 0.0,
+      "mean": 3.85,
+      "p99": 167.7,
+      "chroma": 5.22,
+      "detail": 0.1159,
+      "centre": [
+       46.3,
+       -138.0
+      ]
+     },
+     "cand": {
+      "lit": 0.0382,
+      "clipped": 8e-05,
+      "crushed": 0.0,
+      "mean": 3.78,
+      "p99": 164.7,
+      "chroma": 25.89,
+      "detail": 0.1182,
+      "centre": [
+       46.2,
+       -137.8
+      ]
+     },
+     "diff": {
+      "max": 37,
+      "moved": 0.0207,
+      "mean": 0.508,
+      "at": [
+       371,
+       537
+      ]
+     },
+     "status": "changed"
+    },
+    "frame009.webp": {
+     "base": {
+      "lit": 0.0383,
+      "clipped": 0.0,
+      "mean": 3.85,
+      "p99": 167.7,
+      "chroma": 5.22,
+      "detail": 0.1159,
+      "centre": [
+       46.3,
+       -138.0
+      ]
+     },
+     "cand": {
+      "lit": 0.0382,
+      "clipped": 8e-05,
+      "crushed": 0.0,
+      "mean": 3.78,
+      "p99": 164.7,
+      "chroma": 25.89,
+      "detail": 0.1182,
+      "centre": [
+       46.2,
+       -137.8
+      ]
+     },
+     "diff": {
+      "max": 37,
+      "moved": 0.0207,
+      "mean": 0.508,
+      "at": [
+       371,
+       537
+      ]
+     },
+     "status": "changed"
+    },
+    "frame010.webp": {
+     "base": {
+      "lit": 0.0383,
+      "clipped": 0.0,
+      "mean": 3.85,
+      "p99": 167.7,
+      "chroma": 5.22,
+      "detail": 0.1159,
+      "centre": [
+       46.3,
+       -138.0
+      ]
+     },
+     "cand": {
+      "lit": 0.0382,
+      "clipped": 8e-05,
+      "crushed": 0.0,
+      "mean": 3.78,
+      "p99": 164.7,
+      "chroma": 25.89,
+      "detail": 0.1182,
+      "centre": [
+       46.2,
+       -137.8
+      ]
+     },
+     "diff": {
+      "max": 37,
+      "moved": 0.0207,
+      "mean": 0.508,
+      "at": [
+       371,
+       537
+      ]
+     },
+     "status": "changed"
+    },
+    "frame011.webp": {
+     "base": {
+      "lit": 0.0372,
+      "clipped": 0.0,
+      "mean": 3.81,
+      "p99": 163.7,
+      "chroma": 6.3,
+      "detail": 0.1035,
+      "centre": [
+       30.2,
+       -143.0
+      ]
+     },
+     "cand": {
+      "lit": 0.0371,
+      "clipped": 3e-05,
+      "crushed": 0.0,
+      "mean": 3.72,
+      "p99": 159.7,
+      "chroma": 33.47,
+      "detail": 0.1054,
+      "centre": [
+       30.3,
+       -143.0
+      ]
+     },
+     "diff": {
+      "max": 40,
+      "moved": 0.02343,
+      "mean": 0.627,
+      "at": [
+       375,
+       518
+      ]
+     },
+     "status": "changed"
+    },
+    "frame012.webp": {
+     "base": {
+      "lit": 0.0372,
+      "clipped": 0.0,
+      "mean": 3.81,
+      "p99": 163.7,
+      "chroma": 6.3,
+      "detail": 0.1035,
+      "centre": [
+       30.2,
+       -143.0
+      ]
+     },
+     "cand": {
+      "lit": 0.0371,
+      "clipped": 3e-05,
+      "crushed": 0.0,
+      "mean": 3.72,
+      "p99": 159.7,
+      "chroma": 33.47,
+      "detail": 0.1054,
+      "centre": [
+       30.3,
+       -143.0
+      ]
+     },
+     "diff": {
+      "max": 40,
+      "moved": 0.02343,
+      "mean": 0.627,
+      "at": [
+       375,
+       518
+      ]
+     },
+     "status": "changed"
+    },
+    "frame013.webp": {
+     "base": {
+      "lit": 0.0372,
+      "clipped": 0.0,
+      "mean": 3.81,
+      "p99": 163.7,
+      "chroma": 6.3,
+      "detail": 0.1035,
+      "centre": [
+       30.2,
+       -143.0
+      ]
+     },
+     "cand": {
+      "lit": 0.0371,
+      "clipped": 3e-05,
+      "crushed": 0.0,
+      "mean": 3.72,
+      "p99": 159.7,
+      "chroma": 33.47,
+      "detail": 0.1054,
+      "centre": [
+       30.3,
+       -143.0
+      ]
+     },
+     "diff": {
+      "max": 40,
+      "moved": 0.02343,
+      "mean": 0.627,
+      "at": [
+       375,
+       518
+      ]
+     },
+     "status": "changed"
+    },
+    "frame014.webp": {
+     "base": {
+      "lit": 0.0398,
+      "clipped": 0.0,
+      "mean": 3.32,
+      "p99": 135.0,
+      "chroma": 3.17,
+      "detail": 0.1627,
+      "centre": [
+       -120.4,
+       -133.3
+      ]
+     },
+     "cand": {
+      "lit": 0.0398,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 3.26,
+      "p99": 133.0,
+      "chroma": 16.22,
+      "detail": 0.165,
+      "centre": [
+       -120.5,
+       -133.0
+      ]
+     },
+     "diff": {
+      "max": 45,
+      "moved": 0.01374,
+      "mean": 0.369,
+      "at": [
+       376,
+       384
+      ]
+     },
+     "status": "changed"
+    },
+    "frame015.webp": {
+     "base": {
+      "lit": 0.0398,
+      "clipped": 0.0,
+      "mean": 3.32,
+      "p99": 135.0,
+      "chroma": 3.17,
+      "detail": 0.1627,
+      "centre": [
+       -120.4,
+       -133.3
+      ]
+     },
+     "cand": {
+      "lit": 0.0398,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 3.26,
+      "p99": 133.0,
+      "chroma": 16.22,
+      "detail": 0.165,
+      "centre": [
+       -120.5,
+       -133.0
+      ]
+     },
+     "diff": {
+      "max": 45,
+      "moved": 0.01374,
+      "mean": 0.369,
+      "at": [
+       376,
+       384
+      ]
+     },
+     "status": "changed"
+    },
+    "frame016.webp": {
+     "base": {
+      "lit": 0.0398,
+      "clipped": 0.0,
+      "mean": 3.32,
+      "p99": 135.0,
+      "chroma": 3.17,
+      "detail": 0.1627,
+      "centre": [
+       -120.4,
+       -133.3
+      ]
+     },
+     "cand": {
+      "lit": 0.0398,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 3.26,
+      "p99": 133.0,
+      "chroma": 16.22,
+      "detail": 0.165,
+      "centre": [
+       -120.5,
+       -133.0
+      ]
+     },
+     "diff": {
+      "max": 45,
+      "moved": 0.01374,
+      "mean": 0.369,
+      "at": [
+       376,
+       384
+      ]
+     },
+     "status": "changed"
+    },
+    "frame017.webp": {
+     "base": {
+      "lit": 0.038,
+      "clipped": 0.0,
+      "mean": 3.64,
+      "p99": 151.0,
+      "chroma": 5.18,
+      "detail": 0.1435,
+      "centre": [
+       -183.0,
+       -133.5
+      ]
+     },
+     "cand": {
+      "lit": 0.038,
+      "clipped": 3e-05,
+      "crushed": 0.0,
+      "mean": 3.53,
+      "p99": 146.3,
+      "chroma": 30.85,
+      "detail": 0.1452,
+      "centre": [
+       -182.7,
+       -133.3
+      ]
+     },
+     "diff": {
+      "max": 47,
+      "moved": 0.02295,
+      "mean": 0.659,
+      "at": [
+       391,
+       291
+      ]
+     },
+     "status": "changed"
+    },
+    "frame018.webp": {
+     "base": {
+      "lit": 0.038,
+      "clipped": 0.0,
+      "mean": 3.64,
+      "p99": 151.0,
+      "chroma": 5.18,
+      "detail": 0.1435,
+      "centre": [
+       -183.0,
+       -133.5
+      ]
+     },
+     "cand": {
+      "lit": 0.038,
+      "clipped": 3e-05,
+      "crushed": 0.0,
+      "mean": 3.53,
+      "p99": 146.3,
+      "chroma": 30.85,
+      "detail": 0.1452,
+      "centre": [
+       -182.7,
+       -133.3
+      ]
+     },
+     "diff": {
+      "max": 47,
+      "moved": 0.02295,
+      "mean": 0.659,
+      "at": [
+       391,
+       291
+      ]
+     },
+     "status": "changed"
+    },
+    "frame019.webp": {
+     "base": {
+      "lit": 0.038,
+      "clipped": 0.0,
+      "mean": 3.64,
+      "p99": 151.0,
+      "chroma": 5.18,
+      "detail": 0.1435,
+      "centre": [
+       -183.0,
+       -133.5
+      ]
+     },
+     "cand": {
+      "lit": 0.038,
+      "clipped": 3e-05,
+      "crushed": 0.0,
+      "mean": 3.53,
+      "p99": 146.3,
+      "chroma": 30.85,
+      "detail": 0.1452,
+      "centre": [
+       -182.7,
+       -133.3
+      ]
+     },
+     "diff": {
+      "max": 47,
+      "moved": 0.02295,
+      "mean": 0.659,
+      "at": [
+       391,
+       291
+      ]
+     },
+     "status": "changed"
+    },
+    "frame020.webp": {
+     "base": {
+      "lit": 0.0394,
+      "clipped": 0.0,
+      "mean": 3.94,
+      "p99": 170.0,
+      "chroma": 5.55,
+      "detail": 0.1141,
+      "centre": [
+       -251.4,
+       -135.0
+      ]
+     },
+     "cand": {
+      "lit": 0.0394,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 3.83,
+      "p99": 165.3,
+      "chroma": 31.79,
+      "detail": 0.1186,
+      "centre": [
+       -250.8,
+       -134.8
+      ]
+     },
+     "diff": {
+      "max": 48,
+      "moved": 0.02345,
+      "mean": 0.708,
+      "at": [
+       373,
+       219
+      ]
+     },
+     "status": "changed"
+    },
+    "frame021.webp": {
+     "base": {
+      "lit": 0.0394,
+      "clipped": 0.0,
+      "mean": 3.94,
+      "p99": 170.0,
+      "chroma": 5.55,
+      "detail": 0.1141,
+      "centre": [
+       -251.4,
+       -135.0
+      ]
+     },
+     "cand": {
+      "lit": 0.0394,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 3.83,
+      "p99": 165.3,
+      "chroma": 31.79,
+      "detail": 0.1186,
+      "centre": [
+       -250.8,
+       -134.8
+      ]
+     },
+     "diff": {
+      "max": 48,
+      "moved": 0.02345,
+      "mean": 0.708,
+      "at": [
+       373,
+       219
+      ]
+     },
+     "status": "changed"
+    },
+    "frame022.webp": {
+     "base": {
+      "lit": 0.0394,
+      "clipped": 0.0,
+      "mean": 3.94,
+      "p99": 170.0,
+      "chroma": 5.55,
+      "detail": 0.1141,
+      "centre": [
+       -251.4,
+       -135.0
+      ]
+     },
+     "cand": {
+      "lit": 0.0394,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 3.83,
+      "p99": 165.3,
+      "chroma": 31.79,
+      "detail": 0.1186,
+      "centre": [
+       -250.8,
+       -134.8
+      ]
+     },
+     "diff": {
+      "max": 48,
+      "moved": 0.02345,
+      "mean": 0.708,
+      "at": [
+       373,
+       219
+      ]
+     },
+     "status": "changed"
+    },
+    "frame023.webp": {
+     "base": {
+      "lit": 0.04,
+      "clipped": 0.0,
+      "mean": 4.03,
+      "p99": 172.3,
+      "chroma": 5.09,
+      "detail": 0.1161,
+      "centre": [
+       -321.1,
+       -134.3
+      ]
+     },
+     "cand": {
+      "lit": 0.0399,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 3.88,
+      "p99": 164.7,
+      "chroma": 27.61,
+      "detail": 0.1209,
+      "centre": [
+       -321.1,
+       -134.2
+      ]
+     },
+     "diff": {
+      "max": 46,
+      "moved": 0.02442,
+      "mean": 0.718,
+      "at": [
+       372,
+       145
+      ]
+     },
+     "status": "changed"
+    },
+    "frame024.webp": {
+     "base": {
+      "lit": 0.04,
+      "clipped": 0.0,
+      "mean": 4.03,
+      "p99": 172.3,
+      "chroma": 5.09,
+      "detail": 0.1161,
+      "centre": [
+       -321.1,
+       -134.3
+      ]
+     },
+     "cand": {
+      "lit": 0.0399,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 3.88,
+      "p99": 164.7,
+      "chroma": 27.61,
+      "detail": 0.1209,
+      "centre": [
+       -321.1,
+       -134.2
+      ]
+     },
+     "diff": {
+      "max": 46,
+      "moved": 0.02442,
+      "mean": 0.718,
+      "at": [
+       372,
+       145
+      ]
+     },
+     "status": "changed"
+    },
+    "frame025.webp": {
+     "base": {
+      "lit": 0.04,
+      "clipped": 0.0,
+      "mean": 4.03,
+      "p99": 172.3,
+      "chroma": 5.09,
+      "detail": 0.1161,
+      "centre": [
+       -321.1,
+       -134.3
+      ]
+     },
+     "cand": {
+      "lit": 0.0399,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 3.88,
+      "p99": 164.7,
+      "chroma": 27.61,
+      "detail": 0.1209,
+      "centre": [
+       -321.1,
+       -134.2
+      ]
+     },
+     "diff": {
+      "max": 46,
+      "moved": 0.02442,
+      "mean": 0.718,
+      "at": [
+       372,
+       145
+      ]
+     },
+     "status": "changed"
+    },
+    "frame026.webp": {
+     "base": {
+      "lit": 0.0387,
+      "clipped": 0.0,
+      "mean": 3.65,
+      "p99": 153.3,
+      "chroma": 4.17,
+      "detail": 0.1221,
+      "centre": [
+       -320.4,
+       -134.3
+      ]
+     },
+     "cand": {
+      "lit": 0.0388,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 3.56,
+      "p99": 148.7,
+      "chroma": 30.44,
+      "detail": 0.1267,
+      "centre": [
+       -320.4,
+       -134.3
+      ]
+     },
+     "diff": {
+      "max": 41,
+      "moved": 0.02378,
+      "mean": 0.674,
+      "at": [
+       333,
+       153
+      ]
+     },
+     "status": "changed"
+    }
+   },
+   "seconds": [
+    236.7,
+    160.3
+   ],
+   "seam_missing": [],
+   "pass": [
+    "DIONE_ISS_128DI_MUTUALEVE001_PRIME_N_0",
+    "DIONE_ISS_128DI_MUTUALEVE001_PRIME_N_0"
+   ],
+   "sheet": "sheets/mutual128-dione-titan-movie.jpg",
+   "changed": [
+    "evened000.webp",
+    "evened001.webp",
+    "evened002.webp",
+    "evened003.webp",
+    "evened004.webp",
+    "evened005.webp",
+    "evened006.webp",
+    "evened007.webp",
+    "evened008.webp",
+    "evened009.webp",
+    "evened010.webp",
+    "evened011.webp",
+    "evened012.webp",
+    "evened013.webp",
+    "evened014.webp",
+    "evened015.webp",
+    "evened016.webp",
+    "evened017.webp",
+    "evened018.webp",
+    "evened019.webp",
+    "evened020.webp",
+    "evened021.webp",
+    "evened022.webp",
+    "evened023.webp",
+    "evened024.webp",
+    "evened025.webp",
+    "evened026.webp",
+    "frame000.webp",
+    "frame001.webp",
+    "frame002.webp",
+    "frame003.webp",
+    "frame004.webp",
+    "frame005.webp",
+    "frame006.webp",
+    "frame007.webp",
+    "frame008.webp",
+    "frame009.webp",
+    "frame010.webp",
+    "frame011.webp",
+    "frame012.webp",
+    "frame013.webp",
+    "frame014.webp",
+    "frame015.webp",
+    "frame016.webp",
+    "frame017.webp",
+    "frame018.webp",
+    "frame019.webp",
+    "frame020.webp",
+    "frame021.webp",
+    "frame022.webp",
+    "frame023.webp",
+    "frame024.webp",
+    "frame025.webp",
+    "frame026.webp"
+   ],
+   "of": 54,
+   "worse": {},
+   "status": "changed",
+   "checks": {
+    "channel_registration": {
+     "base": {
+      "value": 0.246,
+      "limit": 0.7,
+      "ok": true,
+      "detail": "red or blue channel off green: p90 0.25 px, largest 0.27 px (27 colour frames)",
+      "where": "frame008.webp",
+      "values": {}
+     },
+     "cand": {
+      "value": 0.324,
+      "limit": 0.7,
+      "ok": true,
+      "detail": "red or blue channel off green: p90 0.32 px, largest 0.33 px (27 colour frames)",
+      "where": "frame005.webp",
+      "values": {}
+     },
+     "verdict": "pass"
+    },
+    "full_banding": {
+     "base": {
+      "value": 0.0,
+      "limit": 1.0,
+      "ok": true,
+      "detail": "Full sky banding up to 0.00 levels where Processed has black sky (0 of 16 frames over 1.0)",
+      "where": "frame026.webp",
+      "values": {
+       "frame000.webp": 0.0,
+       "frame002.webp": 0.0,
+       "frame003.webp": 0.0,
+       "frame005.webp": 0.0,
+       "frame007.webp": 0.0,
+       "frame009.webp": 0.0,
+       "frame010.webp": 0.0,
+       "frame012.webp": 0.0,
+       "frame014.webp": 0.0,
+       "frame016.webp": 0.0,
+       "frame017.webp": 0.0,
+       "frame019.webp": 0.0,
+       "frame021.webp": 0.0,
+       "frame023.webp": 0.0,
+       "frame024.webp": 0.0,
+       "frame026.webp": 0.0
+      },
+      "judged": 16
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 1.0,
+      "ok": true,
+      "detail": "Full sky banding up to 0.00 levels where Processed has black sky (0 of 16 frames over 1.0)",
+      "where": "frame026.webp",
+      "values": {
+       "frame000.webp": 0.0,
+       "frame002.webp": 0.0,
+       "frame003.webp": 0.0,
+       "frame005.webp": 0.0,
+       "frame007.webp": 0.0,
+       "frame009.webp": 0.0,
+       "frame010.webp": 0.0,
+       "frame012.webp": 0.0,
+       "frame014.webp": 0.0,
+       "frame016.webp": 0.0,
+       "frame017.webp": 0.0,
+       "frame019.webp": 0.0,
+       "frame021.webp": 0.0,
+       "frame023.webp": 0.0,
+       "frame024.webp": 0.0,
+       "frame026.webp": 0.0
+      },
+      "judged": 16
+     },
+     "verdict": "pass"
+    },
+    "full_black": {
+     "base": {
+      "value": -0.78,
+      "limit": 20.0,
+      "ok": true,
+      "detail": "black sky lost at Full: up to -1 points (95% of frame023.webp black at Processed, 96% at Full; 0 of 16 frames over 20)",
+      "where": "frame023.webp",
+      "values": {
+       "frame000.webp": -1.9,
+       "frame002.webp": -1.9,
+       "frame003.webp": -1.9,
+       "frame005.webp": -3.1,
+       "frame007.webp": -3.1,
+       "frame009.webp": -2.2,
+       "frame010.webp": -2.2,
+       "frame012.webp": -2.0,
+       "frame014.webp": -1.4,
+       "frame016.webp": -1.4,
+       "frame017.webp": -1.5,
+       "frame019.webp": -1.5,
+       "frame021.webp": -1.2,
+       "frame023.webp": -0.8,
+       "frame024.webp": -0.8,
+       "frame026.webp": -0.9
+      },
+      "judged": 16
+     },
+     "cand": {
+      "value": -0.79,
+      "limit": 20.0,
+      "ok": true,
+      "detail": "black sky lost at Full: up to -1 points (95% of frame023.webp black at Processed, 96% at Full; 0 of 16 frames over 20)",
+      "where": "frame023.webp",
+      "values": {
+       "frame000.webp": -1.9,
+       "frame002.webp": -1.9,
+       "frame003.webp": -1.9,
+       "frame005.webp": -3.1,
+       "frame007.webp": -3.1,
+       "frame009.webp": -2.2,
+       "frame010.webp": -2.2,
+       "frame012.webp": -2.0,
+       "frame014.webp": -1.4,
+       "frame016.webp": -1.4,
+       "frame017.webp": -1.5,
+       "frame019.webp": -1.5,
+       "frame021.webp": -1.2,
+       "frame023.webp": -0.8,
+       "frame024.webp": -0.8,
+       "frame026.webp": -0.9
+      },
+      "judged": 16
+     },
+     "verdict": "pass"
+    },
+    "full_own_black": {
+     "base": {
+      "value": 0.0,
+      "limit": 3.0,
+      "ok": true,
+      "detail": "no tile drew a black of its own"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 3.0,
+      "ok": true,
+      "detail": "no tile drew a black of its own"
+     },
+     "verdict": "pass"
+    },
+    "odd_frame": {
+     "base": {
+      "value": 7.8441,
+      "limit": 4.0,
+      "ok": false,
+      "detail": "worst 7.8 at frame005.webp (2 of 8 frames over 4.0)",
+      "where": "frame005.webp",
+      "values": {
+       "frame005.webp": 7.84,
+       "frame014.webp": 4.14
+      }
+     },
+     "cand": {
+      "value": 7.7435,
+      "limit": 4.0,
+      "ok": false,
+      "detail": "worst 7.7 at frame005.webp (1 of 8 frames over 4.0)",
+      "where": "frame005.webp",
+      "values": {
+       "frame005.webp": 7.74
+      }
+     },
+     "verdict": "known"
+    },
+    "pointing_creep": {
+     "base": {
+      "value": 0.0,
+      "limit": 5.0,
+      "ok": true,
+      "detail": "largest snap back after a slide: 0.0 px (0 over 5 px)"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 5.0,
+      "ok": true,
+      "detail": "largest snap back after a slide: 0.0 px (0 over 5 px)"
+     },
+     "verdict": "pass"
+    },
+    "pointing_jitter": {
+     "base": {
+      "value": 15.9504,
+      "limit": 3.0,
+      "ok": false,
+      "detail": "frame-to-frame jump past the movie's own motion: p90 16.0 px, largest 57.8 px (25 pairs)",
+      "where": "frame011.webp",
+      "values": {
+       "frame001.webp": 3.3,
+       "frame002.webp": 16.1,
+       "frame005.webp": 15.7,
+       "frame006.webp": 3.4,
+       "frame007.webp": 5.1,
+       "frame008.webp": 9.3,
+       "frame009.webp": 9.3,
+       "frame010.webp": 11.0,
+       "frame011.webp": 57.8,
+       "frame012.webp": 11.9,
+       "frame013.webp": 11.1,
+       "frame015.webp": 8.9,
+       "frame016.webp": 8.1,
+       "frame017.webp": 23.5,
+       "frame018.webp": 7.0,
+       "frame019.webp": 6.5,
+       "frame020.webp": 9.2,
+       "frame021.webp": 5.3,
+       "frame022.webp": 4.7,
+       "frame023.webp": 9.7,
+       "frame024.webp": 3.5,
+       "frame025.webp": 3.0
+      }
+     },
+     "cand": {
+      "value": 15.9331,
+      "limit": 3.0,
+      "ok": false,
+      "detail": "frame-to-frame jump past the movie's own motion: p90 15.9 px, largest 57.8 px (25 pairs)",
+      "where": "frame011.webp",
+      "values": {
+       "frame001.webp": 3.3,
+       "frame002.webp": 16.1,
+       "frame005.webp": 15.6,
+       "frame006.webp": 3.4,
+       "frame007.webp": 5.1,
+       "frame008.webp": 9.3,
+       "frame009.webp": 9.3,
+       "frame010.webp": 11.0,
+       "frame011.webp": 57.8,
+       "frame012.webp": 11.9,
+       "frame013.webp": 11.2,
+       "frame015.webp": 8.9,
+       "frame016.webp": 8.1,
+       "frame017.webp": 23.6,
+       "frame018.webp": 7.0,
+       "frame019.webp": 6.5,
+       "frame020.webp": 9.2,
+       "frame021.webp": 5.3,
+       "frame022.webp": 4.7,
+       "frame023.webp": 9.8,
+       "frame024.webp": 3.6,
+       "frame025.webp": 3.0
+      }
+     },
+     "verdict": "known"
+    },
+    "pointing_sources": {
+     "base": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 27 frames at SPICE's raw pointing, 0 on SPICE's step among frames the pictures place; 0 placed by the pictures, 0 on the smoothed path (stabilized by default)"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 27 frames at SPICE's raw pointing, 0 on SPICE's step among frames the pictures place; 0 placed by the pictures, 0 on the smoothed path (stabilized by default)"
+     },
+     "verdict": "pass"
+    },
+    "repeat_frames": {
+     "base": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 10 played frames repeat the picture before (by the commit's movie_shown)"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 10 played frames repeat the picture before (by the commit's movie_shown)"
+     },
+     "verdict": "pass"
+    },
+    "scene_bright": {
+     "base": {
+      "value": 0.083,
+      "limit": 0.25,
+      "ok": true,
+      "detail": "1 of 12 sampled frames far brighter than their stills; worst frame026.webp: lit median 131, its still's 78",
+      "where": "frame026.webp",
+      "values": {
+       "frame026.webp": [
+        131,
+        78
+       ]
+      },
+      "judged": 12
+     },
+     "cand": {
+      "value": 0.083,
+      "limit": 0.25,
+      "ok": true,
+      "detail": "1 of 12 sampled frames far brighter than their stills; worst frame026.webp: lit median 146, its still's 78",
+      "where": "frame026.webp",
+      "values": {
+       "frame026.webp": [
+        146,
+        78
+       ]
+      },
+      "judged": 12
+     },
+     "verdict": "pass"
+    },
+    "scene_dark": {
+     "base": {
+      "value": 0.167,
+      "limit": 0.25,
+      "ok": true,
+      "detail": "2 of 12 sampled frames far darker than their stills; worst frame007.webp: lit median 44, its still's lit median 136",
+      "where": "frame007.webp",
+      "values": {
+       "frame005.webp": [
+        44,
+        135
+       ],
+       "frame007.webp": [
+        44,
+        136
+       ]
+      },
+      "judged": 12
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0.25,
+      "ok": true,
+      "detail": "0 of 12 sampled frames far darker than their stills",
+      "values": {},
+      "judged": 12
+     },
+     "verdict": "pass"
+    },
+    "sets_played_grey": {
+     "base": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "9 colour sets of 2+ colour filters; 27 of 27 frames shown in colour",
+      "judged": 27
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "9 colour sets of 2+ colour filters; 27 of 27 frames shown in colour",
+      "judged": 27
+     },
+     "verdict": "pass"
+    },
+    "tint_off_body": {
+     "base": {
+      "value": 0.2549,
+      "limit": 0.05,
+      "ok": false,
+      "detail": "drawn hue off the set's off-disk hue, worst 0.255 at frame014.webp (27 of 27 over 0.05)",
+      "where": "frame014.webp",
+      "values": {
+       "frame000.webp": 0.2331,
+       "frame001.webp": 0.2331,
+       "frame002.webp": 0.2325,
+       "frame003.webp": 0.2325,
+       "frame004.webp": 0.2325,
+       "frame005.webp": 0.1749,
+       "frame006.webp": 0.1749,
+       "frame007.webp": 0.1749,
+       "frame008.webp": 0.1617,
+       "frame009.webp": 0.1617,
+       "frame010.webp": 0.1617,
+       "frame011.webp": 0.1936,
+       "frame012.webp": 0.1936,
+       "frame013.webp": 0.1936,
+       "frame014.webp": 0.2549,
+       "frame015.webp": 0.2549,
+       "frame016.webp": 0.2549,
+       "frame017.webp": 0.2282,
+       "frame018.webp": 0.2282,
+       "frame019.webp": 0.2282,
+       "frame020.webp": 0.2337,
+       "frame021.webp": 0.2337,
+       "frame022.webp": 0.2337,
+       "frame023.webp": 0.2355,
+       "frame024.webp": 0.2355,
+       "frame025.webp": 0.2355,
+       "frame026.webp": 0.2044
+      },
+      "judged": 27
+     },
+     "cand": {
+      "value": 0.0931,
+      "limit": 0.05,
+      "ok": false,
+      "detail": "drawn hue off the set's off-disk hue, worst 0.093 at frame014.webp (3 of 27 over 0.05)",
+      "where": "frame014.webp",
+      "values": {
+       "frame014.webp": 0.0931,
+       "frame015.webp": 0.0931,
+       "frame016.webp": 0.0931
+      },
+      "judged": 27
+     },
+     "verdict": "known"
+    },
+    "view_hops": {
+     "base": {
+      "value": 0.0,
+      "limit": 1,
+      "ok": true,
+      "detail": "centred on its body in all 27 frames: the views do not jump"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 1,
+      "ok": true,
+      "detail": "centred on its body in all 27 frames: the views do not jump"
+     },
+     "verdict": "pass"
+    }
+   }
+  },
+  {
+   "name": "mutual128-rhea-saturn-movie",
+   "group": "hard",
+   "watch": "2012 Rhea over Saturn (128RH MUTUALEVE003): Saturn in its own colour, Rhea in its own",
+   "frame": "N1648104277_1",
+   "time": "2010-03-24T06:00:10",
+   "target": true,
+   "note": "",
+   "pictures": {
+    "evened000.webp": {
+     "base": {
+      "lit": 0.7957,
+      "clipped": 0.0,
+      "mean": 147.09,
+      "p99": 230.0,
+      "chroma": 20.2,
+      "detail": 0.0279,
+      "centre": [
+       52.8,
+       -103.9
+      ]
+     },
+     "cand": {
+      "lit": 0.7958,
+      "clipped": 0.04268,
+      "crushed": 0.0,
+      "mean": 144.31,
+      "p99": 223.0,
+      "chroma": 55.05,
+      "detail": 0.0287,
+      "centre": [
+       52.3,
+       -104.0
+      ]
+     },
+     "diff": {
+      "max": 34,
+      "moved": 0.72628,
+      "mean": 16.849,
+      "at": [
+       285,
+       201
+      ]
+     },
+     "status": "changed",
+     "worse": {
+      "clipped": "clipped 0.00% -> 4.27%"
+     }
+    },
+    "evened001.webp": {
+     "base": {
+      "lit": 0.7957,
+      "clipped": 0.0,
+      "mean": 147.09,
+      "p99": 230.0,
+      "chroma": 20.2,
+      "detail": 0.0279,
+      "centre": [
+       52.8,
+       -103.9
+      ]
+     },
+     "cand": {
+      "lit": 0.7958,
+      "clipped": 0.04268,
+      "crushed": 0.0,
+      "mean": 144.31,
+      "p99": 223.0,
+      "chroma": 55.05,
+      "detail": 0.0287,
+      "centre": [
+       52.3,
+       -104.0
+      ]
+     },
+     "diff": {
+      "max": 34,
+      "moved": 0.72628,
+      "mean": 16.849,
+      "at": [
+       285,
+       201
+      ]
+     },
+     "status": "changed",
+     "worse": {
+      "clipped": "clipped 0.00% -> 4.27%"
+     }
+    },
+    "evened002.webp": {
+     "base": {
+      "lit": 0.802,
+      "clipped": 0.0,
+      "mean": 146.86,
+      "p99": 220.7,
+      "chroma": 20.11,
+      "detail": 0.0267,
+      "centre": [
+       46.1,
+       -102.3
+      ]
+     },
+     "cand": {
+      "lit": 0.802,
+      "clipped": 2e-05,
+      "crushed": 0.0,
+      "mean": 144.12,
+      "p99": 218.3,
+      "chroma": 55.36,
+      "detail": 0.0273,
+      "centre": [
+       45.3,
+       -102.6
+      ]
+     },
+     "diff": {
+      "max": 32,
+      "moved": 0.7465,
+      "mean": 17.054,
+      "at": [
+       134,
+       594
+      ]
+     },
+     "status": "changed"
+    },
+    "evened003.webp": {
+     "base": {
+      "lit": 0.802,
+      "clipped": 0.0,
+      "mean": 146.86,
+      "p99": 220.7,
+      "chroma": 20.11,
+      "detail": 0.0267,
+      "centre": [
+       46.1,
+       -102.3
+      ]
+     },
+     "cand": {
+      "lit": 0.802,
+      "clipped": 2e-05,
+      "crushed": 0.0,
+      "mean": 144.12,
+      "p99": 218.3,
+      "chroma": 55.36,
+      "detail": 0.0273,
+      "centre": [
+       45.3,
+       -102.6
+      ]
+     },
+     "diff": {
+      "max": 32,
+      "moved": 0.7465,
+      "mean": 17.054,
+      "at": [
+       134,
+       594
+      ]
+     },
+     "status": "changed"
+    },
+    "evened004.webp": {
+     "base": {
+      "lit": 0.802,
+      "clipped": 0.0,
+      "mean": 146.86,
+      "p99": 220.7,
+      "chroma": 20.11,
+      "detail": 0.0267,
+      "centre": [
+       46.1,
+       -102.3
+      ]
+     },
+     "cand": {
+      "lit": 0.802,
+      "clipped": 2e-05,
+      "crushed": 0.0,
+      "mean": 144.12,
+      "p99": 218.3,
+      "chroma": 55.36,
+      "detail": 0.0273,
+      "centre": [
+       45.3,
+       -102.6
+      ]
+     },
+     "diff": {
+      "max": 32,
+      "moved": 0.7465,
+      "mean": 17.054,
+      "at": [
+       134,
+       594
+      ]
+     },
+     "status": "changed"
+    },
+    "evened005.webp": {
+     "base": {
+      "lit": 0.8121,
+      "clipped": 0.0,
+      "mean": 147.98,
+      "p99": 220.7,
+      "chroma": 20.4,
+      "detail": 0.0257,
+      "centre": [
+       44.8,
+       -98.0
+      ]
+     },
+     "cand": {
+      "lit": 0.812,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 145.12,
+      "p99": 218.0,
+      "chroma": 54.69,
+      "detail": 0.0264,
+      "centre": [
+       44.1,
+       -98.2
+      ]
+     },
+     "diff": {
+      "max": 32,
+      "moved": 0.75871,
+      "mean": 17.049,
+      "at": [
+       367,
+       749
+      ]
+     },
+     "status": "changed"
+    },
+    "evened006.webp": {
+     "base": {
+      "lit": 0.8121,
+      "clipped": 0.0,
+      "mean": 147.98,
+      "p99": 220.7,
+      "chroma": 20.4,
+      "detail": 0.0257,
+      "centre": [
+       44.8,
+       -98.0
+      ]
+     },
+     "cand": {
+      "lit": 0.812,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 145.12,
+      "p99": 218.0,
+      "chroma": 54.69,
+      "detail": 0.0264,
+      "centre": [
+       44.1,
+       -98.2
+      ]
+     },
+     "diff": {
+      "max": 32,
+      "moved": 0.75871,
+      "mean": 17.049,
+      "at": [
+       367,
+       749
+      ]
+     },
+     "status": "changed"
+    },
+    "evened007.webp": {
+     "base": {
+      "lit": 0.8121,
+      "clipped": 0.0,
+      "mean": 147.98,
+      "p99": 220.7,
+      "chroma": 20.4,
+      "detail": 0.0257,
+      "centre": [
+       44.8,
+       -98.0
+      ]
+     },
+     "cand": {
+      "lit": 0.812,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 145.12,
+      "p99": 218.0,
+      "chroma": 54.69,
+      "detail": 0.0264,
+      "centre": [
+       44.1,
+       -98.2
+      ]
+     },
+     "diff": {
+      "max": 32,
+      "moved": 0.75871,
+      "mean": 17.049,
+      "at": [
+       367,
+       749
+      ]
+     },
+     "status": "changed"
+    },
+    "evened008.webp": {
+     "base": {
+      "lit": 0.8173,
+      "clipped": 0.0,
+      "mean": 144.49,
+      "p99": 213.7,
+      "chroma": 20.45,
+      "detail": 0.026,
+      "centre": [
+       43.0,
+       -93.6
+      ]
+     },
+     "cand": {
+      "lit": 0.8173,
+      "clipped": 1e-05,
+      "crushed": 0.0,
+      "mean": 141.54,
+      "p99": 211.0,
+      "chroma": 53.9,
+      "detail": 0.0272,
+      "centre": [
+       42.9,
+       -93.6
+      ]
+     },
+     "diff": {
+      "max": 35,
+      "moved": 0.76842,
+      "mean": 17.031,
+      "at": [
+       126,
+       353
+      ]
+     },
+     "status": "changed"
+    },
+    "evened009.webp": {
+     "base": {
+      "lit": 0.8173,
+      "clipped": 0.0,
+      "mean": 144.49,
+      "p99": 213.7,
+      "chroma": 20.45,
+      "detail": 0.026,
+      "centre": [
+       43.0,
+       -93.6
+      ]
+     },
+     "cand": {
+      "lit": 0.8173,
+      "clipped": 1e-05,
+      "crushed": 0.0,
+      "mean": 141.54,
+      "p99": 211.0,
+      "chroma": 53.9,
+      "detail": 0.0272,
+      "centre": [
+       42.9,
+       -93.6
+      ]
+     },
+     "diff": {
+      "max": 35,
+      "moved": 0.76842,
+      "mean": 17.031,
+      "at": [
+       126,
+       353
+      ]
+     },
+     "status": "changed"
+    },
+    "evened010.webp": {
+     "base": {
+      "lit": 0.8173,
+      "clipped": 0.0,
+      "mean": 144.49,
+      "p99": 213.7,
+      "chroma": 20.45,
+      "detail": 0.026,
+      "centre": [
+       43.0,
+       -93.6
+      ]
+     },
+     "cand": {
+      "lit": 0.8173,
+      "clipped": 1e-05,
+      "crushed": 0.0,
+      "mean": 141.54,
+      "p99": 211.0,
+      "chroma": 53.9,
+      "detail": 0.0272,
+      "centre": [
+       42.9,
+       -93.6
+      ]
+     },
+     "diff": {
+      "max": 35,
+      "moved": 0.76842,
+      "mean": 17.031,
+      "at": [
+       126,
+       353
+      ]
+     },
+     "status": "changed"
+    },
+    "evened011.webp": {
+     "base": {
+      "lit": 0.8227,
+      "clipped": 0.0,
+      "mean": 141.51,
+      "p99": 209.0,
+      "chroma": 20.75,
+      "detail": 0.0261,
+      "centre": [
+       40.5,
+       -92.1
+      ]
+     },
+     "cand": {
+      "lit": 0.8226,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 138.65,
+      "p99": 205.3,
+      "chroma": 52.35,
+      "detail": 0.0273,
+      "centre": [
+       40.5,
+       -92.0
+      ]
+     },
+     "diff": {
+      "max": 31,
+      "moved": 0.77505,
+      "mean": 16.256,
+      "at": [
+       280,
+       183
+      ]
+     },
+     "status": "changed"
+    },
+    "evened012.webp": {
+     "base": {
+      "lit": 0.8227,
+      "clipped": 0.0,
+      "mean": 141.51,
+      "p99": 209.0,
+      "chroma": 20.75,
+      "detail": 0.0261,
+      "centre": [
+       40.5,
+       -92.1
+      ]
+     },
+     "cand": {
+      "lit": 0.8226,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 138.65,
+      "p99": 205.3,
+      "chroma": 52.35,
+      "detail": 0.0273,
+      "centre": [
+       40.5,
+       -92.0
+      ]
+     },
+     "diff": {
+      "max": 31,
+      "moved": 0.77505,
+      "mean": 16.256,
+      "at": [
+       280,
+       183
+      ]
+     },
+     "status": "changed"
+    },
+    "evened013.webp": {
+     "base": {
+      "lit": 0.8227,
+      "clipped": 0.0,
+      "mean": 141.51,
+      "p99": 209.0,
+      "chroma": 20.75,
+      "detail": 0.0261,
+      "centre": [
+       40.5,
+       -92.1
+      ]
+     },
+     "cand": {
+      "lit": 0.8226,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 138.65,
+      "p99": 205.3,
+      "chroma": 52.35,
+      "detail": 0.0273,
+      "centre": [
+       40.5,
+       -92.0
+      ]
+     },
+     "diff": {
+      "max": 31,
+      "moved": 0.77505,
+      "mean": 16.256,
+      "at": [
+       280,
+       183
+      ]
+     },
+     "status": "changed"
+    },
+    "evened014.webp": {
+     "base": {
+      "lit": 0.8237,
+      "clipped": 0.0,
+      "mean": 137.83,
+      "p99": 204.7,
+      "chroma": 21.07,
+      "detail": 0.026,
+      "centre": [
+       37.7,
+       -91.8
+      ]
+     },
+     "cand": {
+      "lit": 0.8237,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 135.0,
+      "p99": 199.3,
+      "chroma": 50.35,
+      "detail": 0.0273,
+      "centre": [
+       37.7,
+       -91.7
+      ]
+     },
+     "diff": {
+      "max": 30,
+      "moved": 0.77723,
+      "mean": 15.407,
+      "at": [
+       243,
+       166
+      ]
+     },
+     "status": "changed"
+    },
+    "evened015.webp": {
+     "base": {
+      "lit": 0.8237,
+      "clipped": 0.0,
+      "mean": 137.83,
+      "p99": 204.7,
+      "chroma": 21.07,
+      "detail": 0.026,
+      "centre": [
+       37.7,
+       -91.8
+      ]
+     },
+     "cand": {
+      "lit": 0.8237,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 135.0,
+      "p99": 199.3,
+      "chroma": 50.35,
+      "detail": 0.0273,
+      "centre": [
+       37.7,
+       -91.7
+      ]
+     },
+     "diff": {
+      "max": 30,
+      "moved": 0.77723,
+      "mean": 15.407,
+      "at": [
+       243,
+       166
+      ]
+     },
+     "status": "changed"
+    },
+    "evened016.webp": {
+     "base": {
+      "lit": 0.8237,
+      "clipped": 0.0,
+      "mean": 137.83,
+      "p99": 204.7,
+      "chroma": 21.07,
+      "detail": 0.026,
+      "centre": [
+       37.7,
+       -91.8
+      ]
+     },
+     "cand": {
+      "lit": 0.8237,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 135.0,
+      "p99": 199.3,
+      "chroma": 50.35,
+      "detail": 0.0273,
+      "centre": [
+       37.7,
+       -91.7
+      ]
+     },
+     "diff": {
+      "max": 30,
+      "moved": 0.77723,
+      "mean": 15.407,
+      "at": [
+       243,
+       166
+      ]
+     },
+     "status": "changed"
+    },
+    "evened017.webp": {
+     "base": {
+      "lit": 0.8259,
+      "clipped": 0.0,
+      "mean": 133.52,
+      "p99": 197.0,
+      "chroma": 19.23,
+      "detail": 0.0271,
+      "centre": [
+       35.4,
+       -90.6
+      ]
+     },
+     "cand": {
+      "lit": 0.8259,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 130.29,
+      "p99": 193.0,
+      "chroma": 48.92,
+      "detail": 0.028,
+      "centre": [
+       35.2,
+       -90.5
+      ]
+     },
+     "diff": {
+      "max": 31,
+      "moved": 0.78258,
+      "mean": 16.333,
+      "at": [
+       244,
+       392
+      ]
+     },
+     "status": "changed"
+    },
+    "evened018.webp": {
+     "base": {
+      "lit": 0.8259,
+      "clipped": 0.0,
+      "mean": 133.52,
+      "p99": 197.0,
+      "chroma": 19.23,
+      "detail": 0.0271,
+      "centre": [
+       35.4,
+       -90.6
+      ]
+     },
+     "cand": {
+      "lit": 0.8259,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 130.29,
+      "p99": 193.0,
+      "chroma": 48.92,
+      "detail": 0.028,
+      "centre": [
+       35.2,
+       -90.5
+      ]
+     },
+     "diff": {
+      "max": 31,
+      "moved": 0.78258,
+      "mean": 16.333,
+      "at": [
+       244,
+       392
+      ]
+     },
+     "status": "changed"
+    },
+    "evened019.webp": {
+     "base": {
+      "lit": 0.8259,
+      "clipped": 0.0,
+      "mean": 133.52,
+      "p99": 197.0,
+      "chroma": 19.23,
+      "detail": 0.0271,
+      "centre": [
+       35.4,
+       -90.6
+      ]
+     },
+     "cand": {
+      "lit": 0.8259,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 130.29,
+      "p99": 193.0,
+      "chroma": 48.92,
+      "detail": 0.028,
+      "centre": [
+       35.2,
+       -90.5
+      ]
+     },
+     "diff": {
+      "max": 31,
+      "moved": 0.78258,
+      "mean": 16.333,
+      "at": [
+       244,
+       392
+      ]
+     },
+     "status": "changed"
+    },
+    "evened020.webp": {
+     "base": {
+      "lit": 0.8267,
+      "clipped": 1e-05,
+      "mean": 130.17,
+      "p99": 194.0,
+      "chroma": 19.14,
+      "detail": 0.028,
+      "centre": [
+       34.0,
+       -89.1
+      ]
+     },
+     "cand": {
+      "lit": 0.8267,
+      "clipped": 1e-05,
+      "crushed": 0.0,
+      "mean": 126.86,
+      "p99": 189.7,
+      "chroma": 48.51,
+      "detail": 0.029,
+      "centre": [
+       33.8,
+       -89.0
+      ]
+     },
+     "diff": {
+      "max": 32,
+      "moved": 0.78608,
+      "mean": 16.402,
+      "at": [
+       460,
+       245
+      ]
+     },
+     "status": "changed"
+    },
+    "evened021.webp": {
+     "base": {
+      "lit": 0.8267,
+      "clipped": 1e-05,
+      "mean": 130.17,
+      "p99": 194.0,
+      "chroma": 19.14,
+      "detail": 0.028,
+      "centre": [
+       34.0,
+       -89.1
+      ]
+     },
+     "cand": {
+      "lit": 0.8267,
+      "clipped": 1e-05,
+      "crushed": 0.0,
+      "mean": 126.86,
+      "p99": 189.7,
+      "chroma": 48.51,
+      "detail": 0.029,
+      "centre": [
+       33.8,
+       -89.0
+      ]
+     },
+     "diff": {
+      "max": 32,
+      "moved": 0.78608,
+      "mean": 16.402,
+      "at": [
+       460,
+       245
+      ]
+     },
+     "status": "changed"
+    },
+    "evened022.webp": {
+     "base": {
+      "lit": 0.8267,
+      "clipped": 1e-05,
+      "mean": 130.17,
+      "p99": 194.0,
+      "chroma": 19.14,
+      "detail": 0.028,
+      "centre": [
+       34.0,
+       -89.1
+      ]
+     },
+     "cand": {
+      "lit": 0.8267,
+      "clipped": 1e-05,
+      "crushed": 0.0,
+      "mean": 126.86,
+      "p99": 189.7,
+      "chroma": 48.51,
+      "detail": 0.029,
+      "centre": [
+       33.8,
+       -89.0
+      ]
+     },
+     "diff": {
+      "max": 32,
+      "moved": 0.78608,
+      "mean": 16.402,
+      "at": [
+       460,
+       245
+      ]
+     },
+     "status": "changed"
+    },
+    "evened023.webp": {
+     "base": {
+      "lit": 0.8313,
+      "clipped": 0.00018,
+      "mean": 129.79,
+      "p99": 195.3,
+      "chroma": 18.92,
+      "detail": 0.0301,
+      "centre": [
+       31.6,
+       -85.8
+      ]
+     },
+     "cand": {
+      "lit": 0.8313,
+      "clipped": 0.00027,
+      "crushed": 0.0,
+      "mean": 126.66,
+      "p99": 193.3,
+      "chroma": 48.31,
+      "detail": 0.0317,
+      "centre": [
+       31.4,
+       -85.7
+      ]
+     },
+     "diff": {
+      "max": 31,
+      "moved": 0.78781,
+      "mean": 16.127,
+      "at": [
+       459,
+       219
+      ]
+     },
+     "status": "changed"
+    },
+    "evened024.webp": {
+     "base": {
+      "lit": 0.8313,
+      "clipped": 0.00018,
+      "mean": 129.79,
+      "p99": 195.3,
+      "chroma": 18.92,
+      "detail": 0.0301,
+      "centre": [
+       31.6,
+       -85.8
+      ]
+     },
+     "cand": {
+      "lit": 0.8313,
+      "clipped": 0.00027,
+      "crushed": 0.0,
+      "mean": 126.66,
+      "p99": 193.3,
+      "chroma": 48.31,
+      "detail": 0.0317,
+      "centre": [
+       31.4,
+       -85.7
+      ]
+     },
+     "diff": {
+      "max": 31,
+      "moved": 0.78781,
+      "mean": 16.127,
+      "at": [
+       459,
+       219
+      ]
+     },
+     "status": "changed"
+    },
+    "evened025.webp": {
+     "base": {
+      "lit": 0.8313,
+      "clipped": 0.00018,
+      "mean": 129.79,
+      "p99": 195.3,
+      "chroma": 18.92,
+      "detail": 0.0301,
+      "centre": [
+       31.6,
+       -85.8
+      ]
+     },
+     "cand": {
+      "lit": 0.8313,
+      "clipped": 0.00027,
+      "crushed": 0.0,
+      "mean": 126.66,
+      "p99": 193.3,
+      "chroma": 48.31,
+      "detail": 0.0317,
+      "centre": [
+       31.4,
+       -85.7
+      ]
+     },
+     "diff": {
+      "max": 31,
+      "moved": 0.78781,
+      "mean": 16.127,
+      "at": [
+       459,
+       219
+      ]
+     },
+     "status": "changed"
+    },
+    "evened026.webp": {
+     "base": {
+      "lit": 0.8314,
+      "clipped": 0.0,
+      "mean": 134.66,
+      "p99": 203.3,
+      "chroma": 20.19,
+      "detail": 0.0311,
+      "centre": [
+       32.9,
+       -85.6
+      ]
+     },
+     "cand": {
+      "lit": 0.8314,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 131.56,
+      "p99": 200.7,
+      "chroma": 50.39,
+      "detail": 0.0317,
+      "centre": [
+       32.6,
+       -85.4
+      ]
+     },
+     "diff": {
+      "max": 32,
+      "moved": 0.78886,
+      "mean": 16.287,
+      "at": [
+       102,
+       198
+      ]
+     },
+     "status": "changed"
+    },
+    "frame000.webp": {
+     "base": {
+      "lit": 0.7958,
+      "clipped": 0.0,
+      "mean": 149.7,
+      "p99": 226.7,
+      "chroma": 20.34,
+      "detail": 0.0267,
+      "centre": [
+       55.2,
+       -103.3
+      ]
+     },
+     "cand": {
+      "lit": 0.7958,
+      "clipped": 0.09765,
+      "crushed": 0.0,
+      "mean": 146.9,
+      "p99": 222.7,
+      "chroma": 55.6,
+      "detail": 0.0273,
+      "centre": [
+       54.9,
+       -103.5
+      ]
+     },
+     "diff": {
+      "max": 34,
+      "moved": 0.72071,
+      "mean": 17.012,
+      "at": [
+       170,
+       300
+      ]
+     },
+     "status": "changed",
+     "worse": {
+      "clipped": "clipped 0.00% -> 9.77%"
+     }
+    },
+    "frame001.webp": {
+     "base": {
+      "lit": 0.7958,
+      "clipped": 0.0,
+      "mean": 149.7,
+      "p99": 226.7,
+      "chroma": 20.34,
+      "detail": 0.0267,
+      "centre": [
+       55.2,
+       -103.3
+      ]
+     },
+     "cand": {
+      "lit": 0.7958,
+      "clipped": 0.09765,
+      "crushed": 0.0,
+      "mean": 146.9,
+      "p99": 222.7,
+      "chroma": 55.6,
+      "detail": 0.0273,
+      "centre": [
+       54.9,
+       -103.5
+      ]
+     },
+     "diff": {
+      "max": 34,
+      "moved": 0.72071,
+      "mean": 17.012,
+      "at": [
+       170,
+       300
+      ]
+     },
+     "status": "changed",
+     "worse": {
+      "clipped": "clipped 0.00% -> 9.77%"
+     }
+    },
+    "frame002.webp": {
+     "base": {
+      "lit": 0.802,
+      "clipped": 0.0,
+      "mean": 151.67,
+      "p99": 227.7,
+      "chroma": 20.62,
+      "detail": 0.0251,
+      "centre": [
+       46.1,
+       -102.3
+      ]
+     },
+     "cand": {
+      "lit": 0.802,
+      "clipped": 0.06889,
+      "crushed": 0.0,
+      "mean": 148.85,
+      "p99": 225.7,
+      "chroma": 55.85,
+      "detail": 0.0264,
+      "centre": [
+       45.6,
+       -102.6
+      ]
+     },
+     "diff": {
+      "max": 32,
+      "moved": 0.74038,
+      "mean": 17.119,
+      "at": [
+       286,
+       180
+      ]
+     },
+     "status": "changed",
+     "worse": {
+      "clipped": "clipped 0.00% -> 6.89%"
+     }
+    },
+    "frame003.webp": {
+     "base": {
+      "lit": 0.802,
+      "clipped": 0.0,
+      "mean": 151.67,
+      "p99": 227.7,
+      "chroma": 20.62,
+      "detail": 0.0251,
+      "centre": [
+       46.1,
+       -102.3
+      ]
+     },
+     "cand": {
+      "lit": 0.802,
+      "clipped": 0.06889,
+      "crushed": 0.0,
+      "mean": 148.85,
+      "p99": 225.7,
+      "chroma": 55.85,
+      "detail": 0.0264,
+      "centre": [
+       45.6,
+       -102.6
+      ]
+     },
+     "diff": {
+      "max": 32,
+      "moved": 0.74038,
+      "mean": 17.119,
+      "at": [
+       286,
+       180
+      ]
+     },
+     "status": "changed",
+     "worse": {
+      "clipped": "clipped 0.00% -> 6.89%"
+     }
+    },
+    "frame004.webp": {
+     "base": {
+      "lit": 0.802,
+      "clipped": 0.0,
+      "mean": 151.67,
+      "p99": 227.7,
+      "chroma": 20.62,
+      "detail": 0.0251,
+      "centre": [
+       46.1,
+       -102.3
+      ]
+     },
+     "cand": {
+      "lit": 0.802,
+      "clipped": 0.06889,
+      "crushed": 0.0,
+      "mean": 148.85,
+      "p99": 225.7,
+      "chroma": 55.85,
+      "detail": 0.0264,
+      "centre": [
+       45.6,
+       -102.6
+      ]
+     },
+     "diff": {
+      "max": 32,
+      "moved": 0.74038,
+      "mean": 17.119,
+      "at": [
+       286,
+       180
+      ]
+     },
+     "status": "changed",
+     "worse": {
+      "clipped": "clipped 0.00% -> 6.89%"
+     }
+    },
+    "frame005.webp": {
+     "base": {
+      "lit": 0.812,
+      "clipped": 0.0,
+      "mean": 149.43,
+      "p99": 223.0,
+      "chroma": 20.51,
+      "detail": 0.0252,
+      "centre": [
+       44.9,
+       -98.0
+      ]
+     },
+     "cand": {
+      "lit": 0.812,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 146.6,
+      "p99": 220.3,
+      "chroma": 54.82,
+      "detail": 0.0262,
+      "centre": [
+       44.1,
+       -98.2
+      ]
+     },
+     "diff": {
+      "max": 31,
+      "moved": 0.75656,
+      "mean": 17.003,
+      "at": [
+       251,
+       849
+      ]
+     },
+     "status": "changed"
+    },
+    "frame006.webp": {
+     "base": {
+      "lit": 0.812,
+      "clipped": 0.0,
+      "mean": 149.43,
+      "p99": 223.0,
+      "chroma": 20.51,
+      "detail": 0.0252,
+      "centre": [
+       44.9,
+       -98.0
+      ]
+     },
+     "cand": {
+      "lit": 0.812,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 146.6,
+      "p99": 220.3,
+      "chroma": 54.82,
+      "detail": 0.0262,
+      "centre": [
+       44.1,
+       -98.2
+      ]
+     },
+     "diff": {
+      "max": 31,
+      "moved": 0.75656,
+      "mean": 17.003,
+      "at": [
+       251,
+       849
+      ]
+     },
+     "status": "changed"
+    },
+    "frame007.webp": {
+     "base": {
+      "lit": 0.812,
+      "clipped": 0.0,
+      "mean": 149.43,
+      "p99": 223.0,
+      "chroma": 20.51,
+      "detail": 0.0252,
+      "centre": [
+       44.9,
+       -98.0
+      ]
+     },
+     "cand": {
+      "lit": 0.812,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 146.6,
+      "p99": 220.3,
+      "chroma": 54.82,
+      "detail": 0.0262,
+      "centre": [
+       44.1,
+       -98.2
+      ]
+     },
+     "diff": {
+      "max": 31,
+      "moved": 0.75656,
+      "mean": 17.003,
+      "at": [
+       251,
+       849
+      ]
+     },
+     "status": "changed"
+    },
+    "frame008.webp": {
+     "base": {
+      "lit": 0.8173,
+      "clipped": 0.0,
+      "mean": 145.94,
+      "p99": 216.0,
+      "chroma": 20.65,
+      "detail": 0.0254,
+      "centre": [
+       43.1,
+       -93.7
+      ]
+     },
+     "cand": {
+      "lit": 0.8172,
+      "clipped": 1e-05,
+      "crushed": 0.0,
+      "mean": 143.03,
+      "p99": 213.7,
+      "chroma": 53.96,
+      "detail": 0.0267,
+      "centre": [
+       42.8,
+       -93.7
+      ]
+     },
+     "diff": {
+      "max": 32,
+      "moved": 0.76824,
+      "mean": 16.932,
+      "at": [
+       209,
+       415
+      ]
+     },
+     "status": "changed"
+    },
+    "frame009.webp": {
+     "base": {
+      "lit": 0.8173,
+      "clipped": 0.0,
+      "mean": 145.94,
+      "p99": 216.0,
+      "chroma": 20.65,
+      "detail": 0.0254,
+      "centre": [
+       43.1,
+       -93.7
+      ]
+     },
+     "cand": {
+      "lit": 0.8172,
+      "clipped": 1e-05,
+      "crushed": 0.0,
+      "mean": 143.03,
+      "p99": 213.7,
+      "chroma": 53.96,
+      "detail": 0.0267,
+      "centre": [
+       42.8,
+       -93.7
+      ]
+     },
+     "diff": {
+      "max": 32,
+      "moved": 0.76824,
+      "mean": 16.932,
+      "at": [
+       209,
+       415
+      ]
+     },
+     "status": "changed"
+    },
+    "frame010.webp": {
+     "base": {
+      "lit": 0.8173,
+      "clipped": 0.0,
+      "mean": 145.94,
+      "p99": 216.0,
+      "chroma": 20.65,
+      "detail": 0.0254,
+      "centre": [
+       43.1,
+       -93.7
+      ]
+     },
+     "cand": {
+      "lit": 0.8172,
+      "clipped": 1e-05,
+      "crushed": 0.0,
+      "mean": 143.03,
+      "p99": 213.7,
+      "chroma": 53.96,
+      "detail": 0.0267,
+      "centre": [
+       42.8,
+       -93.7
+      ]
+     },
+     "diff": {
+      "max": 32,
+      "moved": 0.76824,
+      "mean": 16.932,
+      "at": [
+       209,
+       415
+      ]
+     },
+     "status": "changed"
+    },
+    "frame011.webp": {
+     "base": {
+      "lit": 0.8227,
+      "clipped": 0.0,
+      "mean": 142.89,
+      "p99": 211.3,
+      "chroma": 20.95,
+      "detail": 0.0257,
+      "centre": [
+       40.6,
+       -92.2
+      ]
+     },
+     "cand": {
+      "lit": 0.8226,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 139.99,
+      "p99": 206.7,
+      "chroma": 52.77,
+      "detail": 0.0267,
+      "centre": [
+       40.6,
+       -92.2
+      ]
+     },
+     "diff": {
+      "max": 30,
+      "moved": 0.775,
+      "mean": 16.407,
+      "at": [
+       206,
+       226
+      ]
+     },
+     "status": "changed"
+    },
+    "frame012.webp": {
+     "base": {
+      "lit": 0.8227,
+      "clipped": 0.0,
+      "mean": 142.89,
+      "p99": 211.3,
+      "chroma": 20.95,
+      "detail": 0.0257,
+      "centre": [
+       40.6,
+       -92.2
+      ]
+     },
+     "cand": {
+      "lit": 0.8226,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 139.99,
+      "p99": 206.7,
+      "chroma": 52.77,
+      "detail": 0.0267,
+      "centre": [
+       40.6,
+       -92.2
+      ]
+     },
+     "diff": {
+      "max": 30,
+      "moved": 0.775,
+      "mean": 16.407,
+      "at": [
+       206,
+       226
+      ]
+     },
+     "status": "changed"
+    },
+    "frame013.webp": {
+     "base": {
+      "lit": 0.8227,
+      "clipped": 0.0,
+      "mean": 142.89,
+      "p99": 211.3,
+      "chroma": 20.95,
+      "detail": 0.0257,
+      "centre": [
+       40.6,
+       -92.2
+      ]
+     },
+     "cand": {
+      "lit": 0.8226,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 139.99,
+      "p99": 206.7,
+      "chroma": 52.77,
+      "detail": 0.0267,
+      "centre": [
+       40.6,
+       -92.2
+      ]
+     },
+     "diff": {
+      "max": 30,
+      "moved": 0.775,
+      "mean": 16.407,
+      "at": [
+       206,
+       226
+      ]
+     },
+     "status": "changed"
+    },
+    "frame014.webp": {
+     "base": {
+      "lit": 0.8237,
+      "clipped": 0.0,
+      "mean": 139.39,
+      "p99": 205.7,
+      "chroma": 21.38,
+      "detail": 0.0273,
+      "centre": [
+       37.5,
+       -91.9
+      ]
+     },
+     "cand": {
+      "lit": 0.8237,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 136.49,
+      "p99": 201.3,
+      "chroma": 50.9,
+      "detail": 0.0274,
+      "centre": [
+       37.5,
+       -91.8
+      ]
+     },
+     "diff": {
+      "max": 31,
+      "moved": 0.77713,
+      "mean": 15.59,
+      "at": [
+       225,
+       225
+      ]
+     },
+     "status": "changed"
+    },
+    "frame015.webp": {
+     "base": {
+      "lit": 0.8237,
+      "clipped": 0.0,
+      "mean": 139.39,
+      "p99": 205.7,
+      "chroma": 21.38,
+      "detail": 0.0273,
+      "centre": [
+       37.5,
+       -91.9
+      ]
+     },
+     "cand": {
+      "lit": 0.8237,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 136.49,
+      "p99": 201.3,
+      "chroma": 50.9,
+      "detail": 0.0274,
+      "centre": [
+       37.5,
+       -91.8
+      ]
+     },
+     "diff": {
+      "max": 31,
+      "moved": 0.77713,
+      "mean": 15.59,
+      "at": [
+       225,
+       225
+      ]
+     },
+     "status": "changed"
+    },
+    "frame016.webp": {
+     "base": {
+      "lit": 0.8237,
+      "clipped": 0.0,
+      "mean": 139.39,
+      "p99": 205.7,
+      "chroma": 21.38,
+      "detail": 0.0273,
+      "centre": [
+       37.5,
+       -91.9
+      ]
+     },
+     "cand": {
+      "lit": 0.8237,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 136.49,
+      "p99": 201.3,
+      "chroma": 50.9,
+      "detail": 0.0274,
+      "centre": [
+       37.5,
+       -91.8
+      ]
+     },
+     "diff": {
+      "max": 31,
+      "moved": 0.77713,
+      "mean": 15.59,
+      "at": [
+       225,
+       225
+      ]
+     },
+     "status": "changed"
+    },
+    "frame017.webp": {
+     "base": {
+      "lit": 0.8258,
+      "clipped": 0.0,
+      "mean": 135.01,
+      "p99": 199.7,
+      "chroma": 19.44,
+      "detail": 0.027,
+      "centre": [
+       35.6,
+       -90.6
+      ]
+     },
+     "cand": {
+      "lit": 0.8258,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 131.73,
+      "p99": 195.3,
+      "chroma": 49.4,
+      "detail": 0.0276,
+      "centre": [
+       35.4,
+       -90.5
+      ]
+     },
+     "diff": {
+      "max": 31,
+      "moved": 0.78278,
+      "mean": 16.482,
+      "at": [
+       430,
+       369
+      ]
+     },
+     "status": "changed"
+    },
+    "frame018.webp": {
+     "base": {
+      "lit": 0.8258,
+      "clipped": 0.0,
+      "mean": 135.01,
+      "p99": 199.7,
+      "chroma": 19.44,
+      "detail": 0.027,
+      "centre": [
+       35.6,
+       -90.6
+      ]
+     },
+     "cand": {
+      "lit": 0.8258,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 131.73,
+      "p99": 195.3,
+      "chroma": 49.4,
+      "detail": 0.0276,
+      "centre": [
+       35.4,
+       -90.5
+      ]
+     },
+     "diff": {
+      "max": 31,
+      "moved": 0.78278,
+      "mean": 16.482,
+      "at": [
+       430,
+       369
+      ]
+     },
+     "status": "changed"
+    },
+    "frame019.webp": {
+     "base": {
+      "lit": 0.8258,
+      "clipped": 0.0,
+      "mean": 135.01,
+      "p99": 199.7,
+      "chroma": 19.44,
+      "detail": 0.027,
+      "centre": [
+       35.6,
+       -90.6
+      ]
+     },
+     "cand": {
+      "lit": 0.8258,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 131.73,
+      "p99": 195.3,
+      "chroma": 49.4,
+      "detail": 0.0276,
+      "centre": [
+       35.4,
+       -90.5
+      ]
+     },
+     "diff": {
+      "max": 31,
+      "moved": 0.78278,
+      "mean": 16.482,
+      "at": [
+       430,
+       369
+      ]
+     },
+     "status": "changed"
+    },
+    "frame020.webp": {
+     "base": {
+      "lit": 0.8268,
+      "clipped": 1e-05,
+      "mean": 129.39,
+      "p99": 193.0,
+      "chroma": 18.96,
+      "detail": 0.0284,
+      "centre": [
+       33.9,
+       -89.3
+      ]
+     },
+     "cand": {
+      "lit": 0.8267,
+      "clipped": 1e-05,
+      "crushed": 0.0,
+      "mean": 126.11,
+      "p99": 189.0,
+      "chroma": 48.26,
+      "detail": 0.0283,
+      "centre": [
+       33.8,
+       -89.1
+      ]
+     },
+     "diff": {
+      "max": 33,
+      "moved": 0.78545,
+      "mean": 16.345,
+      "at": [
+       203,
+       578
+      ]
+     },
+     "status": "changed"
+    },
+    "frame021.webp": {
+     "base": {
+      "lit": 0.8268,
+      "clipped": 1e-05,
+      "mean": 129.39,
+      "p99": 193.0,
+      "chroma": 18.96,
+      "detail": 0.0284,
+      "centre": [
+       33.9,
+       -89.3
+      ]
+     },
+     "cand": {
+      "lit": 0.8267,
+      "clipped": 1e-05,
+      "crushed": 0.0,
+      "mean": 126.11,
+      "p99": 189.0,
+      "chroma": 48.26,
+      "detail": 0.0283,
+      "centre": [
+       33.8,
+       -89.1
+      ]
+     },
+     "diff": {
+      "max": 33,
+      "moved": 0.78545,
+      "mean": 16.345,
+      "at": [
+       203,
+       578
+      ]
+     },
+     "status": "changed"
+    },
+    "frame022.webp": {
+     "base": {
+      "lit": 0.8268,
+      "clipped": 1e-05,
+      "mean": 129.39,
+      "p99": 193.0,
+      "chroma": 18.96,
+      "detail": 0.0284,
+      "centre": [
+       33.9,
+       -89.3
+      ]
+     },
+     "cand": {
+      "lit": 0.8267,
+      "clipped": 1e-05,
+      "crushed": 0.0,
+      "mean": 126.11,
+      "p99": 189.0,
+      "chroma": 48.26,
+      "detail": 0.0283,
+      "centre": [
+       33.8,
+       -89.1
+      ]
+     },
+     "diff": {
+      "max": 33,
+      "moved": 0.78545,
+      "mean": 16.345,
+      "at": [
+       203,
+       578
+      ]
+     },
+     "status": "changed"
+    },
+    "frame023.webp": {
+     "base": {
+      "lit": 0.8312,
+      "clipped": 0.0,
+      "mean": 123.52,
+      "p99": 186.3,
+      "chroma": 17.85,
+      "detail": 0.0301,
+      "centre": [
+       31.6,
+       -85.7
+      ]
+     },
+     "cand": {
+      "lit": 0.8312,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 120.58,
+      "p99": 183.7,
+      "chroma": 45.95,
+      "detail": 0.0313,
+      "centre": [
+       31.3,
+       -85.7
+      ]
+     },
+     "diff": {
+      "max": 31,
+      "moved": 0.78262,
+      "mean": 15.335,
+      "at": [
+       195,
+       514
+      ]
+     },
+     "status": "changed"
+    },
+    "frame024.webp": {
+     "base": {
+      "lit": 0.8312,
+      "clipped": 0.0,
+      "mean": 123.52,
+      "p99": 186.3,
+      "chroma": 17.85,
+      "detail": 0.0301,
+      "centre": [
+       31.6,
+       -85.7
+      ]
+     },
+     "cand": {
+      "lit": 0.8312,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 120.58,
+      "p99": 183.7,
+      "chroma": 45.95,
+      "detail": 0.0313,
+      "centre": [
+       31.3,
+       -85.7
+      ]
+     },
+     "diff": {
+      "max": 31,
+      "moved": 0.78262,
+      "mean": 15.335,
+      "at": [
+       195,
+       514
+      ]
+     },
+     "status": "changed"
+    },
+    "frame025.webp": {
+     "base": {
+      "lit": 0.8312,
+      "clipped": 0.0,
+      "mean": 123.52,
+      "p99": 186.3,
+      "chroma": 17.85,
+      "detail": 0.0301,
+      "centre": [
+       31.6,
+       -85.7
+      ]
+     },
+     "cand": {
+      "lit": 0.8312,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 120.58,
+      "p99": 183.7,
+      "chroma": 45.95,
+      "detail": 0.0313,
+      "centre": [
+       31.3,
+       -85.7
+      ]
+     },
+     "diff": {
+      "max": 31,
+      "moved": 0.78262,
+      "mean": 15.335,
+      "at": [
+       195,
+       514
+      ]
+     },
+     "status": "changed"
+    },
+    "frame026.webp": {
+     "base": {
+      "lit": 0.8312,
+      "clipped": 0.0,
+      "mean": 119.68,
+      "p99": 180.3,
+      "chroma": 18.2,
+      "detail": 0.0297,
+      "centre": [
+       31.5,
+       -85.7
+      ]
+     },
+     "cand": {
+      "lit": 0.8312,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 116.9,
+      "p99": 177.7,
+      "chroma": 45.01,
+      "detail": 0.031,
+      "centre": [
+       31.6,
+       -85.7
+      ]
+     },
+     "diff": {
+      "max": 31,
+      "moved": 0.78116,
+      "mean": 14.463,
+      "at": [
+       246,
+       176
+      ]
+     },
+     "status": "changed"
+    }
+   },
+   "seconds": [
+    253.4,
+    171.1
+   ],
+   "seam_missing": [],
+   "pass": [
+    "RHEA_ISS_128RH_MUTUALEVE003_PRIME_N_0",
+    "RHEA_ISS_128RH_MUTUALEVE003_PRIME_N_0"
+   ],
+   "sheet": "sheets/mutual128-rhea-saturn-movie.jpg",
+   "changed": [
+    "evened000.webp",
+    "evened001.webp",
+    "evened002.webp",
+    "evened003.webp",
+    "evened004.webp",
+    "evened005.webp",
+    "evened006.webp",
+    "evened007.webp",
+    "evened008.webp",
+    "evened009.webp",
+    "evened010.webp",
+    "evened011.webp",
+    "evened012.webp",
+    "evened013.webp",
+    "evened014.webp",
+    "evened015.webp",
+    "evened016.webp",
+    "evened017.webp",
+    "evened018.webp",
+    "evened019.webp",
+    "evened020.webp",
+    "evened021.webp",
+    "evened022.webp",
+    "evened023.webp",
+    "evened024.webp",
+    "evened025.webp",
+    "evened026.webp",
+    "frame000.webp",
+    "frame001.webp",
+    "frame002.webp",
+    "frame003.webp",
+    "frame004.webp",
+    "frame005.webp",
+    "frame006.webp",
+    "frame007.webp",
+    "frame008.webp",
+    "frame009.webp",
+    "frame010.webp",
+    "frame011.webp",
+    "frame012.webp",
+    "frame013.webp",
+    "frame014.webp",
+    "frame015.webp",
+    "frame016.webp",
+    "frame017.webp",
+    "frame018.webp",
+    "frame019.webp",
+    "frame020.webp",
+    "frame021.webp",
+    "frame022.webp",
+    "frame023.webp",
+    "frame024.webp",
+    "frame025.webp",
+    "frame026.webp"
+   ],
+   "of": 54,
+   "worse": {
+    "clipped": "evened000.webp: clipped 0.00% -> 4.27%"
+   },
+   "status": "changed",
+   "checks": {
+    "channel_registration": {
+     "base": {
+      "value": 0.238,
+      "limit": 0.7,
+      "ok": true,
+      "detail": "red or blue channel off green: p90 0.24 px, largest 0.28 px (27 colour frames)",
+      "where": "frame020.webp",
+      "values": {}
+     },
+     "cand": {
+      "value": 0.448,
+      "limit": 0.7,
+      "ok": true,
+      "detail": "red or blue channel off green: p90 0.45 px, largest 0.49 px (27 colour frames)",
+      "where": "frame002.webp",
+      "values": {}
+     },
+     "verdict": "pass"
+    },
+    "full_banding": {
+     "base": {
+      "value": 1.679,
+      "limit": 1.0,
+      "ok": false,
+      "detail": "Full sky banding up to 1.68 levels where Processed has black sky (16 of 16 frames over 1.0)",
+      "where": "frame003.webp",
+      "values": {
+       "frame000.webp": 1.575,
+       "frame002.webp": 1.679,
+       "frame003.webp": 1.679,
+       "frame005.webp": 1.648,
+       "frame007.webp": 1.648,
+       "frame009.webp": 1.495,
+       "frame010.webp": 1.495,
+       "frame012.webp": 1.394,
+       "frame014.webp": 1.38,
+       "frame016.webp": 1.38,
+       "frame017.webp": 1.311,
+       "frame019.webp": 1.311,
+       "frame021.webp": 1.298,
+       "frame023.webp": 1.223,
+       "frame024.webp": 1.223,
+       "frame026.webp": 1.208
+      },
+      "judged": 16
+     },
+     "cand": {
+      "value": 1.613,
+      "limit": 1.0,
+      "ok": false,
+      "detail": "Full sky banding up to 1.61 levels where Processed has black sky (16 of 16 frames over 1.0)",
+      "where": "frame003.webp",
+      "values": {
+       "frame000.webp": 1.5,
+       "frame002.webp": 1.613,
+       "frame003.webp": 1.613,
+       "frame005.webp": 1.612,
+       "frame007.webp": 1.612,
+       "frame009.webp": 1.466,
+       "frame010.webp": 1.466,
+       "frame012.webp": 1.352,
+       "frame014.webp": 1.356,
+       "frame016.webp": 1.356,
+       "frame017.webp": 1.247,
+       "frame019.webp": 1.247,
+       "frame021.webp": 1.262,
+       "frame023.webp": 1.193,
+       "frame024.webp": 1.193,
+       "frame026.webp": 1.163
+      },
+      "judged": 16
+     },
+     "verdict": "known"
+    },
+    "full_black": {
+     "base": {
+      "value": -0.62,
+      "limit": 20.0,
+      "ok": true,
+      "detail": "black sky lost at Full: up to -1 points (17% of frame023.webp black at Processed, 17% at Full; 0 of 16 frames over 20)",
+      "where": "frame023.webp",
+      "values": {
+       "frame000.webp": -2.7,
+       "frame002.webp": -3.3,
+       "frame003.webp": -3.3,
+       "frame005.webp": -2.7,
+       "frame007.webp": -2.7,
+       "frame009.webp": -2.0,
+       "frame010.webp": -2.0,
+       "frame012.webp": -1.3,
+       "frame014.webp": -1.3,
+       "frame016.webp": -1.3,
+       "frame017.webp": -1.5,
+       "frame019.webp": -1.5,
+       "frame021.webp": -1.4,
+       "frame023.webp": -0.6,
+       "frame024.webp": -0.6,
+       "frame026.webp": -0.6
+      },
+      "judged": 16
+     },
+     "cand": {
+      "value": -0.62,
+      "limit": 20.0,
+      "ok": true,
+      "detail": "black sky lost at Full: up to -1 points (17% of frame023.webp black at Processed, 17% at Full; 0 of 16 frames over 20)",
+      "where": "frame023.webp",
+      "values": {
+       "frame000.webp": -2.7,
+       "frame002.webp": -3.3,
+       "frame003.webp": -3.3,
+       "frame005.webp": -2.7,
+       "frame007.webp": -2.7,
+       "frame009.webp": -2.0,
+       "frame010.webp": -2.0,
+       "frame012.webp": -1.4,
+       "frame014.webp": -1.3,
+       "frame016.webp": -1.3,
+       "frame017.webp": -1.5,
+       "frame019.webp": -1.5,
+       "frame021.webp": -1.4,
+       "frame023.webp": -0.6,
+       "frame024.webp": -0.6,
+       "frame026.webp": -0.6
+      },
+      "judged": 16
+     },
+     "verdict": "pass"
+    },
+    "full_own_black": {
+     "base": {
+      "value": 2.4,
+      "limit": 3.0,
+      "ok": true,
+      "detail": "worst tile black 2.4x its sky's (tile 1); 0 of 27 tiles over 3.0x",
+      "where": "tile 1",
+      "values": {}
+     },
+     "cand": {
+      "value": 2.4,
+      "limit": 3.0,
+      "ok": true,
+      "detail": "worst tile black 2.4x its sky's (tile 1); 0 of 27 tiles over 3.0x",
+      "where": "tile 1",
+      "values": {}
+     },
+     "verdict": "pass"
+    },
+    "odd_frame": {
+     "base": {
+      "value": 0.7213,
+      "limit": 4.0,
+      "ok": true,
+      "detail": "worst 0.7 at frame002.webp (0 of 8 frames over 4.0)",
+      "where": "frame002.webp",
+      "values": {}
+     },
+     "cand": {
+      "value": 0.7271,
+      "limit": 4.0,
+      "ok": true,
+      "detail": "worst 0.7 at frame002.webp (0 of 8 frames over 4.0)",
+      "where": "frame002.webp",
+      "values": {}
+     },
+     "verdict": "pass"
+    },
+    "pointing_creep": {
+     "base": {
+      "value": 0.0,
+      "limit": 5.0,
+      "ok": true,
+      "detail": "largest snap back after a slide: 0.0 px (0 over 5 px)"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 5.0,
+      "ok": true,
+      "detail": "largest snap back after a slide: 0.0 px (0 over 5 px)"
+     },
+     "verdict": "pass"
+    },
+    "pointing_jitter": {
+     "base": {
+      "value": 0.4076,
+      "limit": 3.0,
+      "ok": true,
+      "detail": "frame-to-frame jump past the movie's own motion: p90 0.4 px, largest 0.6 px (26 pairs)",
+      "where": "frame008.webp",
+      "values": {}
+     },
+     "cand": {
+      "value": 0.4055,
+      "limit": 3.0,
+      "ok": true,
+      "detail": "frame-to-frame jump past the movie's own motion: p90 0.4 px, largest 0.6 px (26 pairs)",
+      "where": "frame008.webp",
+      "values": {}
+     },
+     "verdict": "pass"
+    },
+    "pointing_sources": {
+     "base": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 27 frames at SPICE's raw pointing, 0 on SPICE's step among frames the pictures place; 27 placed by the pictures, 0 on the smoothed path (stabilized by default)"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 27 frames at SPICE's raw pointing, 0 on SPICE's step among frames the pictures place; 27 placed by the pictures, 0 on the smoothed path (stabilized by default)"
+     },
+     "verdict": "pass"
+    },
+    "repeat_frames": {
+     "base": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 10 played frames repeat the picture before (by the commit's movie_shown)"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 10 played frames repeat the picture before (by the commit's movie_shown)"
+     },
+     "verdict": "pass"
+    },
+    "scene_bright": {
+     "base": {
+      "value": 0.0,
+      "limit": 0.25,
+      "ok": true,
+      "detail": "0 of 12 sampled frames far brighter than their stills",
+      "values": {},
+      "judged": 12
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0.25,
+      "ok": true,
+      "detail": "0 of 12 sampled frames far brighter than their stills",
+      "values": {},
+      "judged": 12
+     },
+     "verdict": "pass"
+    },
+    "scene_dark": {
+     "base": {
+      "value": 0.0,
+      "limit": 0.25,
+      "ok": true,
+      "detail": "0 of 12 sampled frames far darker than their stills",
+      "values": {},
+      "judged": 12
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0.25,
+      "ok": true,
+      "detail": "0 of 12 sampled frames far darker than their stills",
+      "values": {},
+      "judged": 12
+     },
+     "verdict": "pass"
+    },
+    "sets_played_grey": {
+     "base": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "9 colour sets of 2+ colour filters; 27 of 27 frames shown in colour",
+      "judged": 27
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "9 colour sets of 2+ colour filters; 27 of 27 frames shown in colour",
+      "judged": 27
+     },
+     "verdict": "pass"
+    },
+    "tint_off_body": {
+     "base": {
+      "value": 0.138,
+      "limit": 0.05,
+      "ok": false,
+      "detail": "drawn hue off the set's off-disk hue, worst 0.138 at frame020.webp (27 of 27 over 0.05)",
+      "where": "frame020.webp",
+      "values": {
+       "frame000.webp": 0.1287,
+       "frame001.webp": 0.1287,
+       "frame002.webp": 0.1297,
+       "frame003.webp": 0.1297,
+       "frame004.webp": 0.1297,
+       "frame005.webp": 0.128,
+       "frame006.webp": 0.128,
+       "frame007.webp": 0.128,
+       "frame008.webp": 0.1249,
+       "frame009.webp": 0.1249,
+       "frame010.webp": 0.1249,
+       "frame011.webp": 0.1209,
+       "frame012.webp": 0.1209,
+       "frame013.webp": 0.1209,
+       "frame014.webp": 0.1186,
+       "frame015.webp": 0.1186,
+       "frame016.webp": 0.1186,
+       "frame017.webp": 0.1325,
+       "frame018.webp": 0.1325,
+       "frame019.webp": 0.1325,
+       "frame020.webp": 0.138,
+       "frame021.webp": 0.138,
+       "frame022.webp": 0.138,
+       "frame023.webp": 0.1346,
+       "frame024.webp": 0.1346,
+       "frame025.webp": 0.1346,
+       "frame026.webp": 0.1281
+      },
+      "judged": 27
+     },
+     "cand": {
+      "value": 0.0125,
+      "limit": 0.05,
+      "ok": true,
+      "detail": "drawn hue off the set's off-disk hue, worst 0.013 at frame002.webp (0 of 27 over 0.05)",
+      "where": "frame002.webp",
+      "values": {},
+      "judged": 27
+     },
+     "verdict": "fixed"
+    },
+    "view_hops": {
+     "base": {
+      "value": 0.0,
+      "limit": 1,
+      "ok": true,
+      "detail": "centred on its body in all 27 frames: the views do not jump"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 1,
+      "ok": true,
+      "detail": "centred on its body in all 27 frames: the views do not jump"
+     },
+     "verdict": "pass"
+    }
+   }
+  },
+  {
+   "name": "mutual148-titan-saturn-movie",
+   "group": "hard",
+   "watch": "2011 Titan over Saturn (148TI MUTUALEVE003): Titan orange, Saturn not painted Titan's orange",
+   "frame": "N1684686307_1",
+   "time": "2011-05-21T15:36:17",
+   "target": true,
+   "note": "",
+   "pictures": {
+    "evened000.webp": {
+     "base": {
+      "lit": 0.3226,
+      "clipped": 0.0,
+      "mean": 43.38,
+      "p99": 210.3,
+      "chroma": 43.41,
+      "detail": 0.0508,
+      "centre": [
+       275.4,
+       -104.4
+      ]
+     },
+     "cand": {
+      "lit": 0.3226,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 43.82,
+      "p99": 211.7,
+      "chroma": 34.85,
+      "detail": 0.0505,
+      "centre": [
+       275.7,
+       -103.9
+      ]
+     },
+     "diff": {
+      "max": 24,
+      "moved": 0.10522,
+      "mean": 2.105,
+      "at": [
+       401,
+       820
+      ]
+     },
+     "status": "changed"
+    },
+    "evened001.webp": {
+     "base": {
+      "lit": 0.3226,
+      "clipped": 0.0,
+      "mean": 43.38,
+      "p99": 210.3,
+      "chroma": 43.41,
+      "detail": 0.0508,
+      "centre": [
+       275.4,
+       -104.4
+      ]
+     },
+     "cand": {
+      "lit": 0.3226,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 43.82,
+      "p99": 211.7,
+      "chroma": 34.85,
+      "detail": 0.0505,
+      "centre": [
+       275.7,
+       -103.9
+      ]
+     },
+     "diff": {
+      "max": 24,
+      "moved": 0.10522,
+      "mean": 2.105,
+      "at": [
+       401,
+       820
+      ]
+     },
+     "status": "changed"
+    },
+    "evened002.webp": {
+     "base": {
+      "lit": 0.3226,
+      "clipped": 0.0,
+      "mean": 43.38,
+      "p99": 210.3,
+      "chroma": 43.41,
+      "detail": 0.0508,
+      "centre": [
+       275.4,
+       -104.4
+      ]
+     },
+     "cand": {
+      "lit": 0.3226,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 43.82,
+      "p99": 211.7,
+      "chroma": 34.85,
+      "detail": 0.0505,
+      "centre": [
+       275.7,
+       -103.9
+      ]
+     },
+     "diff": {
+      "max": 24,
+      "moved": 0.10522,
+      "mean": 2.105,
+      "at": [
+       401,
+       820
+      ]
+     },
+     "status": "changed"
+    },
+    "evened003.webp": {
+     "base": {
+      "lit": 0.3226,
+      "clipped": 0.0,
+      "mean": 43.38,
+      "p99": 210.3,
+      "chroma": 43.41,
+      "detail": 0.0508,
+      "centre": [
+       275.4,
+       -104.4
+      ]
+     },
+     "cand": {
+      "lit": 0.3226,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 43.82,
+      "p99": 211.7,
+      "chroma": 34.85,
+      "detail": 0.0505,
+      "centre": [
+       275.7,
+       -103.9
+      ]
+     },
+     "diff": {
+      "max": 24,
+      "moved": 0.10522,
+      "mean": 2.105,
+      "at": [
+       401,
+       820
+      ]
+     },
+     "status": "changed"
+    },
+    "evened004.webp": {
+     "base": {
+      "lit": 0.3226,
+      "clipped": 0.0,
+      "mean": 43.38,
+      "p99": 210.3,
+      "chroma": 43.41,
+      "detail": 0.0508,
+      "centre": [
+       275.4,
+       -104.4
+      ]
+     },
+     "cand": {
+      "lit": 0.3226,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 43.82,
+      "p99": 211.7,
+      "chroma": 34.85,
+      "detail": 0.0505,
+      "centre": [
+       275.7,
+       -103.9
+      ]
+     },
+     "diff": {
+      "max": 24,
+      "moved": 0.10522,
+      "mean": 2.105,
+      "at": [
+       401,
+       820
+      ]
+     },
+     "status": "changed"
+    },
+    "evened005.webp": {
+     "base": {
+      "lit": 0.7761,
+      "clipped": 0.0,
+      "mean": 89.59,
+      "p99": 156.3,
+      "chroma": 47.02,
+      "detail": 0.0456,
+      "centre": [
+       10.6,
+       -125.2
+      ]
+     },
+     "cand": {
+      "lit": 0.7761,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 91.28,
+      "p99": 160.3,
+      "chroma": 32.49,
+      "detail": 0.0477,
+      "centre": [
+       10.5,
+       -125.4
+      ]
+     },
+     "diff": {
+      "max": 24,
+      "moved": 0.60991,
+      "mean": 8.119,
+      "at": [
+       125,
+       800
+      ]
+     },
+     "status": "changed"
+    },
+    "evened006.webp": {
+     "base": {
+      "lit": 0.7761,
+      "clipped": 0.0,
+      "mean": 89.59,
+      "p99": 156.3,
+      "chroma": 47.02,
+      "detail": 0.0456,
+      "centre": [
+       10.6,
+       -125.2
+      ]
+     },
+     "cand": {
+      "lit": 0.7761,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 91.28,
+      "p99": 160.3,
+      "chroma": 32.49,
+      "detail": 0.0477,
+      "centre": [
+       10.5,
+       -125.4
+      ]
+     },
+     "diff": {
+      "max": 24,
+      "moved": 0.60991,
+      "mean": 8.119,
+      "at": [
+       125,
+       800
+      ]
+     },
+     "status": "changed"
+    },
+    "evened007.webp": {
+     "base": {
+      "lit": 0.7761,
+      "clipped": 0.0,
+      "mean": 89.59,
+      "p99": 156.3,
+      "chroma": 47.02,
+      "detail": 0.0456,
+      "centre": [
+       10.6,
+       -125.2
+      ]
+     },
+     "cand": {
+      "lit": 0.7761,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 91.28,
+      "p99": 160.3,
+      "chroma": 32.49,
+      "detail": 0.0477,
+      "centre": [
+       10.5,
+       -125.4
+      ]
+     },
+     "diff": {
+      "max": 24,
+      "moved": 0.60991,
+      "mean": 8.119,
+      "at": [
+       125,
+       800
+      ]
+     },
+     "status": "changed"
+    },
+    "evened008.webp": {
+     "base": {
+      "lit": 0.7761,
+      "clipped": 0.0,
+      "mean": 89.59,
+      "p99": 156.3,
+      "chroma": 47.02,
+      "detail": 0.0456,
+      "centre": [
+       10.6,
+       -125.2
+      ]
+     },
+     "cand": {
+      "lit": 0.7761,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 91.28,
+      "p99": 160.3,
+      "chroma": 32.49,
+      "detail": 0.0477,
+      "centre": [
+       10.5,
+       -125.4
+      ]
+     },
+     "diff": {
+      "max": 24,
+      "moved": 0.60991,
+      "mean": 8.119,
+      "at": [
+       125,
+       800
+      ]
+     },
+     "status": "changed"
+    },
+    "evened009.webp": {
+     "base": {
+      "lit": 0.8013,
+      "clipped": 0.0,
+      "mean": 109.11,
+      "p99": 182.0,
+      "chroma": 55.61,
+      "detail": 0.0325,
+      "centre": [
+       -25.8,
+       -139.2
+      ]
+     },
+     "cand": {
+      "lit": 0.8013,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 111.4,
+      "p99": 186.3,
+      "chroma": 38.06,
+      "detail": 0.0308,
+      "centre": [
+       -26.0,
+       -139.5
+      ]
+     },
+     "diff": {
+      "max": 23,
+      "moved": 0.6557,
+      "mean": 10.233,
+      "at": [
+       129,
+       523
+      ]
+     },
+     "status": "changed"
+    },
+    "evened010.webp": {
+     "base": {
+      "lit": 0.8013,
+      "clipped": 0.0,
+      "mean": 109.11,
+      "p99": 182.0,
+      "chroma": 55.61,
+      "detail": 0.0325,
+      "centre": [
+       -25.8,
+       -139.2
+      ]
+     },
+     "cand": {
+      "lit": 0.8013,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 111.4,
+      "p99": 186.3,
+      "chroma": 38.06,
+      "detail": 0.0308,
+      "centre": [
+       -26.0,
+       -139.5
+      ]
+     },
+     "diff": {
+      "max": 23,
+      "moved": 0.6557,
+      "mean": 10.233,
+      "at": [
+       129,
+       523
+      ]
+     },
+     "status": "changed"
+    },
+    "evened011.webp": {
+     "base": {
+      "lit": 0.8013,
+      "clipped": 0.0,
+      "mean": 109.11,
+      "p99": 182.0,
+      "chroma": 55.61,
+      "detail": 0.0325,
+      "centre": [
+       -25.8,
+       -139.2
+      ]
+     },
+     "cand": {
+      "lit": 0.8013,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 111.4,
+      "p99": 186.3,
+      "chroma": 38.06,
+      "detail": 0.0308,
+      "centre": [
+       -26.0,
+       -139.5
+      ]
+     },
+     "diff": {
+      "max": 23,
+      "moved": 0.6557,
+      "mean": 10.233,
+      "at": [
+       129,
+       523
+      ]
+     },
+     "status": "changed"
+    },
+    "evened012.webp": {
+     "base": {
+      "lit": 0.8013,
+      "clipped": 0.0,
+      "mean": 109.11,
+      "p99": 182.0,
+      "chroma": 55.61,
+      "detail": 0.0325,
+      "centre": [
+       -25.8,
+       -139.2
+      ]
+     },
+     "cand": {
+      "lit": 0.8013,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 111.4,
+      "p99": 186.3,
+      "chroma": 38.06,
+      "detail": 0.0308,
+      "centre": [
+       -26.0,
+       -139.5
+      ]
+     },
+     "diff": {
+      "max": 23,
+      "moved": 0.6557,
+      "mean": 10.233,
+      "at": [
+       129,
+       523
+      ]
+     },
+     "status": "changed"
+    },
+    "frame000.webp": {
+     "base": {
+      "lit": 0.3226,
+      "clipped": 0.0,
+      "mean": 43.38,
+      "p99": 210.3,
+      "chroma": 43.41,
+      "detail": 0.0508,
+      "centre": [
+       275.4,
+       -104.4
+      ]
+     },
+     "cand": {
+      "lit": 0.3226,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 43.82,
+      "p99": 211.7,
+      "chroma": 34.85,
+      "detail": 0.0505,
+      "centre": [
+       275.7,
+       -103.9
+      ]
+     },
+     "diff": {
+      "max": 24,
+      "moved": 0.10522,
+      "mean": 2.105,
+      "at": [
+       401,
+       820
+      ]
+     },
+     "status": "changed"
+    },
+    "frame001.webp": {
+     "base": {
+      "lit": 0.3226,
+      "clipped": 0.0,
+      "mean": 43.38,
+      "p99": 210.3,
+      "chroma": 43.41,
+      "detail": 0.0508,
+      "centre": [
+       275.4,
+       -104.4
+      ]
+     },
+     "cand": {
+      "lit": 0.3226,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 43.82,
+      "p99": 211.7,
+      "chroma": 34.85,
+      "detail": 0.0505,
+      "centre": [
+       275.7,
+       -103.9
+      ]
+     },
+     "diff": {
+      "max": 24,
+      "moved": 0.10522,
+      "mean": 2.105,
+      "at": [
+       401,
+       820
+      ]
+     },
+     "status": "changed"
+    },
+    "frame002.webp": {
+     "base": {
+      "lit": 0.3226,
+      "clipped": 0.0,
+      "mean": 43.38,
+      "p99": 210.3,
+      "chroma": 43.41,
+      "detail": 0.0508,
+      "centre": [
+       275.4,
+       -104.4
+      ]
+     },
+     "cand": {
+      "lit": 0.3226,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 43.82,
+      "p99": 211.7,
+      "chroma": 34.85,
+      "detail": 0.0505,
+      "centre": [
+       275.7,
+       -103.9
+      ]
+     },
+     "diff": {
+      "max": 24,
+      "moved": 0.10522,
+      "mean": 2.105,
+      "at": [
+       401,
+       820
+      ]
+     },
+     "status": "changed"
+    },
+    "frame003.webp": {
+     "base": {
+      "lit": 0.3226,
+      "clipped": 0.0,
+      "mean": 43.38,
+      "p99": 210.3,
+      "chroma": 43.41,
+      "detail": 0.0508,
+      "centre": [
+       275.4,
+       -104.4
+      ]
+     },
+     "cand": {
+      "lit": 0.3226,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 43.82,
+      "p99": 211.7,
+      "chroma": 34.85,
+      "detail": 0.0505,
+      "centre": [
+       275.7,
+       -103.9
+      ]
+     },
+     "diff": {
+      "max": 24,
+      "moved": 0.10522,
+      "mean": 2.105,
+      "at": [
+       401,
+       820
+      ]
+     },
+     "status": "changed"
+    },
+    "frame004.webp": {
+     "base": {
+      "lit": 0.3226,
+      "clipped": 0.0,
+      "mean": 43.38,
+      "p99": 210.3,
+      "chroma": 43.41,
+      "detail": 0.0508,
+      "centre": [
+       275.4,
+       -104.4
+      ]
+     },
+     "cand": {
+      "lit": 0.3226,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 43.82,
+      "p99": 211.7,
+      "chroma": 34.85,
+      "detail": 0.0505,
+      "centre": [
+       275.7,
+       -103.9
+      ]
+     },
+     "diff": {
+      "max": 24,
+      "moved": 0.10522,
+      "mean": 2.105,
+      "at": [
+       401,
+       820
+      ]
+     },
+     "status": "changed"
+    },
+    "frame005.webp": {
+     "base": {
+      "lit": 0.7761,
+      "clipped": 0.0,
+      "mean": 91.44,
+      "p99": 154.0,
+      "chroma": 48.06,
+      "detail": 0.0445,
+      "centre": [
+       2.6,
+       -131.4
+      ]
+     },
+     "cand": {
+      "lit": 0.7761,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 93.22,
+      "p99": 157.3,
+      "chroma": 33.16,
+      "detail": 0.0465,
+      "centre": [
+       2.6,
+       -131.5
+      ]
+     },
+     "diff": {
+      "max": 25,
+      "moved": 0.62162,
+      "mean": 8.373,
+      "at": [
+       208,
+       859
+      ]
+     },
+     "status": "changed"
+    },
+    "frame006.webp": {
+     "base": {
+      "lit": 0.7761,
+      "clipped": 0.0,
+      "mean": 91.44,
+      "p99": 154.0,
+      "chroma": 48.06,
+      "detail": 0.0445,
+      "centre": [
+       2.6,
+       -131.4
+      ]
+     },
+     "cand": {
+      "lit": 0.7761,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 93.22,
+      "p99": 157.3,
+      "chroma": 33.16,
+      "detail": 0.0465,
+      "centre": [
+       2.6,
+       -131.5
+      ]
+     },
+     "diff": {
+      "max": 25,
+      "moved": 0.62162,
+      "mean": 8.373,
+      "at": [
+       208,
+       859
+      ]
+     },
+     "status": "changed"
+    },
+    "frame007.webp": {
+     "base": {
+      "lit": 0.7761,
+      "clipped": 0.0,
+      "mean": 91.44,
+      "p99": 154.0,
+      "chroma": 48.06,
+      "detail": 0.0445,
+      "centre": [
+       2.6,
+       -131.4
+      ]
+     },
+     "cand": {
+      "lit": 0.7761,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 93.22,
+      "p99": 157.3,
+      "chroma": 33.16,
+      "detail": 0.0465,
+      "centre": [
+       2.6,
+       -131.5
+      ]
+     },
+     "diff": {
+      "max": 25,
+      "moved": 0.62162,
+      "mean": 8.373,
+      "at": [
+       208,
+       859
+      ]
+     },
+     "status": "changed"
+    },
+    "frame008.webp": {
+     "base": {
+      "lit": 0.7761,
+      "clipped": 0.0,
+      "mean": 91.44,
+      "p99": 154.0,
+      "chroma": 48.06,
+      "detail": 0.0445,
+      "centre": [
+       2.6,
+       -131.4
+      ]
+     },
+     "cand": {
+      "lit": 0.7761,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 93.22,
+      "p99": 157.3,
+      "chroma": 33.16,
+      "detail": 0.0465,
+      "centre": [
+       2.6,
+       -131.5
+      ]
+     },
+     "diff": {
+      "max": 25,
+      "moved": 0.62162,
+      "mean": 8.373,
+      "at": [
+       208,
+       859
+      ]
+     },
+     "status": "changed"
+    },
+    "frame009.webp": {
+     "base": {
+      "lit": 0.8013,
+      "clipped": 0.0,
+      "mean": 111.31,
+      "p99": 186.7,
+      "chroma": 56.56,
+      "detail": 0.0324,
+      "centre": [
+       -26.2,
+       -139.3
+      ]
+     },
+     "cand": {
+      "lit": 0.8012,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 113.54,
+      "p99": 189.7,
+      "chroma": 38.8,
+      "detail": 0.0315,
+      "centre": [
+       -26.1,
+       -139.6
+      ]
+     },
+     "diff": {
+      "max": 23,
+      "moved": 0.65745,
+      "mean": 10.283,
+      "at": [
+       187,
+       270
+      ]
+     },
+     "status": "changed"
+    },
+    "frame010.webp": {
+     "base": {
+      "lit": 0.8013,
+      "clipped": 0.0,
+      "mean": 111.31,
+      "p99": 186.7,
+      "chroma": 56.56,
+      "detail": 0.0324,
+      "centre": [
+       -26.2,
+       -139.3
+      ]
+     },
+     "cand": {
+      "lit": 0.8012,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 113.54,
+      "p99": 189.7,
+      "chroma": 38.8,
+      "detail": 0.0315,
+      "centre": [
+       -26.1,
+       -139.6
+      ]
+     },
+     "diff": {
+      "max": 23,
+      "moved": 0.65745,
+      "mean": 10.283,
+      "at": [
+       187,
+       270
+      ]
+     },
+     "status": "changed"
+    },
+    "frame011.webp": {
+     "base": {
+      "lit": 0.8013,
+      "clipped": 0.0,
+      "mean": 111.31,
+      "p99": 186.7,
+      "chroma": 56.56,
+      "detail": 0.0324,
+      "centre": [
+       -26.2,
+       -139.3
+      ]
+     },
+     "cand": {
+      "lit": 0.8012,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 113.54,
+      "p99": 189.7,
+      "chroma": 38.8,
+      "detail": 0.0315,
+      "centre": [
+       -26.1,
+       -139.6
+      ]
+     },
+     "diff": {
+      "max": 23,
+      "moved": 0.65745,
+      "mean": 10.283,
+      "at": [
+       187,
+       270
+      ]
+     },
+     "status": "changed"
+    },
+    "frame012.webp": {
+     "base": {
+      "lit": 0.8013,
+      "clipped": 0.0,
+      "mean": 111.31,
+      "p99": 186.7,
+      "chroma": 56.56,
+      "detail": 0.0324,
+      "centre": [
+       -26.2,
+       -139.3
+      ]
+     },
+     "cand": {
+      "lit": 0.8012,
+      "clipped": 0.0,
+      "crushed": 0.0,
+      "mean": 113.54,
+      "p99": 189.7,
+      "chroma": 38.8,
+      "detail": 0.0315,
+      "centre": [
+       -26.1,
+       -139.6
+      ]
+     },
+     "diff": {
+      "max": 23,
+      "moved": 0.65745,
+      "mean": 10.283,
+      "at": [
+       187,
+       270
+      ]
+     },
+     "status": "changed"
+    }
+   },
+   "seconds": [
+    91.3,
+    65.4
+   ],
+   "seam_missing": [],
+   "pass": [
+    "TITAN_ISS_148TI_MUTUALEVE003_PRIME_N_0",
+    "TITAN_ISS_148TI_MUTUALEVE003_PRIME_N_0"
+   ],
+   "sheet": "sheets/mutual148-titan-saturn-movie.jpg",
+   "changed": [
+    "evened000.webp",
+    "evened001.webp",
+    "evened002.webp",
+    "evened003.webp",
+    "evened004.webp",
+    "evened005.webp",
+    "evened006.webp",
+    "evened007.webp",
+    "evened008.webp",
+    "evened009.webp",
+    "evened010.webp",
+    "evened011.webp",
+    "evened012.webp",
+    "frame000.webp",
+    "frame001.webp",
+    "frame002.webp",
+    "frame003.webp",
+    "frame004.webp",
+    "frame005.webp",
+    "frame006.webp",
+    "frame007.webp",
+    "frame008.webp",
+    "frame009.webp",
+    "frame010.webp",
+    "frame011.webp",
+    "frame012.webp"
+   ],
+   "of": 26,
+   "worse": {},
+   "status": "changed",
+   "checks": {
+    "channel_registration": {
+     "base": {
+      "value": 0.28,
+      "limit": 0.7,
+      "ok": true,
+      "detail": "red or blue channel off green: p90 0.28 px, largest 0.28 px (13 colour frames)",
+      "where": "frame000.webp",
+      "values": {}
+     },
+     "cand": {
+      "value": 0.26,
+      "limit": 0.7,
+      "ok": true,
+      "detail": "red or blue channel off green: p90 0.26 px, largest 0.26 px (13 colour frames)",
+      "where": "frame005.webp",
+      "values": {}
+     },
+     "verdict": "pass"
+    },
+    "full_banding": {
+     "base": {
+      "value": 0.626,
+      "limit": 1.0,
+      "ok": true,
+      "detail": "Full sky banding up to 0.63 levels where Processed has black sky (0 of 9 frames over 1.0)",
+      "where": "frame008.webp",
+      "values": {
+       "frame000.webp": 0.0,
+       "frame001.webp": 0.0,
+       "frame002.webp": 0.0,
+       "frame003.webp": 0.0,
+       "frame004.webp": 0.0,
+       "frame005.webp": 0.626,
+       "frame006.webp": 0.626,
+       "frame007.webp": 0.626,
+       "frame008.webp": 0.626
+      },
+      "judged": 9
+     },
+     "cand": {
+      "value": 0.659,
+      "limit": 1.0,
+      "ok": true,
+      "detail": "Full sky banding up to 0.66 levels where Processed has black sky (0 of 9 frames over 1.0)",
+      "where": "frame008.webp",
+      "values": {
+       "frame000.webp": 0.0,
+       "frame001.webp": 0.0,
+       "frame002.webp": 0.0,
+       "frame003.webp": 0.0,
+       "frame004.webp": 0.0,
+       "frame005.webp": 0.659,
+       "frame006.webp": 0.659,
+       "frame007.webp": 0.659,
+       "frame008.webp": 0.659
+      },
+      "judged": 9
+     },
+     "verdict": "pass"
+    },
+    "full_black": {
+     "base": {
+      "value": -6.73,
+      "limit": 20.0,
+      "ok": true,
+      "detail": "black sky lost at Full: up to -7 points (16% of frame005.webp black at Processed, 23% at Full; 0 of 13 frames over 20)",
+      "where": "frame005.webp",
+      "values": {
+       "frame000.webp": -8.2,
+       "frame001.webp": -8.2,
+       "frame002.webp": -8.2,
+       "frame003.webp": -8.2,
+       "frame004.webp": -8.2,
+       "frame005.webp": -6.7,
+       "frame006.webp": -6.7,
+       "frame007.webp": -6.7,
+       "frame008.webp": -6.7,
+       "frame009.webp": -7.8,
+       "frame010.webp": -7.8,
+       "frame011.webp": -7.8,
+       "frame012.webp": -7.8
+      },
+      "judged": 13
+     },
+     "cand": {
+      "value": -6.73,
+      "limit": 20.0,
+      "ok": true,
+      "detail": "black sky lost at Full: up to -7 points (16% of frame005.webp black at Processed, 23% at Full; 0 of 13 frames over 20)",
+      "where": "frame005.webp",
+      "values": {
+       "frame000.webp": -8.2,
+       "frame001.webp": -8.2,
+       "frame002.webp": -8.2,
+       "frame003.webp": -8.2,
+       "frame004.webp": -8.2,
+       "frame005.webp": -6.7,
+       "frame006.webp": -6.7,
+       "frame007.webp": -6.7,
+       "frame008.webp": -6.7,
+       "frame009.webp": -7.8,
+       "frame010.webp": -7.8,
+       "frame011.webp": -7.8,
+       "frame012.webp": -7.8
+      },
+      "judged": 13
+     },
+     "verdict": "pass"
+    },
+    "full_own_black": {
+     "base": {
+      "value": 4.18,
+      "limit": 3.0,
+      "ok": false,
+      "detail": "worst tile black 4.2x its sky's (tile 7); 5 of 13 tiles over 3.0x",
+      "where": "tile 7",
+      "values": {
+       "6": 4.1,
+       "7": 4.18,
+       "8": 3.48,
+       "10": 3.44,
+       "11": 3.72
+      }
+     },
+     "cand": {
+      "value": 4.18,
+      "limit": 3.0,
+      "ok": false,
+      "detail": "worst tile black 4.2x its sky's (tile 7); 5 of 13 tiles over 3.0x",
+      "where": "tile 7",
+      "values": {
+       "6": 4.1,
+       "7": 4.18,
+       "8": 3.48,
+       "10": 3.44,
+       "11": 3.72
+      }
+     },
+     "verdict": "known"
+    },
+    "odd_frame": {
+     "base": {
+      "value": 0.7363,
+      "limit": 4.0,
+      "ok": true,
+      "detail": "worst 0.7 at frame005.webp (0 of 1 frames over 4.0)",
+      "where": "frame005.webp",
+      "values": {}
+     },
+     "cand": {
+      "value": 0.7345,
+      "limit": 4.0,
+      "ok": true,
+      "detail": "worst 0.7 at frame005.webp (0 of 1 frames over 4.0)",
+      "where": "frame005.webp",
+      "values": {}
+     },
+     "verdict": "pass"
+    },
+    "pointing_creep": {
+     "base": {
+      "value": 0.0,
+      "limit": 5.0,
+      "ok": true,
+      "detail": "largest snap back after a slide: 0.0 px (0 over 5 px)"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 5.0,
+      "ok": true,
+      "detail": "largest snap back after a slide: 0.0 px (0 over 5 px)"
+     },
+     "verdict": "pass"
+    },
+    "pointing_jitter": {
+     "base": {
+      "value": 0.0,
+      "limit": 3.0,
+      "ok": true,
+      "detail": "frame-to-frame jump past the movie's own motion: p90 0.0 px, largest 0.0 px (10 pairs)",
+      "where": "frame010.webp",
+      "values": {}
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 3.0,
+      "ok": true,
+      "detail": "frame-to-frame jump past the movie's own motion: p90 0.0 px, largest 0.0 px (10 pairs)",
+      "where": "frame010.webp",
+      "values": {}
+     },
+     "verdict": "pass"
+    },
+    "pointing_sources": {
+     "base": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 13 frames at SPICE's raw pointing, 0 on SPICE's step among frames the pictures place; 13 placed by the pictures, 0 on the smoothed path (stabilized by default)"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 13 frames at SPICE's raw pointing, 0 on SPICE's step among frames the pictures place; 13 placed by the pictures, 0 on the smoothed path (stabilized by default)"
+     },
+     "verdict": "pass"
+    },
+    "repeat_frames": {
+     "base": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 3 played frames repeat the picture before (by the commit's movie_shown)"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "0 of 3 played frames repeat the picture before (by the commit's movie_shown)"
+     },
+     "verdict": "pass"
+    },
+    "scene_bright": {
+     "base": {
+      "value": 0.0,
+      "limit": 0.25,
+      "ok": true,
+      "detail": "0 of 12 sampled frames far brighter than their stills",
+      "values": {},
+      "judged": 12
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0.25,
+      "ok": true,
+      "detail": "0 of 12 sampled frames far brighter than their stills",
+      "values": {},
+      "judged": 12
+     },
+     "verdict": "pass"
+    },
+    "scene_dark": {
+     "base": {
+      "value": 0.0,
+      "limit": 0.25,
+      "ok": true,
+      "detail": "0 of 12 sampled frames far darker than their stills",
+      "values": {},
+      "judged": 12
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0.25,
+      "ok": true,
+      "detail": "0 of 12 sampled frames far darker than their stills",
+      "values": {},
+      "judged": 12
+     },
+     "verdict": "pass"
+    },
+    "sets_played_grey": {
+     "base": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "3 colour sets of 2+ colour filters; 13 of 13 frames shown in colour",
+      "judged": 13
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 0,
+      "ok": true,
+      "detail": "3 colour sets of 2+ colour filters; 13 of 13 frames shown in colour",
+      "judged": 13
+     },
+     "verdict": "pass"
+    },
+    "tint_off_body": {
+     "base": {
+      "value": 0.1159,
+      "limit": 0.05,
+      "ok": false,
+      "detail": "drawn hue off the set's off-disk hue, worst 0.116 at frame005.webp (13 of 13 over 0.05)",
+      "where": "frame005.webp",
+      "values": {
+       "frame000.webp": 0.1054,
+       "frame001.webp": 0.1054,
+       "frame002.webp": 0.1054,
+       "frame003.webp": 0.1054,
+       "frame004.webp": 0.1054,
+       "frame005.webp": 0.1159,
+       "frame006.webp": 0.1159,
+       "frame007.webp": 0.1159,
+       "frame008.webp": 0.1159,
+       "frame009.webp": 0.1146,
+       "frame010.webp": 0.1146,
+       "frame011.webp": 0.1146,
+       "frame012.webp": 0.1146
+      },
+      "judged": 13
+     },
+     "cand": {
+      "value": 0.0022,
+      "limit": 0.05,
+      "ok": true,
+      "detail": "drawn hue off the set's off-disk hue, worst 0.002 at frame009.webp (0 of 13 over 0.05)",
+      "where": "frame009.webp",
+      "values": {},
+      "judged": 13
+     },
+     "verdict": "fixed"
+    },
+    "view_hops": {
+     "base": {
+      "value": 0.0,
+      "limit": 1,
+      "ok": true,
+      "detail": "centred on its body in all 13 frames: the views do not jump"
+     },
+     "cand": {
+      "value": 0.0,
+      "limit": 1,
+      "ok": true,
+      "detail": "centred on its body in all 13 frames: the views do not jump"
+     },
+     "verdict": "pass"
+    }
+   }
+  }
+ ]
+}
