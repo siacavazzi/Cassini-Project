@@ -295,8 +295,28 @@ def _still_detail(imgs, valid, look, disk=None):
             for c, img in zip(picked, imgs)]
 
 
-LOST_MOST = 0.25   # a colour set's channel that lost more than this share of its picture in the downlink is left out
-                   # (obs_mosaic.MOVIE_HOLD_LOST's share: a movie holds the frame before such a frame)
+LOST_MOST = 0.25   # a colour set's channel that lost more than this share of its lit picture (where the set's other
+                   # channels have light) in the downlink is left out, while two channels stay (obs_mosaic.MOVIE_HOLD_LOST's
+                   # share: a movie holds the frame before such a frame)
+LOST_LIT = 0.15    # ... lit: over this share of a channel's 99.5th percentile, as the bench's lit_mask
+
+
+def lost_on_lit(imgs, masks):
+    """Each channel's share of the lit picture it lost in the downlink: its lost pixels where the other channels have
+    light (over LOST_LIT of their own 99.5th percentile, on their valid pixels), over that lit area; its share of the
+    whole frame where the others have none. Lines lost over sky cost a colour picture nothing (half the frames over a
+    quarter lost lose it mostly over sky, 2026-12-10)."""
+    lits = []
+    for img, mask in zip(imgs, masks):
+        g = np.asarray(img, np.float32)
+        g = g.mean(axis=2) if g.ndim == 3 else g
+        v = g[mask]
+        lits.append(mask & (g > LOST_LIT * float(np.percentile(v, 99.5))) if v.size else np.zeros(mask.shape, bool))
+    out = []
+    for j, mask in enumerate(masks):
+        lit = np.logical_or.reduce([l for k, l in enumerate(lits) if k != j]) if len(lits) > 1 else lits[j]
+        out.append(float((~mask & lit).sum()) / float(lit.sum()) if lit.sum() >= 100 else float((~mask).mean()))
+    return out
 
 
 def _load_aligned(paths, hdr=False, scale=None, repeat_window=120, around=None, look=None):
@@ -351,7 +371,7 @@ def _load_aligned(paths, hdr=False, scale=None, repeat_window=120, around=None, 
             spiked = int(found.sum())
     lost = sum(int((~m).sum()) for m in masks)
     # each channel's share lost in the downlink (after stacking: what no repeat exposure gave back), for LOST_MOST below
-    lost_shares = [float((~m).mean()) for m in masks]
+    lost_shares = lost_on_lit(imgs, masks) if len(masks) > 1 and lost else [float((~m).mean()) for m in masks]
     if fill and lost:
         # short runs of lost lines from the rows above and below (now valid); the rest from round them, only so
         # they don't skew the brightness scale or bleed when shifted: those stay invalid
@@ -379,12 +399,14 @@ def _load_aligned(paths, hdr=False, scale=None, repeat_window=120, around=None, 
         own = list(iofs)   # (as given: the guide below calibrates them again without the slope guard)
         iofs = cal.calibrated_each(lbls, imgs, iofs, deeps)
         keep = [j for j, iof in enumerate(iofs) if iof is not None]
-        # ... and a channel that lost over LOST_MOST of its picture in the downlink is left out the same way: its few
-        # lines were matched to nothing, so the set came out in stripes of colour, or drawn grey as "moved", in the
-        # middle of a colour movie (139TI SFAD002: N1666107461_3, 356 lines missing, its GRN N1666107621_3 too)
+        # ... and a channel that lost over LOST_MOST of its lit picture in the downlink is left out the same way, while
+        # two channels stay: its few lines were matched to nothing, so the set came out in stripes of colour, or drawn
+        # grey as "moved", in the middle of a colour movie (139TI SFAD002: N1666107461_3, 356 lines missing, its GRN
+        # N1666107621_3 too). A set it would leave with one channel is drawn as before, never grey for it (Sam
+        # 2026-12-10: no rule that turns colour pictures black and white more often)
         whole = [j for j in keep if lost_shares[j] <= LOST_MOST]
-        if len(whole) < len(keep):
-            keep = whole or [min(keep or range(len(lbls)), key=lambda j: lost_shares[j])]
+        if len(keep) > len(whole) >= 2:
+            keep = whole
         # a channel that can't be calibrated (an 8LSB frame: only its low 8 bits were sent) is left out
         # when two others calibrate, so the set is a calibrated two-filter picture instead of every
         # channel falling back to its own stretch (Phoebe day, 2004-06-11: every NAC BL1 frame is 8LSB)
@@ -599,7 +621,8 @@ def _load_aligned(paths, hdr=False, scale=None, repeat_window=120, around=None, 
     if lost:
         # lost pixels (1024 px grid) after stacking, and how many of them are still missing after the fill
         report["lost_px"] = [lost, left]
-        # ... and each channel drawn's own share lost (after stacking; a channel over LOST_MOST is left out, "dropped")
+        # ... and each channel drawn's own share of its lit picture lost (after stacking, lost_on_lit; a channel over
+        # LOST_MOST is left out, "dropped", while two stay)
         report["lost_share"] = [round(v, 4) for v in kept_lost]
     if dropped:
         report["dropped"] = dropped

@@ -161,6 +161,8 @@
   {"name": "plume139-mosaicmovie", "kind": "pass", "frame": "N1665894803_1", "group": "hard", "watch": "2010 Enceladus 139EN PLMSCECL001, a grey mosaic movie whose clear frames cover its IR1/RED/BL1 sets' places: stays grey with Enceladus in every frame (coloured from its sets it lost the moon before the first set, 12-10)", "rolling_views": [1, 10, 41]},
   {"name": "saturn020re-mosaicmovie", "kind": "pass", "frame": "W1515656016_1", "group": "hard", "watch": "2006 Saturn WAC 020RE E80PHASE001 E ring phase sweep, clear frames over its RED/GRN/BL1 sets' places: stays grey (coloured from its sets the faint ring sky went magenta, 12-10)", "rolling_views": [1, 20, 79]},
   {"name": "titan-lostline-composite", "kind": "composite", "frame": "N1666107581_1", "group": "hard", "watch": "139TI SFAD002 set whose GRN frame lost a third of its lines (N1666107621_3): Titan in colour from the two whole frames, no white or coloured stripes", "checks": {"clipped_white": {"max": 0.05}}},
-  {"name": "titan-lostgray-composite", "kind": "composite", "frame": "N1666107501_1", "group": "hard", "watch": "139TI SFAD002 set whose RED frame lost 80 % (N1666107461_3): Titan in colour from the two whole frames, not drawn gray"}
+  {"name": "titan-lostgray-composite", "kind": "composite", "frame": "N1666107501_1", "group": "hard", "watch": "139TI SFAD002 set whose RED frame lost 80 % (N1666107461_3): Titan in colour from the two whole frames, not drawn gray"},
+  {"name": "lostsky-composite", "kind": "composite", "frame": "N1352976842_2", "group": "plain", "watch": "2000 Jupiter set whose frame N1352976842_2 lost 42 % of its lines, all over sky: kept, the set unchanged (lost_on_lit)"},
+  {"name": "lostmost-composite", "kind": "composite", "frame": "W1352540103_2", "group": "plain", "watch": "2000 WAC set whose every frame lost a third or more: none left out (two would not stay), drawn as before, never gray for it"}
   ]
 }
