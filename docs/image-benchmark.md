@@ -39,7 +39,7 @@ commits, the base (usually `origin/main`) and the candidate (the PR's head). The
   - the largest items are Earth Smiled, the backlit plume movie, Jupiter ATMOS and Grand Finale FA (7 to 10 minutes
     of one process each);
   - with `--hosts local,mini` the Mini takes a third of the items;
-  - comparing two commits takes about 30 seconds, and the checks add about 15 seconds. The base is built once per commit and kept (`~/cassini-build/image-bench/results`),
+  - comparing two commits takes about 30 seconds, and the checks add about 15 seconds. The base is built once per commit and kept (`~/claude-scratch/image-bench/results`),
   so a PR usually waits only for its own build. The scratch cache is removed once the pictures are taken out. The commit's
   worktree and the tool copy go too when a build ends (`--keep-worktree` keeps the worktree), so only results and
   reports stay on disk, and a build will not start with less than 60 GB free on its drive (`CASSINI_BENCH_MIN_FREE_GB`):
@@ -58,7 +58,7 @@ python web/frames/image_bench.py run --base origin/main --candidate HEAD --targe
   passes `--target all` and says so in the PR.
 - `--notes` is a JSON file `{"item": "why it changed"}` for every change outside the target. It is written after
   looking at the sheets, never before.
-- The report lands in `~/cassini-build/image-bench/reports/<base>-<candidate>/`: `index.html` (every item, its
+- The report lands in `~/claude-scratch/image-bench/reports/<base>-<candidate>/`: `index.html` (every item, its
   numbers and its sheet), `report.md` (the table for the PR body), `summary.json`, and `sheets/<item>.jpg`. Each
   sheet shows base, candidate and the difference x4, with 1:1 crops where the picture changed most.
 

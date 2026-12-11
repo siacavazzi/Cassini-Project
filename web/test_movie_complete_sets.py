@@ -10,7 +10,7 @@
    plume movie's blank GRN frame) or with lines lost past MOVIE_LOST is not shown: the frame before it holds.
 4. A colour mosaic movie: a lap's set at a place counts only copies that can be drawn (set_laps: a copy SPICE could not
    place leaves the lap before it up whole), places lie over one another a whole set at a time, and the film opens on
-   its first whole colour picture (colour_start).
+   its first place's whole colour set, the first lap's places coming in as their sets complete (colour_opening).
 5. The page's sets (_colour_by) are movie_frame's, and the steady table's "step" is step_frame's (steady-local.html
    shownOf).
 Run: python web/test_movie_complete_sets.py"""
@@ -221,9 +221,15 @@ assert sorted(j for (slot, _), j in held.items() if slot == u["place"][0]) == [1
 assert sorted(j for (slot, _), j in om.set_laps(u, 11, want).items() if slot == u["place"][0]) == [6, 7, 8]
 drawn = lambda n: sorted(t["n"] for t in om.rolling_layout(u, n, cache)[1] if t["filter"] in want)
 assert drawn(11) == [0, 1, 2, 9, 10, 11], drawn(11)
-# the film opens on its first whole colour picture: both places' sets in (frame 5)
+# the film starts at its first place's whole colour set (frame 2; before it no picture, the window shows the frame),
+# and the first lap builds place by place: the second place comes in when its set is whole (frame 5), not before
+# (colour_opening; the 2000 Jupiter portrait showed its finished first lap from its first frame)
 assert om.colour_start(u, want, report) == 5
-assert all(drawn(n) == [0, 1, 2, 3, 4, 5] for n in range(6)), [drawn(n) for n in range(6)]
+assert om.colour_opening(u, want, report) == (2, 5)
+assert om.rolling_layout(u, 0, cache) is None and om.rolling_layout(u, 1, cache) is None
+assert all(drawn(n) == [0, 1, 2] for n in range(2, 5)), [drawn(n) for n in range(2, 5)]
+assert drawn(5) == [0, 1, 2, 3, 4, 5], drawn(5)
+assert all(t["n"] in (0, 1, 2) for t in om.rolling_layout(u, 3, cache)[1]), "no grey panel of a place still coming in"
 # places lie over one another a whole set at a time: a raster taken a filter at a time across the places
 seq = [(f, q) for _ in range(2) for f in ("RED", "GRN", "BL1") for q in range(2)]
 u, cache = make_pass("RASTER", seq, want, "RED")
@@ -299,6 +305,11 @@ assert om.set_cover(here, old) < om.HELD_COVER                            # the 
 assert om.set_cover(here, [_turned(1, 1), _turned(2, 0), _turned(0, 2)]) > 0.9
 assert om.set_cover(here, [here]) > 0.999
 print("a colour set covers a frame's place only where all its frames do at once (%.2f); ok" % om.set_cover(here, old))
+# a tile left out of the mosaic (can't be calibrated) has no place and covers nothing, never a KeyError (which
+# movie_webp read as "no picture": 000PH HIRESC001's UV1/UV2 frames answered 404, 12-04)
+left_out = {"n": 8, "id": "N1465677776_2", "filter": "IR4", "calibrated": False, "why": "can't be calibrated"}
+assert om.set_cover(here, [here, left_out]) == 0.0 and om.set_cover(left_out, [here]) == 0.0
+print("a left-out tile covers nothing; ok")
 
 # a colour set mixing a tile drawn on a long run's white with tiles on the pass's (263RI HIPHASE001: a 2 s RED on
 # white 0.086 with 0.1 s GRN and BL1 on 0.31) puts the long one on the pass's white; one white needs nothing

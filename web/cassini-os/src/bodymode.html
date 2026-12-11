@@ -249,7 +249,7 @@ body.phone.phone-land #bodymenu { left: auto !important; width: min(380px, 46vw)
     // its surface map, or else (as in the dock's All bodies folder) its sharpest real picture
     const map = typeof TEX_FILES !== "undefined" && TEX_ON && TEX_FILES[n], b = M.index && M.index.bodies[n];
     if (map) return `--c:${c};background-image:url(data/textures/1k/${map}.webp);`;
-    if (b && b.best && window.cassiniFeeds && n !== "SUN") return `--c:${c};background-image:url('${cassiniFeeds.frames}/frames/${b.best}.webp?size=512');background-size:cover;background-position:50% 50%;`;
+    if (b && b.best && window.cassiniFeeds && n !== "SUN") return `--c:${c};background-image:url('${window.cassiniPublicUrl ? window.cassiniPublicUrl(`${cassiniFeeds.frames}/frames/${b.best}.webp?size=512`) : `${cassiniFeeds.frames}/frames/${b.best}.webp?size=512`}');background-size:cover;background-position:50% 50%;`;
     return `--c:${c};`;
   }
   function fillPick() {
@@ -413,7 +413,7 @@ body.phone.phone-land #bodymenu { left: auto !important; width: min(380px, 46vw)
   async function enter(n, how = {}) {
     n = String(n).toUpperCase();
     const first = !M.name;
-    if (first) M.saved = { span: state.view[1] - state.view[0] };
+    if (first) M.saved = { span: (typeof tlSpanNow === "function" ? tlSpanNow() : state.view[1] - state.view[0]) };   // the zoom, restored on the way out (quiet.html: the busy time across)
     M.name = n; M.data = null; M.perDay = null; M.sessions = []; M.cur = -2; M.rows = [];
     document.body.classList.add("bodymode");
     if (win.hidden || win.dataset.min) WM.restore(win); else WM.front(win);

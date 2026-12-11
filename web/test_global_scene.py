@@ -60,6 +60,32 @@ assert four == {n: v for n, v in full["moves"].items() if int(n) < 4 and v != [0
     four == {int(n): v for n, v in full["moves"].items() if int(n) < 4 and v != [0, 0]}, (four, full["moves"])
 print("global: a larger solve on disk wins over a smaller one in memory")
 
+# a pass of more tiles than a solve keeps pictures of at a time (SOLVE_PICTURES) reads a tile's picture again when a
+# later match asks for it: the same solve, byte for byte, with a tile missing too (no picture when the solve starts,
+# none for the whole solve)
+def solved(keep, without=None):
+    c = tempfile.mkdtemp()
+    tiles_in(c)
+    if without is not None:
+        os.remove(os.path.join(om._tiles(u, c, p["display_scale"]), f"{without}.png"))
+    was, opened, real = om.SOLVE_PICTURES, [], om.Image.open
+    om.SOLVE_PICTURES = keep
+    om.Image.open = lambda f, *a, **k: (opened.append(f), real(f, *a, **k))[1]
+    try:
+        got = om.panel_places(u, c, p, reports)
+    finally:
+        om.SOLVE_PICTURES, om.Image.open = was, real
+    return got, open(os.path.join(om.folder(u, c), path[0]), "rb").read(), len(opened)
+
+
+all_kept = solved(om.SOLVE_PICTURES)
+assert all_kept[0] == moved and all_kept[2] == len(reports), (all_kept[0], moved, all_kept[2])
+few_kept = solved(2)
+assert few_kept[:2] == all_kept[:2], "the solve differs when its pictures are read again"
+assert few_kept[2] > all_kept[2], ("no picture was read again", few_kept[2], all_kept[2])
+assert solved(2, without=3)[:2] == solved(om.SOLVE_PICTURES, without=3)[:2], "a missing tile's solve differs"
+print(f"global: the same solve with 2 pictures kept at a time ({few_kept[2]} reads against {all_kept[2]})")
+
 with cal.stepping("panels"):
     assert om.panel_places(u, tempfile.mkdtemp(), p, reports) == {}
 print("global: panels step off gives SPICE's places")

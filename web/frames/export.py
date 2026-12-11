@@ -44,6 +44,7 @@ picture list, and handed to the job as a WAV, which ffmpeg adds as AAC.
   CASSINI_DATA=... python web/frames/export.py 2006-09-15T14:32 2006-09-15T17:12 --cams W --out shadow.mp4
 """
 import argparse
+import bisect
 import calendar
 import hashlib
 from collections import Counter
@@ -72,7 +73,8 @@ import studio_look  # noqa: E402
 import colour_smooth  # noqa: E402
 
 # bumped whenever the way films are made changes, so older ones are not served again
-VERSION = "export-v167"   # a giant planet's C8 match has the turn taken off only when it followed the clouds (nearer the predicted turn than none); a match on the limb, the disk's edge or the rings stands (2008 Saturn wind movie 170SA WIND5HR005 hopped 105 px)
+VERSION = "export-v168"   # v168: a movie frame's whole-codes black is spread over the sky alone (NEAR_SKY, SMOOTH_SKY: structured light such as rings left out): 196SA COMPSIT003's rings, taken for sky, were drawn black in Full at 0.040 I/F over a sky of 0.0012 (Sam 12-01)
+# before: a giant planet's C8 match has the turn taken off only when it followed the clouds (nearer the predicted turn than none); a match on the limb, the disk's edge or the rings stands (2008 Saturn wind movie 170SA WIND5HR005 hopped 105 px)
 # before: v166: a giant planet's C8 match between frames whose clouds turn over REGISTER_SPIN px has the turn SPICE's spin predicts taken off (the rest is the pointing), and derotation draws the turn, and a movie frame showing another frame's picture shows it derotated to its own time (Jupiter 2000 C23JU FEATURE004's colour movie hop)
 # before: v163: a frame the pictures do not place, in a sequence they place most of, goes between the pictures' places around it, not on SPICE's step (from_pictures: one pointing source end to end); numbered past the speck-veils branch
 # before: v164: a frame of sky round a speck measured as sky (calibration._mostly_sky: distant-moon stills drew a gray banded panel); v160: a sequence the pictures place under half of goes whole on SPICE's smoothed path (STEADY_MIXED, one pointing source per sequence); v158: clouded bodies' movies matched on their pictures again (steady9's lit-edge matching off: every link failed, the movies hopped 4 to 21 px on SPICE's smoothed path, final spot check 11-22); stills keep their body centred (ctr12); numbered past #617; v154: a giant planet's derotated colour set eases its turn toward the frame's edges instead of cutting a black strip (films show colour composites through color_image.load_aligned; v153 is the lifted-skies branch's, numbered past it); v152: a balanced still or composite of Saturn's night side with no sky takes its black from the night side, the ringshine kept (calibration.night_black, taste call 31: 196SA STORMW014) (numbered past PRs 608, 610, 611 and the Titan tints PR)
@@ -129,7 +131,8 @@ LEVEL_EV = 2.0
 EVEN_MOST = 30               # pictures: the most Even out smooths over
 LEVELS_SIDE = 160            # px: the pictures' brightness is measured on them this big (as movie mode's, obs_mosaic)
 LEVELS_LIT = 0.04            # of the brightest: the pixels a brightness is measured on (the body, not the sky's noise)
-LEVELS_VERSION = "levels-v124"   # a giant planet's C8 match has the turn taken off only when it followed the clouds (nearer the predicted turn than none); a match on the limb, the disk's edge or the rings stands (2008 Saturn wind movie 170SA WIND5HR005 hopped 105 px)
+LEVELS_VERSION = "levels-v125"   # v125: a movie frame's whole-codes black is spread over the sky alone (NEAR_SKY, SMOOTH_SKY: structured light such as rings left out): 196SA COMPSIT003's rings, taken for sky, were drawn black in Full at 0.040 I/F over a sky of 0.0012 (Sam 12-01)
+# before: a giant planet's C8 match has the turn taken off only when it followed the clouds (nearer the predicted turn than none); a match on the limb, the disk's edge or the rings stands (2008 Saturn wind movie 170SA WIND5HR005 hopped 105 px)
 # before: v123: a giant planet's C8 match between frames whose clouds turn over REGISTER_SPIN px has the turn SPICE's spin predicts taken off (the rest is the pointing), and derotation draws the turn, and a movie frame showing another frame's picture shows it derotated to its own time (Jupiter 2000 C23JU FEATURE004's colour movie hop)
 # before: v120: a frame the pictures do not place, in a sequence they place most of, goes between the pictures' places around it, not on SPICE's step (from_pictures: one pointing source end to end); numbered past the speck-veils branch
 # before: v121: a frame of sky round a speck measured as sky (calibration._mostly_sky: distant-moon stills drew a gray banded panel); v117: a sequence the pictures place under half of goes whole on SPICE's smoothed path (STEADY_MIXED, one pointing source per sequence); v115: clouded bodies' movies matched on their pictures again (steady9's lit-edge matching off: every link failed, the movies hopped 4 to 21 px on SPICE's smoothed path, final spot check 11-22); stills keep their body centred (ctr12); numbered past #617; v110: a Titan colour mosaic mixes visits up to 4 h apart before the gray base is drawn (obs_mosaic.mix_span: 059TI GLOBMAP001's tinted gray patches) (numbered past PRs 608, 610 and 611)
@@ -270,7 +273,7 @@ def options(q):
     if get("ctr", "") in ("0", "1"):
         movie["center"] = get("ctr", "") == "1"
     # which picture each frame shows (the Movie Editor's Pictures): as the camera windows show it (movie), only the
-    # full color pictures (color: the frames completing a three-filter set, each its composite), every frame on its
+    # full color pictures (color: the frames completing a colour set, three-filter or two-filter, each its composite), every frame on its
     # own made by the pipeline (processed: stacked and calibrated, never composited) or every frame as Cassini took it
     # (raw: the archive frame, nothing stacked)
     pictures = get("pictures", "movie") if get("pictures", "movie") in PICTURES else "movie"
@@ -469,7 +472,8 @@ def plan(opt, cache=None, work=False, progress=None):
             # a mosaic pass stays its mosaic and a mosaic movie its rolling mosaic (in color, every tile and filter
             # so far), as in the movie, not each pointing's own color picture on its own: at each finished color set,
             # or with Whole mosaics at each lap's end (only those got here)
-            full = comp and len(st["use"]) >= 3
+            # (every colour set: two-filter colour too, Sam 12-01, which this left out, 16,100 sets)
+            full = comp and len(st["use"]) >= 2
             lap = kind == "mosaic_movie" and opt["movie"].get("whole") and st is not None
             if not full and not lap:
                 continue
@@ -490,9 +494,11 @@ def plan(opt, cache=None, work=False, progress=None):
         out.append(e)
     if opt["movie"].get("complete"):
         out = complete_mosaics(out)
+    # a frame that plays as the picture before is not a picture of its own, in the film nor in the Movie Editor's list
+    # (Sam 12-10: stepping a mosaic movie in the editor showed the same picture again and again, Jupiter's approach
+    # movie 373 frames for 66 pictures); folded before the cut, so taking a picture out takes its folded frames too
+    out = shown_once(out, opt, cache)
     out = cut(out, opt)
-    if not opt.get("list"):
-        out = shown_once(out, opt, cache)
     if MAX_PICTURES and len(out) > MAX_PICTURES and not opt.get("list"):
         raise OverflowError(f"{len(out):,} pictures: an export holds at most {MAX_PICTURES:,}; pick a shorter stretch")
     tell(int(hi - lo), int(hi - lo), "frames")
@@ -567,16 +573,26 @@ def shown_once(pics, opt, cache):
     one before it): it is not a picture of its own, and the film's timing closes over it as over a frame cut by hand
     (Sam, 2026-11-17: "We should never, ever, ever, ever, ever be repeating frames like that"). Known from the reports
     the cache keeps beside the movie pictures (obs_mosaic.movie_shown); a frame whose picture is not made yet stays,
-    and render shows a picture its pane already shows by holding it, never again. The Movie Editor's list keeps every
-    frame. A mosaic pass played tile by tile steps as movie mode does (obs_mosaic.mosaic_steps), and a mosaic movie
-    passes over a frame whose tile changes nothing on screen (obs_mosaic.rolling_runs)."""
+    and render shows a picture its pane already shows by holding it, never again. A mosaic pass played tile by tile steps as movie mode does (obs_mosaic.mosaic_steps), and a mosaic movie
+    passes over a frame whose tile changes nothing on screen (obs_mosaic.rolling_runs). The Movie Editor's list folds
+    the same frames (Sam 12-10: stepping a mosaic movie showed one picture again and again); a kept frame names the
+    frames folded into it ("same"), which the film never shows apart from it."""
     if cache is None:
         return pics
     import obs_mosaic
     m = {**MOVIE, **opt.get("movie", {})}
     size = max(SIZES) if big(opt) else min(opt["size"], max(SIZES))
-    out, last, steps_of = [], {}, {}
+    out, last, steps_of, kept = [], {}, {}, {}
     tiles = not (m.get("complete") or m.get("whole"))
+
+    def fold(e):
+        # the frame plays as its camera's picture before: named on that picture's entry
+        k = kept.get(e["cam"])
+        if k is not None:
+            k.setdefault("same", []).append(e["id"])
+            # (its target and filters too, so the editor's cut keeps the picture when a frame folded into it is of a
+            # kept target and filter pair: cut, which drops this note)
+            k.setdefault("_kinds", []).append((e.get("target"), e.get("filters")))
     for e in pics:
         kind, arg = e["try"][0]
         shown = None
@@ -595,7 +611,11 @@ def shown_once(pics, opt, cache):
                         p = obs_mosaic._plan_if_made(u, cache)
                         steps_of[k] = set(obs_mosaic.mosaic_steps(u, p)) if p is not None else None
                     shown = (k, "mosaic")
-                    if steps_of[k] is not None and found[1] not in steps_of[k] and last.get(e["cam"]) == shown:
+                    # (a repeat exposure the pass leaves out, stacked into the frame before: the mosaic of its pass's
+                    # newest listed frame, found[1], again; never a step)
+                    own = u["frames"][found[1]][1] == arg
+                    if steps_of[k] is not None and (not own or found[1] not in steps_of[k]) and last.get(e["cam"]) == shown:
+                        fold(e)
                         continue
             except Exception as err:   # a pass the cache cannot answer for: the frame stays
                 print(f"export: mosaic steps of {arg}: {type(err).__name__}: {err}", flush=True)
@@ -608,10 +628,15 @@ def shown_once(pics, opt, cache):
                     k = ("rolling", tuple(found[0]["key"]))
                     if k not in steps_of:
                         steps_of[k] = obs_mosaic.rolling_runs(found[0], cache, m["laps"], (m.get("fade", 0), m.get("persist", 0)))
+                    # (a repeat exposure the pass leaves out plays as the pass's newest listed frame, found[1]: the
+                    # rolling picture the frame server draws for it, obs_mosaic.rolling_webp by unit_of)
                     run = steps_of[k].get(arg)
+                    if run is None:
+                        run = steps_of[k].get(found[0]["frames"][found[1]][1])
                     if run is not None:
                         shown = (k, run)
                         if last.get(e["cam"]) == shown:
+                            fold(e)
                             continue
             except Exception as err:   # a pass the cache cannot answer for: the frame stays
                 print(f"export: rolling runs of {arg}: {type(err).__name__}: {err}", flush=True)
@@ -622,8 +647,10 @@ def shown_once(pics, opt, cache):
             except Exception as err:   # a pass the cache cannot answer for: the frame stays
                 print(f"export: shown picture of {arg}: {type(err).__name__}: {err}", flush=True)
             if shown is not None and last.get(e["cam"]) == shown:
+                fold(e)
                 continue
         last[e["cam"]] = shown
+        kept[e["cam"]] = e
         out.append(e)
     return out
 
@@ -631,13 +658,56 @@ def shown_once(pics, opt, cache):
 def cut(pics, opt):
     """The plan's pictures the movie editor keeps: not dropped by hand, of a kept target and filter pair. Taking a
     frame out never changes how the others are made (a mosaic still has every tile, a composite every channel); its
-    picture is only not shown, and the film's timing closes over the gap."""
+    picture is only not shown, and the film's timing closes over the gap. A picture with frames folded into it
+    (shown_once's "same") stays when it or any of those frames is of a kept target and filter pair, since they play as
+    it; dropping it by name drops them with it."""
     c = opt.get("cut") or {}
     drop, targets, filters = set(c.get("drop", ())), set(c.get("targets", ())), set(c.get("filters", ()))
-    if not (drop or targets or filters):
-        return pics
-    return [e for e in pics if e["id"] not in drop and (not targets or (e["target"] or "UNKNOWN") in targets)
-            and (not filters or e["filters"] in filters)]
+    out = []
+    gone = dropped(drop) if drop else (lambda _id: False)
+    for e in pics:
+        kinds = [(e.get("target"), e.get("filters"))] + e.pop("_kinds", [])
+        if gone(e["id"]):
+            continue
+        if any((not targets or (t or "UNKNOWN") in targets) and (not filters or f in filters) for t, f in kinds):
+            out.append(e)
+    return out
+
+
+def dropped(words):
+    """Whether a frame is one the cut removed by hand, from the cut's words: a frame's name, or a run FIRST..LAST,
+    which is every frame of that camera (the name's first letter) named from FIRST to LAST as text compares, the order
+    the frames were taken in. The Movie Editor writes three or more removed frames in a row as a run: Keep only on a
+    long stretch removes thousands, and their names one by one made an address no server opens (200 kept of 24,830: a
+    294,000-character cut; 2026-12-08). A run whose two names are of different cameras, or the wrong way round, means
+    nothing. plan-local.js reads the words the same way."""
+    ids, runs = set(), {}
+    for w in words:
+        a, sep, b = w.partition("..")
+        if not sep:
+            ids.add(w)
+        elif a and b and a[0] == b[0] and a <= b:
+            runs.setdefault(a[0], []).append((a, b))
+    first, last = {}, {}
+    for cam, rs in runs.items():        # (runs that overlap, as a hand-written address may have them: joined)
+        rs.sort()
+        joined = []
+        for a, b in rs:
+            if joined and a <= joined[-1][1]:
+                joined[-1] = (joined[-1][0], max(joined[-1][1], b))
+            else:
+                joined.append((a, b))
+        first[cam], last[cam] = [a for a, _ in joined], [b for _, b in joined]
+
+    def gone(i):
+        if i in ids:
+            return True
+        f = first.get(i[:1])
+        if not f:
+            return False
+        k = bisect.bisect_right(f, i) - 1
+        return k >= 0 and i <= last[i[:1]][k]
+    return gone
 
 
 def rate_of(fps):
@@ -1552,7 +1622,8 @@ def public_plan(p):
     """The plan as the page gets it: what shows when, and the best picture each may be (mosaic, color or
     processed); tries: every picture to make, best first, as [kind, address], which the page follows when it makes
     the film itself (export.html: a film made on this computer)."""
-    keep = ("id", "cam", "t", "target", "filters", "obs", "nm", "set", "set_nm", "at", "hold", "frames", "skipped", "pass", "back")
+    keep = ("id", "cam", "t", "target", "filters", "obs", "nm", "set", "set_nm", "at", "hold", "frames", "skipped", "pass", "back",
+            "same")
     pics = [dict({k: e[k] for k in keep if k in e}, first=e["try"][0][0], src=source(*e["try"][0]),
                  tries=[[k, source(k, a)] for k, a in e["try"]]) for e in p["pictures"]]
     return dict(p, pictures=pics)

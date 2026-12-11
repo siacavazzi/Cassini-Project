@@ -1,0 +1,149 @@
+{
+ "about": "10 min/s (600 s/s) on staging.cassinios.com, Chrome on the MacBook (M5 Pro), each run a fresh 1.5-2 h stretch (nothing cached at the edge or in the browser). page: before = staging as published (55689fca), after = this branch (built page), after* = the same change as a patch on the staging page before it was written into src. min_per_s: the speed the clock really ran; catching_up: share of the time the clock was held for a window behind on pictures; behind_p90: frames the furthest window was behind. Bench: play_rate_staging.cjs (web/cassini-os/bench/play_rate.cjs with PATCH, MOUSE, steadying stats).",
+ "runs": [
+  {
+   "run": "f-base-1",
+   "stretch": "2012-05-15 16-20 UTC AURSTARE002 (filled)",
+   "page": "before",
+   "min_per_s": 2.2,
+   "catching_up": 0.901,
+   "behind_p90": 5
+  },
+  {
+   "run": "f-built-1",
+   "stretch": "2012-05-15 (filled)",
+   "page": "after",
+   "min_per_s": 4.0,
+   "catching_up": 0,
+   "behind_p90": 1
+  },
+  {
+   "run": "v-base-1",
+   "stretch": "2012-03-05 AURSTARE001 (filled)",
+   "page": "before",
+   "min_per_s": 2.2,
+   "catching_up": 0.914,
+   "behind_p90": 5
+  },
+  {
+   "run": "v-base-2",
+   "stretch": "2012-03-07 AURSTARE003 (filled)",
+   "page": "before",
+   "min_per_s": 2.3,
+   "catching_up": 0.908,
+   "behind_p90": 5
+  },
+  {
+   "run": "v-base-3",
+   "stretch": "2012-05-16 AURSTARE003 (filled)",
+   "page": "before",
+   "min_per_s": 2.1,
+   "catching_up": 0.934,
+   "behind_p90": 5
+  },
+  {
+   "run": "v-ah-1",
+   "stretch": "2012-03-06 AURSTARE002 (filled)",
+   "page": "after*",
+   "min_per_s": 4.1,
+   "catching_up": 0,
+   "behind_p90": 1
+  },
+  {
+   "run": "v-ah-2",
+   "stretch": "2012-03-07 AURSTARE003 (filled)",
+   "page": "after*",
+   "min_per_s": 4.0,
+   "catching_up": 0,
+   "behind_p90": 1
+  },
+  {
+   "run": "v-ah-3",
+   "stretch": "2012-05-16 AURSTARE003 (filled)",
+   "page": "after*",
+   "min_per_s": 4.0,
+   "catching_up": 0,
+   "behind_p90": 1
+  },
+  {
+   "run": "f-built-2",
+   "stretch": "2012-05-17 AURSTARE004 (filled)",
+   "page": "after",
+   "min_per_s": 4.0,
+   "catching_up": 0,
+   "behind_p90": 1
+  },
+  {
+   "run": "m-base-1",
+   "stretch": "2013-06-26 NPOLMOV001 W (mosaic movie)",
+   "page": "before",
+   "min_per_s": 8.0,
+   "catching_up": 0.351,
+   "behind_p90": 6
+  },
+  {
+   "run": "m-base-2",
+   "stretch": "2013-06-26 NPOLMOV001 W (mosaic movie)",
+   "page": "before",
+   "min_per_s": 8.0,
+   "catching_up": 0.331,
+   "behind_p90": 6
+  },
+  {
+   "run": "m-roll-1",
+   "stretch": "2013-06-26 NPOLMOV001 W (mosaic movie)",
+   "page": "after*",
+   "min_per_s": 9.5,
+   "catching_up": 0.109,
+   "behind_p90": 3
+  },
+  {
+   "run": "m-roll-2",
+   "stretch": "2013-06-26 (mosaic movie)",
+   "page": "after*",
+   "min_per_s": 9.6,
+   "catching_up": 0.035,
+   "behind_p90": 1
+  },
+  {
+   "run": "f-built-roll",
+   "stretch": "2013-06-26 (mosaic movie)",
+   "page": "after",
+   "min_per_s": 9.2,
+   "catching_up": 0.175,
+   "behind_p90": 3
+  },
+  {
+   "run": "b-D",
+   "stretch": "2013-08-13 COMPSIT005 (normal movie)",
+   "page": "before",
+   "min_per_s": 6.7,
+   "catching_up": 0,
+   "behind_p90": 1
+  },
+  {
+   "run": "n-ah-compsit",
+   "stretch": "2013-08-13 COMPSIT005 (normal movie)",
+   "page": "after*",
+   "min_per_s": 6.7,
+   "catching_up": 0,
+   "behind_p90": 1
+  },
+  {
+   "run": "f-built-norm",
+   "stretch": "2013-05-19 AURSTARE001 (normal movie)",
+   "page": "after",
+   "min_per_s": 8.0,
+   "catching_up": 0,
+   "behind_p90": 1
+  },
+  {
+   "run": "b-A",
+   "stretch": "2013-05-19 AURSTARE001 (normal movie)",
+   "page": "before",
+   "min_per_s": 7.7,
+   "catching_up": 0.036,
+   "behind_p90": 1
+  }
+ ]
+}

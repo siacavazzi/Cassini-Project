@@ -111,6 +111,16 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
   // frames host build.py wrote (the Worker), then the page's own origin (a frame server serving the page), then the
   // frame server on this computer, as every camera window has always chosen it.
   window.cassiniPublic = /*PUBLIC*/false;
+  // What a visitor reads when something fails: plain words, never an exception's own text, a status code or an
+  // address (those go to the console). cassiniPlain(err, fallback): a lost connection or an answer that is not what
+  // was asked for (a page where JSON was expected) reads "Cannot reach the server"; a message the page wrote for
+  // people (a sentence: a capital first, a full stop last, no code) is kept; anything else reads as the fallback.
+  window.cassiniPlain = (err, fallback) => {
+    const m = String((err && err.message) || err || "").trim();
+    if (err) console.warn(fallback || "failed", err);
+    if (/fetch|network|load failed|JSON|^\d{3}$|https?:/i.test(m)) return "Cannot reach the server. Try again in a moment.";
+    return /^[A-Z][^'"`<>{}=_\/\\]*[.!]$/.test(m) ? m : fallback || "Something went wrong. Try again in a moment.";
+  };
   window.cassiniFrames = (() => {
     const q = new URLSearchParams(location.search).get("frames"), host = /*FRAMES_HOST*/"";
     if (q) return q.replace(/\/$/, "");
@@ -148,7 +158,7 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
   const groups = () => GROUPS.concat(SECTIONS.filter(x => !GROUPS.some(g => g.of.includes(x))).map(x => ({ name: x, of: [x], adv: true })));
   const NOTES = {
     Cameras: "These settings choose what the camera windows show and how long. How each picture is made is under Processing.",
-    Processing: "Each step the pictures go through, in the order they run. With everything on you see the mission's pictures processed; turn a step off to see what it does. A picture with a step off is made the first time it is asked for (a few seconds); with everything on it comes from the cache at once.",
+    Processing: "Each step the pictures go through, in the order they run. With everything on you see the mission's pictures processed; turn a step off to see what it does. A picture with a step off is made the first time it is asked for (a few seconds); with everything on it is ready at once.",
     Data: "Window positions and these settings are kept in this browser only."
   };
   let saved = {};
@@ -435,6 +445,10 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
     ((o.steady ?? window.cassiniStabilize()) ? `&steady=${o.steady ?? window.cassiniStabilize()}` : "") +
     ((o.exposure ?? window.cassiniExposure()) ? `&exposure=${o.exposure ?? window.cassiniExposure()}` : "");
   // Cameras (the camera windows read cameras.steady, cameras.passes, cameras.fullRes, cameras.fullDelay, cameras.drill, cameras.pointingLook, cameras.newestTile, cameras.stale and cameras.lingerColor / lingerMosaic)
+  // Color pictures only (Sam 2026-12-08): head-quiet.html cameraFeed (colourOnly) and complete; each camera window's
+  // settings button can turn it on or off for that window
+  D({ key: "cameras.colorOnly", section: "Cameras", label: "Color pictures only", type: "toggle", value: false,
+      hint: "The camera windows show only color pictures: a clear or single-filter frame, and a color set still being taken, leave the last color picture up, and movie mode steps from one color picture to the next, each set once. Each camera window's settings button can turn it on or off for that window. Needs Color composites." });
   D({ key: "cameras.channels", section: "Cameras", label: "Filter channels", type: "toggle", value: true,
       hint: "The frames that make up a color picture, in a strip under it." });
   cls("cameras.channels", "s-nochans", false);
@@ -485,13 +499,22 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
   // the first minute is something a visitor may know and something happens in it. Each starts a little before its
   // pictures at a speed that plays them in about a minute. Start time can pin any one of them. No cutscene moments
   // (Huygens, Saturn arrival, the Grand Finale): those are for visitors who go to them (Sam, 2026-11-01).
+  // (Sam, 2026-12-07: twelve moments, each busy and recognisable in its first minute on the finished cache; the choice page
+  // with every candidate's first minute is docs/landing-moments/shots-1206.) full: the moment's picture is a whole-planet
+  // mosaic that builds in the wide-angle window, so that window opens in full view until the mosaic is done (fullUntil,
+  // mission time). movie: the moment plays in movie mode. landing-caption.html names the moment on screen.
   const LANDINGS = window.cassiniLandings = [
-    { t: "2006-09-15T14:28:00", speed: 600, label: "In Saturn's Shadow" },
-    { t: "2013-07-19T22:23:19", speed: 600, label: "The Day the Earth Smiled" },
-    { t: "2010-11-30T07:25:10", speed: 600, label: "The plumes of Enceladus" },
+    { t: "2006-09-15T14:28:00", speed: 600, label: "In Saturn's Shadow", full: "W", fullUntil: "2006-09-15T17:07:00" },
+    { t: "2013-07-19T22:23:19", speed: 600, label: "The Day the Earth Smiled", full: "W", fullUntil: "2013-07-20T02:43:00" },
+    { t: "2012-11-27T03:47:13", speed: 600, label: "The Rose, Saturn's north pole" },
+    { t: "2010-12-20T15:17:49", speed: 60, label: "The plumes of Enceladus" },
     { t: "2005-09-26T00:40:07", speed: 600, label: "Hyperion, the sponge moon" },
     { t: "2010-02-13T17:54:31", speed: 60, label: "Mimas, the Death Star moon" },
     { t: "2000-12-29T03:04:00", speed: 600, label: "Jupiter portrait" },
+    { t: "2015-04-11T16:08:17", speed: 120, label: "Tethys up close" },
+    { t: "2007-09-10T22:40:48", speed: 120, label: "Iapetus, the two-faced moon" },
+    { t: "2009-07-18T01:11:37", speed: 600, label: "Titan's shadow on Saturn" },
+    { t: "2013-06-13T13:04:11", speed: 60, label: "Saturn's hexagon", movie: true },
     { t: "2017-04-26T07:48:14", speed: 60, label: "The first dive inside the rings" }
   ];
   const OLD_STARTS = [["2005-01-14T09:30:00", "Huygens lands"], ["2004-07-01T00:00:00", "Saturn arrival"]];
@@ -516,7 +539,7 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
     const keep = u.search.slice(1);
     const put = l => {
       window.cassiniLanding = l;
-      try { history.replaceState(history.state, "", u.pathname + `?t=${l.t}&speed=${l.speed}` + (keep ? "&" + keep : "") + u.hash); } catch (e) {}
+      try { history.replaceState(history.state, "", u.pathname + `?t=${l.t}&speed=${l.speed}` + (l.movie ? "&movie=1" : "") + (keep ? "&" + keep : "") + u.hash); } catch (e) {}
     };
     put(pick);
     // the viewer, when the picture cache holds only some years and the landing is outside them (Only years with
@@ -587,7 +610,7 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
       stops: [1, 2, 3, 5, 10, 20, 30, 50, 100, 200, 300, 500, 1000], format: v => `${v} ${+v === 1 ? "picture" : "pictures"}`,
       hint: "How many of the latest pictures leave a footprint. Only pictures that land on a body count." });
   D({ key: "view.footprintPictures", section: "View", label: "Pictures in the footprints", type: "toggle", value: false,
-      hint: "With Picture footprints on, the newest footprints show the pictures themselves, laid on the body where the camera saw them: the frame server's processed frame (as in the camera windows, not centered), stretched over the footprint ray by ray, so each part of the picture sits where it looked. Newest on top; older ones fade." });
+      hint: "With Picture footprints on, the newest footprints show the pictures themselves, laid on the body where the camera saw them: the processed picture (as in the camera windows, not centered), stretched over the footprint ray by ray, so each part of the picture sits where it looked. Newest on top; older ones fade." });
   D({ key: "view.footprintPictureCount", section: "View", label: "Pictures laid down", type: "range", log: true, value: 20, min: 1, max: 100,
       stops: [1, 2, 3, 5, 10, 20, 30, 50, 100], format: v => `${v} ${+v === 1 ? "picture" : "pictures"}`,
       hint: "How many of the newest footprints show their picture. Each one is a picture to load, so more is slower." });

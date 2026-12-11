@@ -397,8 +397,16 @@
     // over-exposed: t.partial), the last earlier placed frame of its filter that is not, nor over-exposed (t.over:
     // obs_mosaic.holds), else of any filter; with none before it, the first later one of its filter, else of any; n
     // when there is none
+    // (a frame at another view of a movie playing its main view, t.aside: what the main-view frame before it shows,
+    // the first after it at the pass's start)
     function heldOf(t, n) {
       const partial = new Set(t.partial || []), over = new Set(t.over || []), placed = new Set(t.n);
+      const aside = new Set(t.aside || []);
+      if (aside.has(n)) {
+        for (let j = n - 1; j >= 0; j--) if (!aside.has(j)) return heldOf(t, j);
+        for (let j = n + 1; j < t.filters.length; j++) if (!aside.has(j)) return heldOf(t, j);
+        return n;
+      }
       const whole = j => placed.has(j) && !partial.has(j) && !over.has(j);
       if (!partial.has(n)) return n;
       for (let j = n - 1; j >= 0; j--) if (t.filters[j] === t.filters[n] && whole(j)) return j;
@@ -701,11 +709,47 @@
         const [read, dflt] = params[k], val = read(v);
         if (val !== dflt) out.push([k, val]);
       }
+      const x = revisionOf(path, by, bare);
+      if (x) out.push(["x", x]);
       out.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
       if (by && by in q) out.unshift([by, q[by]]);
       return head + (out.length ? "?" + out.map(([k, v]) => `${k}=${enc(v)}`).join("&") : "") + frag;
     };
   };
+  // A picture redrawn under the same picture versions is written over at its same R2 key, and a browser keeps a
+  // picture a year at one address (Cache-Control immutable). The publisher names the frame shards it wrote over, per
+  // family, in /frames/slices.json's revisions ({family: {rev: "N15000 W15001 ..."}}, web/frames/publish.py
+  // with_revisions); a picture of such a shard is asked with x=<rev>, the latest of its shards' (rev: base 36, larger
+  // for a later publish). The Worker drops x from the key (keys.json), so the address is new to the browser and the
+  // object the same; every picture of a shard never written over keeps its address and the copy the browser holds.
+  // The shards are every frame id in the address, as the publisher reads them from the key; "*" when it names none.
+  // Tables (JSON) are kept five minutes and archive frames never change: no revision. Set as the page loads
+  // (cassiniSetRevisions); an address made before then has none.
+  const FAMILY = [[/^\/frames\/color\.webp$/, "composite"], [/^\/frames\/thumb\.webp$/, "thumb"], [/^\/frames\/processed\/[^/]+\.webp$/, "processed"],
+    [/^\/frames\/(movie|mosaic)\/[^/]+\.webp$/, "pass"], [/^\/frames\/[NW]\d{10}_\d+\.webp$/, "frame"]];
+  let revisions = null;   // family -> Map(shard -> rev)
+  window.cassiniSetRevisions = got => {
+    revisions = null;
+    if (!got || typeof got !== "object") return;
+    for (const [family, byRev] of Object.entries(got)) {
+      if (!byRev || typeof byRev !== "object") continue;
+      const m = new Map();
+      for (const [rev, list] of Object.entries(byRev)) {
+        if (!/^[0-9a-z]{1,12}$/.test(rev) || typeof list !== "string") continue;
+        for (const sh of list.split(" ")) if (sh && (!m.has(sh) || parseInt(m.get(sh), 36) < parseInt(rev, 36))) m.set(sh, rev);
+      }
+      if (m.size) (revisions = revisions || {})[family] = m;
+    }
+  };
+  function revisionOf(path, by, bare) {
+    if (!revisions || by === "warm") return "";
+    const f = FAMILY.find(([re]) => re.test(path)), m = f && revisions[f[1]];
+    if (!m) return "";
+    const ids = bare.match(/[NW]\d{10}_\d+/g), shards = ids ? ids.map(id => id.slice(0, 6)) : ["*"];
+    let best = "";
+    for (const sh of shards) { const r = m.get(sh); if (r && (!best || parseInt(r, 36) > parseInt(best, 36))) best = r; }
+    return best;
+  }
   window.cassiniPublicUrlMaker = PUBLIC_URL;
   // the address to ask: canonical with the public switch on, as built with it off (nothing changes then)
   const PUB = () => window.cassiniPublic === true;
@@ -910,6 +954,18 @@ onmessage = async e => {
   const drawn = new Set();    // the same keys, of frames whose pass the server draws ({"local": false}; not a table never published)
   const byId = new Map();     // `${center}${color}:${frame id}` -> {key, table, a: its tile's index, n: its frame} once its pass's table is here
   const asked = new Set();
+  // the same keys, and the pass names below -> the table's answer while it is on its way (ready waits on it: the frame
+  // that asked by its key, the pass's other frames, which do not ask while it is in flight, by the pass's name)
+  const landing = new Map();
+  // `${center}${color}:${pass}` -> {missing} for a pass whose table answered with no frames named ({"local": false}: the
+  // server draws the pass; or, public, no table published): the same answer for every frame of the pass, so the other
+  // frames take it from here instead of asking (one request a pass rather than one a frame; window.cassiniPassOfId,
+  // head-quiet.html, names the pass as the frame server's pass tables do)
+  const passAnswer = new Map();
+  // the same pass names, while one frame's ask for the pass's table is in flight: the other frames of the pass (the
+  // look-ahead asks 6 to 12 at once) wait for that answer, which fills them all in, rather than each asking the same table
+  const passAsking = new Set();
+  const passOf = (id, center, color) => { const p = window.cassiniPassOfId ? window.cassiniPassOfId(id) : null; return p ? `${tag(center, color)}:${p}` : null; };
   const stats = { frames: 0, placeMs: 0, drawMs: 0, last: null };
   let urls = [];
   const tag = (center, color) => `${center ? 1 : 0}${color ? 1 : 0}`;
@@ -918,8 +974,18 @@ onmessage = async e => {
     const k = `${tag(center, color)}:${id}`;
     if (byId.has(k)) return byId.get(k);
     if (!asked.has(k)) {
+      const pk = passOf(id, center, color);
+      if (pk && passAnswer.has(pk)) {
+        // (what the answer below does for a pass with no frames named, without asking again)
+        if (!passAnswer.get(pk).missing) { evened.set(k, false); drawn.add(k); }
+        byId.set(k, null);
+        if (PUB()) setTimeout(() => window.dispatchEvent(new Event("cassini-steady-local")), 0);
+        return null;
+      }
+      if (pk && passAsking.has(pk)) return null;
       asked.add(k);
-      fetch(window.cassiniPublicUrl(`${frames}/frames/movie/${id}.steady.json?center=${center ? 1 : 0}&color=${color ? 1 : 0}`), { priority: "low" }).then(r => r.ok ? r.json() : PUB() ? { local: false, missing: true } : null).then(t => {
+      if (pk) passAsking.add(pk);
+      const here = fetch(window.cassiniPublicUrl(`${frames}/frames/movie/${id}.steady.json?center=${center ? 1 : 0}&color=${color ? 1 : 0}`), { priority: "low" }).then(r => r.ok ? r.json() : PUB() ? { local: false, missing: true, status: r.status } : null).finally(() => { if (pk) passAsking.delete(pk); }).then(t => {
         if (!t || t.working) { setTimeout(() => asked.delete(k), 5000); return; }
         // whether the page evens the pass itself (obs_mosaic.page_evens, on the colour table): the public site then has
         // no exposure= frames of it (prebuild.make_evened made them only for the passes it does not); a table the
@@ -935,7 +1001,13 @@ onmessage = async e => {
         }
         // (public: no table published means the frame is in no movie pass, policy.json steady_table, so it has no movie
         // picture either; {"local": false} is a pass the server drew whole)
-        if (!t.local) { byId.set(k, null); if (!t.missing) drawn.add(k); if (PUB()) window.dispatchEvent(new Event("cassini-steady-local")); return; }
+        if (!t.local) {
+          byId.set(k, null); if (!t.missing) drawn.add(k);
+          // (a missing table only on the Worker's 404: a failed answer is not taken for the whole pass)
+          if (pk && (!t.missing || t.status === 404)) passAnswer.set(pk, { missing: !!t.missing });
+          if (PUB()) window.dispatchEvent(new Event("cassini-steady-local"));
+          return;
+        }
         const key = `${tag(center, color)}:${t.ids[t.n[0]]}`;
         tablesOf.set(key, t);
         for (const w of workers) w.keys.delete(key);   // (a table asked again: each worker is given the new one)
@@ -946,6 +1018,8 @@ onmessage = async e => {
         // a brightness chain still being worked out: asked for again
         if (t.exposure === null) setTimeout(() => { for (const n of t.n) byId.delete(`${tag(center, color)}:${t.ids[n]}`); asked.delete(k); }, 15000);
       }).catch(() => asked.delete(k));
+      landing.set(k, here); if (pk) landing.set(pk, here);
+      here.then(() => { if (landing.get(k) === here) landing.delete(k); if (pk && landing.get(pk) === here) landing.delete(pk); });
     }
     return null;
   }
@@ -966,6 +1040,20 @@ onmessage = async e => {
       lookup(frames, id, center, true);
       return undefined;
     },
+    // whether a camera window at Color shows frame id's colour movie picture (head-quiet.html viewOf): true for a
+    // frame the table places in a pass whose colour movie has colour sets of its own (sets.by: a frame it paints in
+    // a held set's hue, the table's "tint", is shown as the movie shows it), and for a pass the server draws whole;
+    // false for a pass whose movie makes no colour set (every frame painted in its own filter's hue, such as a moon
+    // moving between filters), a frame SPICE could not place, or a frame in no movie pass: the window keeps the
+    // set's composite; undefined while the colour table is asked for
+    colourMovie(frames, id, center = true) {
+      const k = `${tag(center, true)}:${id}`;
+      if (!byId.has(k)) { lookup(frames, id, center, true); return undefined; }
+      const e = byId.get(k);
+      if (!e) return drawn.has(k);
+      const T = e.table, tint = T.tint || [];
+      return !!(T.sets && T.sets.by && Object.keys(T.sets.by).some(n => !tint.includes(+n)));
+    },
     evens(frames, id, center = true) {
       const k = `${tag(center, true)}:${id}`;
       if (!evened.has(k)) lookup(frames, id, center, true);
@@ -977,7 +1065,13 @@ onmessage = async e => {
         const k = `${tag(center, color)}:${id}`;
         if (byId.has(k) && (!byId.get(k) || byId.get(k).table.exposure !== null)) return byId.get(k);
         lookup(frames, id, center, color);
-        await new Promise(r => setTimeout(r, 500));
+        // (a pass already answered for, with no frames named: lookup has just said so for this frame, nothing to wait for)
+        if (byId.has(k) && (!byId.get(k) || byId.get(k).table.exposure !== null)) return byId.get(k);
+        // the table's answer as soon as it lands: a film made here, and the Movie Editor's Pre-process, waited half a
+        // second for every pass however soon its table came (2026-12-08). A frame whose pass another frame is asking
+        // about waits for that answer. A table still being worked out, or one that never answers, is asked about again
+        // every half second, as before
+        await Promise.race([landing.get(k) || landing.get(passOf(id, center, color)), new Promise(r => setTimeout(r, 500))].filter(Boolean));
       }
       return null;
     },
@@ -985,8 +1079,9 @@ onmessage = async e => {
     // (setting off, nothing to work out, a trail, a color frame, a pass not done here, or its table not here yet)
     want(frames, id, o = {}) {
       if (!S() || !S().get("movies.stabilizeLocal")) return null;
-      const steady = window.cassiniStabilize ? window.cassiniStabilize() : 0, exposure = window.cassiniExposure ? window.cassiniExposure() : 0;
-      const trail = S().get("movies.trail") || 0;
+      // (o.exposure, o.trail: in place of the Settings ones; a camera window at Color asks for 0 and 0, head-quiet viewOf)
+      const steady = window.cassiniStabilize ? window.cassiniStabilize() : 0, exposure = o.exposure ?? (window.cassiniExposure ? window.cassiniExposure() : 0);
+      const trail = o.trail ?? (S().get("movies.trail") || 0);
       // Natural color (emulated): a colour set is always mixed here, with the pass's eye mix
       const eye = !!(o.color && window.cassiniEye && window.cassiniEye());
       if (!steady && !exposure && !trail && !eye) return null;
@@ -1041,7 +1136,8 @@ onmessage = async e => {
       if (o.blob) return r.blob;
       const url = URL.createObjectURL(r.blob), out = new Image();
       urls.push(url);
-      if (urls.length > 8) URL.revokeObjectURL(urls.shift());
+      // (kept for the pictures drawn ahead too: each camera window holds up to 12, head-quiet.html predrawn)
+      if (urls.length > 32) URL.revokeObjectURL(urls.shift());
       await new Promise((res, rej) => { out.onload = res; out.onerror = rej; out.src = url; });
       out.dataset.steadyLocal = `${r.moves.map(m => m.join(",")).join(" ")} ×${r.gain}`;
       return out;
