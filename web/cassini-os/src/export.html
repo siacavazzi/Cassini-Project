@@ -272,7 +272,16 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
     if (made && X.a != null && X.b - X.a > 1) marked();
     else if (made) clear();
   }, true);
-  window.addEventListener("pointercancel", () => { press = null; }, true);
+  // a pointer the browser took away (a touch that turned into a scroll, a system gesture): the drag ends where it got
+  // to, as if it were let go there; left alone, the highlight went on following the next finger or the mouse
+  window.addEventListener("pointercancel", () => {
+    press = null;
+    if (!drag) return;
+    const made = !drag.edge;
+    drag = null; tl.style.cursor = "";
+    if (made && X.a != null && X.b - X.a > 1) marked();
+    else if (made) clear();
+  }, true);
   // the cursor says when an edge can be dragged
   tl.addEventListener("pointermove", e => {
     if (drag || !catalog) return;
@@ -412,6 +421,8 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
     clearTimeout(X.poll);
     const id = job.id;
     if (!X.job || X.job.id !== id) return;
+    // done or failed: Export can be pressed again while the plan shown is still this stretch's
+    if (job.state === "done" || job.state === "failed") $("exgo").disabled = !(X.plan && X.plan.count && X.planKey === params());
     if (job.state === "done") return done(job);
     if (job.state === "failed") return setState(window.cassiniPlain(job.error, "The film could not be made."), 0);
     const frac = job.total ? job.done / job.total : 0;
@@ -822,11 +833,23 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
 
   // the Export window's film made here
   async function makeHere(plan, key) {
-    const job = X.job = { id: "here:" + key, here: true };
-    const out = await filmHere(plan, key, { alive: () => X.job === job, tell: setState, view: viewOn() });
+    // from: where the stretch started when the film was asked for (the marks may move while it is made: the film's
+    // name and its Gallery entry are this stretch's, not the one marked when it is done)
+    const job = X.job = { id: "here:" + key, here: true }, from = X.a;
+    let out = null;
+    try { out = await filmHere(plan, key, { alive: () => X.job === job, tell: setState, view: viewOn() }); }
+    catch (err) {
+      // (a part of the film maker that did not load, an encoder that gave up: said, instead of "Making the film
+      // here…" for good)
+      console.warn("export here", err);
+      if (X.job === job) setState(noRoom(err) ? NO_ROOM : "The film could not be made. Check the connection and try again.", 0);
+    }
+    // done, stopped or failed: Export can be pressed again while the plan shown is still this stretch's (it stayed
+    // off until an option was changed)
+    if (X.job === job) $("exgo").disabled = !(X.plan && X.plan.count && X.planKey === params());
     if (!out) return;
     X.made = out.made;
-    doneHere(out.blob, plan, out.took, out.audio);
+    doneHere(out.blob, plan, out.took, out.audio, key, from);
   }
   // a film made here from its plan and key (export.py render and Film): ui.alive() says whether it is still wanted,
   // ui.tell(text, fraction) how far it is. Answers { blob, took, audio, made }, or null when it stopped or failed
@@ -1090,14 +1113,16 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
     if (!r.ok) throw new Error(r.status);
     return createImageBitmap(await r.blob());
   }
-  function doneHere(blob, plan, took, audio) {
-    const url = URL.createObjectURL(blob), name = nameOf(plan, iso(X.a)).replace(/\.mp4$/, X.made && X.made.view ? "-3d.mp4" : ".mp4");
+  let hereUrl = null;   // the last film made here, let go of when the next one is done
+  function doneHere(blob, plan, took, audio, key = X.planKey, start = X.a) {
+    if (hereUrl) URL.revokeObjectURL(hereUrl);
+    const url = hereUrl = URL.createObjectURL(blob), name = nameOf(plan, iso(start)).replace(/\.mp4$/, X.made && X.made.view ? "-3d.mp4" : ".mp4");
     setState(`Done here in ${fmtDur(Math.max(1, Math.round(took)))}${audio ? " · with sound" : ""}`, 1);
     $("exdone").hidden = false;
     const v = $("exvid"); v.hidden = false; v.src = url; v.dataset.src = url;
     $("exdl").href = url; $("exdl").setAttribute("download", name);
     $("exsize2").textContent = `${(blob.size / 1048576).toFixed(1)} MB · ${name}`;
-    const film = X.planKey, from = X.a;
+    const film = key, from = start;
     $("exgal").hidden = !window.cassiniGallery;
     $("exgal").textContent = "Add to Gallery";
     $("exgal").onclick = async () => {
@@ -1162,7 +1187,13 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
   // I and O mark the start and end at the mission clock, E opens the window, Escape closes it
   window.addEventListener("keydown", e => {
     if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || !catalog) return;
+    // a key another window took (E: Cassini Studio edits the picture in front) is not this window's as well
+    if (e.defaultPrevented) return;
     const k = e.key.toLowerCase();
+    // while the Movie Editor is in front the letters are its own: I and O moved the marks under it (and the film then
+    // lost the editor's cut), E opened this window over it
+    const me = $("mecard");
+    if ((k === "i" || k === "o" || k === "e") && me && !me.hidden && me.classList.contains("front")) return;
     if (k === "i") { mark(state.et, null); if (X.b != null) marked(); }
     else if (k === "o") { mark(null, state.et); marked(); }
     else if (k === "e") { card.hidden ? open() : close(); }
