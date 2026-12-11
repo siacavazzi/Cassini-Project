@@ -63,3 +63,19 @@ def body_tint(p, limit=0.06, rgb=(1.0, 1.0, 1.0)):
     val = max(abs(np.log((r / g) / (er / eg))), abs(np.log((b / g) / (eb / eg))))
     return Result(val, limit, val <= limit, f"disk colour R:G:B {r / g:.2f}:1:{b / g:.2f} (expected {er / eg:.2f}:1:{eb / eg:.2f})",
                   where=f)
+
+
+@check("lost_channel", kinds=("composite",), default=("composite",),
+       about="a colour set drawn with a channel the downlink lost most of (stripes of colour, or the set drawn gray)")
+def lost_channel(p, limit=0.25):
+    """The most any channel the composite was drawn with lost in the downlink (its report's lost_share, after
+    stacking), held to limit (color_image.LOST_MOST). 139TI SFAD002's N1666107581_1 set drew its GRN frame
+    N1666107621_3 with 32 % of it lost: white and coloured stripes over Titan. A commit whose report has no
+    lost_share (before it was reported) is judged by its lost_px, every channel's lost pixels together on the 1024 px
+    grid: at least the worst channel's, and for these sets about it."""
+    f = p.main()
+    rep = p.report(f)
+    shares = rep.get("lost_share") or [(rep.get("lost_px") or [0])[0] / (1024 * 1024)]
+    worst = max(shares)
+    return Result(round(worst, 4), limit, worst <= limit, f"most lost of a channel drawn: {worst:.0%}"
+                  + (f"; left out: {', '.join(p.report(f)['dropped'])}" if p.report(f).get("dropped") else ""), where=f)
