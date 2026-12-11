@@ -63,3 +63,42 @@ def body_tint(p, limit=0.06, rgb=(1.0, 1.0, 1.0)):
     val = max(abs(np.log((r / g) / (er / eg))), abs(np.log((b / g) / (eb / eg))))
     return Result(val, limit, val <= limit, f"disk colour R:G:B {r / g:.2f}:1:{b / g:.2f} (expected {er / eg:.2f}:1:{eb / eg:.2f})",
                   where=f)
+
+
+FRINGE_SAT = 0.75  # a pixel this saturated (max - min over max) round a limb is a colour fringe, not a body's colour
+                   # (Titan's own orange haze and blue outer haze, backlit, reach 0.6: titan04-composite)
+
+
+@check("limb_fringe", kinds=("composite", "movie"), default=("composite",),
+       about="a band of one colour round a body's limb (channels apart there: a red and gray ring round Titan)")
+def limb_fringe(p, limit=0.05):
+    """Round the biggest lit body (its outline closed, a band 12 % of its radius each side of the limb), the share of
+    the pixels with some light (over 8 % of the picture's 99.5th percentile) that are strongly one colour (saturation
+    over FRINGE_SAT). Titan in front of Dione (N1650468075_1, 130TI MUTUALEVE006) with its haze ring left on Dione's
+    alignment drew a red band and a gray one: 0.18; lined up, 0.0. Natural limbs, Titan's backlit haze included, sit at 0."""
+    import cv2
+    import numpy as np
+    f = p.main()
+    a = p.load(f)
+    cov = a[..., 3] > 0
+    if not cov.any():
+        return Result(None, limit, True, "no picture")
+    rgb = a[..., :3].astype(np.float32)
+    lum = rgb.mean(axis=2)
+    top = float(np.percentile(lum[cov], 99.5))
+    lit = (cov & (lum > 0.15 * top)).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(lit, connectivity=8)
+    if n < 2:
+        return Result(None, limit, True, "nothing lit")
+    body = (lab == 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))).astype(np.uint8)
+    body = cv2.morphologyEx(body, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+    r = max(int(np.sqrt(body.sum() / np.pi) * 0.12), 4)
+    disk = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1))
+    ring = (cv2.dilate(body, disk) > 0) & ~(cv2.erode(body, disk) > 0) & cov & (lum > 0.08 * top)
+    if ring.sum() < 50:
+        return Result(None, limit, True, "no limb to judge")
+    mx = rgb.max(axis=2)
+    sat = (mx - rgb.min(axis=2)) / np.maximum(mx, 1)
+    share = float((sat[ring] > FRINGE_SAT).mean())
+    return Result(round(share, 4), limit, share <= limit, f"{share:.1%} of {int(ring.sum())} limb pixels strongly one colour",
+                  where=f)
