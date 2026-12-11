@@ -8908,7 +8908,6 @@ TINT_HUE = (0.6, 1.6)   # how far a pixel's hue strays from the set's mean, per 
 TINT_FEATHER = 0.012   # of the picture's side: how far a tinted frame eases over to the set where it clipped
 TINT_LOCAL = 0.06      # of the picture's side: the reach of the local brightness match that fill is brought to
 TINT_EDGE = 0.012   # of the picture's side: how far inside what the set saw its own hue starts
-TINT_SPLIT = 0.002  # of the picture's side: over this the disk's hue gives way to the rest's (tinted_frame off_hue)
 LUM_REACH = 2 * sets_passes.SET_GAP   # s: (2 HOLD_AGE) how far a set's frame looks for the gray frame it is drawn from (shown_of): a set's
 #                            channels span minutes, so a polarizer run between two clear frames 10 minutes apart still
 #                            takes one (259EP EPIMETHEU001's P0/GRN frames played the misregistered, spiky set)
@@ -9230,15 +9229,8 @@ def tinted_frame(colour, grey, gamma=2.2, same=False, body=None, speck=False, on
         w = np.zeros_like(w)   # (a speck: gray, no hue of the set's at any pixel; one_hue: that hue at every pixel)
     if one_hue is not None and off_hue is not None and body is not None and not speck:
         # (the target's disk in its own hue, the rest of the picture, another body behind or beside it, in its own:
-        # SET_HUE_OFF. body is the disk DISK_MARGIN wider for SPICE's error: inside it a lit pixel takes whichever of
-        # the two hues its own colour in the set is nearer, so the margin round Rhea in front of Saturn (128RH
-        # MUTUALEVE003) is not a grey halo; the choice softened over TINT_SPLIT)
-        mine = np.log(np.maximum(rgb / np.maximum(y, 1e-6)[..., None], 1e-6))
-        d_on = np.abs(mine - np.log(np.maximum(hue, 1e-6))[None, None, :]).max(axis=2)
-        d_off = np.abs(mine - np.log(np.maximum(np.asarray(off_hue, np.float32), 1e-6))[None, None, :]).max(axis=2)
-        lit_set = (ca > 0.5) & (y > TINT_DARK * top_y)
-        pick = body & np.where(lit_set, d_on <= d_off, True)
-        on = cv2.GaussianBlur(pick.astype(np.float32), (0, 0), max(1.0, TINT_SPLIT * side))[..., None]
+        # SET_HUE_OFF)
+        on = cv2.GaussianBlur(body.astype(np.float32), (0, 0), max(1.0, TINT_EDGE * side))[..., None]
         hue = hue[None, None, :] * on + np.asarray(off_hue, np.float32)[None, None, :] * (1 - on)
         rest = hue * frame_lit + (1 - frame_lit)
     else:
