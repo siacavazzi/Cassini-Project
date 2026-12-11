@@ -2013,7 +2013,12 @@ def _filters(u):
     # never play, and it stayed grey. Janus ISS_059JA_GEOLOG001_PRIME takes RED and BL1 once each, side by side, and
     # GRN only in its two UV3, GRN, IR1, IR3 sets: its counts made it true colour, and none of its 49 frames was in
     # colour. Such a movie takes the colours of its sets (_set_colour), as a movie its counts make grey does
-    if u.get("kind") == "movie" and (colour is None or not any(set(colour) <= {f for f, _ in run} for run in colour_sets(frames))):
+    # So does a mosaic movie its counts make grey whose colour sets are its only frames of their places (_sets_apart):
+    # the 2001 outbound Jupiter ring movies (C24RI RMOVOUT017 and its kin) take BL1, CB2, MT2 and GRN sets, 32 of
+    # each, at two places on Jupiter's disk, and 144 clear frames at a third on the ring beside it; no colour filter
+    # reached a quarter of the clear count and every frame was grey (Sam 12-10)
+    if (u.get("kind") == "movie" and (colour is None or not any(set(colour) <= {f for f, _ in run} for run in colour_sets(frames)))
+            or u.get("kind") == "mosaic_movie" and colour is None and _sets_apart(u, count, nms)):
         mine = _set_colour(frames, count, nms)
         if mine is not None or colour is None:
             colour = mine
@@ -2112,9 +2117,26 @@ def _one_paired(u):
     return bool(u.get("one_pair"))
 
 
+def _sets_apart(u, count, nms):
+    """(_filters) Whether grey mosaic movie u takes the colour sets _set_colour would colour it from at least
+    COLOUR_STEPS times, at places (slots) its grey filter never takes: those places are seen only through the sets,
+    and drawn grey their colour was thrown away. A pass whose grey filter covers its colour places too (a plume watch,
+    the E ring's phase sweeps, a moon's one colour visit among clear frames) stays as it was: drawn from its few
+    sets, 139EN PLMSCECL001 lost Enceladus before its first set and 020RE E80PHASE001's faint ring sky went magenta."""
+    colour = _set_colour(u["frames"], count, nms)
+    if not colour:
+        return False
+    if sum(1 for run in colour_sets(u["frames"]) if set(colour) <= {f for f, _ in run}) < COLOUR_STEPS:
+        return False
+    grey, where = max(count, key=count.get), slots(u)
+    at = lambda fs: {where[j] for j, fr in enumerate(u["frames"]) if fr[2] in fs and where[j] is not None}
+    mine = at(set(colour))
+    return bool(mine) and not (mine & at({grey}))
+
+
 def _set_coloured(u):
-    """Whether the pass is a movie _set_colour colours (folder: its own folder, SET_COLOUR)."""
-    if u.get("kind") != "movie":
+    """Whether the pass is a movie or mosaic movie _set_colour colours (folder: its own folder, SET_COLOUR)."""
+    if u.get("kind") not in ("movie", "mosaic_movie"):
         return False
     if "set_colour" not in u:
         _filters(u)
