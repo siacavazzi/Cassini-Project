@@ -12304,6 +12304,7 @@ def blank_frame(frames, n, tile_of):
 
 DARK_DRAWN = 0.001   # of a frame: (dark_frame) a movie frame drawn LIT_LEVEL or brighter over less than this shows nothing ...
 DARK_SHOWS = 0.01    # ... and is left out between frames of its filter drawn so over this much or more
+DARK_FLAT = 10       # levels: ... unless those are flat (flat_frame), their 10th to 90th percentile within this
 
 
 def dark_frame(frames, n, tile_of):
@@ -12324,9 +12325,18 @@ def dark_frame(frames, n, tile_of):
     f = frames[n][2]
     for js in (range(n - 1, -1, -1), range(n + 1, len(frames))):
         j = next((j for j in js if frames[j][2] == f and drawn(j) is not None and drawn(j) >= DARK_DRAWN), None)
-        if j is None or drawn(j) < DARK_SHOWS:
+        if j is None or drawn(j) < DARK_SHOWS or flat_frame(tile_of(j)):
             return False
     return True
+
+
+def flat_frame(t):
+    """True when a tile is one flat gray all over: its sky (median level) LIT_LEVEL or more and its 10th to 90th
+    percentile within DARK_FLAT levels. It is no measure of the scene for dark_frame: the Io eclipse movies' empty
+    colour frames (C23 IO ECLIPSE, 2001-01-01) are drawn as gray squares (sky 28 to 120, spread 2 to 8) beside their black
+    twins, and holding the black twin to the gray one only made a second gray square (Fable, 12-11). Faint real light as
+    flat (the diffuse rings' glow at sky 41, spread 3) is not told from it, so those black frames play as before."""
+    return (t.get("sky") or 0) >= LIT_LEVEL and t.get("sky_spread") is not None and t["sky_spread"] <= DARK_FLAT
 
 
 VEIL_LIT = 0.5    # of a frame: (veiled_frame) a frame lit (LIT_LEVEL and up) over this much ...

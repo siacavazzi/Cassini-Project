@@ -314,6 +314,12 @@ def test_black_frames(tmp_path):
     frames = {"frame000.webp": lit[0], "frame001.webp": lit[1], "frame002.webp": black, "frame003.webp": black}
     r = judge(str(tmp_path / "d"), MOVIE, frames, MOVIE_META)["black_frames"]
     assert r["ok"], r
+    # a black picture between flat gray squares (the Io eclipse movies' empty colour frames) is no black among the scene
+    gray = np.zeros((256, 256, 4), np.uint8)
+    gray[..., :3], gray[..., 3] = 41, 255
+    frames = {"frame000.webp": gray, "frame001.webp": black, "frame002.webp": gray}
+    r = judge(str(tmp_path / "e"), MOVIE, frames, MOVIE_META)["black_frames"]
+    assert r["ok"], r
 
 
 if __name__ == "__main__":

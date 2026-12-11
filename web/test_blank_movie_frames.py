@@ -66,10 +66,19 @@ tiles = [d(0.3), d(0.0), d(0.3), d(0.0), d(0.3)]
 assert not any(om.dark_frame(frames, n, tile_of) for n in range(5))
 # a frame that draws its small moon shows the scene, however little else it draws (ry-methone12's 1 s frame029:
 # Methone on black between 10 s frames whose sky noise is drawn): plays
-tiles = [d(0.3), {**d(0.0006), "disk_lit": True}, d(0.5)]
-assert not om.dark_frame(frames[:3], 1, tile_of)
-# a report made before "drawn" was kept is never dark
 frames = fr(["CL1/CL2"] * 3)
+tiles = [d(0.3), d(0.0006), d(0.5)]
+assert om.dark_frame(frames, 1, tile_of)
+tiles = [d(0.3), {**d(0.0006), "disk_lit": True}, d(0.5)]
+assert not om.dark_frame(frames, 1, tile_of)
+# a black frame between flat gray squares of its filter (the Io eclipse's empty colour frames, sky 41 spread 4) plays:
+# holding it to the gray square only shows a second gray square
+g = {**d(1.0), "sky": 41, "sky_spread": 4}
+tiles = [g, d(0.0001), g]
+assert not om.dark_frame(frames, 1, tile_of)
+tiles = [{**d(0.3), "sky": 0, "sky_spread": 0}, d(0.0001), {**d(0.5), "sky": 60, "sky_spread": 80}]
+assert om.dark_frame(frames, 1, tile_of)
+# a report made before "drawn" was kept is never dark
 tiles = [d(0.3), dict(placed), d(0.3)]
 assert not om.dark_frame(frames, 1, tile_of)
 print("a black frame between frames of its filter that show the scene is held; light curves and eclipses play; ok")
