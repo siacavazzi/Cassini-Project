@@ -84,7 +84,7 @@ body.ambient.phone .amb-where { font-size: 18px; }
   <canvas class="amb-tl" aria-hidden="true"></canvas>
   <div class="amb-cap"><span class="amb-mode"><i hidden></i><span></span></span><span class="amb-where"></span><span class="amb-when"></span><span class="amb-next"></span></div>
   <div class="amb-snd">Click anywhere for sound</div><div class="amb-credit">Pictures NASA/JPL-Caltech/SSI</div>
-  <button class="amb-leave" aria-label="Leave ambient mode">Leave ambient mode · Esc</button>
+  <button class="amb-leave" aria-label="Leave the screensaver">Leave the screensaver · Esc</button>
 </div>
 
 <script>
@@ -118,7 +118,7 @@ body.ambient.phone .amb-where { font-size: 18px; }
     hint: "Softer, slower chimes with more echo, a quiet bed under them and no flyby pulse. Off plays the sound as in Cassini OS." });
   D({ key: "ambient.fps", label: "Frame rate", type: "range", value: 30, min: 10, max: 60, step: 5, unit: "fps",
     hint: "The 3D view is drawn at most this often. A slow drift looks the same at 30 as at 60, for half the work." });
-  D({ key: "ambient.start", label: "Ambient mode", type: "action", button: "Start", run: () => { S.close(); start(); } });
+  D({ key: "ambient.start", label: "Screensaver", type: "action", button: "Start", run: () => { S.close(); start(); } });
 
   const A = { on: false, mode: "live", subject: null, saved: null, since: 0, woke: 0, nextSwitch: 0, cand: null, candAt: 0, dx: 0, dy: 0, shiftAt: 0,
     lastCap: "", liveAt: 0, wrapAt: 0, stallAt: 0, hlAt: 0 };
@@ -377,7 +377,7 @@ body.ambient.phone .amb-where { font-size: 18px; }
     for (const id of ["imgcard", "wacard"]) {
       const c = $(id), tag = c.querySelector(".ambtag"), st = c.querySelector('[data-f="status"]'), f = c.querySelector('[data-f="filter"]');
       const bits = [id === "imgcard" ? "Narrow angle" : "Wide angle"];
-      if (st && /ago|now/i.test(st.textContent)) bits.push(st.textContent.replace(/^Last frame /, ""));
+      if (st && /ago|now/i.test(st.textContent)) bits.push(st.textContent.replace(/^Last picture /, ""));
       if (f && f.textContent && f.textContent !== "—") bits.push(f.textContent);
       if (tag && tag.textContent !== bits.join(" · ")) tag.textContent = bits.join(" · ");
     }
@@ -525,13 +525,8 @@ body.ambient.phone .amb-where { font-size: 18px; }
     if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
     if ((e.key === "a" || e.key === "A") && e.target === document.body) { e.preventDefault(); start(); }
   }, true);
-  const go = $("gomenu");
-  if (go) {
-    const li = document.createElement("li");
-    li.innerHTML = '<button id="goambient">Ambient Mode<span class="kbd">A</span></button>';
-    const movie = $("gomovie"); if (movie && movie.parentNode.parentNode === go) movie.parentNode.after(li); else go.prepend(li);
-    li.querySelector("button").addEventListener("click", e => { e.stopPropagation(); document.querySelectorAll(".menu.open").forEach(m => m.classList.remove("open")); start(); });
-  }
+  if (window.cassiniTools) cassiniTools(70, '<button id="goambient">Screensaver<span class="kbd">A</span></button>',
+    e => { e.stopPropagation(); document.querySelectorAll(".menu.open").forEach(m => m.classList.remove("open")); start(); });
 
   // ?ambient=1 (the Settings mode) or ?ambient=<mode> opens in ambient mode, once the page and a shared link's view are set up
   const q = new URLSearchParams(location.search);

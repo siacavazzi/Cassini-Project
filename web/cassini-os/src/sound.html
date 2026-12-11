@@ -34,12 +34,6 @@
 #ssound[aria-pressed="true"] svg .off { display: none; }
 #ssound.waiting { opacity: .55; }
 body.phone #ssound { width: 30px; height: 30px; }
-#mute svg { width: 15px; height: 15px; display: block; }
-#mute svg * { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
-#mute svg .on { display: none; }
-#mute[aria-pressed="true"] svg .on { display: inline; }
-#mute[aria-pressed="true"] svg .off { display: none; }
-#mute.waiting { opacity: .55; }
 </style>
 
 <script>
@@ -483,19 +477,16 @@ body.phone #ssound { width: 30px; height: 30px; }
   btn.id = "ssound"; btn.setAttribute("aria-label", "Sound");
   btn.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 6h2.5l3.5-3v10l-3.5-3h-2.5z"/><path class="on" d="M10.5 5.5a3.5 3.5 0 0 1 0 5M12.3 3.7a6 6 0 0 1 0 8.6"/><path class="off" d="M11 6l3.5 4M14.5 6l-3.5 4"/></svg>';
   const gear = document.getElementById("sgear"); if (gear) gear.before(btn);
-  // and a mute button in the replay window's transport, next to the play controls, where it is always in reach
-  const mute = document.createElement("button");
-  mute.className = "btn round skip"; mute.id = "mute"; mute.innerHTML = btn.innerHTML;
-  const after = document.getElementById("movie") || document.getElementById("next"); if (after) after.after(mute);
+  // (one speaker, in the menu bar: the second one that sat by the play controls is gone)
   function button() {
     const on = S.get("sound.on"); waiting = on && (!ctx || ctx.state !== "running");
-    for (const b of [btn, mute]) {
+    for (const b of [btn]) {
       b.setAttribute("aria-pressed", String(on)); b.classList.toggle("waiting", waiting);
       b.title = on ? (waiting ? "Sound starts at your first click (S mutes)" : "Mute (S)") : "Sound off: click to unmute (S)";
       b.setAttribute("aria-label", on ? "Mute" : "Unmute");
     }
   }
-  for (const b of [btn, mute]) b.addEventListener("click", e => { e.stopPropagation(); S.set("sound.on", !S.get("sound.on")); });
+  for (const b of [btn]) b.addEventListener("click", e => { e.stopPropagation(); S.set("sound.on", !S.get("sound.on")); });
   window.addEventListener("keydown", e => {
     if ((e.key === "s" || e.key === "S") && !e.metaKey && !e.ctrlKey && !e.altKey && !/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) S.set("sound.on", !S.get("sound.on"));
   });

@@ -1,5 +1,7 @@
 // Movie mode switches the dock speed slider to pictures a second (movie.fps), pauses on the way in, and gives the
 // mission-time scale back on the way out. Run: node web/test_movie_fps_slider.cjs PORT THREE_DIR
+// The speed control is set to Slider here (the default since 2026-12 is the speed in words with minus and plus, which
+// web/test_simple_desktop.cjs checks), and the welcome card counts as seen.
 // (the port serving Cassini OS with replay data, a frame server or a fake one; THREE_DIR an `npm pack three@0.128.0`
 // unpacked, for when the CDN is blocked)
 const { chromium } = require("playwright");
@@ -13,7 +15,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) process
     page.on("pageerror", e => { console.log("PAGEERROR", e.message); page.errors.push(e.message); });
     await page.route("https://cdn.jsdelivr.net/npm/three@0.128.0/**", r => r.fulfill({ path: `${three}/${r.request().url().split("three@0.128.0/")[1]}`, headers: { "Content-Type": "application/javascript" } }));
     await page.route("https://fonts.googleapis.com/**", r => r.fulfill({ status: 200, body: "", headers: { "Content-Type": "text/css" } }));
-    await page.addInitScript(s => { try { localStorage.clear(); localStorage.setItem("cassini-os-settings-v1", JSON.stringify(Object.assign({ "interface.autohide": false, "interface.tips": false }, s.v))); if (s.d) localStorage.setItem("cassini-os-settings-defaults-v1", JSON.stringify(s.d)); } catch (e) {} }, settings);
+    await page.addInitScript(s => { try { localStorage.clear(); localStorage.setItem("cassini-welcome", "1"); localStorage.setItem("cassini-os-tour-v1", '{"tour":1,"tips":{}}'); localStorage.setItem("cassini-os-settings-v1", JSON.stringify(Object.assign({ "interface.autohide": false, "interface.tips": false, "playback.speedControl": "slider" }, s.v))); if (s.d) localStorage.setItem("cassini-os-settings-defaults-v1", JSON.stringify(s.d)); } catch (e) {} }, settings);
     await page.goto(`http://127.0.0.1:${port}/?${q}`);
     await page.waitForFunction("document.getElementById('loading').hidden", null, { timeout: 240000 });
     await page.waitForTimeout(2500);

@@ -6,9 +6,17 @@
      frames, color composites, mosaics, the mosaic or movie switch, steady movie passes), and the 3D view moves with
      the clock. There is no movie window. -->
 <style>
-#movie svg { width: 15px; height: 15px; display: block; }
-#movie svg * { fill: none; stroke: currentColor; stroke-width: 1.4; }
-#movie[aria-pressed="true"] { color: var(--q-accent, #8ab6ff); border-color: var(--q-accent, #8ab6ff); }
+/* the Movie mode switch, beside the speed read-out it changes */
+#movie.mvsw { all: unset; display: inline-flex; align-items: center; gap: 7px; height: 22px; margin-left: 5px; padding-left: 11px; border-left: 1px solid var(--q-line); font-size: 11.5px; color: var(--q-dim); white-space: nowrap; cursor: default; }
+#movie.mvsw i { flex: none; width: 24px; height: 13px; border-radius: 7px; background: rgba(255,255,255,.16); position: relative; transition: background .15s; }
+#movie.mvsw i::after { content: ""; position: absolute; left: 1.5px; top: 1.5px; width: 10px; height: 10px; border-radius: 50%; background: #cfd5df; transition: transform .15s; }
+#movie.mvsw:hover { color: var(--q-text); }
+#movie.mvsw:focus-visible { outline: 1px solid var(--q-accent); outline-offset: 3px; border-radius: 4px; }
+#movie.mvsw[aria-pressed="true"] { color: #fff; }
+#movie.mvsw[aria-pressed="true"] i { background: var(--q-accent, #8ab6ff); }
+#movie.mvsw[aria-pressed="true"] i::after { transform: translateX(11px); background: #fff; }
+body.phone #movie.mvsw span { display: none; }
+body.phone #movie.mvsw { margin-left: 2px; padding-left: 7px; }
 </style>
 
 <script>
@@ -86,9 +94,14 @@
     if (window.cassiniSpeed) el.textContent = el.textContent.replace(` · ${cassiniSpeed.label(state.speed)}`, "");
     // the frame rate set, and the pictures a second it really shows when that is lower (waiting for the server)
     const real = state.playing ? shownRate(performance.now()) : 0;
-    let t = ` · movie, ${fps()} fps`;
-    if (real && real < fps() - 0.5) t += ` (showing ${real < 10 ? real.toFixed(1) : Math.round(real)} pictures/s)`;
-    if (M.waiting && state.playing) t += ", waiting for pictures";
+    // with the speed in words the read-out and the mode pill already say "movie mode, N pictures a second"
+    const plain = document.body.classList.contains("warp-plain") && !document.body.classList.contains("phone");
+    let t = plain ? "" : ` · movie, ${fps()} fps`;
+    if (real && real < fps() - 0.5) {
+      const n = real < 10 ? real.toFixed(1) : Math.round(real);
+      t += plain ? ` · showing ${n} pictures a second` : ` (showing ${n} pictures/s)`;
+    }
+    if (M.waiting && state.playing) t += plain ? " · waiting for pictures" : ", waiting for pictures";
     if (performance.now() - M.cutAt < 1500) t += ` · skipped ${fmtDur(M.cut)}`;
     el.textContent += t;
   };
@@ -106,14 +119,14 @@
     M.cams = range && /^[NW]$/.test(range.cams || "") ? range.cams : null;
     M.fps = range && +range.fps > 0 ? +range.fps : 0;
     if (range && range.from !== undefined) { setTime(range.from - 1e-3); keepNowInView(); }
-    $("movie").setAttribute("aria-pressed", "true");
+    $("movie").setAttribute("aria-pressed", "true"); if ($("gomovie")) $("gomovie").setAttribute("aria-checked", "true"); document.dispatchEvent(new Event("cassini:movie"));
     if (play) setPlaying(true);
   }
   function stop() {
     if (!M.on) return;
     M.on = false; M.until = Infinity; M.cams = null; M.fps = 0;
     if (M.slow) { M.slow = false; document.dispatchEvent(new CustomEvent("cassini:movie-slow", { detail: { slow: false, share: 0, et: state.et } })); }
-    $("movie").setAttribute("aria-pressed", "false");
+    $("movie").setAttribute("aria-pressed", "false"); if ($("gomovie")) $("gomovie").setAttribute("aria-checked", "false"); document.dispatchEvent(new Event("cassini:movie"));
   }
   // the Movie button, M and Go > Movie mode: going in pauses (Sam: movie mode is for watching the pictures, so it
   // waits on the first one for play at its own speed, pictures a second on the dock slider); coming out keeps playing
@@ -143,7 +156,6 @@
     else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); step(e.key === "ArrowRight" ? 1 : -1); }
     else if (e.key === "Escape" && !document.querySelector(".menu.open, .win.full")) stop();
   });
-  const go = $("gomenu");
-  if (go) { const li = document.createElement("li"); li.innerHTML = '<button id="gomovie">Movie mode<span class="kbd">M</span></button>'; go.prepend(li); li.querySelector("button").addEventListener("click", toggle); }
+  if (window.cassiniTools) cassiniTools(60, '<button id="gomovie" role="menuitemcheckbox" aria-checked="false">Movie Mode<span class="kbd">M</span></button>', toggle);
 })();
 </script>

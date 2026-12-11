@@ -125,7 +125,7 @@ body.idle #app .bodywin:has(.well.has-frame) { opacity: 1; pointer-events: auto;
   // from: a window of the same camera making way for this one: the new window takes its place and size, and the old
   // one stays under it until the new one has its picture, so the screen never shows a gap or a pop
   function open(name, cam, from) {
-    const k = key(name, cam), label = `${title(name)} · ${cam}AC`;
+    const k = key(name, cam), label = `${title(name)} · ${cam === "N" ? "Narrow" : "Wide"}-angle Camera`;
     const el = document.createElement("section");
     el.className = "win frame img camwin bodywin opening";
     el.dataset.body = name; el.dataset.cam = cam; el.dataset.name = label;
