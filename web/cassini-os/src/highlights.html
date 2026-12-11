@@ -125,7 +125,11 @@ body.phone #hllist { grid-template-columns: 1fr; }
     if (window.cassiniWM) window.cassiniWM.syncMenu();
     // a phone has no room for the list while a highlight plays
     if (document.body.classList.contains("phone") && auto) card.hidden = true;
+    // (another highlight picked while this one's months load: that one's, not this one's end, is what Play watches;
+    // this one's end is earlier than the later pick's clock, so it stopped the moment it started)
+    const mine = H.run = (H.run || 0) + 1;
     await jump(e);
+    if (mine !== H.run) return;
     H.left = e.end_et + 60; H.jumping = false;
   }
   function stop() { H.auto = false; untuck(); mark(); }

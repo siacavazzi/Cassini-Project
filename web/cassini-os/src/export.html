@@ -194,7 +194,16 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
     if (made && X.a != null && X.b - X.a > 1) marked();
     else if (made) clear();
   }, true);
-  window.addEventListener("pointercancel", () => { press = null; }, true);
+  // a pointer the browser took away (a touch that turned into a scroll, a system gesture): the drag ends where it got
+  // to, as if it were let go there; left alone, the highlight went on following the next finger or the mouse
+  window.addEventListener("pointercancel", () => {
+    press = null;
+    if (!drag) return;
+    const made = !drag.edge;
+    drag = null; tl.style.cursor = "";
+    if (made && X.a != null && X.b - X.a > 1) marked();
+    else if (made) clear();
+  }, true);
   // the cursor says when an edge can be dragged
   tl.addEventListener("pointermove", e => {
     if (drag || !catalog) return;
@@ -312,6 +321,8 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
     clearTimeout(X.poll);
     const id = job.id;
     if (!X.job || X.job.id !== id) return;
+    // done or failed: Export can be pressed again while the plan shown is still this stretch's
+    if (job.state === "done" || job.state === "failed") $("exgo").disabled = !(X.plan && X.plan.count && X.planKey === params());
     if (job.state === "done") return done(job);
     if (job.state === "failed") return setState(`Failed: ${job.error || "see the server log"}`, 0);
     const frac = job.total ? job.done / job.total : 0;
@@ -891,7 +902,13 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
   // I and O mark the start and end at the mission clock, E opens the window, Escape closes it
   window.addEventListener("keydown", e => {
     if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || !catalog) return;
+    // a key another window took (E: Cassini Studio edits the picture in front) is not this window's as well
+    if (e.defaultPrevented) return;
     const k = e.key.toLowerCase();
+    // while the Movie Editor is in front the letters are its own: I and O moved the marks under it (and the film then
+    // lost the editor's cut), E opened this window over it
+    const me = $("mecard");
+    if ((k === "i" || k === "o" || k === "e") && me && !me.hidden && me.classList.contains("front")) return;
     if (k === "i") { mark(state.et, null); if (X.b != null) marked(); }
     else if (k === "o") { mark(null, state.et); marked(); }
     else if (k === "e") { card.hidden ? open() : close(); }
