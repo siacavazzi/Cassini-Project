@@ -1,0 +1,76 @@
+<!-- What a landing moment (settings.html, window.cassiniLanding) does once the page is up: a one-line caption under the
+     menu bar that names the moment and its date, for about ten seconds of the view being visible (it waits while the
+     welcome card or a loading screen is up), and, for a moment whose picture is a whole-planet mosaic (full: "W"), the
+     wide-angle window in full view while that mosaic builds, back to its own size once the mission clock passes
+     fullUntil. A visitor who leaves full view, or touches the caption, is left alone. build.py splices the style into
+     the head and the script just ahead of the welcome's. Only a landing gets either: a shared link (?t=) does not.
+
+       cassiniLandingCaption.show(text), hide() -->
+<style>
+#landcap { position: fixed; z-index: 1450; top: calc(env(safe-area-inset-top, 0px) + 34px); left: 50%; transform: translate(-50%, -4px);
+  max-width: calc(100vw - 24px); box-sizing: border-box; padding: 5px 14px; border-radius: 999px; pointer-events: auto;
+  background: rgba(16,17,20,.78); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid var(--q-line);
+  color: var(--q-text); font: 12.5px/1.4 var(--ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  opacity: 0; transition: opacity .6s ease, transform .6s ease; cursor: default; }
+#landcap.on { opacity: 1; transform: translate(-50%, 0); }
+#landcap[hidden] { display: none; }
+#landcap b { font-weight: normal; color: #fff; }
+#landcap .lcdate { color: var(--q-dim); margin-left: 8px; }
+body.idlehint #landcap { top: calc(env(safe-area-inset-top, 0px) + 44px); }   /* below the idle hint pill (#idlehint, +10px) */
+body.phone #landcap { top: calc(env(safe-area-inset-top, 0px) + 40px); font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { #landcap { transition: none; transform: translate(-50%, 0); } }
+</style>
+<script>
+(function () {
+  const L = window.cassiniLanding;
+  const cap = document.createElement("div");
+  cap.id = "landcap"; cap.hidden = true; cap.setAttribute("role", "status");
+  document.body.appendChild(cap);
+  const SHOW_MS = 10000;
+  let shownFor = 0, gone = false, hideT = null;
+  function show(text, date) {
+    cap.innerHTML = "";
+    const b = document.createElement("b"); b.textContent = text; cap.appendChild(b);
+    if (date) { const d = document.createElement("span"); d.className = "lcdate"; d.textContent = date; cap.appendChild(d); }
+    cap.hidden = false; cap.offsetWidth; cap.classList.add("on");
+  }
+  function hide() {
+    gone = true; cap.classList.remove("on");
+    clearTimeout(hideT); hideT = setTimeout(() => { cap.hidden = true; }, 650);
+  }
+  cap.addEventListener("click", hide);
+  window.cassiniLandingCaption = { show: (t, d) => { gone = false; show(t, d); }, hide };
+  if (!L) return;
+
+  const date = new Date(L.t + "Z").toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const ready = () => typeof state !== "undefined" && document.getElementById("loading") && document.getElementById("loading").hidden;
+  // covered: the welcome is up, or due and not yet seen (on a first visit it opens only after a few quiet seconds, so the
+  // caption waits for it rather than showing first), or a cutscene or ambient mode is
+  const W = () => window.cassiniWelcome;
+  const covered = () => (W() && (W().on || (W().due && !W().seen))) || [...document.querySelectorAll(".cutscene, #ambient")].some(e => !e.hidden && e.offsetParent);
+  const win = L.full === "W" ? document.getElementById("wacard") : L.full === "N" ? document.getElementById("imgcard") : null;
+  let until = null;                                        // utcToEt is defined in a later script: read it on the first ready tick
+  let fullState = win && L.fullUntil ? "wait" : "done";   // wait, on, done
+  let seenAt = 0;                                          // wall clock of the last uncovered tick: ticks slow down on a busy page
+
+  const tick = setInterval(() => {
+    if (!ready()) return;
+    if (until === null && L.fullUntil) until = utcToEt(L.fullUntil);
+    // the mosaic's window in full view while its mosaic builds (under the welcome too: the clock waits with it)
+    if (fullState === "wait" && window.cassiniWM && !win.hidden) { cassiniWM.full(win, true); fullState = "on"; }
+    else if (fullState === "on") {
+      if (!win.classList.contains("full")) fullState = "done";                  // the visitor left full view
+      else if (state.et > until) { cassiniWM.full(win, false); fullState = "done"; }
+    }
+    // the caption, for its time on an uncovered view
+    if (!gone && !covered()) {
+      const now = Date.now();
+      if (!seenAt && !shownFor) show(L.label, date);
+      if (seenAt) shownFor += now - seenAt;
+      seenAt = now;
+      if (shownFor >= SHOW_MS) hide();
+    } else seenAt = 0;
+    if (gone && fullState === "done") clearInterval(tick);
+  }, 250);
+})();
+</script>
