@@ -3,7 +3,8 @@
 //      viewer behind (full view, Highlights, movie mode, the speed, the clock)
 //   2. Escape closes the Gallery when its list is showing
 //   3. Cassini Studio closed while it holds a movie's look opens again as the picture editor
-//   4. the Movie Editor closed while cropping opens again not cropping
+// Not checked here (tried by hand, evidence/ui-audit-pr2): About and the Movie Editor in front, the Movie Editor
+// closed while cropping, the phone's empty Gallery text.
 // Run: node web/test_ui_windows_keys.cjs PORT THREE_DIR   (as web/test_ui_state_bugs.cjs)
 const { chromium } = require("playwright");
 const [port, three] = process.argv.slice(2);
