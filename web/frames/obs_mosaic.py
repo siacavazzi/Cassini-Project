@@ -3218,6 +3218,13 @@ def tile_scale(scale, f, own_sky=False, seen=None, disk=None, on_body=False, exp
                 # the pass's black (the guard the #279 merge lost: 75 of that movie's 120 tiles failed with TypeError)
                 return None
             # no dark sky: a small body's frame lit all over (stray light), its sky everything off the disk
+            if float(np.median(q)) > calibration.GLOW_IOF[1]:
+                # ... unless what lights it is as bright as a sunlit surface (GLOW_IOF): Saturn or its rings filling
+                # the frame behind the small moon, real light, never a veil. Taken for one, its black went over the
+                # frame's brightest and the picture came out black: 080RF FRSTRCHAN001 (2008-08-09, Prometheus by the
+                # F ring), 13 frames of Saturn's cloud tops at 0.076 I/F (a stray-light veil is 1e-4) drawn on a black
+                # of 0.081 under the pass's white of 0.079. It keeps the pass's black, as a frame a body fills does
+                return None
             m = ~_disk_mask(q.shape, iof.shape, *disk)
             top_of_sky, veiled = float(np.percentile(q[m], 99.9)) if m.any() else 0.0, True
             if m.mean() <= SKY_MIN:
@@ -4712,6 +4719,9 @@ def _tile_made(u, n, cache, scale, base):
             # (and how flat it is: its 10th to 90th percentile. A veil is one gray all over, a ring or a lit body
             # that fills the frame is not: 124RI's ring close-up between dark UV frames)
             out["sky"], out["sky_spread"] = mid, hi - lo
+            # (and the share of it drawn LIT_LEVEL or brighter, for every tile, a speck's too: dark_frame. "lit" is
+            # kept only for frames the camera saturated, and other rules read it so)
+            out["drawn"] = round(float((_brightest(image)[inside] >= LIT_LEVEL).mean()), 5)
     if image is not None and disk is None:
         # what the tile shows, levels on the display scale: its floor (1st percentile) and top (99.99th: a hundred
         # pixels of a frame, a small lit crescent) inside its alpha, what empty() measures (a speck's frame, whose
@@ -12279,7 +12289,34 @@ def blank_frame(frames, n, tile_of):
     return all(me < BLANK_SHARE * v for v in near)
 
 
-VEIL_LIT = 0.5     # of a frame: (veiled_frame) a frame lit (LIT_LEVEL and up) over this much ...
+DARK_DRAWN = 0.001   # of a frame: (dark_frame) a movie frame drawn LIT_LEVEL or brighter over less than this shows nothing ...
+DARK_SHOWS = 0.01    # ... and is left out between frames of its filter drawn so over this much or more
+
+
+def dark_frame(frames, n, tile_of):
+    """True when frame n of a movie draws nothing (its tile's "drawn": under DARK_DRAWN of it at LIT_LEVEL or brighter)
+    between frames of its filter that show the scene (DARK_SHOWS or more drawn), the nearest on each side that draw
+    anything, past a run of such frames: a black picture among pictures, held as unfit holds it (the movie skips it;
+    the film and the page play the frame before it on). Blank_frame's measure (the tile's top) is never written for a
+    small body's frames, and its neighbours are the very next frames of the filter, so a run of black frames was never
+    blank by it. 080RF FRSTRCHAN001 (2008-08-09, Prometheus by the F ring): 17 frames between Saturn's limb and the
+    ring, their few codes of faint ring under the pass's black, drawn black between frames 9% and 7% lit. A movie whose
+    frames all draw little (a speck's light curve: Albiorix, Helene) or whose filter goes dark and stays dark (Europa
+    going into Jupiter's shadow) is what the camera saw, and plays. A tile made before its report kept "drawn" is
+    never dark by this rule."""
+    drawn = lambda j: tile_of(j).get("drawn") if "offset" in tile_of(j) else None
+    me = drawn(n)
+    if me is None or me >= DARK_DRAWN:
+        return False
+    f = frames[n][2]
+    for js in (range(n - 1, -1, -1), range(n + 1, len(frames))):
+        j = next((j for j in js if frames[j][2] == f and drawn(j) is not None and drawn(j) >= DARK_DRAWN), None)
+        if j is None or drawn(j) < DARK_SHOWS:
+            return False
+    return True
+
+
+VEIL_LIT = 0.5    # of a frame: (veiled_frame) a frame lit (LIT_LEVEL and up) over this much ...
 VEIL_CLEAR = 0.05  # ... among its filter's nearest frames on both sides lit over this much or less is a lone veiled frame
 VEIL_SKY = 20      # levels: (veiled_frame) a frame whose sky (median, display scale) is this ...
 VEIL_SKY_MAX = 90  # ... to this, a mid gray (a ring or a planet filling the frame is brighter) ...
@@ -12375,13 +12412,14 @@ def unfit(frames, n, tile_of):
     and plays), or a long exposure among short ones: saturated OVER_LEAST of the frame or more and OVER_STEP times as
     much as its filter's frames on either side (007RI HIPHASE001's clear frames, ~9% saturated after ones that are not:
     the B ring a white band, flashing), or a frame saturated all over (SATURATED_ALL), which shows nothing, or one
-    with lines lost past MOVIE_HOLD_LOST or nothing lit (lost_held), or a blank among its filter's frames (blank_frame). One rule
+    with lines lost past MOVIE_HOLD_LOST or nothing lit (lost_held), or a blank among its filter's frames (blank_frame), or a
+    black one among frames of its filter that show the scene (dark_frame). One rule
     for the server's movies and the page's (steady table's "partial")."""
     t = tile_of(n)
     if "offset" not in t:
         return False
     if partial(t) or lost_held(t) or (t.get("calibrated") is False and calibration.step("calibrate")) or blank_frame(frames, n, tile_of) \
-            or veiled_frame(frames, n, tile_of):
+            or veiled_frame(frames, n, tile_of) or dark_frame(frames, n, tile_of):
         return True
     s = t.get("saturated", 0.0)
     if s < OVER_LEAST:
