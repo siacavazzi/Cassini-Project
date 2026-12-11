@@ -63,7 +63,11 @@ body.s-nohudline #mread { display: none; }
 body.s-nochans .camwin .chans { display: none !important; }
 body.s-nofilmstrip .camwin .filmstrip { display: none !important; }
 body.s-noinfo .camwin :is(.info, .capline) { display: none; }
-body.phone #settings { left: 8px !important; top: calc(env(safe-area-inset-top, 0px) + 30px) !important; width: calc(100% - 16px) !important; height: calc(100% - 50px) !important; }
+/* on a phone Settings is a screen (phone.html places it); a row whose control is a row of choices or a list puts it
+   under the words, so the hint keeps the full width (it was squeezed to a word a line) */
+body.phone .srow:has(.ctl > :is(.seg, select)) { grid-template-columns: minmax(0, 1fr); }
+body.phone .srow:has(.ctl > :is(.seg, select)) .ctl { grid-column: 1; grid-row: auto; justify-self: start; flex-wrap: wrap; margin-top: 5px; max-width: 100%; }
+body.phone .srow select { max-width: 100%; }
 body.phone #settings .sbody { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
 body.phone #settings nav { flex-direction: row; border-right: 0; border-bottom: 1px solid var(--q-line); overflow-x: auto; }
 body.phone .srow input[type=range] { width: 96px; }

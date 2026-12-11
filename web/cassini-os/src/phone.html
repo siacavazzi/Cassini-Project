@@ -3,10 +3,20 @@
 
      The desktop is the main target; on a phone (a screen under 600 px wide, or a touch screen under 500 px tall, or
      Settings > Interface > Phone layout: Always) the same windows dock into fixed places instead of floating:
-       portrait   the two camera pictures side by side under the menu bar, the 3D view in the middle, the replay
-                  controls along the bottom, Moments as a sheet that slides up over the view (the list button)
-       landscape  the camera pictures stacked down the left edge, the replay controls along the bottom right,
-                  Moments as a panel on the right
+       portrait   the camera pictures at the top, sized by what the cameras are doing (Sam, 2026-12-07, the layout he
+                  picked as "A3"): while both cameras take pictures, one big and one small side by side (a tap on the
+                  small one swaps them); while one does, its picture alone. A picture stays up until the next one
+                  replaces it; after hours without a picture they fold into one line that says what comes next. The
+                  3D view in the middle, the replay controls as a short drawer over the tab bar (play, clock, speed,
+                  timeline; its handle opens the rest)
+       landscape  the camera pictures stacked down the left edge, the same drawer and tab bar to their right
+     In both: the menu bar is one menu (the Cassini OS button) with the sound and Settings buttons beside it. The dock
+     is a tab bar along the bottom edge (Cassini, Worlds, Moments, Highlights, Gallery; dock.html), and each tab is a
+     screen of its own, not a window (Sam, 2026-12-07): Worlds, Moments, Highlights and Gallery fill the room between
+     the menu bar and the tab bar, edge to edge, with their name at the top and no close button (the tabs leave
+     them). Settings, About and Studio open the same way from the menu, with a close button a finger can hit. One
+     screen at a time. On the timeline a finger scrubs: a drag moves the clock, and nothing is highlighted (the
+     highlighted stretch is for the Movie Editor, which stays on the desktop with Export Movie; Sam, 2026-12-06).
      A tap on a picture opens it full screen (every window that shows pictures), a second tap closes it. Windows
      are not dragged or resized on a phone; Settings > Interface > Camera pictures on a phone sets how big the
      docked pictures are. -->
@@ -16,35 +26,99 @@
 #phmom svg * { fill: none; stroke: currentColor; stroke-width: 1.5; }
 
 body.phone { --phs: 1; --menu: calc(env(safe-area-inset-top, 0px) + 30px); --gap: 6px; --side: max(6px, env(safe-area-inset-left, 0px)); --sider: max(6px, env(safe-area-inset-right, 0px)); }
-/* menu bar: taller targets for fingers; the date is on the replay controls already */
-body.phone #menubar { height: var(--menu); padding-left: var(--side); padding-right: var(--sider); }
-body.phone #menubar .menu.app > button { white-space: nowrap; }   /* "Cassini OS" on one line at 390 px */
-body.phone .camwin .kindtag { left: 34px; text-align: right; }   /* clear of the NAC/WAC corner label */
-body.phone .menu > button { height: 30px; line-height: 30px; padding: 0 9px; }
-body.phone .menu.app > button { padding-left: 4px; }
-body.phone .menu ul { top: 30px; max-width: calc(100vw - 12px); max-height: calc(100dvh - 40px); overflow-y: auto; }
-body.phone .menu:nth-last-child(2) ul { left: auto; right: 0; }
-body.phone .menu li button { padding-top: 6px; padding-bottom: 6px; }
+/* menu bar: one menu that fits the screen (Sam, 2026-12-07: the desktop's row of menus ran off the right edge, and so
+   did the lists under them). The bar shows the Cassini OS button, the sound and the Settings buttons. A tap on
+   Cassini OS grows the bar into a sheet with every menu's items under its name. What a phone has elsewhere (the
+   worlds, the highlights, the timeline's zoom and step buttons: the tabs and the drawer) and what stays on the
+   desktop (the Movie Editor, Export Movie) is left out of it */
+body.phone #menubar { height: var(--menu); padding-left: var(--side); padding-right: var(--sider); flex-wrap: wrap; align-content: flex-start; overflow: hidden; }
+body.phone #menubar .menu { display: contents; }
+body.phone #menubar .menu > button { order: 2; flex: 0 0 100%; display: none; box-sizing: border-box; height: auto; padding: 14px 14px 3px; font: 600 11px/1.2 var(--ui); letter-spacing: .1em; text-transform: uppercase; color: var(--q-dim); background: none; pointer-events: none; }
+body.phone #menubar .menu.app > button { order: 0; flex: 1 1 auto; display: flex; height: 30px; padding: 0 9px 0 4px; font: bold 14px/30px var(--ui); letter-spacing: 0; text-transform: none; color: var(--q-text); pointer-events: auto; white-space: nowrap; }
+body.phone #menubar .menu.app > button::before { content: ""; flex: none; width: 15px; height: 11px; margin: 0 5px 0 4px; background: linear-gradient(currentColor, currentColor) 0 0 / 100% 1.6px, linear-gradient(currentColor, currentColor) 0 50% / 100% 1.6px, linear-gradient(currentColor, currentColor) 0 100% / 100% 1.6px; background-repeat: no-repeat; }
+body.phone #menubar .menuright { order: 1; flex: none; height: 30px; margin-left: 0; gap: 4px; }
+body.phone #menubar .menu ul { order: 2; flex: 0 0 100%; display: none; position: static; box-sizing: border-box; min-width: 0; max-width: none; max-height: none; overflow: visible; margin: 0; padding: 0 4px; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.phone #menubar:has(.menu.app.open) { height: auto; max-height: 100dvh; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 14px; background: rgba(14,15,18,.97); border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; box-shadow: 0 18px 50px rgba(0,0,0,.6); }
+body.phone #menubar:has(.menu.app.open) .menu > button { display: block; }
+body.phone #menubar:has(.menu.app.open) .menu.app > button { display: flex; }
+body.phone #menubar:has(.menu.app.open) .menu ul { display: block; }
+body.phone #menubar:has(.menu.app.open) :is(.menu.app > button, .menuright) { position: sticky; top: 0; z-index: 2; background: rgb(14,15,18); }
+body.phone .menu li button { padding: 9px 12px 9px 6px; font-size: 15px; line-height: 1.3; border-radius: 8px; white-space: normal; }
+body.phone .menu li button::before { flex: none; width: 18px; }
+body.phone .menu li :is(.kbd, .sep), body.phone .menu li.sep { display: none; }
+body.phone .menu li:has(> :is([data-act="span"], [data-act="prev"], [data-act="next"], [data-act="go"], [data-win="dock"], [data-win="moments"], #goexport, #gomovieedit, #hlshow, #gogallery)), body.phone #hlmenu li:has(> button[data-n]) { display: none; }
+body.phone #gplay { display: none; }
+body.phone #ssound { width: 30px; height: 30px; margin: 0; }
 body.phone #mclock, body.phone #mread { display: none; }
 body.phone #sgear { width: 30px; height: 30px; }
 body.phone .grip { display: none; }
 body.phone .titlebar { cursor: default; }
 
 /* camera windows: docked, picture only (the picture's own tag names the frame), no title bar */
-body.phone .camwin:not(.full) { top: calc(var(--menu) + var(--gap)) !important; bottom: auto !important; right: auto !important; height: auto !important; transform: none !important; }
+body.phone .camwin:not(.full) { top: calc(var(--menu) + var(--gap)) !important; bottom: auto !important; right: auto !important; height: auto !important; transform: none !important; min-width: 0 !important; min-height: 0 !important; }   /* (no least size from the desktop's window manager: in a world's view it pushed the small picture off the right edge) */
 body.phone .camwin:not(.full) > .titlebar { display: none; }
 body.phone .camwin:not(.full) .body { padding: 4px; gap: 4px; }
-body.phone .camwin:not(.full) :is(.info, .capline, .chans) { display: none !important; }
-body.phone .camwin:not(.full) .well:not(.has-frame, .kept) { height: 44px; font-size: 9px; }
+/* ...and nothing but the picture: the caption, the levels, a color set's raw frames and a pass's filmstrip are in
+   the full view (Sam, 2026-12-07: the raw frames hung out of the docked window, under the notes and the drawer) */
+body.phone .camwin:not(.full, .bodywin) .body > :not(.well, .ambtag) { display: none !important; }
+body.phone .camwin:not(.full) :is(.info, .capline, .chans, .filmstrip) { display: none !important; }
+body.phone .camwin:not(.full) .well:not(.has-frame, .kept) { height: 44px; font-size: 9px; aspect-ratio: auto !important; }   /* (as wide as its window: a square 44 px box cut its words off) */
+body.phone .camwin:not(.full) .well.toofast::before { box-sizing: border-box; max-width: calc(100% - 10px); width: max-content; padding: 3px 8px; font-size: 10px; white-space: normal; text-align: center; }
+body.phone.phone-land .camwin:not(.full) .shottag { left: 4px; right: 3px; font-size: 7.2px; letter-spacing: 0; }
+/* a docked window with no picture (held sideways, or a world's window): its one line fits beside the camera's name.
+   "Next picture" and its time are left out, the name of what comes next and Go to it stay */
+body.phone .camwin:not(.full) .well:not(.has-frame, .kept) .wellmsg:not(:has(.idlecard)) { position: absolute; inset: 0; display: flex; align-items: center; box-sizing: border-box; padding: 0 6px 0 36px; font-size: 0; text-align: left; white-space: nowrap; overflow: hidden; }
+body.phone .camwin:not(.full) .well:not(.has-frame, .kept) .wellmsg > b { font-size: 10px; letter-spacing: .06em; }
+body.phone .camwin:not(.full) .well:not(.has-frame, .kept) .idlecard { padding: 0 5px 0 34px; gap: 5px; }
+body.phone .camwin:not(.full) .well:not(.has-frame, .kept) :is(.idlek, .idlewhen) { display: none; }
+body.phone .camwin:not(.full) .well:not(.has-frame, .kept) .idlewhat { font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+body.phone .camwin:not(.full) .well:not(.has-frame, .kept) .idlego { padding: 7px 10px; gap: 0; font-size: 0; }   /* the arrow alone: the name of what comes next keeps the room */
 body.phone .camwin .well::after { position: absolute; left: 5px; top: 4px; font: 9px/1 var(--hudf); letter-spacing: .08em; color: rgba(232,236,242,.6); text-shadow: 0 0 3px #000; }
 body.phone #imgcard .well::after { content: "NAC"; }
 body.phone #wacard .well::after { content: "WAC"; }
 body.phone .camwin .kindtag { top: 4px; }
 body.phone .camwin:not(.full) .shottag { font-size: 8px; }
-/* portrait: side by side, the narrow-angle picture a little bigger */
-body.phone:not(.phone-land) #imgcard:not(.full) { left: var(--side) !important; width: calc((100vw - 3 * var(--gap)) * .56 * var(--phs)) !important; }
-body.phone:not(.phone-land) #wacard:not(.full) { left: calc(var(--side) + (100vw - 3 * var(--gap)) * .56 * var(--phs) + var(--gap)) !important; width: calc((100vw - 3 * var(--gap)) * .44 * var(--phs)) !important; }
-body.phone:not(.phone-land) #imgcard[hidden] + #wacard:not(.full) { left: var(--side) !important; }
+/* portrait: the pictures grow and fold (the script below names each window's place: .ph-big and .ph-small while both
+   cameras have a picture up, .ph-solo while one has, .ph-fold for a camera with nothing to show). A picture stays up
+   until the next one replaces it; it folds only after the camera has been quiet for hours (cameras.stale).
+   --ph1: the picture alone (Sam: nearly full width was a little too big); --phb, --phm: the big and the small one */
+body.phone:not(.phone-land) { --phw: calc(100vw - var(--side) - var(--sider)); --ph1: calc(var(--phw) * .76 * var(--phs)); --phm: calc((var(--phw) - var(--gap)) * .29 * var(--phs)); --phb: calc((var(--phw) - var(--gap)) * .71 * var(--phs)); }
+body.phone:not(.phone-land) .camwin:not(.full, .bodywin) { transition: left .45s cubic-bezier(.3,.8,.3,1), width .45s cubic-bezier(.3,.8,.3,1), opacity .3s ease, visibility 0s; background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.phone:not(.phone-land) .camwin:not(.full, .bodywin) .body { padding: 0; }
+body.phone:not(.phone-land) .camwin:not(.full, .bodywin) .levels { display: none !important; }
+body.phone:not(.phone-land) .camwin:not(.full, .bodywin) .well { border-radius: 12px; border-color: rgba(255,255,255,.16); box-shadow: 0 6px 24px rgba(0,0,0,.5); }
+body.phone:not(.phone-land) .camwin:is(.ph-big, .ph-small, .ph-solo):not(.full) .well { aspect-ratio: 1 !important; height: auto !important; }
+body.phone:not(.phone-land) .camwin.ph-solo:not(.full) { left: calc((100vw - var(--ph1)) / 2) !important; width: var(--ph1) !important; }
+body.phone:not(.phone-land) .camwin.ph-big:not(.full) { left: var(--side) !important; width: var(--phb) !important; }
+body.phone:not(.phone-land) .camwin.ph-small:not(.full) { left: calc(var(--side) + var(--phb) + var(--gap)) !important; width: var(--phm) !important; }
+body.phone:not(.phone-land) .camwin.ph-fold:not(.full) { left: calc(var(--side) + var(--phb) + var(--gap)) !important; width: var(--phm) !important; opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; transition: left .45s, width .45s, opacity .3s ease, visibility 0s .3s; }   /* !important: the idle screen (body.idle) keeps windows with a picture visible */
+body.phone:not(.phone-land) #imgcard .well::after { content: "Narrow camera"; text-transform: uppercase; }
+body.phone:not(.phone-land) #wacard .well::after { content: "Wide camera"; text-transform: uppercase; }
+body.phone:not(.phone-land) #imgcard.ph-small .well::after { content: "Narrow"; }
+body.phone:not(.phone-land) #wacard.ph-small .well::after { content: "Wide"; }
+body.phone:not(.phone-land) .camwin .kindtag { left: 96px; }
+body.phone:not(.phone-land) .camwin.ph-small :is(.kindtag, .shottag) { display: none !important; }
+.phswap { display: none; }
+body.phone:not(.phone-land) .camwin.ph-small:not(.full) .phswap { display: grid; place-items: center; position: absolute; z-index: 4; right: 5px; bottom: 5px; width: 24px; height: 24px; border-radius: 50%; background: rgba(0,0,0,.62); color: #fff; pointer-events: none; }
+.phswap svg { width: 14px; height: 14px; } .phswap svg * { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+/* the three notes that go with the pictures: the folded line (no camera busy), the other camera's next picture
+   under a picture that is alone, and the big picture's caption under the small one */
+#phnote, #phpill, #phcap { display: none; }
+body.phone:not(.phone-land):not(.hasfull) :is(#phnote, #phpill, #phcap) { display: flex; position: fixed; z-index: 1200; box-sizing: border-box; background: rgba(17,19,24,.84); border: 1px solid var(--q-line, rgba(255,255,255,.12)); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); color: var(--q-text, #e8ecf2); font: 12px/1.3 var(--ui, sans-serif); transition: opacity .3s ease, visibility 0s; }
+body.phone:not(.phone-land) :is(#phnote, #phpill, #phcap)[hidden] { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .3s ease, visibility 0s .3s; }
+#phnote { left: var(--side); right: var(--sider); top: calc(var(--menu) + var(--gap)); height: 56px; border-radius: 14px; align-items: center; gap: 10px; padding: 0 10px 0 14px; }
+#phnote > div { flex: 1; min-width: 0; }
+#phnote small { display: block; font-size: 11px; color: var(--q-dim, rgba(232,236,242,.62)); }
+#phnote b { display: block; font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#phnote button { flex: none; height: 36px; padding: 0 13px; border: 0; border-radius: 10px; background: var(--q-accent, #8ab6ff); color: #0b1220; font: 600 13.5px var(--ui, sans-serif); white-space: nowrap; }
+#phpill { left: calc((100vw - var(--ph1)) / 2); top: calc(var(--menu) + 2 * var(--gap) + var(--ph1)); max-width: calc(100vw - (100vw - var(--ph1)) / 2 - var(--sider)); padding: 5px 11px; border-radius: 999px; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#phcap { left: calc(var(--side) + var(--phb) + var(--gap)); width: var(--phm); top: calc(var(--menu) + 2 * var(--gap) + var(--phm)); height: calc(var(--phb) - var(--phm) - var(--gap)); border-radius: 12px; padding: 8px 9px; flex-direction: column; gap: 2px; font-size: 11.5px; color: var(--q-dim, rgba(232,236,242,.7)); overflow: hidden; }
+#phcap b { color: #fff; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+#phcap span { overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { body.phone:not(.phone-land) .camwin:not(.full) { transition: opacity .2s ease; } }
+body.idle :is(#phnote, #phpill, #phcap) { opacity: 0 !important; pointer-events: none !important; }   /* the idle screen: pictures only */
+/* a landing moment's caption (landing-caption.html) sits over the controls, clear of the pictures at the top */
+body.phone:not(.phone-land) #landcap { top: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--dockh, 150px) + var(--appdockh, 0px) + var(--gap)); }
 /* landscape: one above the other down the left edge */
 body.phone.phone-land { --col: calc((100dvh - var(--menu) - 3 * var(--gap) - env(safe-area-inset-bottom, 0px)) / 2 * var(--phs)); }
 body.phone.phone-land .camwin:not(.full) { left: var(--side) !important; width: var(--col) !important; }
@@ -52,8 +126,8 @@ body.phone.phone-land #wacard:not(.full) { top: calc(var(--menu) + 2 * var(--gap
 body.phone.phone-land #imgcard[hidden] + #wacard:not(.full) { top: calc(var(--menu) + var(--gap)) !important; }
 
 /* replay controls: along the bottom, transport and the clock on one line, the timeline under them */
-body.phone #dock { left: var(--side) !important; right: var(--sider) !important; top: auto !important; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--appdockh, 0px) + var(--gap)) !important; width: auto !important; height: auto !important; transform: none !important; }
-body.phone.phone-land #dock { left: calc(var(--side) + var(--col) + var(--gap)) !important; }
+body.phone #dock { left: 0 !important; right: 0 !important; top: auto !important; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--appdockh, 0px)) !important; width: auto !important; height: auto !important; transform: none !important; }
+body.phone.phone-land #dock { left: calc(var(--side) + var(--col) + var(--gap)) !important; padding-right: env(safe-area-inset-right, 0px); }
 body.phone #dock .titlebar { height: 18px; }
 body.phone #dock .toolbar, body.phone #dock:not(.zoomed) .toolbar { grid-template-columns: 1fr; gap: 4px; padding: 0 8px 6px; }
 body.phone .col, body.phone .col.right { width: auto; flex-direction: row; flex-wrap: wrap; justify-content: center; }
@@ -73,11 +147,14 @@ body.phone .lcdhead #play { width: 34px; height: 34px; }
 body.phone .lcdhead .skip { width: 29px; height: 29px; }
 body.phone #play { width: 38px; height: 38px; }
 body.phone .skip { width: 32px; height: 32px; }
-body.phone #phmom { display: grid; }
-body.phone #phmom[aria-pressed="true"] { background: rgba(138,182,255,.24); color: #fff; }
 body.phone .lcd { padding: 0 2px; }
 body.phone .lcd .sub { font-size: 10px; }
-body.phone #tl { height: 58px; }
+/* the timeline: tall enough for the moments' names over the camera rows (head-quiet.html lanes), and for the
+   "Looking at" row too once the drawer is open */
+body.phone #tl { height: 84px; }
+body.phone #dock.phmore #tl { height: 118px; }
+body.phone.bodymode #tl, body.phone.bodymode #dock.phmore #tl { height: 76px; }   /* a world's view has its bar over the drawer: a lower timeline leaves the view some room */
+body.phone :is(#segbar, #seghint) { display: none !important; }   /* no highlighted stretch on a phone (export.html) */
 body.phone :is(.statusbar, .progress, .progress-cap, #mtoggle) { display: none; }
 body.phone #dock.zoomed .col.right { display: flex; }
 body.phone #dock.zoomed .col.right .nowcam { flex: 1 1 100%; min-height: 0; }
@@ -85,22 +162,95 @@ body.phone #focusrow { margin: 0 8px 6px; }
 body.phone #focusrow .btn { padding: 7px 10px; }
 body.phone .seg .btn { padding: 7px 8px; }
 body.phone.phone-land .lcd .sub.probe, body.phone.phone-land .legend { display: none; }
-body.phone.phone-land #tl { height: 44px; }
+body.phone.phone-land #tl, body.phone.phone-land #dock.phmore #tl { height: 76px; }   /* as tall as the desktop's: under that the rows' names run into each other */
+/* the controls are a short drawer (held sideways too): play, the clock and the speed on one line, the timeline
+   under it. A tap on the handle (or the speed) opens the rest: the other transport buttons, the speed slider, the
+   timeline zoom */
+#phgrab { display: none; }
+body.phone #dock { background: rgba(17,19,24,.9); border-radius: 18px 18px 0 0; border-left: 0; border-right: 0; border-bottom: 0; box-shadow: 0 -8px 30px rgba(0,0,0,.45); }
+body.phone.phone-land #dock { border-left: 1px solid var(--q-line); border-radius: 18px 0 0 0; }
+body.phone #dock > .titlebar { height: 16px; font-size: 0; color: transparent; }
+body.phone #dock > .titlebar .lights { display: none; }
+body.phone #phgrab { all: unset; display: block; position: absolute; left: 0; right: 0; top: 0; height: 22px; cursor: pointer; z-index: 2; }
+body.phone #phgrab::before { content: ""; position: absolute; left: 50%; top: 6px; width: 38px; height: 5px; margin-left: -19px; border-radius: 3px; background: rgba(255,255,255,.34); }
+body.phone #phgrab:focus-visible::before { background: var(--q-accent, #8ab6ff); }
+body.phone #dock:not(.phmore) .lcdhead { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "tr clock speed"; align-items: center; column-gap: 10px; }
+body.phone #dock:not(.phmore) .transport > :not(#play, #phmom) { display: none !important; }
+body.phone #dock:not(.phmore) .transport { gap: 6px; }
+body.phone #dock:not(.phmore) #play { width: 42px; height: 42px; }
+body.phone #dock:not(.phmore) :is(.tltools, .legend, #probe, #focusrow, .col) { display: none !important; }
+body.phone #dock:not(.phmore) .clockbox { text-align: left; min-width: 0; }
+/* under the clock: where Cassini is, on as many lines as it takes (it was one line cut off with "..."); the mission
+   day and the speed are in the open drawer */
+body.phone .clockbox .sub { white-space: normal; overflow-wrap: anywhere; }
+body.phone #dock:not(.phmore) .clockbox .sub :is(.relsep, #mday) { display: none; }
+body.phone #dock:not(.phmore) .speedtool { height: 34px; padding: 0 9px; border: 1px solid rgba(255,255,255,.2); border-radius: 9px; cursor: pointer; }
+body.phone #dock:not(.phmore) .speedtool > :not(.speedval) { display: none !important; }
 /* the expanded controls never run off the screen: they scroll inside their window */
-body.phone #dock { max-height: calc(100dvh - var(--menu) - 2 * var(--gap) - var(--appdockh, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
+body.phone #dock { max-height: calc(100dvh - var(--menu) - var(--gap) - var(--appdockh, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
 body.phone.phone-land #dock.zoomed :is(.nowcam, .legend, #zooms) { display: none; }
 
-/* Moments: a sheet over the view, opened from the list button */
-body.phone #moments { left: var(--side) !important; right: var(--sider) !important; top: auto !important; width: auto !important;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--dockh, 150px) + var(--appdockh, 0px) + 2 * var(--gap)) !important; height: min(48dvh, calc(100dvh - var(--dockh, 150px) - var(--appdockh, 0px) - var(--menu) - 4 * var(--gap))) !important; z-index: 1400 !important; }
-body.phone.phone-land #moments { left: auto !important; width: min(380px, 46vw) !important; top: calc(var(--menu) + var(--gap)) !important; height: auto !important; }
-body.phone #mlist button { height: 44px; }
+/* screens: every window that is not a picture, the controls or a world's bar fills the room between the menu bar
+   and the tab bar, edge to edge and opaque, with its name at the top. Moments, Highlights and Gallery are tabs
+   (as Worlds is, dock.html), so they have no close button: another tab, or the same one again, leaves them. The
+   ones opened from the menu (Settings, About, Studio) have one a finger can hit. One screen at a time (the script
+   below puts the others away) */
+body.phone .win:not(.camwin, #dock, #bodymenu, .full) { left: 0 !important; right: 0 !important; top: var(--menu) !important; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--appdockh, 0px)) !important;
+  width: auto !important; height: auto !important; min-height: 0 !important; max-height: none !important; transform: none !important; z-index: 1460 !important;
+  border: 0; border-radius: 0; box-shadow: none; background: rgb(14,15,18); -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.phone.phone-land .win:not(.camwin, #dock, #bodymenu, .full) { left: calc(var(--side) + var(--col) + var(--gap)) !important; border-left: 1px solid var(--q-line); padding-right: env(safe-area-inset-right, 0px); }   /* sideways: beside the pictures */
+body.phone .win:not(.camwin, #dock, #bodymenu) > .titlebar { height: 46px; flex: none; justify-content: flex-start; padding-left: 14px; font: 600 19px var(--ui); letter-spacing: 0; color: var(--q-text); background: none; border-bottom: 0; }
+body.phone .win:not(.camwin, #dock) > .titlebar .lights { left: auto; right: 8px; top: 7px; }
+body.phone .win:not(.camwin, #dock) > .titlebar .lights :is(.min, .zoom) { display: none; }
+body.phone .win:not(.camwin, #dock) > .titlebar .lights .close { width: 32px; height: 32px; background: rgba(255,255,255,.1); color: var(--q-text); font: 400 22px/1 var(--ui); }
+body.phone :is(#moments, #hlcard, #galcard) > .titlebar .lights { display: none; }
+body.phone .win:not(.camwin, #dock) > .titlebar :is(.fullbtn, .flagbtn, .galadd, .winopt) { transform: translate(-44px, 13px); }   /* a window's own buttons: beside the close button */
+body.phone #mlist button { height: auto; min-height: 54px; padding: 6px 0; grid-template-columns: 72px minmax(0, 1fr) 74px; font-size: 14px; }   /* (the date column fits "Nov 12": it read "Nov ...") */
+body.phone #mlist button > span { padding: 0 6px 0 12px; }
+body.phone #mlist .s { white-space: normal; line-height: 1.25; }   /* the line under a name wraps rather than end in "..." (a 320 px phone) */
+body.phone #mlist :is(.s, .sc, .d i) { font-size: 11.5px; }
+body.phone #mlist li.yr { padding: 14px 14px 4px; font-size: 12px; }
+body.phone #moments > footer, body.phone #moments .mfoot { font-size: 11.5px; }
 body.phone #mlist { background: none; }
+body.phone.phsheet :is(#phnote, #phpill, #phcap) { opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; }
+body.phone :is(#settings, #about) nav { flex-wrap: wrap; overflow-x: visible; }
+/* what is playing (highlights.html's line, with its All highlights and Stop buttons): over the controls */
+body.phone:not(.hasfull) #hlbar:not([hidden]) { display: flex; position: fixed; left: var(--side); right: var(--sider); top: auto; transform: none; max-width: none; box-sizing: border-box; z-index: 1250;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--dockh, 150px) + var(--appdockh, 0px) + var(--gap)); padding: 6px 6px 6px 12px; border-radius: 14px; font-size: 13px; }
+body.phone:not(.hasfull) #hlbar:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 6px; row-gap: 1px; align-items: center; }
+body.phone #hlbar .hbk { grid-area: 1 / 1; font-size: 9.5px; }
+body.phone #hlbar .hbt { grid-area: 2 / 1; min-width: 0; }
+body.phone #hlbar button { grid-row: 1 / span 2; }
+body.phone #hlbar button { padding: 6px 11px; font-size: 12.5px; }
+body.phone:has(#dock.phmore) #hlbar { display: none !important; }   /* the open drawer reaches up to the pictures: the line would sit on them */
+body.phone.phone-land:not(.hasfull) #hlbar:not([hidden]) { left: calc(var(--side) + var(--col) + var(--gap)); }   /* sideways: beside the pictures, as the drawer is */
+/* the Moments tab opens the list (the drawer's own list button is from before the tabs; the tab presses it) */
+body.phone #phmom { display: none !important; }
+@media (max-width: 350px) { body.phone #dock:not(.phmore) #clock { font-size: 13px; white-space: nowrap; } body.phone #dock:not(.phmore) #clock small { display: none; } #phcap { font-size: 10.5px; padding: 6px 7px; } #phcap b { font-size: 12px; } }
 
 /* full view on a phone: the whole screen under the menu bar */
-body.phone .win.full { inset: var(--menu) 0 env(safe-area-inset-bottom, 0px) 0 !important; border-radius: 0; border: 0; }
+/* full view on a phone: the whole screen under the menu bar, opaque. Its title bar has the window's name and
+   buttons a finger can hit (close on the right, then the window's options, Add to Gallery, the flag); the picture's
+   own tag is in the caption under it, so it is not drawn under the picture's buttons; the caption wraps; on a short
+   screen the window scrolls */
+body.phone .win.full { inset: var(--menu) 0 0 0 !important; padding-bottom: env(safe-area-inset-bottom, 0px); border-radius: 0; border: 0; background: rgb(14,15,18); -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.phone .camwin.full > .titlebar { height: 44px; flex: none; justify-content: flex-start; padding: 0 164px 0 14px; font: 600 16px var(--ui); letter-spacing: 0; color: var(--q-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 350px) { body.phone .camwin.full > .titlebar { font-size: 0; color: transparent; } body.phone .camwin.full > .titlebar::before { content: "Camera"; font: 600 16px var(--ui); color: var(--q-text); } body.phone #imgcard.full > .titlebar::before { content: "Narrow camera"; } body.phone #wacard.full > .titlebar::before { content: "Wide camera"; } }
+body.phone .camwin.full > .titlebar .lights { display: none; }
+body.phone .camwin.full > .titlebar :is(.fullbtn, .flagbtn, .galadd, .winopt) { top: 6px; width: 32px; height: 32px; border-radius: 50%; transform: none; color: var(--q-text); }
+body.phone .camwin.full > .titlebar :is(.fullbtn, .flagbtn, .galadd, .winopt) svg { width: 15px; height: 15px; }
+body.phone .camwin.full > .titlebar .fullbtn { right: 8px; background: rgba(255,255,255,.1); }
+body.phone .camwin.full > .titlebar .winopt { right: 46px; }
+body.phone .camwin.full > .titlebar .galadd, body.phone.noflags .camwin.full > .titlebar .galadd { right: 84px; }
+body.phone .camwin.full > .titlebar .flagbtn { right: 122px; }
+body.phone .camwin.full .body { overflow-y: auto; overscroll-behavior: contain; --fullwell: min(100vw - 8px, 52dvh); grid-template-rows: minmax(var(--fullwell), 1fr) auto auto; }
+body.phone .camwin.full .body:has(> .crumbs:not([hidden])) { grid-template-rows: auto minmax(var(--fullwell), 1fr) auto auto; }
+body.phone.phone-land .camwin.full .body { --fullwell: calc(100dvh - var(--menu) - 60px); }   /* sideways: the picture fills the screen, the rest scrolls under it (the raw frames took all the room, and the picture none) */
+body.phone .camwin.full .well.has-frame .shottag { display: none; }
+body.phone .camwin.full .capline :is(.cap1, .cap2) { flex-wrap: wrap; row-gap: 0; white-space: normal; }
+body.phone .camwin.full .capline [data-f] { flex: 0 1 auto; max-width: 100%; overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
 body.phone .camwin.full .info { grid-template-columns: 42px minmax(0, 1fr); }
-body.phone .camwin.full .chans { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); }
+body.phone:not(.phone-land) .camwin.full .chans { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); }
 body.phone .fullbtn { width: 26px; height: 20px; top: 0; }
 
 /* body windows: each body's narrow-angle and wide-angle windows sit where the two camera windows do */
@@ -123,7 +273,7 @@ body.phone.phone-land .bodywin.alone[data-cam="W"]:not(.full) { top: calc(var(--
   if (S) {
     mode = S.define({ key: "interface.phoneLayout", section: "Interface", label: "Phone layout", type: "choice", value: "auto",
       options: [["auto", "Automatic"], ["on", "Always"], ["off", "Never"]],
-      hint: "Docks the windows for a small touch screen: camera pictures at the top, controls at the bottom, Moments as a sheet. Automatic uses it on screens under 600 px wide." });
+      hint: "Docks the windows for a small touch screen: camera pictures at the top, controls and tabs at the bottom, Moments, Highlights and the rest as screens of their own. Automatic uses it on screens under 600 px wide." });
     S.define({ key: "interface.phoneCameraSize", section: "Interface", label: "Camera pictures on a phone", type: "range", value: 100, min: 50, max: 100, step: 5, unit: "%",
       hint: "How much of the screen's width (or height, held sideways) the docked camera pictures take in the phone layout. Tap a picture for full screen." });
     S.on("interface.phoneCameraSize", v => document.body.style.setProperty("--phs", (+v || 100) / 100));
@@ -140,11 +290,11 @@ body.phone.phone-land .bodywin.alone[data-cam="W"]:not(.full) { top: calc(var(--
   addEventListener("resize", apply);
   if (S) S.on("interface.phoneLayout", apply);
 
-  // once the windows exist: the Moments sheet sits on top of the controls, whatever their height
+  // once the windows exist: what sits on top of the controls (--dockh) follows their height
   addEventListener("DOMContentLoaded", () => {
     const dock = $("dock"), mom = $("moments"), btn = $("phmom");
     new ResizeObserver(() => document.body.style.setProperty("--dockh", dock.offsetHeight + "px")).observe(dock);
-    // the list button: opens and closes the Moments sheet (also brings it back if it was closed from its window)
+    // the list button (the Moments tab presses it): opens and closes the Moments screen
     const sync = () => btn.setAttribute("aria-pressed", String(!mom.hidden && !mom.classList.contains("closed")));
     btn.addEventListener("click", () => {
       const open = !mom.hidden && !mom.classList.contains("closed");
@@ -156,10 +306,153 @@ body.phone.phone-land .bodywin.alone[data-cam="W"]:not(.full) { top: calc(var(--
       sync();
     });
     new MutationObserver(sync).observe(mom, { attributes: true, attributeFilter: ["class", "hidden"] });
-    // on a phone the sheet starts closed and closes again once a moment is picked, so the view can be seen
+    // on a phone the screen starts closed and closes again once a moment is picked, so the view can be seen
     if (document.body.classList.contains("phone")) mom.classList.add("closed");
     $("mlist").addEventListener("click", e => { if (document.body.classList.contains("phone") && e.target.closest("button")) setTimeout(() => mom.classList.add("closed"), 150); });
     sync();
+
+    // ---------- portrait: the pictures grow and fold, the controls are a drawer ----------
+    // A camera's picture is up from its first picture until the window lets go of it (camState below): it does not
+    // fold away between visits. Both up: one big, one small (the narrow-angle one big until the small one is
+    // tapped; the choice is remembered). One up: its picture alone. None (before a camera's first picture, or after
+    // hours without one): one line that names the next picture, with a button that goes there.
+    const CAMS = ["N", "W"], card = { N: $("imgcard"), W: $("wacard") }, WORD = { N: "Narrow", W: "Wide" }, VISIT = 900;
+    const ROLES = ["ph-big", "ph-small", "ph-solo", "ph-fold"], other = c => c === "N" ? "W" : "N";
+    const mk = (id, html) => { const e = document.createElement("div"); e.id = id; e.hidden = true; e.innerHTML = html || ""; $("app").appendChild(e); return e; };
+    const note = mk("phnote", '<div><small></small><b></b></div><button type="button">Go to it</button>'), pill = mk("phpill"), cap = mk("phcap");
+    for (const c of CAMS) {
+      const sw = document.createElement("span"); sw.className = "phswap"; sw.setAttribute("aria-hidden", "true");
+      sw.innerHTML = '<svg viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>'; card[c].appendChild(sw);
+    }
+    let big = "N", goTo = null;
+    try { if (localStorage.getItem("cassini-os-phone-big") === "W") big = "W"; } catch (e) {}
+    const dur = s => { if (s < 60) return `${Math.max(1, Math.ceil(s))} s`; const m = Math.round(s / 60); return m < 60 ? `${m} min` : m < 2880 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}` : `${Math.round(m / 1440)} days`; };
+    const text = (el, v) => { if (el.textContent !== v) el.textContent = v; };
+    const portrait = () => document.body.classList.contains("phone") && !document.body.classList.contains("phone-land");
+    function camState(c) {
+      const F = window.cassiniFeeds, w = card[c], body = (window.cassiniBodyMode && cassiniBodyMode.name) || undefined;
+      const f = F.framesOf(c, body), p = F.lastOfCam(c, state.et, body);
+      const lastEt = p >= 0 ? f.et[p] : -Infinity, nk = f.ks[p + 1], nextEt = nk !== undefined ? f.et[p + 1] : Infinity;
+      const open = !w.hidden && !w.dataset.min, fast = w.querySelector(".well").classList.contains("toofast");
+      // a picture stays up until the next one replaces it (Sam, 2026-12-07: folding at the end of each visit made the
+      // pictures go away and come back again and again). It goes only when the window itself lets go of it: after the
+      // camera has been quiet for the "clear a quiet camera" time (cameras.stale, six hours of the mission), as on
+      // the desktop. The catalog says so before the picture has loaded; the window's own picture says so for one it
+      // keeps longer (a color set, a mosaic, a pinned one)
+      const well = w.querySelector(".well"), holds = well.classList.contains("has-frame") || well.classList.contains("kept");
+      const stale = F.stale ? F.stale() : 21600;
+      return { open, fast, nk, nextEt, busy: open && !fast && p >= 0 && (state.et - lastEt <= stale || nextEt - lastEt <= VISIT || holds) };
+    }
+    let viewTo = 0;
+    function place() {
+      const ready = portrait() && window.cassiniFeeds && typeof catalog !== "undefined" && catalog && catalog.byCam && catalog.byCam.N && catalog.byCam.W;
+      if (!ready) {
+        for (const c of CAMS) card[c].classList.remove(...ROLES);
+        note.hidden = pill.hidden = cap.hidden = true; viewTo = 0; return;
+      }
+      const st = { N: camState("N"), W: camState("W") }, live = CAMS.filter(c => st[c].busy), role = {};
+      if (live.length === 2) { role[big] = "ph-big"; role[other(big)] = "ph-small"; }
+      else if (live.length === 1) { role[live[0]] = "ph-solo"; role[other(live[0])] = "ph-fold"; }
+      else role.N = role.W = "ph-fold";
+      for (const c of CAMS) for (const r of ROLES) card[c].classList.toggle(r, role[c] === r);
+      note.hidden = live.length !== 0; cap.hidden = live.length !== 2;
+      // the folded line: the next picture of either camera
+      if (!live.length) {
+        const n = CAMS.filter(c => st[c].open && st[c].nk !== undefined).sort((a, b) => st[a].nextEt - st[b].nextEt)[0];
+        const fast = CAMS.map(c => st[c].fast && card[c].querySelector(".well").dataset.fast).find(Boolean);
+        text(note.querySelector("small"), fast || "No pictures right now");
+        text(note.querySelector("b"), n ? `Next: ${targetLabel(st[n].nk)} in ${dur(st[n].nextEt - state.et)}` : "No more pictures in the months loaded");
+        goTo = n ? st[n].nextEt : null; note.querySelector("button").hidden = !n;
+      }
+      // a picture alone: when the other camera takes its next one
+      if (live.length === 1) {
+        const o = st[other(live[0])];
+        pill.hidden = !o.open;
+        text(pill, `${WORD[other(live[0])]} camera: ` + (o.nk !== undefined ? `next picture in ${dur(o.nextEt - state.et)}` : "no more pictures in the months loaded"));
+      } else pill.hidden = true;
+      // both: the big picture's caption, under the small one (the window's own caption line is hidden on a phone)
+      if (live.length === 2) {
+        const f = k => { const e = card[big].querySelector(`.capline [data-f="${k}"]`); return e ? e.textContent.trim() : ""; };
+        const html = `<b>${esc(f("target"))}</b><span>${esc(f("range"))}</span><span>${esc(f("colour") || f("filter"))}</span>`;
+        if (cap._h !== html) { cap._h = html; cap.innerHTML = html; }
+      }
+      // the 3D view centers on the room between the pictures and the controls, so Cassini is not under a picture
+      let top = parseFloat(getComputedStyle(document.body).getPropertyValue("--menu")) || 30;
+      for (const e of [note, pill, cap, card.N, card.W]) {
+        if (e.hidden || e.classList.contains("ph-fold") || e.classList.contains("full")) continue;
+        top = Math.max(top, e.getBoundingClientRect().bottom);
+      }
+      const bottom = dock.hidden ? innerHeight : dock.getBoundingClientRect().top;
+      viewTo = document.body.classList.contains("hasfull") ? 0 : Math.max(0, Math.min(innerHeight * .3, (top + bottom) / 2 - innerHeight / 2));
+    }
+    const esc = v => String(v).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+    note.querySelector("button").addEventListener("click", () => {
+      if (goTo === null) return;
+      setTime(goTo - Math.min(30, Math.max(2, state.speed * 2)));   // a little before the picture, as the camera windows' own button does
+      if (typeof keepNowInView === "function") keepNowInView();
+      place();
+    });
+    // a tap on the small picture swaps the two (a tap on the big one opens it full screen, as before)
+    document.addEventListener("click", e => {
+      const w = portrait() && e.target.closest && e.target.closest(".camwin.ph-small:not(.full)");
+      if (!w) return;
+      e.stopPropagation(); e.preventDefault();
+      big = w.dataset.cam === "W" ? "W" : "N";
+      try { localStorage.setItem("cassini-os-phone-big", big); } catch (x) {}
+      place();
+    }, true);
+    setInterval(place, 200);
+    addEventListener("resize", place);
+    // the view's shift follows the layout smoothly (the camera's view offset: the labels and the HUD use the same
+    // projection; the close-up camera, below, and head-quiet's hudCam share camera.view)
+    let viewAt = 0, viewKey = "";
+    (function glide() {
+      requestAnimationFrame(glide);
+      if (typeof camera === "undefined" || typeof canvas === "undefined") return;
+      viewAt += (viewTo - viewAt) * .14; if (Math.abs(viewTo - viewAt) < .3) viewAt = viewTo;
+      const w = canvas.clientWidth, h = canvas.clientHeight, key = `${w}x${h}:${Math.round(viewAt * 2)}`;
+      if (key === viewKey || !w || !h) return;
+      viewKey = key;
+      if (viewAt) camera.setViewOffset(w, h, 0, -viewAt, w, h); else if (camera.view) camera.clearViewOffset();
+      if (camera.view && typeof closeCam !== "undefined" && closeCam.view !== camera.view) closeCam.view = camera.view;   // the close-up camera renders with the same shift
+    })();
+
+    // ---------- screens: one at a time ----------
+    // Moments, Highlights, Gallery, Settings, About and the like take the whole room between the menu bar and the
+    // tab bar (the style above). When one opens, the others and the Worlds screen are put away, each by its own
+    // close button, so every window's own closing runs. body.phsheet: a screen is up (the notes hide under it)
+    const SHEET = ".win:not(.camwin, #dock, #bodymenu)", up = w => !w.hidden && !w.dataset.min && !w.classList.contains("closed") && !w.classList.contains("full");
+    const shut = w => { if (w === mom) { mom.classList.add("closed"); return; } const x = w.querySelector(":scope > .titlebar .close"); if (x) x.click(); if (up(w)) w.hidden = true; };
+    let sheetUp = new Set();
+    function sheets() {
+      if (!document.body.classList.contains("phone")) { document.body.classList.remove("phsheet"); sheetUp = new Set(); return; }
+      const now = new Set([...document.querySelectorAll(SHEET)].filter(up)), fresh = [...now].filter(w => !sheetUp.has(w));
+      if (fresh.length) {
+        const keep = fresh[fresh.length - 1];
+        for (const w of now) if (w !== keep) { shut(w); now.delete(w); }
+        const f = $("dkfolder"); if (f && !f.hidden) { const x = f.querySelector(".fx"); if (x) x.click(); }
+      }
+      sheetUp = now;
+      document.body.classList.toggle("phsheet", now.size > 0);
+    }
+    // at once when a window opens or closes (not on the next tick of a timer: on a busy phone the screen under
+    // the new one showed for a moment); the timer is for a window made later
+    const seen = new MutationObserver(sheets);
+    for (const w of document.querySelectorAll(SHEET)) seen.observe(w, { attributes: true, attributeFilter: ["hidden", "class", "data-min"] });
+    setInterval(sheets, 400);
+    // ...and the Worlds screen or the Cassini tab puts a screen away
+    const dropSheets = () => { for (const w of sheetUp) shut(w); };
+    document.addEventListener("click", e => { if (document.body.classList.contains("phone") && e.target.closest && e.target.closest('#appdock [data-key="app:bodies"], #appdock [data-key="body:CASSINI"]')) dropSheets(); }, true);
+    sheets();
+
+    // the drawer's handle: a tap opens and closes the rest of the controls (a tap on the speed opens them too,
+    // since the speed slider is there)
+    const grab = document.createElement("button"); grab.id = "phgrab"; grab.type = "button";
+    grab.setAttribute("aria-label", "More controls"); grab.setAttribute("aria-expanded", "false");
+    dock.appendChild(grab);
+    const more = on => { dock.classList.toggle("phmore", on); grab.setAttribute("aria-expanded", String(on)); if (typeof drawTimeline === "function") drawTimeline(); };
+    grab.addEventListener("click", () => more(!dock.classList.contains("phmore")));
+    $("speedtool").addEventListener("click", () => { if (document.body.classList.contains("phone") && !dock.classList.contains("phmore")) more(true); });
   });
 })();
 </script>

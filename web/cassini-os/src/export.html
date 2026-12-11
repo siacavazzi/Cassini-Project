@@ -235,6 +235,9 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
   const etAt = e => { const r = tl.getBoundingClientRect(); return xToEt(e.clientX - r.left, r.width); };
   window.addEventListener("pointerdown", e => {
     if (e.target !== tl || !catalog || e.button > 0) return;
+    // on a phone a finger on the timeline scrubs, wherever it lands (index.html): no stretch is highlighted there,
+    // since what a highlight is for, the Movie Editor, stays on the desktop (phone.html)
+    if (document.body.classList.contains("phone")) return;
     const r = tl.getBoundingClientRect(), x = e.clientX - r.left, near = v => v != null && Math.abs(etToX(v, r.width) - x) < 7;
     if (e.shiftKey) drag = { from: etAt(e), edge: null };
     else if (near(X.a)) drag = { edge: "a", x0: e.clientX };
