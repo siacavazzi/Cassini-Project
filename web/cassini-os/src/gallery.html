@@ -122,7 +122,8 @@ body.phone #galtoast { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--app
     <button class="galbtn" id="galimport" title="Add the items of a gallery .zip exported with its metadata">Import</button>
     <input type="file" id="galfile" accept=".zip,application/zip" hidden>
   </div>
-  <div id="galempty" hidden>Nothing saved yet.<br>Press <b>G</b>, or the ＋ in a picture window's title bar, to add the picture on screen. A finished movie export has <b>Add to Gallery</b> too.</div>
+  <style>body.phone .kbdonly { display: none; }</style>
+  <div id="galempty" hidden>Nothing saved yet.<br>The ＋ in a picture window's title bar<span class="kbdonly">, or the <b>G</b> key,</span> adds the picture on screen. A finished movie export has <b>Add to Gallery</b> too.</div>
   <ul id="galgrid"></ul>
   <div id="galview" hidden>
     <div class="galacts"><button class="galbtn" id="galback">‹ Gallery</button><span class="sp"></span><span class="galinfo" id="galpos"></span></div>
@@ -832,6 +833,8 @@ body.phone #galtoast { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--app
       if (w) { e.preventDefault(); addWindow(w, w.querySelector(".galadd")); }
       return;
     }
+    // Escape with the list showing closes the Gallery, as it closes the other windows (it did nothing)
+    if (e.key === "Escape" && !card.hidden && card.classList.contains("front") && !G.cur) { e.stopImmediatePropagation(); close(); return; }
     if (card.hidden || !card.classList.contains("front") || !G.cur) return;
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
       const j = G.items.indexOf(G.cur) + (e.key === "ArrowRight" ? 1 : -1);

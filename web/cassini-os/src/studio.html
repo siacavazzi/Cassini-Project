@@ -791,6 +791,9 @@ void main() {
   }
   function close() {
     if (st.video) st.video.pause();
+    // closed without "Use for the movie": the Movie Editor's look is let go, so the Studio opened again (Go > Cassini
+    // Studio…) is the picture editor, not still the movie's, where moving a slider changed the movie's look unseen
+    if (st.look) { st.look = null; st.lookLabel = ""; sync(); }
     card.hidden = true; if (WM) WM.syncMenu();
   }
   // the picture in the front picture window, at full resolution from the frame server

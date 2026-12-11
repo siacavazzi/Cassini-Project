@@ -1,0 +1,7 @@
+FAIL Settings in front: F, H, M, comma, period and Space leave the viewer behind as it was ({"full":true,"hl":false,"movie":false,"speed":600,"playing":false})
+FAIL Gallery in front: F, H, M, comma, period and Space leave the viewer behind as it was ({"full":true,"hl":true,"movie":true,"speed":600,"playing":true})
+FAIL Cassini Studio in front: F, H, M, comma, period and Space leave the viewer behind as it was ({"full":true,"hl":true,"movie":true,"speed":600,"playing":true})
+PASS with no such window in front, period still speeds the clock up (600 -> 3600)
+FAIL Escape closes the Gallery
+FAIL Studio closed in a movie's look mode opens again as the picture editor ("Use for the movie" -> "Use for the movie", crop tab hidden true)
+PASS no page errors (0)

@@ -2377,7 +2377,8 @@ body.ambient.phone .amb-where { font-size: 18px; }
     <button class="galbtn" id="galimport" title="Add the items of a gallery .zip exported with its metadata">Import</button>
     <input type="file" id="galfile" accept=".zip,application/zip" hidden>
   </div>
-  <div id="galempty" hidden>Nothing saved yet.<br>Press <b>G</b>, or the ＋ in a picture window's title bar, to add the picture on screen. A finished movie export has <b>Add to Gallery</b> too.</div>
+  <style>body.phone .kbdonly { display: none; }</style>
+  <div id="galempty" hidden>Nothing saved yet.<br>The ＋ in a picture window's title bar<span class="kbdonly">, or the <b>G</b> key,</span> adds the picture on screen. A finished movie export has <b>Add to Gallery</b> too.</div>
   <ul id="galgrid"></ul>
   <div id="galview" hidden>
     <div class="galacts"><button class="galbtn" id="galback">‹ Gallery</button><span class="sp"></span><span class="galinfo" id="galpos"></span></div>
@@ -6470,6 +6471,20 @@ function targetLabel(k) {
     const el = well || w, px = Math.max(el.clientWidth, el.clientHeight) * Math.min(window.devicePixelRatio || 1, 2);
     return phone() || px <= small ? small : 1024;
   };
+  // While Settings, the Gallery, Cassini Studio, About or the Movie Editor is in front, the viewer's one-key
+  // shortcuts are not taken behind it: F put a camera in full view under the window, H opened Highlights, M turned
+  // movie mode on, comma and period changed the speed and Space started the clock, all unseen (UI audit 2026-12-10).
+  // The window in front has had the key already (its own handlers listen on the window, before this one), and
+  // typing, buttons and sliders inside it work as before: only the key's way on to the viewer is cut
+  const WORK = "#settings, #galcard, #stucard, #about, #mecard", BEHIND = new Set(["f", "h", "m", ",", ".", " "]);
+  document.addEventListener("keydown", e => {
+    if (e.metaKey || e.ctrlKey || e.altKey || !BEHIND.has(e.key.toLowerCase())) return;
+    const w = [...document.querySelectorAll(WORK)].find(x => !x.hidden && x.classList.contains("front") && !x.dataset.min);
+    if (!w) return;
+    // (Space on a button or box inside the window is that control's own)
+    if (e.key === " " && e.target !== document.body && w.contains(e.target)) return;
+    e.stopPropagation();
+  }, true);
   window.addEventListener("keydown", e => {
     if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
     const f = document.querySelector(".win.full");
@@ -13711,6 +13726,8 @@ function targetLabel(k) {
       if (w) { e.preventDefault(); addWindow(w, w.querySelector(".galadd")); }
       return;
     }
+    // Escape with the list showing closes the Gallery, as it closes the other windows (it did nothing)
+    if (e.key === "Escape" && !card.hidden && card.classList.contains("front") && !G.cur) { e.stopImmediatePropagation(); close(); return; }
     if (card.hidden || !card.classList.contains("front") || !G.cur) return;
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
       const j = G.items.indexOf(G.cur) + (e.key === "ArrowRight" ? 1 : -1);
@@ -14639,6 +14656,9 @@ void main() {
   }
   function close() {
     if (st.video) st.video.pause();
+    // closed without "Use for the movie": the Movie Editor's look is let go, so the Studio opened again (Go > Cassini
+    // Studio…) is the picture editor, not still the movie's, where moving a slider changed the movie's look unseen
+    if (st.look) { st.look = null; st.lookLabel = ""; sync(); }
     card.hidden = true; if (WM) WM.syncMenu();
   }
   // the picture in the front picture window, at full resolution from the frame server
@@ -16398,6 +16418,8 @@ void main() {
   // the stretch let go: its making ahead stops (what is made stays made)
   function quit() { if (L && L.maker && making()) L.maker.stop(); L = null; prepUi(); }
   function close() {
+    // (a crop being drawn is finished with the window: it came back mid-crop, "Cropping…" still pressed)
+    if (cropping) crop(null);
     stopPlay(); quit(); card.hidden = true; card.classList.remove("big", "loading"); if (WM) WM.syncMenu();
     // the stretch marked for Save movie… goes with the editor, unless the Export window has it
     if (same() && (!$("excard") || $("excard").hidden)) EX.clear(true);
@@ -17787,7 +17809,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"a89819dd7eb8";
+  const BUILD = /*BUILD*/"64f6363848b0";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
