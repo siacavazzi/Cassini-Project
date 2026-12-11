@@ -8909,7 +8909,11 @@ TINT_FEATHER = 0.012   # of the picture's side: how far a tinted frame eases ove
 TINT_LOCAL = 0.06      # of the picture's side: the reach of the local brightness match that fill is brought to
 TINT_EDGE = 0.012   # of the picture's side: how far inside what the set saw its own hue starts
 TINT_SPLIT = 0.002  # of the picture's side: over this the disk's hue gives way to the rest's (tinted_frame off_hue)
-SPLIT_MARGIN = (0.03, 2)   # the disk taken this much wider (of its radius, full resolution px) where its hue is drawn
+SPLIT_MARGIN = (0.0, 0.5)  # the disk taken this much wider (of its radius, full resolution px) where its hue is drawn
+#                            (TINT_SPLIT's blend then falls across the limb itself: 3% + 2 px drew Rhea's neutral hue as a
+#                            thin light rim on Saturn round it, 128RH MUTUALEVE003)
+SPLIT_WHITE = 250 / 255    # a frame drawn in two hues (off_hue): no channel at or past this where its own grey is under
+#                            it; the pixel turns toward that grey instead (held_white), as a bright highlight loses colour
 LUM_REACH = 2 * sets_passes.SET_GAP   # s: (2 HOLD_AGE) how far a set's frame looks for the gray frame it is drawn from (shown_of): a set's
 #                            channels span minutes, so a polarizer run between two clear frames 10 minutes apart still
 #                            takes one (259EP EPIMETHEU001's P0/GRN frames played the misregistered, spiky set)
@@ -9162,6 +9166,27 @@ def disk_on(pic, cx, cy, r, reach):
                     if v > best[0]:
                         best = (v, x0 + dx, y0 + dy)
     return best[1], best[2]
+
+
+def held_white(rgba, top=SPLIT_WHITE):
+    """A tinted frame's pixels whose brightest channel reaches top turned toward their own grey (the mean of their
+    channels, kept) until it no longer does, or to grey where that grey is itself at top: nothing comes out clipped
+    that the frame in grey did not. (Saturn's warm off-disk hue over its bright band, brought up again by S2's
+    sharpening after tinted_frame's TINT_TOP, drew 4% of 128RH MUTUALEVE003's evened frame 0 red at 254+, flat
+    peach, where the grey frame had none.)"""
+    rgb = rgba[..., :3].astype(np.float32) / 255
+    hi = rgb.max(axis=2)
+    over = hi >= top
+    if not over.any():
+        return rgba
+    lum = rgb.mean(axis=2)
+    share = np.where(lum < top, (top - 1.5 / 255 - lum) / np.maximum(hi - lum, 1e-6), 0.0)
+    share = np.clip(share, 0, 1)
+    rolled = lum[..., None] + (rgb - lum[..., None]) * share[..., None]
+    rgb = np.where(over[..., None], rolled, rgb)
+    out = rgba.copy()
+    out[..., :3] = np.clip(rgb * 255 + 0.5, 0, 255).astype(np.uint8)
+    return out
 
 
 def tinted_frame(colour, grey, gamma=2.2, same=False, body=None, speck=False, one_hue=None, off_hue=None, disk=None):
@@ -13350,6 +13375,8 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
             before = rgba
             rgba = _as_before("detail", lambda: detail(before, DETAIL_SIGMA * FRAME * k, on_disk), [before],
                               (on_disk, DETAIL_SIGMA * FRAME * k))
+    if rep.get("set_hue_off") is not None:
+        rgba = held_white(rgba)   # (drawn in two hues: no channel clipped that the grey frame did not clip)
     rep.update({"view": [round(v, 1) for v in rect], "width": W, "height": H})
     im = Image.fromarray(rgba, "RGBA")
     if look_crop:
