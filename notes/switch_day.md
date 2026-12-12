@@ -1,5 +1,7 @@
 # Switch day: picture-fix copy (redraw-1211 overlay) to staging
 
+> **Condition:** Step 8 (overlay into the hub) and ANY deletion of replaced hub folders happen only after staging is confirmed AND Sam says so in his own words (12-11 20:25Z: don't replace the current cache). Until then publish and serve from the overlay as it is; keep manifest/20261210T204827Z-3d93fa41aa85.json ready for rollback.
+
 Written 2026-12-12 13:50Z. Nothing here runs before Sam says so. Every step runs on the Mini (`ssh mini`). Heavy steps
 go through `~/agents/bin/heavy`. Write-guarded steps use `sandbox-exec -f $K/guard.sb`. The live ledger is
 `$T7/claude-scratch/cf-deploy/state-r2` (LEDGER_STATE in kit/config.sh when RUN=real).
@@ -80,6 +82,8 @@ staging signed in and check, with page screenshots against 8983: Jupiter 2000-12
 moment; the 2001-03-08 off-centre stretch.
 
 ## 8. Overlay into the hub (after staging is checked; Sam's word on replacing the cache)
+> **Condition:** Step 8 (overlay into the hub) and ANY deletion of replaced hub folders happen only after staging is confirmed AND Sam says so in his own words (12-11 20:25Z: don't replace the current cache). Until then publish and serve from the overlay as it is; keep manifest/20261210T204827Z-3d93fa41aa85.json ready for rollback.
+
 The overlay's clones and Mini copies replace the hub's pass folders. The replaced hub folders are set aside
 (`$HUB/.aside/switch-<date>/`, not deleted) so a rollback is a rename. Lists: draw-a/added.tsv (374 overlay
 folders), added-mb.tsv (25,757 files from the MacBook), draw-128 folders, draw-a/added-282.txt (42 processed files),
