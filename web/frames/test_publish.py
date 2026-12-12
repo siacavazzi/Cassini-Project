@@ -1201,6 +1201,9 @@ def test_kept_failure(tmp):
     report, failed = publish.kept_failure(recs, ["thumb", "movie"], most=1)
     check(not failed and report["allowed"] == 3 and report["unallowed"] == 1,
           "routes allowed by --keep-held and a tolerated count pass")
+    unchanged = [rec("movie", "p5", reason=None), rec("thumb", "p5", reason=None), rec("movie", "p6", reason="")]
+    check(publish.kept_failure(unchanged)[1] is False and publish.kept_failure(unchanged)[0]["count"] == 0,
+          "an ordinary run whose answers are all unchanged (outcome held, no KEPT reason) passes: only KEPT counts")
     check(publish.kept_failure([rec("movie", "p4", reason=None, outcome="published")]) == (
         {"count": 0, "allowed": 0, "unallowed": 0, "routes_allowed": [], "keys_allowed": 0, "most": 0, "by_route": {}, "by_unit": {},
          "listed": []}, False), "a run that keeps nothing passes")
