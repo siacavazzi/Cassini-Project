@@ -8156,6 +8156,19 @@ function targetLabel(k) {
       }
       return false;
     }
+    // whether, before cameBetween, viewOf would have held an earlier set of the camera's over frame k of set si (a
+    // finished set of the same observation and target, the camera's set before si) and now does not: such a frame asks
+    // for its pass's mosaic so far, as the held set did. A pass's first set still being taken has none, and keeps
+    // showing its frame (its mosaic so far is a tile or nothing: Earth Smiled 195RI, 2026-12-12)
+    function heldBefore(si, k) {
+      const s = catalog.sets[si];
+      for (let j = si - 1; j >= 0; j--) {
+        const q = catalog.sets[j];
+        if (q.cam !== s.cam) continue;
+        return q.obs === s.obs && q.target === s.target && q.ready <= state.et && !failed.has(j) && cameBetween(q, si, k);
+      }
+      return false;
+    }
     function viewOf(k, et, sz) {
       // the processing level: Raw, the archive frame; Processed, the frame through the pipeline on its own; Color,
       // the frame's color set when it is taken, else the processed frame; Full, all that follows
@@ -9578,7 +9591,7 @@ function targetLabel(k) {
       // (want.held: a colour set held up while the next is taken, as on opening paused inside a pass; and a frame of a
       // set still being taken shown on its own, where no earlier set is held because the camera took other frames
       // since (viewOf cameBetween): the pass's mosaic so far, as with a held set; 255RI HRESCOLBC001, 2026-12-12)
-      const partial = !!s && !want.held && want.set < 0 && !want.movie && (same(kb) || same(framesOf(cam, body).ks[p + 1]));
+      const partial = !!s && !want.held && want.set < 0 && !want.movie && heldBefore(si, k);
       if ((obsShown && catalog.obs[k] === obsShown) || ((want.tile || want.held || partial) && (mosaicPass(k) || modeOf(k) === "mosaic" || modeOf(k) === "mosaic_movie"))) mosaicOf(want.held || partial ? { key: want.key, set: -1, k } : want, true);
       const kp = catalog.km_per_px[k];
       if (!want.movie) { field("frame").innerHTML = pdsLinks(`${targetLabel(k)} · ${catalog.id[k]}`); rangeLine(k); }
@@ -17842,7 +17855,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"83c0f4ee4b5b";
+  const BUILD = /*BUILD*/"407e6929e62a";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
