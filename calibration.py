@@ -1544,18 +1544,28 @@ True color sets (RED, GRN and BL1, BL2 or VIO): the fitted filter-to-sRGB matrix
 (color_matrices.json), which turns what the three filters saw into the color an eye would see; a gray body
 stays gray. None for other sets, and for a NAC set with VIO (no fit).
 """
-RED_STANDINS = ("HAL",)   # natural_mix: on the wide-angle camera, a narrow band inside RED's passband (H-alpha, 656 nm)
-#                          stands in for RED in a set that has no RED, so a HAL / GRN / BL1 set of a sunlit body is true
-#                          color: the 1999 Moon flyby's (W1313634468_1) was balanced as false color, which drew the gray
-#                          Moon exactly gray. Not on the narrow-angle camera, whose HAL / GRN / BL1 sets are night-side
-#                          lightning and emission searches (146SA NALGTNG001, C24JU 1X2NITE022): emission, not a colour
+RED_STANDINS = {"W": ("HAL",), "N": ("CB1",)}
+# natural_mix: a band inside RED's passband stands in for RED in a set that has no RED, so the set of a sunlit body is
+# true color. On the wide-angle camera HAL (H-alpha, 656 nm): the 1999 Moon flyby's HAL / GRN / BL1 set
+# (W1313634468_1) was balanced as false color, which drew the gray Moon exactly gray. Not HAL on the narrow-angle
+# camera, whose HAL / GRN / BL1 sets are night-side lightning and emission searches (146SA NALGTNG001, C24JU
+# 1X2NITE022): emission, not a colour. On the narrow-angle camera CB1 (619 nm, the continuum either side of methane's
+# 619 nm band: 603 and 635 nm), the red of its CB1 / GRN / BL1 sets of Jupiter (2000 approach, 377 sets) and Saturn
+# (2004 approach, 611 sets; 1,114 in all): balanced as false color their green came out as bright as their red, a
+# lime-cream Jupiter beside the WAC's natural RED / GRN / BL1 set of the same hour (approach movies, 2026-12-11).
+# Taken as RED as it is (no gain: a body's I/F at 603-635 nm is its I/F in RED's passband to within the bodies'
+# own colour slope there), as HAL is. Only beside BL1: the NAC's CB1 / GRN / BL2 sets (723, Saturn 2004-2017, many of
+# them polarizer sequences) drew pink-salmon through the BL2 matrix, further from the WAC's set of the same hour than
+# their false-color balance (Fable blind, 2026-12-12: today's balance better in 6 of 7), so they keep it, in colour.
 
 
 def natural_mix(camera, bands):
     global _matrices
     wac = not (camera.startswith("N") or camera == "ISSNA")
-    if len(bands) != 3 or (bands[0] != "RED" and not (wac and bands[0] in RED_STANDINS)) or bands[1] != "GRN" \
+    if len(bands) != 3 or (bands[0] != "RED" and bands[0] not in RED_STANDINS["W" if wac else "N"]) or bands[1] != "GRN" \
             or bands[2] not in ("BL1", "BL2", "VIO"):
+        return None
+    if not wac and bands[0] == "CB1" and bands[2] != "BL1":   # CB1 stands in beside BL1 only (above)
         return None
     if _matrices is None:
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "color_matrices.json")) as f:
