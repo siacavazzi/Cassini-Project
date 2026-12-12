@@ -1009,17 +1009,27 @@ KEPT = "kept from an earlier publish"   # the reason of a URL the cache answers 
 KEPT_LISTED = 200   # kept URLs listed in published.json (all are counted)
 
 
-def kept_failure(recs, routes=(), most=0):
+def held_keys(path):
+    """The keys listed in a file, one a line (blank lines and # comments left out): --keep-held-keys."""
+    if not path:
+        return set()
+    with open(path) as fh:
+        return {ln.split("#", 1)[0].strip() for ln in fh} - {""}
+
+
+def kept_failure(recs, routes=(), most=0, keys_ok=()):
     """The run's URLs held only because an earlier publish put them in the target (reason KEPT): (report, failed).
     routes: the routes whose keeping is intended (an --add run from a cache that has not run every phase: 12-01's
-    raw-placed and thumb pictures); most: how many others are tolerated. report = {count, allowed, by_route, by_unit,
+    raw-placed and thumb pictures); keys_ok: single keys whose keeping is intended (exact, where a whole route is too
+    much); most: how many others are tolerated. report = {count, allowed, by_route, by_unit,
     listed}; failed when the others are more than most."""
     kept = [r for r in recs if r.get("reason") == KEPT]
-    others = [r for r in kept if r.get("route") not in set(routes)]
+    routes, keys_ok = set(routes), set(keys_ok)
+    others = [r for r in kept if r.get("route") not in routes and r.get("key") not in keys_ok]
     by_route = collections.Counter(r.get("route") or "?" for r in kept)
     by_unit = collections.Counter(str(r.get("unit") or r.get("family")) for r in others)
     report = {"count": len(kept), "allowed": len(kept) - len(others), "unallowed": len(others),
-              "routes_allowed": sorted(routes), "most": most, "by_route": dict(by_route.most_common()),
+              "routes_allowed": sorted(routes), "keys_allowed": len(keys_ok), "most": most, "by_route": dict(by_route.most_common()),
               "by_unit": dict(by_unit.most_common(50)),
               "listed": [{k: r.get(k) for k in ("url", "key", "route", "unit", "family", "year")} for r in others[:KEPT_LISTED]]}
     return report, len(others) > most
@@ -1193,6 +1203,8 @@ def main(argv=None):
     ap.add_argument("--keep-held", default="", help="routes (comma separated) whose URLs the cache cannot answer may be "
                     "kept from an earlier publish (an --add run from a cache that has not run every phase); any other "
                     "such URL is a failure (kept_failure)")
+    ap.add_argument("--keep-held-keys", default="", help="a file of keys (one a line) whose URLs may be kept from an "
+                    "earlier publish: an exact allowance, where --keep-held's whole route is too much")
     ap.add_argument("--keep-held-max", type=int, default=0, help="how many URLs outside --keep-held may be kept from "
                     "an earlier publish before the run writes no manifest (default 0)")
     ap.add_argument("--dry-run", action="store_true")
@@ -1281,11 +1293,12 @@ def main(argv=None):
                   known=sum(1 for r in recs if r.get("known")), checked=checked, drift=drift[:200],
                   asked_again=dict(asked, changed=asked["changed"][:200], changed_count=len(asked["changed"])),
                   code=args.code)
-    held, held_failed = kept_failure(recs, [r for r in args.keep_held.split(",") if r], args.keep_held_max)
+    held, held_failed = kept_failure(recs, [r for r in args.keep_held.split(",") if r], args.keep_held_max,
+                                     held_keys(args.keep_held_keys))
     report["kept"] = held
     if held["count"]:
         print(f"{'PUBLISH FAILURE' if held_failed else 'note'}: {held['count']} URLs the cache cannot answer were kept "
-              f"from an earlier publish ({held['allowed']} on routes allowed by --keep-held, {held['unallowed']} "
+              f"from an earlier publish ({held['allowed']} allowed by --keep-held or --keep-held-keys, {held['unallowed']} "
               f"others, {held['most']} tolerated): by route {held['by_route']}; first passes "
               f"{dict(list(held['by_unit'].items())[:5])}; listed under \"kept\" in published.json", file=sys.stderr,
               flush=True)
@@ -1297,7 +1310,9 @@ def main(argv=None):
         report["manifest_key"] = None
     elif not args.dry_run:
         store(target, None, [(man_key, json.dumps(man, indent=1).encode(), "application/json", {}, "manifest")])
-    if not args.dry_run:
+    if not args.dry_run and not held_failed:
+        # (a failed run's stretch is not recorded: a later --add chunk builds its timeline from these records, and
+        # would put this stretch's kept pictures in its manifest)
         keep_stretches(state, spans, tags)
     write_json(os.path.join(state, "published.json"), report)
     print(f"done in {time.monotonic() - started:.0f} s: {s['total']['objects']} objects, {s['total']['bytes'] / 1e9:.2f} GB; "

@@ -1202,8 +1202,56 @@ def test_kept_failure(tmp):
     check(not failed and report["allowed"] == 3 and report["unallowed"] == 1,
           "routes allowed by --keep-held and a tolerated count pass")
     check(publish.kept_failure([rec("movie", "p4", reason=None, outcome="published")]) == (
-        {"count": 0, "allowed": 0, "unallowed": 0, "routes_allowed": [], "most": 0, "by_route": {}, "by_unit": {},
+        {"count": 0, "allowed": 0, "unallowed": 0, "routes_allowed": [], "keys_allowed": 0, "most": 0, "by_route": {}, "by_unit": {},
          "listed": []}, False), "a run that keeps nothing passes")
+    report, failed = publish.kept_failure(recs, ["thumb", "movie"], keys_ok={"k/rolling/p2"})
+    check(not failed and report["unallowed"] == 0 and report["keys_allowed"] == 1,
+          "a key listed in --keep-held-keys is an exact allowance")
+    keyfile = os.path.join(tmp, "held-keys.txt")
+    with open(keyfile, "w") as fh:
+        fh.write("# intended\nk/rolling/p2  # renamed\n\n")
+    check(publish.held_keys(keyfile) == {"k/rolling/p2"} and publish.held_keys("") == set(), "the key file is read")
+
+    # end to end: main() on a run whose lookups keep two URLs writes no manifest, records no stretch, exits 2
+    import frame_server
+    import slices
+    mirror = os.path.join(tmp, "kept-mirror")
+    st = mirror + ".state"
+    os.makedirs(st, exist_ok=True)
+    publish.write_json(os.path.join(st, publish.STRETCHES), {"tags": {}, "spans": [["2004-01-01", "2005-01-01"]]})
+    with open(os.path.join(st, publish.STRETCHES)) as fh:
+        before = fh.read()
+    saved = {n: getattr(publish, n) for n in ("units", "lookups", "published_slices", "code_stamp", "git_commit")}
+    saved_fs = (frame_server.picture_versions, frame_server.site_version, slices.covered)
+    try:
+        frame_server.picture_versions = lambda: {"frame_server.FRAME_VERSION": "frames-q95"}
+        frame_server.site_version = lambda site: {"version": "x"}
+        slices.covered = lambda cache, versions: {"spans": None}
+        publish.units = lambda *a, **k: [{"family": "pass", "year": 2010, "urls": ["/a", "/b"], "pass": "p1"}]
+        publish.lookups = lambda *a, **k: ([rec("movie", "p1"), rec("rolling", "p1")], 0, [], {"urls": 0, "changed": []})
+        publish.published_slices = lambda *a: {"spans": None, "phases": {}}
+        publish.code_stamp = lambda: "abc"
+        publish.git_commit = lambda: "abcdef1234567"
+        code = publish.main(["--cache", tmp, "--to-dir", mirror, "--families", "pass", "--years", "2010"])
+        with open(os.path.join(st, "published.json")) as fh:
+            rep = json.load(fh)
+        with open(os.path.join(st, publish.STRETCHES)) as fh:
+            after = fh.read()
+        check(code == 2 and rep["manifest_key"] is None and rep["failed"] and rep["kept"]["unallowed"] == 2
+              and not os.path.isdir(os.path.join(mirror, "manifest")),
+              "a run that keeps URLs outside its allowance exits 2 and writes no manifest")
+        check(after == before, "and does not record its stretch (a later --add chunk would put it in its manifest)")
+        code = publish.main(["--cache", tmp, "--to-dir", mirror, "--families", "pass", "--years", "2010",
+                             "--keep-held", "movie,rolling"])
+        with open(os.path.join(st, publish.STRETCHES)) as fh:
+            after = fh.read()
+        check(code == 0 and after != before and os.path.isdir(os.path.join(mirror, "manifest")),
+              "allowed, the same run writes its manifest and records its stretch")
+    finally:
+        for n, f in saved.items():
+            setattr(publish, n, f)
+        frame_server.picture_versions, frame_server.site_version, slices.covered = saved_fs
+
     # a failed run's objects get no manifest later either
     state = os.path.join(tmp, "kept-state")
     os.makedirs(state, exist_ok=True)
