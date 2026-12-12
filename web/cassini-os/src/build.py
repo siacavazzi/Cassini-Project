@@ -85,7 +85,7 @@ def vendor_file(path, out):
 
 def public_tree(root, out):
     """Everything Pages serves next to index.html (already written to out): the About and How pages, the icons, the
-    models, the replay data with its coverage, the vendored three.js and fonts, the share card, robots.txt and the
+    models, the radiation readings (radiation/, for the Geiger counter), the replay data with its coverage, the vendored three.js and fonts, the share card, robots.txt and the
     sitemap. Nothing from src/, bench/ or replay/, and nothing under a prefix the Worker answers."""
     import shutil
     data = os.path.realpath(os.path.join(root, "data"))
@@ -93,7 +93,7 @@ def public_tree(root, out):
         assert os.path.exists(os.path.join(data, need)), (
             f"{os.path.join(data, need)} is missing: build the replay data first (web/replay/build_data.py, then web/replay/build_coverage.py)")
     skip = shutil.ignore_patterns("*.py", "*.cjs", "make_*.html", "__pycache__", ".DS_Store")
-    for d in ("about", "how", "icons", "models"):
+    for d in ("about", "how", "icons", "models", "radiation"):
         if os.path.exists(os.path.join(out, d)):
             shutil.rmtree(os.path.join(out, d))
         shutil.copytree(os.path.join(root, d), os.path.join(out, d), ignore=skip)
