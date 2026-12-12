@@ -1,0 +1,7 @@
+46 runs; passes 23
+http-error             270 flags     6 passes  by strat {'mosaic': 270}
+console-error          270 flags     6 passes  by strat {'mosaic': 270}
+standin-left-up          6 flags     3 passes  by strat {'mosaic': 6}
+transient-standin        5 flags     4 passes  by strat {'mosaic': 5}
+painted-standin          5 flags     4 passes  by strat {'mosaic': 5}
+aspect-flip              4 flags     3 passes  by strat {'mosaic': 4}
