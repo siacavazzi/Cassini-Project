@@ -1,0 +1,23 @@
+FAIL ISS_188SA_FEATRAK001_PRIME N pass 0 (421 frames, 8 jumps)
+     N1746295180_1: put up plain, colour, movie, movie, movie
+     N1746299710_1: put up movie, plain
+     N1746304259_1: put up colour, plain
+     N1746308789_1: put up colour, plain, colour, movie, movie, movie, movie
+     N1746313321_1: put up plain, colour, movie, movie
+     N1746317859_1: put up plain, colour, movie, movie
+     N1746322960_1: put up plain, colour, movie, movie, movie, movie, movie
+     N1746327581_1: put up plain, movie, movie, movie, movie
+     placed() answered undefined for 45 frames of the pass after its answer was in
+FAIL ISS_191SA_FEATRAK001_PRIME W pass 0 (216 frames, 8 jumps)
+     W1749057957_1: put up colour
+     W1749061557_1: put up plain, colour, movie, movie, movie, movie
+     W1749065157_1: put up plain
+     W1749068757_1: put up plain, colour, movie
+     W1749072357_1: put up plain
+     W1749075957_1: put up plain, movie, movie, movie, movie
+     W1749079557_1: put up plain, colour, movie, movie
+     W1749083157_1: put up plain, colour, movie, movie, movie
+     placed() answered undefined for 15 frames of the pass after its answer was in
+FAIL ISS_072RI_SPKHRLPDF001_PRIME N pass 0 (2280 frames, 8 jumps)
+     placed() answered undefined for 309 frames of the pass after its answer was in
+exit 1

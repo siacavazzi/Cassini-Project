@@ -4562,10 +4562,14 @@ onmessage = async e => {
     // frame the table places, or a pass the server draws, whose table lists no frames), false (a frame of a local pass
     // SPICE could not place, prebuild.make_pass made no movie picture of it, or a frame in no movie pass: no table) or
     // undefined (the table is not here yet, asked for now)
+    // (read again after lookup: for a frame of a pass whose answer is in already, a pass the server draws whole, lookup
+    // fills the frame in at once; answering undefined then made the camera window take the frame's first ask for a
+    // still and put up the plain frame and colour set before the movie frame, a zoomed-in flash on every frame of 757
+    // such passes, feature tracks and spoke movies, 2026-12-12)
     placed(frames, id, center = true) {
       const k = `${tag(center, true)}:${id}`;
+      if (!byId.has(k)) lookup(frames, id, center, true);
       if (byId.has(k)) return byId.get(k) ? true : drawn.has(k);
-      lookup(frames, id, center, true);
       return undefined;
     },
     // whether a camera window at Color shows frame id's colour movie picture (head-quiet.html viewOf): true for a
@@ -4576,7 +4580,8 @@ onmessage = async e => {
     // set's composite; undefined while the colour table is asked for
     colourMovie(frames, id, center = true) {
       const k = `${tag(center, true)}:${id}`;
-      if (!byId.has(k)) { lookup(frames, id, center, true); return undefined; }
+      if (!byId.has(k)) lookup(frames, id, center, true);   // (read again after it, as placed)
+      if (!byId.has(k)) return undefined;
       const e = byId.get(k);
       if (!e) return drawn.has(k);
       const T = e.table, tint = T.tint || [];
@@ -8164,6 +8169,11 @@ function targetLabel(k) {
       // as before; steady-local colourMovie)
       const steadyColour = () => lv === "color" && !!S.get("cameras.composites") && !!window.cassiniSteadyLocal
         && window.cassiniSteadyLocal.colourMovie(FRAMES, playsFrom(k), centreOn() !== false) === true;
+      // (public: a movie pass's colour table still on its way, the first frame asked of a pass: the window waits for
+      // it, the picture before staying up, as for a pass list on its way (listPending), rather than put up the plain
+      // frame and the colour set, framed unlike the movie, before its first movie frame; Sam 2026-12-12, the 188SA
+      // feature track flipping between zoomed in and zoomed out. The table's answer asks again, cassini-steady-local)
+      if (full && tableOut(k)) return { key: movieUrl(playsFrom(k), sz), set: -1, k, id: playsFrom(k), movie: true, listPending: true };
       if ((full || lv === "color") && playsMovie(k) && !movieFailed.has(catalog.id[k]) && !passCold(k) && (full || steadyColour())) {
         // (the picture of the pass's frame k plays as: itself, or for a repeat exposure the pass leaves out, the
         // frame it is stacked into, playsFrom)
@@ -8548,6 +8558,9 @@ function targetLabel(k) {
       const p = window.cassiniSteadyLocal.placed(FRAMES, playsFrom(k));
       return p === true || (p === false && listOut(k));
     };
+    // (public: frame k's pass plays as a movie but its colour table is not here yet, placed undefined, asked for now)
+    const tableOut = k => PUB && !!window.cassiniSteadyLocal && !!S.get("movies.steady") && playsAs(k) === "movie" && !movieFailed.has(catalog.id[k])
+      && window.cassiniSteadyLocal.placed(FRAMES, playsFrom(k)) === undefined;
     const movieUrl = (id, sz, steady, exposure, color, trail) => PUB ? publicMovieUrl(id, sz, exposure, color) : `${FRAMES}/frames/movie/${id}.webp?size=${sz || size()}&color=${(color ?? (S.get("cameras.composites") ? 1 : 0))}${window.cassiniMovieStyle({ center: centreOn(), steady, exposure, trail })}${window.cassiniLook()}${window.cassiniHdr ? window.cassiniHdr(sz || size()) : ""}`;
     // public: only the movie frames the pre-build makes (prebuild.make_pass, make_planes, make_evened): centred, no
     // trail and no stabilization from the server (the page does both, steady-local.html), a colour frame at 128, 512 or
@@ -17787,7 +17800,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"a89819dd7eb8";
+  const BUILD = /*BUILD*/"6d504fa64b70";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {

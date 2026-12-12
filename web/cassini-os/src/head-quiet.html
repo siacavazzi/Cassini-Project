@@ -2827,6 +2827,11 @@ function targetLabel(k) {
       // as before; steady-local colourMovie)
       const steadyColour = () => lv === "color" && !!S.get("cameras.composites") && !!window.cassiniSteadyLocal
         && window.cassiniSteadyLocal.colourMovie(FRAMES, playsFrom(k), centreOn() !== false) === true;
+      // (public: a movie pass's colour table still on its way, the first frame asked of a pass: the window waits for
+      // it, the picture before staying up, as for a pass list on its way (listPending), rather than put up the plain
+      // frame and the colour set, framed unlike the movie, before its first movie frame; Sam 2026-12-12, the 188SA
+      // feature track flipping between zoomed in and zoomed out. The table's answer asks again, cassini-steady-local)
+      if (full && tableOut(k)) return { key: movieUrl(playsFrom(k), sz), set: -1, k, id: playsFrom(k), movie: true, listPending: true };
       if ((full || lv === "color") && playsMovie(k) && !movieFailed.has(catalog.id[k]) && !passCold(k) && (full || steadyColour())) {
         // (the picture of the pass's frame k plays as: itself, or for a repeat exposure the pass leaves out, the
         // frame it is stacked into, playsFrom)
@@ -3211,6 +3216,9 @@ function targetLabel(k) {
       const p = window.cassiniSteadyLocal.placed(FRAMES, playsFrom(k));
       return p === true || (p === false && listOut(k));
     };
+    // (public: frame k's pass plays as a movie but its colour table is not here yet, placed undefined, asked for now)
+    const tableOut = k => PUB && !!window.cassiniSteadyLocal && !!S.get("movies.steady") && playsAs(k) === "movie" && !movieFailed.has(catalog.id[k])
+      && window.cassiniSteadyLocal.placed(FRAMES, playsFrom(k)) === undefined;
     const movieUrl = (id, sz, steady, exposure, color, trail) => PUB ? publicMovieUrl(id, sz, exposure, color) : `${FRAMES}/frames/movie/${id}.webp?size=${sz || size()}&color=${(color ?? (S.get("cameras.composites") ? 1 : 0))}${window.cassiniMovieStyle({ center: centreOn(), steady, exposure, trail })}${window.cassiniLook()}${window.cassiniHdr ? window.cassiniHdr(sz || size()) : ""}`;
     // public: only the movie frames the pre-build makes (prebuild.make_pass, make_planes, make_evened): centred, no
     // trail and no stabilization from the server (the page does both, steady-local.html), a colour frame at 128, 512 or
