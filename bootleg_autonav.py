@@ -1170,7 +1170,12 @@ def shown_targets():
                 "SELECT s.frame, s.body, t.x, t.y, t.z FROM seen s JOIN target t ON t.frame = s.frame AND t.version = ? "
                 "WHERE s.version = ? AND s.body != '' AND t.error IS NULL AND t.target = s.body",
                 (GEOMETRY_VERSION, SEEN_VERSION)):
-            seen[frame] = (body, -x, -y, z)
+            # the target row was worked out on the seen body (t.target = s.body): its x, y are find_target's own shift
+            # already, as this table gives it, kept as they are (the bodies table's x, y above are where a body sits
+            # on the frame, the shift's negative). Until 2026-12-12 these were negated too, so every one of these
+            # frames' pictures moved its body away from the middle by twice its offset (N1383182086_1, Jupiter
+            # 2001-10-31, at the left edge instead of the middle)
+            seen[frame] = (body, x, y, z)
         # (only _place_seen's relabelled groups are placed; checked again, as the fill may have run on another rule)
         out = {f: seen[f] for f in _seen_groups({f: v[0] for f, v in seen.items()})} if seen else {}
         if found:
