@@ -2928,8 +2928,30 @@ function targetLabel(k) {
     // a picture that finished loading goes up if it is the one wanted, or a stand-in no older than what is up
     // and no newer than what is wanted (after a scrub back, newer pictures still in flight are dropped)
     const fits = v => v.key === want.key || (shownKey !== want.key && etOf(v) <= etOf(want) && (!shown || etOf(v) > etOf(shown) || (etOf(v) === etOf(shown) && v.set >= shown.set)));
+    // A pass's mosaic on its way (mosaicOf: {o, at}) while the window shows no mosaic of that pass yet: a plain frame or
+    // colour set of the pass that loads first waits for it (parked), at most MOSAIC_WAIT ms, and goes up only if the
+    // mosaic does not. Jumping into a mosaic pass drew the frame (square) for a screen frame or two before the mosaic
+    // (wide) replaced it, on 18 of 23 mosaic passes (display audit, 2026-12-12; the movie passes' flash was PR 729's)
+    const MOSAIC_WAIT = 1500;
+    let mosaicPending = null, parked = null, parkTimer = 0;
+    const parks = v => !v.movie && !v.rolling && !!mosaicPending && mosaicPending.o === passOf(v.k) && obsShown !== catalog.obs[v.k]
+      && performance.now() - mosaicPending.at < MOSAIC_WAIT;
+    // the parked picture goes up now (the mosaic did not come), if it is still one the window wants
+    function unpark() {
+      clearTimeout(parkTimer);
+      const p = parked; parked = null;
+      if (!p || !want || hold || p.v.cat !== catalog || obsShown === catalog.obs[p.v.k]) return;
+      if (p.v.key === want.key || etOf(p.v) <= etOf(want)) { shownKey = null; display(p.v, p.im); }
+    }
     // the one place a picture goes on screen
     function display(v, im) {
+      if (parks(v)) {
+        // (shownKey: the lanes take it as up, so it is not asked again meanwhile)
+        parked = { v, im }; shownKey = v.key;
+        clearTimeout(parkTimer); parkTimer = setTimeout(unpark, Math.max(0, MOSAIC_WAIT - (performance.now() - mosaicPending.at)));
+        return;
+      }
+      if (parked && parked.v !== v) { clearTimeout(parkTimer); parked = null; }
       // while a pass's mosaic is shown, its next frames keep it up (until the mosaic with them arrives, mosaicOf)
       const keep = obsShown && catalog.obs[v.k] === obsShown && playsAs(v.k) !== "movie" && !(playsAs(v.k) === "mosaic_movie" && rolls());
       // the same picture again at another size (full view's full resolution one) is not a new picture
@@ -3401,9 +3423,10 @@ function targetLabel(k) {
       // the request is dropped (its connection freed; the server still finishes and keeps the mosaic) when the
       // other lane gives up on it, or the window is closed (mosaicStop)
       const ctl = L.ctl = new AbortController();
-      const cat0 = catalog, wid = catalog.id[w.k], done = () => {
+      const cat0 = catalog, wid = catalog.id[w.k], waits = (pass || mosaicPass(w.k)) ? (mosaicPending = { o: passOf(w.k), at: performance.now() }) : null, done = () => {
         if (over) return;
         over = true; L.busy = false; L.ctl = null; chipText();
+        if (waits && mosaicPending === waits) { mosaicPending = null; if (parked) unpark(); }
         const q = L.next; L.next = null;
         if (q && catalog === q[2] && lastK >= 0 && catalog.et[q[0].k] <= catalog.et[lastK]) mosaicOf(q[0], q[1]);
       };
@@ -3440,7 +3463,7 @@ function targetLabel(k) {
           ? lastK < 0 || catalog.obs[lastK] !== catalog.obs[k] || catalog.et[k] > catalog.et[lastK]
             || (obsShown === catalog.obs[k] && obsK >= 0 && catalog.et[obsK] >= catalog.et[k] && catalog.et[obsK] <= catalog.et[lastK]
               && !(obsK === k && rank(sz) > obsSize))
-          : shown !== w); };
+          : shown !== w && !(parked && parked.v === w)); };
         if (late()) return;
         const blob = await r.blob();
         if (late()) return;
@@ -3450,6 +3473,8 @@ function targetLabel(k) {
         shot.dataset.src = r.url; shot.dataset.report = r.headers.get("X-Reel") || "";
         saving(r.url);
         well.classList.add("mosaic"); drillable();
+        // (the first picture up when the pass's frame waited for it, parked: the window shows it as display would)
+        if (!well.classList.contains("has-frame") || parked) { well.classList.add("has-frame"); well.classList.remove("kept", "movie", "steadying"); upEt = catalog.et[k]; }
         mosaicId = rep && rep.observation ? id : null; redraw();
         if (rep && rep.newest) newest(shot.src, rep.newest);
         if (rep && rep.observation) {

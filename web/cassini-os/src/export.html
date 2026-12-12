@@ -125,12 +125,26 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
   const NO_CODEC = "This browser cannot make films: it has no video encoder. A recent Chrome, Edge or Safari can.";
   // a film key's options as the planner takes them (export.py options: every value a string, as parse_qs gives it)
   const optionsOf = key => Object.fromEntries(new URLSearchParams(key));
+  // public: a plan's mosaic tries that the site never publishes left out. The plan (export.py's, ported line for line)
+  // tries a mosaic first for every frame that may be a tile (the frame before is of the same target and observation),
+  // which the frame server draws on request; the public build publishes /frames/mosaic only for a mosaic pass's frames
+  // (publish.pass_units), the plan entries that name their pass (e.pass). Every other such try was a 404 before the
+  // picture the film shows: 61% of still-pass frames (display audit, 2026-12-12)
+  function published(p) {
+    for (const e of p.pictures || []) {
+      if (e.pass || !e.tries || !e.tries.some(t => t[0] === "mosaic")) continue;
+      const tries = e.tries.filter(t => t[0] !== "mosaic");
+      if (!tries.length) continue;
+      e.tries = tries; e.first = tries[0][0]; e.src = tries[0][1];
+    }
+    return p;
+  }
   // the film's plan (export.py plan + public_plan): the page's own on the public site, else the frame server's.
   // Answers { ok, plan } or { ok: false, error }
   async function planOf(key) {
     if (PUB()) {
       if (!PL() || !PL().plan) return { ok: false, error: NO_PLAN };
-      try { const p = await PL().plan(optionsOf(key)); return p && !p.error ? { ok: true, plan: p } : { ok: false, error: window.cassiniPlain(p && p.error, "The page cannot plan that film.") }; }
+      try { const p = await PL().plan(optionsOf(key)); return p && !p.error ? { ok: true, plan: published(p) } : { ok: false, error: window.cassiniPlain(p && p.error, "The page cannot plan that film.") }; }
       catch (err) { return { ok: false, error: window.cassiniPlain(err, "The page cannot plan that film.") }; }
     }
     const r = await fetch(`${FRAMES}/export/plan.json?${key}`), p = await r.json();
