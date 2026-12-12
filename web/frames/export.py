@@ -68,6 +68,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import reel  # noqa: E402  (puts the repo on the path)
 import calibration  # noqa: E402
+import failures  # noqa: E402
 import studio_look  # noqa: E402
 import colour_smooth  # noqa: E402
 
@@ -1071,6 +1072,7 @@ class Pictures:
                 continue
             except Exception as err:   # a picture the pipeline cannot make: the next try stands in
                 print(f"export: {kind} {arg}: {type(err).__name__}: {err}", flush=True)
+                failures.record("export", err, [str(e.get("id", ""))], f"the next try stands in for the {kind} picture")
                 if isinstance(err, TimeoutError):
                     self.timed_out.add(e["id"])
                 continue

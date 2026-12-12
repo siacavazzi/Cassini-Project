@@ -192,7 +192,8 @@ def centred(frame_id):
     in; None where Auto center leaves the pass as it is (the window then asks for the picture as it is)."""
     try:
         view = obs_mosaic.centre_view(frame_id)
-    except Exception:   # noqa: BLE001  (not centred: the window shows the picture as it is)
+    except Exception as e:   # noqa: BLE001  (not centred: the window shows the picture as it is)
+        failures.record("centre", e, [frame_id], "the picture as taken, uncentred (centre_view raised)")
         return None
     return view if obs_mosaic.view_shown(view) else None
 

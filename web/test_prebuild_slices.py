@@ -15,6 +15,8 @@ import pandas as pd
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "frames"))
 import prebuild  # noqa: E402
+# (made-up caches with no geometry cache: the build's geometry check said, not stopped on)
+os.environ.setdefault("CASSINI_ALLOW_NO_GEOMETRY", "1")
 import slices  # noqa: E402
 
 # (no wait for a busy machine: prebuild holds while the 1-minute load is over --max-load, 0.8 a core by default, so on
