@@ -389,14 +389,12 @@
       return want.every(f => newest.has(f)) ? want.map(f => newest.get(f)) : st.use;
     };
     let out = [];
-    tell(0, hi - lo, "frames");
     const how = opt.pictures || "movie", mv = opt.movie;
-    for (let q = lo; q < hi; q++) {
-      if ((q - lo) % PROGRESS_EVERY === 0 && q > lo) tell(q - lo, hi - lo, "frames");
+    const whole = new Map();   // Whole mosaics: each mosaic movie pass with frames in the stretch -> a lap end of it kept
+    // the film's picture for row q (prev: its camera's frame before), or null when it is not one; lapEndKnown: q is
+    // known to finish a lap of its mosaic movie (export.plan's picture)
+    const picture = async (q, prev, lapEndKnown) => {
       const cam = camOf(q);
-      const prev = last[cam];
-      last[cam] = q;
-      if (!opt.cams.includes(cam)) continue;
       const s = setOf[q];
       const st = s >= 0 ? ix.set(s) : null;
       let comp = false;
@@ -410,19 +408,25 @@
       let kind = how === "movie" || how === "color" ? passKind(q) : null;
       if (how === "color" && kind === "movie") kind = null;
       if (mv.mosaics === false && (kind === "mosaic" || kind === "mosaic_movie" || (kind === "movie" && tossup(q)))) { kind = null; tile = false; }
-      if (how === "movie" && st !== null && mv.sets !== false && kind !== "mosaic" && kind !== "mosaic_movie" && t[q] !== st.ready) continue;
+      if (how === "movie" && st !== null && mv.sets !== false && kind !== "mosaic" && kind !== "mosaic_movie" && t[q] !== st.ready) return null;
       if (kind === "movie") tries.push(["movie", ids[q]]);
       else if (kind === "mosaic_movie") {
-        if (mv.whole && !(await lapEnd(q))) continue;
+        if (mv.whole && !lapEndKnown) {
+          const end = await lapEnd(q);
+          if (R[q].pass >= 0) { const k = R[q].pass; whole.set(k, { q: whole.has(k) ? whole.get(k).q : q, got: (whole.has(k) && whole.get(k).got) || end }); }
+          if (!end) return null;
+        }
         tries.push(["rolling", ids[q]]);
       } else if (kind === "mosaic") tries.push(["mosaic", ids[q]]);
       else if (tile && mv.mosaics !== false) tries.push(["mosaic", comp ? ids[st.use[0]] : ids[q]]);
       if (comp) tries.push(["color", mix(st).map(u => ids[u])]);
       tries.push(["processed", ids[q]], ["frame", ids[q]]);
       if (how === "color") {
-        const full = comp && st.use.length >= 3;
-        const lap = kind === "mosaic_movie" && mv.whole && st !== null;
-        if (!full && !lap) continue;
+        // (a lap's end is often a frame of no color set, a polarizer or methane frame: Whole keeps it all the same;
+        // Full color only with Whole found no picture in Saturn's 059SA 1X2WPH25001, Sam 12-12)
+        const full = comp && st.use.length >= 2;
+        const lap = kind === "mosaic_movie" && !!mv.whole;
+        if (!full && !lap) return null;
         const lead = (kind === "mosaic" || kind === "mosaic_movie") && (tries[0][0] === "mosaic" || tries[0][0] === "rolling") ? [tries[0]] : [];
         tries = lead.concat(full ? [["color", mix(st).map(u => ids[u])]] : [], [["processed", ids[q]], ["frame", ids[q]]]);
       } else if (how === "processed") tries = [["processed", ids[q]], ["frame", ids[q]]];
@@ -434,7 +438,37 @@
         e.set_nm = mix(st).map(u => wavelength(inst(u), f1s[u] + f2s[u]));
       }
       if (kind === "mosaic") e.pass = passOf(q);
-      out.push(e);
+      return e;
+    };
+    tell(0, hi - lo, "frames");
+    for (let q = lo; q < hi; q++) {
+      if ((q - lo) % PROGRESS_EVERY === 0 && q > lo) tell(q - lo, hi - lo, "frames");
+      const cam = camOf(q);
+      const prev = last[cam];
+      last[cam] = q;
+      if (!opt.cams.includes(cam)) continue;
+      const e = await picture(q, prev, false);
+      if (e) out.push(e);
+    }
+    // Whole mosaics: a mosaic movie whose lap ends all fall outside the stretch (a stretch inside one lap) still shows
+    // a whole mosaic: the end of the lap the stretch is in (the pass's first lap end after the stretch), or for a
+    // stretch after the pass's last whole lap, that lap's end (export.plan; Sam 12-12: Whole on a stretch of Saturn's
+    // 059SA 1X2WPH25001, 13:21 to 13:40 of a lap ending 13:41:49, found no frames at all)
+    if (whole.size) {
+      const rowAt = new Map();
+      ids.forEach((id, q) => rowAt.set(id, q));
+      for (const [k, w] of whole) {
+        if (w.got) continue;
+        const j = await tableOf(w.q);
+        const ends = ((j && j.lap_ends) || []).map(id => rowAt.get(id)).filter(q => q !== undefined && R[q].pass === k).sort((a, b) => t[a] - t[b] || a - b);
+        if (!ends.length) continue;
+        const qq = ends.find(q => t[q] >= opt.from) ?? ends[ends.length - 1];
+        const e = await picture(qq, undefined, true);
+        if (!e) continue;
+        let at = out.length;
+        while (at > 0 && out[at - 1].t > e.t) at--;
+        out.splice(at, 0, e);
+      }
     }
     if (mv.complete) out = completeMosaics(out);
     // a frame that plays as the picture before is not a picture of its own, in the film nor in the Movie Editor's list
