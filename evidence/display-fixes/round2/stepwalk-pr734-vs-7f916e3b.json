@@ -1,0 +1,200 @@
+{
+ "v2-flat-fields": {
+  "kind": "held",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 15,
+  "today_seq": "pppccpppppppccc",
+  "fixed_seq": "pppccpppppppccc",
+  "today_at": [],
+  "fixed_at": []
+ },
+ "uvis-bright19001": {
+  "kind": "held",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 30,
+  "today_seq": "ppppccccppppcpppccccccccccccpp",
+  "fixed_seq": "ppppccccppppcpppccccccccccccpp",
+  "today_at": [],
+  "fixed_at": []
+ },
+ "jupiter-2x2atm008": {
+  "kind": "held",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 30,
+  "today_seq": "pcccpppppcccpppppcccpppppcccpp",
+  "fixed_seq": "pcccpppppcccpppppcccpppppcccpp",
+  "today_at": [],
+  "fixed_at": []
+ },
+ "sample55-ISS_133ST_CALSTAR2001_PRIME": {
+  "kind": "held",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 30,
+  "today_seq": "ppppcpppppppcccccccpppppcccccc",
+  "fixed_seq": "ppppcpppppppcccccccpppppcccccc",
+  "today_at": [],
+  "fixed_at": []
+ },
+ "cycle-CIRS_C24JU_TMP2IN601_PRIME": {
+  "kind": "cycle",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 24,
+  "today_seq": "pppccccccccccccccccccccc",
+  "fixed_seq": "pppccccccccccccccccccccc",
+  "today_at": [],
+  "fixed_at": []
+ },
+ "sample56-ISS_218RI_HPLELR001_PRIME": {
+  "kind": "held",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 30,
+  "today_seq": "pppppcccccpppppppppppppcccppMM",
+  "fixed_seq": "pppppcccccpppppppppppppcccppMM",
+  "today_at": [],
+  "fixed_at": []
+ },
+ "cycle-CIRS_C24JU_TMP2IN606_PRIME": {
+  "kind": "cycle",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 24,
+  "today_seq": "ppcccccccccccccccccccccc",
+  "fixed_seq": "ppcccccccccccccccccccccc",
+  "today_at": [],
+  "fixed_at": []
+ },
+ "cycle-CIRS_C25JU_TEMPL107_PRIME": {
+  "kind": "cycle",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 24,
+  "today_seq": "ppcccccccccccccccccccccc",
+  "fixed_seq": "ppcccccccccccccccccccccc",
+  "today_at": [],
+  "fixed_at": []
+ },
+ "cycle-ISS_028RI_WN50208001_PRIME": {
+  "kind": "cycle",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 24,
+  "today_seq": "ppcccccccccccccccccccccc",
+  "fixed_seq": "ppcccccccccccccccccccccc",
+  "today_at": [],
+  "fixed_at": []
+ },
+ "cycle-ISS_037TI_MIDIRTMAP002_CIRS": {
+  "kind": "cycle",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 12,
+  "today_seq": "pccccccccccc",
+  "fixed_seq": "pccccccccccc",
+  "today_at": [],
+  "fixed_at": []
+ },
+ "movie3-ISS_C22JU_6ATM1X1000_PRIME": {
+  "kind": "movie",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 20,
+  "today_seq": "MMMMMMMMMMMMMMMMMMMM",
+  "fixed_seq": "MMMMMMMMMMMMMMMMMMMM",
+  "today_at": [],
+  "fixed_at": []
+ },
+ "cycle-ISS_234RI_COMPDARK001_VIMS": {
+  "kind": "cycle",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 24,
+  "today_seq": "ppcccccccccccccccccccccc",
+  "fixed_seq": "ppcccccccccccccccccccccc",
+  "today_at": [],
+  "fixed_at": []
+ },
+ "movie5-ISS_C23JU_6ATM2X2A043_PRIME": {
+  "kind": "movie",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 20,
+  "today_seq": "MMMMMMMMMMMMMMMMMMMM",
+  "fixed_seq": "MMMMMMMMMMMMMMMMMMMM",
+  "today_at": [],
+  "fixed_at": []
+ },
+ "plain-UVIS_C26ST_EUVCHECK001_PRIME_C": {
+  "kind": "held",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 3,
+  "today_seq": "ppp",
+  "fixed_seq": "ppp",
+  "today_at": [],
+  "fixed_at": []
+ },
+ "plain-ISS_128OT_SATELLORB003_PRIME": {
+  "kind": "held",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 8,
+  "today_seq": "pppppppp",
+  "fixed_seq": "pppppppp",
+  "today_at": [],
+  "fixed_at": []
+ },
+ "movie-ISS_222SA_STORMLAT001_VIMS": {
+  "kind": "movie",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 20,
+  "today_seq": "MMMMMMMMMMMMMMMMMMMM",
+  "fixed_seq": "MMMMMMMMMMMMMMMMMMMM",
+  "today_at": [],
+  "fixed_at": []
+ },
+ "plain-ISS_025RG_G135PHASE001_VIMS": {
+  "kind": "held",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 20,
+  "today_seq": "MMMMMMMMMMpppppppppp",
+  "fixed_seq": "MMMMMMMMMMpppppppppp",
+  "today_at": [],
+  "fixed_at": []
+ },
+ "plain-ISS_265OT_SATELLORB001_PRIME": {
+  "kind": "held",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 12,
+  "today_seq": "ppMMpppppppp",
+  "fixed_seq": "ppMMpppppppp",
+  "today_at": [],
+  "fixed_at": []
+ }
+}

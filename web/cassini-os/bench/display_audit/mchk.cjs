@@ -47,7 +47,7 @@ const BASE = "http://192.168.68.51:8981";
     }, r.cam);
     const rec = { i, obs: r.obs, cam: r.cam, label: r.label, test: TEST, speed: sp, et0: r.et[0], et1: r.et[r.et.length - 1] };
     try {
-      const j = Math.floor(r.ids.length / 2);
+      const PICK = opt.pick ? JSON.parse(fs.readFileSync(opt.pick)) : {}; const j = PICK[i] != null ? PICK[i] : Math.floor(r.ids.length / 2);
       const t0 = TEST === "open" ? iso(r.et[j] + 1) : TEST === "play" ? iso(r.et[0] - 40) : iso(r.et[0] - 30);
       rec.frame = TEST === "play" ? null : r.ids[j];
       await page.goto(`${BASE}/?t=${t0}&view=follow&play=0&welcome=0&tour=0`, { timeout: 120000 });

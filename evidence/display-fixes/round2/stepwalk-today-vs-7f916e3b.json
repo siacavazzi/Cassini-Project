@@ -1,0 +1,47 @@
+{
+ "v2-flat-fields": {
+  "kind": "held",
+  "today": 4,
+  "fixed": 0,
+  "changed": 4,
+  "n": 15,
+  "today_seq": "pppccpppccccccc",
+  "fixed_seq": "pppccpppppppccc",
+  "today_at": [
+   "N1308947602_1",
+   "N1308947648_1",
+   "N1308947710_1",
+   "N1308947756_1"
+  ],
+  "fixed_at": []
+ },
+ "uvis-bright19001": {
+  "kind": "held",
+  "today": 2,
+  "fixed": 0,
+  "changed": 2,
+  "n": 30,
+  "today_seq": "ppppccccpppccppcccccccccccccpp",
+  "fixed_seq": "ppppccccppppcpppccccccccccccpp",
+  "today_at": [
+   "N1421841524_1",
+   "N1421842328_1"
+  ],
+  "fixed_at": []
+ },
+ "jupiter-2x2atm008": {
+  "kind": "held",
+  "today": 3,
+  "fixed": 0,
+  "changed": 3,
+  "n": 30,
+  "today_seq": "pcccppppccccppppccccppppccccpp",
+  "fixed_seq": "pcccpppppcccpppppcccpppppcccpp",
+  "today_at": [
+   "N1359146879_1",
+   "N1359151739_1",
+   "N1359156599_1"
+  ],
+  "fixed_at": []
+ }
+}

@@ -1,0 +1,3 @@
+46 runs; passes 23
+http-error             262 flags     6 passes  by strat {'mosaic': 262}
+console-error          262 flags     6 passes  by strat {'mosaic': 262}
