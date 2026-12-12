@@ -567,12 +567,6 @@ def cached_target(label):
             return None
         if transient(row[8]):
             return None   # (a failure of the run that stored it, not the frame's answer: worked out again)
-        if coverage_error(row[8]):
-            # (the kernels of the run that stored it missed the moment: worked out again with the kernels loaded now,
-            # so a gap a later kernel set closes never outlives it. 12-12: three JANUS 2010 MUTUALEVE frames held
-            # SPKINSUFFDATA for 610 in the bench geometry and six in the hub's, though the kernels cover Janus from
-            # 1990 to 2018 (180927AP_RE_90165_18018.bsp); a real gap raises again and is stored again)
-            return None
         raise ValueError(row[8])
     label.geometry = {"et": row[4], "camera": row[5], "target": row[6], "center": CCD_CENTER, "scale": row[7]}
     return list(row[:4])

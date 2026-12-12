@@ -208,20 +208,6 @@ finally:
 
 # --- a stored coverage failure is worked out again by the next fill ------------------------------------------------
 assert ba.coverage_error("SpiceSPKINSUFFDATA: ...") and not ba.coverage_error("ValueError: SATURN is behind the camera")
-# ... and at read time: a stored coverage error is worked out again with the kernels loaded now (cached_target None),
-# never served as the frame's answer; a frame's own answer (behind the camera) still raises
-class _Label:
-    def __init__(self, f):
-        self.path, self.info = f"nac_data/{f}.png", {"TARGET_NAME": "JANUS"}
-real_fid, real_usgs = ba.frame_id, ba._needs_usgs
-ba.frame_id, ba._needs_usgs = (lambda label: os.path.basename(label.path)[:-4]), (lambda f: False)
-try:
-    ba._store_rows([ba._row("NSTALE_1", error="SpiceSPKINSUFFDATA: Insufficient ephemeris data ... 610 (JANUS)"),
-                    ba._row("NBEHIND_1", error="ValueError: JANUS is behind the camera")])
-    assert ba.cached_target(_Label("NSTALE_1")) is None
-    raises(lambda: ba.cached_target(_Label("NBEHIND_1")), ValueError, "behind the camera")
-finally:
-    ba.frame_id, ba._needs_usgs = real_fid, real_usgs
 print("ok")
 
 
