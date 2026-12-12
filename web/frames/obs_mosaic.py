@@ -64,6 +64,7 @@ import mosaic_benchmark  # noqa: E402
 import image_correction  # noqa: E402
 import stacking  # noqa: E402
 import label_handler  # noqa: E402
+import failures  # noqa: E402
 
 # bumped whenever the way observation mosaics are made changes, so older ones are not served again; one per
 # display model (calibration.style), classic being the mosaics made before the balanced display model, raw the
@@ -1133,7 +1134,7 @@ def _ring_view(fid, t):
     geometry cache or SPICE has no answer."""
     import bootleg_autonav as ba
     import reproject as rp
-    if not ba.GEOMETRY_CACHE or not os.path.exists(ba.GEOMETRY_CACHE):
+    if ba.geometry_off():
         return None
     got = ba._geometry_db().execute("SELECT et, camera FROM target WHERE frame = ? AND version = ? AND error IS NULL",
                                     (fid, ba.GEOMETRY_VERSION)).fetchone()
@@ -4647,6 +4648,11 @@ def _tile_made(u, n, cache, scale, base):
                 out["lost_inside"] = lost_inside(np.asarray(Image.open(base + ".png"))[..., 3])
             except (OSError, IndexError, ValueError):
                 pass
+        if out.get("failed"):
+            # (a tile a failure left out, kept so the pass's layout and publisher see it made: the failure counted
+            # again each time it is read, so every build that uses it reports it)
+            failures.record("tile", out["failed"], [out.get("id")], "left out of its pass's mosaic and movie (stored)",
+                            where=str(u.get("key")))
         return out
     path, fid, f, t, nm, x, y, z = u["frames"][n]
     k = z / u["z"] if z else 1.0
@@ -4654,6 +4660,7 @@ def _tile_made(u, n, cache, scale, base):
     disk = small_body(u, u["frames"][n])
     # (a pass with long exposures of their own white: this frame's exposure, from its label)
     exposure = _exposure(label_handler.label(path, as_png=True)) if (scale or {}).get("long") else None
+    failed = None
     try:
         with (calibration.hdr_capture() if HDR_ON else contextlib.nullcontext(None)) as sink:
             body = on_disk(u, u["frames"][n])
@@ -4672,7 +4679,10 @@ def _tile_made(u, n, cache, scale, base):
                                                         around=_around(u, n) if u.get("movie") else _same_pointing(u, n),
                                                         turn=view_turn(u))
     except Exception as e:
+        failed = e
         image, rep, sink = None, {"why": f"{type(e).__name__}: {e}"[:200]}, None
+        # (left out of the pass's mosaic and movie: a failure, never a tile the pass does without quietly)
+        failures.record("tile", e, [fid], "left out of its pass's mosaic and movie", where=str(u.get("key")))
     if (image is not None and u.get("mosaic") and rep.get("calibrated") is False and calibration.step("calibrate")
             and f in ((scale or {}).get("blacks") or {})):
         # a frame that can't be calibrated (an 8LSB frame: only its low 8 bits were sent, which wrap round into a black
@@ -4761,6 +4771,20 @@ def _tile_made(u, n, cache, scale, base):
         place = {k: out[k] for k in BLOWN_KEYS if k in out}
         out = {k: v for k, v in out.items() if k not in BLOWN_KEYS}
         out.update(why=rep["why"], **({"blown": place} if "offset" in place else {}))
+    import bootleg_autonav
+    if (failed is not None and bootleg_autonav.transient(failed)) or (
+            failed is None and rep.get("outcome") == "failed" and bootleg_autonav.transient(rep.get("why", ""))):
+        # a failure of the run, not the frame's (a file not found or not opened): not kept, so the next build makes the
+        # tile again. Kept, it was every later build's answer for good: 46 tiles of 11 published passes (Titan, Dione,
+        # Enceladus, Pandora, Epimetheus) held "FileNotFoundError ... ui-audit/nodata/..." from a test server pointed at
+        # the hub with no frames (12-10), and were left out of their mosaics and movies from then on (12-12 audit)
+        return json.loads(json.dumps(out, default=str))
+    if failed is not None or rep.get("outcome") == "failed":
+        # any other failure (a bug, a corrupt frame, SPICE failing for a reason not the frame's own) is kept, marked, so
+        # the pass's layout (rolling_layout's made_only) counts the tile made and left out, as before, rather than
+        # missing for good (every later movie picture skipped, the server making it again on each request); read
+        # back, it is recorded as a failure again (above)
+        out["failed"] = failures.short(failed if failed is not None else rep.get("why", "failed"))
     data = json.dumps(out, default=str)
     reel._cached(base + ".json", data.encode)
     return json.loads(data)
@@ -6412,6 +6436,8 @@ def _sky_views(u):
                 got = rp.sky_view(u["key"][0], ets[fid])
             except Exception as e:   # noqa: BLE001  (no geometry for this frame: matched as without it)
                 print(f"no sky view for {key} {fid}: {type(e).__name__}: {e}"[:200], flush=True)
+                if failures.outcome(e) is None:
+                    failures.record("sky_view", e, [fid], "the frame matched without its sky view", where=str(key))
                 return None
         with _lock:
             if len(_sky_view_cache) > 20000:
@@ -6631,7 +6657,9 @@ SURFACE_LOST = 0.05
 # a later layout skips them instead of working each out again (the year's kernels, its picture, its sky field) for
 # every mosaic, tile map and look-ahead of the pass
 SURFACE_TAKEN = "taken.json"
-_spice_lock = threading.RLock()
+# the process's one SPICE lock (bootleg_autonav.SPICE_LOCK, also color_image.spice_lock): a lock of this module's
+# own let a tile's kernel load here run under a still's SPICE call there (the 8981 frame server's abort, 12-12)
+_spice_lock = color_image.spice_lock
 
 
 def _with_kernels(t):
@@ -6647,14 +6675,25 @@ def _with_kernels(t):
             ba.load_kernels(year, year)
         except Exception as e:
             print(f"no kernels for {year}: {e}", flush=True)
+            failures.record("kernels", e, [], f"nothing worked out with {year}'s SPICE kernels")
             return False
     return True
+
+
+def stored_error(frame_id):
+    """The error the geometry cache keeps for a frame SPICE could not place, or None (placed, or no row)."""
+    import bootleg_autonav as ba
+    if ba.geometry_off():
+        return None
+    row = ba._geometry_db().execute("SELECT error FROM target WHERE frame = ? AND version = ?",
+                                    (frame_id, ba.GEOMETRY_VERSION)).fetchone()
+    return row[0] if row else None
 
 
 def _ets(ids):
     """{frame id: et} of frames, from the geometry cache (find_target's time, IMAGE_MID_TIME)."""
     import bootleg_autonav as ba
-    if not ba.GEOMETRY_CACHE or not os.path.exists(ba.GEOMETRY_CACHE):
+    if ba.geometry_off():
         return {}
     db, out = ba._geometry_db(), {}
     for k in range(0, len(ids), 900):
@@ -6868,6 +6907,7 @@ def surface_pictures(u, cache, p, tiles):
             epoch = rp.sky_view(u["key"][0], ets[mid[1]])
         except Exception as e:
             print(f"no surface for {u['key'][0]}: {type(e).__name__}: {e}"[:200], flush=True)
+            failures.record("surface", e, [mid[1]], "the pass's tiles not redrawn onto the surface", where=str(u["key"]))
             return out
         os.makedirs(out_dir, exist_ok=True)
         found = set()
@@ -6899,6 +6939,7 @@ def surface_pictures(u, cache, p, tiles):
                 view = rp.sky_view(u["key"][0], ets[when])
             except Exception as e:
                 print(f"no surface for {t['id']}: {type(e).__name__}: {e}"[:200], flush=True)
+                failures.record("surface", e, [t["id"]], "the tile not redrawn onto the surface", where=str(u["key"]))
                 continue
             src = os.path.join(there, f"{t['n']}.png")
             with _lock:
@@ -9100,6 +9141,7 @@ def set_hue(u, ids):
                         got = np.median(disp[lit] / y[lit][:, None], axis=0).astype(np.float32)
     except Exception as e:   # noqa: BLE001  (no registered set: grey, as a set whose registration fails)
         print(f"No registered hue for the set {ids}: {e}", flush=True)
+        failures.record("set_hue", e, list(ids), "the set's frames gray (no hue)")
         got = None
     if len(_set_hues) > 256:
         _set_hues.clear()
@@ -11816,8 +11858,14 @@ def centre_view(frame_id):
         return {"centre": False, "why": "not in the index"}
     g = reel.geometry([frame_id]).get(frame_id)
     if not g or not g[2]:
-        # (not kept: the geometry cache may place the frame later)
-        return {"centre": False, "why": "SPICE has no place for the frame"}
+        # (not kept: the geometry cache may place the frame later). Why, from the cache's stored answer: a frame's own
+        # (a sky frame, a body behind the camera) is a named outcome; anything else (a kernel missing the moment, no
+        # row at all) is a failure, recorded where the build and the completeness check count it (Sam 2026-12-12:
+        # 1,335 Jupiter pictures went out uncentred under this one quiet answer)
+        error = stored_error(frame_id)
+        name = failures.centre(error or "no geometry row for the frame", [frame_id], "the picture as taken, uncentred")
+        return {"centre": False, "why": "SPICE has no place for the frame", "outcome": name or "failed",
+                **({"error": failures.short(error)} if error else {})}
     found = unit_of(frame_id)
     if found:
         u = found[0]
@@ -14111,6 +14159,7 @@ def warm_movie(u, n, ahead, cache, steady=False, exposure=None, footprint=False)
                     tile(u, todo[0], cache, p["display_scale"])
         except Exception as e:
             print(f"movie {key} failed: {type(e).__name__}: {e}", flush=True)
+            failures.record("movie_ahead", e, [], "the movie's later frames not made ahead", where=str(key))
         finally:
             with _lock:
                 workers[0] -= 1
@@ -15030,6 +15079,7 @@ def rolling_ahead(u, n, size, cache, slots=None, out=OUT, fade=(0, 0)):
                         _picture_made(kept, sz, o, j, skipped, fade)
         except Exception as e:
             print(f"mosaic movie ahead {u['key']} failed: {type(e).__name__}: {e}", flush=True)
+            failures.record("mosaic_movie_ahead", e, [], "the mosaic movie's later frames not made ahead", where=str(u["key"]))
         finally:
             with _lock:
                 _roll_ahead[key][4] -= 1
@@ -15764,6 +15814,7 @@ def warm(u, upto, cache, size=None, slots=None, start=0, force=False):
                     done = last
         except Exception as e:
             print(f"observation mosaic {u['key']} failed: {type(e).__name__}: {e}", flush=True)
+            failures.record("mosaic_ahead", e, [], "the mosaic's later steps not made ahead", where=str(u["key"]))
             with _lock:
                 _warming.discard(key)
                 _upto.pop(key, None)
@@ -15814,6 +15865,7 @@ def tiles_ahead(u, n, cache):
                     tile(u, j, cache, p["display_scale"])
         except Exception as e:
             print(f"observation tiles {u['key']} failed: {type(e).__name__}: {e}", flush=True)
+            failures.record("tiles_ahead", e, [], "the pass's later tiles not made ahead", where=str(u["key"]))
         finally:
             with _lock:
                 _ahead_running.discard(me)
