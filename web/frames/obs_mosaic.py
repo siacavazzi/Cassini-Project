@@ -4648,6 +4648,11 @@ def _tile_made(u, n, cache, scale, base):
                 out["lost_inside"] = lost_inside(np.asarray(Image.open(base + ".png"))[..., 3])
             except (OSError, IndexError, ValueError):
                 pass
+        if out.get("failed"):
+            # (a tile a failure left out, kept so the pass's layout and publisher see it made: the failure counted
+            # again each time it is read, so every build that uses it reports it)
+            failures.record("tile", out["failed"], [out.get("id")], "left out of its pass's mosaic and movie (stored)",
+                            where=str(u.get("key")))
         return out
     path, fid, f, t, nm, x, y, z = u["frames"][n]
     k = z / u["z"] if z else 1.0
@@ -4655,7 +4660,7 @@ def _tile_made(u, n, cache, scale, base):
     disk = small_body(u, u["frames"][n])
     # (a pass with long exposures of their own white: this frame's exposure, from its label)
     exposure = _exposure(label_handler.label(path, as_png=True)) if (scale or {}).get("long") else None
-    failed = False
+    failed = None
     try:
         with (calibration.hdr_capture() if HDR_ON else contextlib.nullcontext(None)) as sink:
             body = on_disk(u, u["frames"][n])
@@ -4674,7 +4679,7 @@ def _tile_made(u, n, cache, scale, base):
                                                         around=_around(u, n) if u.get("movie") else _same_pointing(u, n),
                                                         turn=view_turn(u))
     except Exception as e:
-        failed = True
+        failed = e
         image, rep, sink = None, {"why": f"{type(e).__name__}: {e}"[:200]}, None
         # (left out of the pass's mosaic and movie: a failure, never a tile the pass does without quietly)
         failures.record("tile", e, [fid], "left out of its pass's mosaic and movie", where=str(u.get("key")))
@@ -4766,13 +4771,21 @@ def _tile_made(u, n, cache, scale, base):
         place = {k: out[k] for k in BLOWN_KEYS if k in out}
         out = {k: v for k, v in out.items() if k not in BLOWN_KEYS}
         out.update(why=rep["why"], **({"blown": place} if "offset" in place else {}))
-    data = json.dumps(out, default=str)
-    if failed or rep.get("outcome") == "failed":
-        # a tile left out by a failure (it raised, or SPICE failed for a reason not the frame's own) is not kept: kept,
-        # its report was every later build's answer for good. 46 tiles of 11 published passes (Titan, Dione,
+    import bootleg_autonav
+    if (failed is not None and bootleg_autonav.transient(failed)) or (
+            failed is None and rep.get("outcome") == "failed" and bootleg_autonav.transient(rep.get("why", ""))):
+        # a failure of the run, not the frame's (a file not found or not opened): not kept, so the next build makes the
+        # tile again. Kept, it was every later build's answer for good: 46 tiles of 11 published passes (Titan, Dione,
         # Enceladus, Pandora, Epimetheus) held "FileNotFoundError ... ui-audit/nodata/..." from a test server pointed at
         # the hub with no frames (12-10), and were left out of their mosaics and movies from then on (12-12 audit)
-        return json.loads(data)
+        return json.loads(json.dumps(out, default=str))
+    if failed is not None or rep.get("outcome") == "failed":
+        # any other failure (a bug, a corrupt frame, SPICE failing for a reason not the frame's own) is kept, marked, so
+        # the pass's layout (rolling_layout's made_only) counts the tile made and left out, as before, rather than
+        # missing for good (every later movie picture skipped, the server making it again on each request); read
+        # back, it is recorded as a failure again (above)
+        out["failed"] = failures.short(failed if failed is not None else rep.get("why", "failed"))
+    data = json.dumps(out, default=str)
     reel._cached(base + ".json", data.encode)
     return json.loads(data)
 

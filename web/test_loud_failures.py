@@ -10,7 +10,8 @@ the problem and exporting a bad picture"):
   - failures.py: a frame's own answer (sky, behind the camera, close-up) is a named outcome, a kernel gap or a bug a
     failure; a failure recorded while an item is made makes it an error of the build (prebuild.make), written to
     errors-<phase>.jsonl and counted in its status;
-  - a tile that failed is left out of its pass but its report is not kept (it was every later build's answer);
+  - a tile that failed for the run (file not found) is not kept; any other failure is kept marked "failed" (the
+    pass's layout counts it made) and recorded again each time it is read;
   - centre_view says why SPICE has no place, and records a kernel gap as a failure;
   - a stored coverage failure (SPKINSUFFDATA) is worked out again by the next fill of the geometry cache.
 
@@ -182,6 +183,18 @@ try:
     assert "FileNotFoundError" in out["why"] and "offset" not in out, out
     assert not os.path.exists(base + ".json"), "a failed tile's report must not be kept"
     assert [e["kind"] for e in got] == ["tile"] and got[0]["frames"] == ["N1"], got
+
+    # any other failure (a bug): kept, marked, left out as before, and recorded again when read back
+    def buggy(*a, **k):
+        raise KeyError("box")
+    color_image.processed_frame = buggy
+    base = os.path.join(pdir, "tiles-y", "0")
+    with failures.collecting() as got:
+        out = obs_mosaic._tile_made(u, 0, pdir, None, base)
+    assert os.path.exists(base + ".json") and "KeyError" in out["failed"] and "offset" not in out, out
+    with failures.collecting() as again:
+        back = obs_mosaic._tile_made(u, 0, pdir, None, base)
+    assert back["failed"] == out["failed"] and [e["frames"] for e in again] == [["N1"]], again
 finally:
     color_image.processed_frame = real_pf
     for k, v in kept.items():
