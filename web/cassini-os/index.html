@@ -5098,27 +5098,34 @@ onmessage = async e => {
     const last = {};
     for (let q = lo - 1; q > Math.max(-1, lo - 65); q--) if (!(camOf(q) in last)) last[camOf(q)] = q;
     const mixOf = st => st.use.map(u => st.filters[st.rows.indexOf(u)]);
-    const counts = new Map();   // (cam, target) -> Map(mix -> count), in insertion order
+    // (export.py: a true color set is never remade, it is its own picture; the film's mix is the most common of its
+    // true sets' mixes, or with none, of its other sets'; a remade set keeps the set as made as its next try, setTries)
+    const counts = new Map();   // (cam, target) -> [Map(mix -> count) of true sets, of the others], in insertion order
     const inWindow = [];
     for (let q = lo; q < hi; q++) if (setOf[q] >= 0) inWindow.push(setOf[q]);
     for (const s of pySetOrder(inWindow)) {
       const st = ix.set(s);
       if (st && st.use.length >= 3) {
         const k = `${camOf(st.use[0])}\u0000${targets[st.use[0]]}`, m = JSON.stringify(mixOf(st));
-        if (!counts.has(k)) counts.set(k, new Map());
-        const c = counts.get(k);
+        if (!counts.has(k)) counts.set(k, [new Map(), new Map()]);
+        const c = counts.get(k)[st.kind === "true" ? 0 : 1];
         c.set(m, (c.get(m) || 0) + 1);
       }
     }
     const filmMix = new Map();
-    for (const [k, c] of counts) { let best = null, n = -1; for (const [m, v] of c) if (v > n) { best = m; n = v; } filmMix.set(k, JSON.parse(best)); }
+    for (const [k, cs] of counts) { const c = cs[0].size ? cs[0] : cs[1]; let best = null, n = -1; for (const [m, v] of c) if (v > n) { best = m; n = v; } filmMix.set(k, JSON.parse(best)); }
     const mix = st => {
       const want = filmMix.get(`${camOf(st.use[0])}\u0000${targets[st.use[0]]}`);
-      if (!want || st.use.length < 3 || JSON.stringify(mixOf(st)) === JSON.stringify(want)) return st.use;
+      if (!want || st.use.length < 3 || st.kind === "true" || JSON.stringify(mixOf(st)) === JSON.stringify(want)) return st.use;
       const pairs = st.filters.map((f, j) => [f, st.rows[j]]).map((p, j) => [p, j]).sort((a, b) => t[a[0][1]] - t[b[0][1]] || a[1] - b[1]).map(x => x[0]);
       const newest = new Map();
       for (const [f, r] of pairs) newest.set(f, r);
       return want.every(f => newest.has(f)) ? want.map(f => newest.get(f)) : st.use;
+    };
+    // the film's mix, then the set as made when that is another picture (export.py set_tries)
+    const setTries = st => {
+      const made = mix(st);
+      return [["color", made.map(u => ids[u])]].concat(JSON.stringify(made) !== JSON.stringify(st.use) ? [["color", st.use.map(u => ids[u])]] : []);
     };
     let out = [];
     tell(0, hi - lo, "frames");
@@ -5149,14 +5156,14 @@ onmessage = async e => {
         tries.push(["rolling", ids[q]]);
       } else if (kind === "mosaic") tries.push(["mosaic", ids[q]]);
       else if (tile && mv.mosaics !== false) tries.push(["mosaic", comp ? ids[st.use[0]] : ids[q]]);
-      if (comp) tries.push(["color", mix(st).map(u => ids[u])]);
+      if (comp) tries.push(...setTries(st));
       tries.push(["processed", ids[q]], ["frame", ids[q]]);
       if (how === "color") {
         const full = comp && st.use.length >= 3;
         const lap = kind === "mosaic_movie" && mv.whole && st !== null;
         if (!full && !lap) continue;
         const lead = (kind === "mosaic" || kind === "mosaic_movie") && (tries[0][0] === "mosaic" || tries[0][0] === "rolling") ? [tries[0]] : [];
-        tries = lead.concat(full ? [["color", mix(st).map(u => ids[u])]] : [], [["processed", ids[q]], ["frame", ids[q]]]);
+        tries = lead.concat(full ? setTries(st) : [], [["processed", ids[q]], ["frame", ids[q]]]);
       } else if (how === "processed") tries = [["processed", ids[q]], ["frame", ids[q]]];
       else if (how === "raw") tries = [["frame", ids[q]]];
       const e = { id: ids[q], cam, t: t[q], target: typeof targets[q] === "string" ? targets[q] : "", filters: `${f1s[q]}/${f2s[q]}`,
@@ -17787,7 +17794,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"a89819dd7eb8";
+  const BUILD = /*BUILD*/"724b9c3facfa";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
