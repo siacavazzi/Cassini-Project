@@ -13,7 +13,7 @@ copy on 8981 (read only). Tools: `web/cassini-os/bench/display_audit*` (new here
   2017-01-01 14:29:02 and 14:56:46 show a single grey frame where today shows the colour mosaic (3 and 5 of 12 tiles);
   the mosaic is never asked for. Cause seen in a traced run: update() calls mosaicOf only for want.tile || want.held;
   today the window held the earlier colour set (want.held), with 734 it takes the plain frame, which is not a tile
-  (want.set -1 in a pass whose frame before is in a set), so no mosaic request. Sheet: 02-regression-255RI-colour-mosaic-missing.jpg.
+  (the frame is in a colour set still being taken: s set, want.set -1), so no mosaic request. Sheet: 02-regression-255RI-colour-mosaic-missing.jpg.
 
 ## Regression checks (regression-checks.txt; 5 mosaic passes 66, 5, 76, 81, 84)
 - (a) fresh page opened paused inside the pass: mosaic up in 0.2-0.7 s on every pass, no blank window, no stuck Loading
