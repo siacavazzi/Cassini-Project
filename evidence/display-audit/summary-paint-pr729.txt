@@ -1,0 +1,7 @@
+55 runs; passes 55
+http-error             604 flags    34 passes  by strat {'mosaic': 127, 'colour-true': 319, 'colour-false': 158}
+console-error          604 flags    34 passes  by strat {'mosaic': 127, 'colour-true': 319, 'colour-false': 158}
+transient-standin       36 flags    32 passes  by strat {'mosaic': 21, 'colour-true': 8, 'colour-false': 7}
+painted-standin         19 flags    18 passes  by strat {'mosaic': 16, 'colour-false': 3}
+aspect-flip             14 flags    14 passes  by strat {'mosaic': 14}
+standin-left-up          4 flags     4 passes  by strat {'colour-false': 1, 'mosaic': 3}

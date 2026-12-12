@@ -1,0 +1,8 @@
+36 runs; passes 36
+http-error            1715 flags    33 passes  by strat {'movie': 570, 'mosaic': 244, 'mosaic_movie': 347, 'colour-true': 300, 'colour-false': 254}
+console-error         1588 flags    33 passes  by strat {'mosaic': 211, 'movie': 483, 'mosaic_movie': 328, 'colour-true': 307, 'colour-false': 259}
+play legs 288 with repeats 54 with backwards 17
+play-backwards 17 passes 7
+play-repeat 54 passes 26
+play-bounce 2 passes 1
+scrub-vs-fresh 12 passes 11

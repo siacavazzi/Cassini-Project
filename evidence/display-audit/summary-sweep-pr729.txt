@@ -1,0 +1,7 @@
+108 runs; passes 108
+http-error             395 flags    42 passes  by strat {'mosaic': 129, 'movie': 182, 'mosaic_movie': 84}
+console-error          395 flags    42 passes  by strat {'mosaic': 129, 'movie': 182, 'mosaic_movie': 84}
+places-label            84 flags    17 passes  by strat {'mosaic_movie': 84}
+transient-standin       20 flags    20 passes  by strat {'mosaic': 20}
+aspect-flip             13 flags    13 passes  by strat {'mosaic': 13}
+standin-left-up          4 flags     4 passes  by strat {'mosaic': 3, 'mosaic_movie': 1}

@@ -1,0 +1,7 @@
+326 runs; passes 163
+http-error            2156 flags    80 passes  by strat {'mosaic': 287, 'movie': 570, 'plain': 132, 'colour-true': 667, 'colour-false': 331, 'mosaic_movie': 169}
+console-error         2156 flags    80 passes  by strat {'mosaic': 287, 'movie': 570, 'plain': 132, 'colour-true': 667, 'colour-false': 331, 'mosaic_movie': 169}
+transient-standin      186 flags    70 passes  by strat {'mosaic': 41, 'movie': 98, 'colour-true': 25, 'colour-false': 22}
+places-label           168 flags    17 passes  by strat {'mosaic_movie': 168}
+aspect-flip             44 flags    19 passes  by strat {'movie': 16, 'mosaic': 28}
+standin-left-up         10 flags     5 passes  by strat {'colour-false': 2, 'mosaic': 6, 'mosaic_movie': 2}
