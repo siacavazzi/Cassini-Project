@@ -1,0 +1,68 @@
+##### open
+base   5 first=colour+200ms mosaic+410 seq=colour>mosaic end=mosaic W1752975407_1 h=1 msgs=[] 404s=0
+base  66 first=colour+91ms mosaic+314 seq=colour>mosaic end=mosaic N1488294894_1 h=1 msgs=[] 404s=0
+base  76 first=plain+199ms mosaic+436 seq=plain>mosaic end=mosaic N1597495827_1 h=1 msgs=[] 404s=0
+base  81 first=colour+20ms mosaic+202 seq=colour>mosaic end=mosaic W1689126066_1 h=1 msgs=[] 404s=0
+base  84 first=mosaic+326ms mosaic+326 seq=mosaic end=mosaic N1861978206_1 h=1 msgs=[] 404s=0
+fix    5 first=colour+99ms mosaic+318 seq=colour>mosaic end=mosaic W1752975407_1 h=1 msgs=[] 404s=0
+fix   66 first=colour+277ms mosaic+662 seq=colour>mosaic end=mosaic N1488294894_1 h=1 msgs=[] 404s=0
+fix   76 first=colour+383ms mosaic+591 seq=colour>mosaic end=mosaic N1597495827_1 h=1 msgs=[] 404s=0
+fix   81 first=colour+198ms mosaic+354 seq=colour>mosaic end=mosaic W1689126066_1 h=1 msgs=[] 404s=0
+fix   84 first=mosaic+346ms mosaic+346 seq=mosaic end=mosaic N1861978206_1 h=1 msgs=[] 404s=0
+##### m404
+base   5 first=colour+188ms mosaic+None seq=colour end=colour W1752975198_1 h=1 msgs=[] 404s=22
+base  66 first=colour+129ms mosaic+None seq=colour end=colour N1488294894_1 h=1 msgs=[] 404s=88
+base  76 first=plain+87ms mosaic+None seq=plain>colour end=colour N1597494255_1 h=1 msgs=[] 404s=87
+base  81 first=colour+79ms mosaic+None seq=colour end=colour W1689124995_1 h=1 msgs=[] 404s=4
+base  84 first=colour+202ms mosaic+None seq=colour end=colour N1861977874_1 h=1 msgs=[] 404s=46
+fix    5 first=colour+243ms mosaic+None seq=colour end=colour W1752975198_1 h=1 msgs=[] 404s=22
+fix   66 first=colour+235ms mosaic+None seq=colour end=colour N1488294894_1 h=1 msgs=[] 404s=88
+fix   76 first=plain+346ms mosaic+None seq=plain>colour end=colour N1597494255_1 h=1 msgs=[] 404s=87
+fix   81 first=colour+341ms mosaic+None seq=colour end=colour W1689124995_1 h=1 msgs=[] 404s=4
+fix   84 first=plain+156ms mosaic+None seq=plain>colour end=colour N1861977874_1 h=1 msgs=[] 404s=46
+##### mslow
+base   5 first=colour+1454ms mosaic+5687 seq=colour>mosaic end=mosaic W1752975407_1 h=1 msgs=[] 404s=0
+base  66 first=colour+61ms mosaic+5018 seq=colour>mosaic end=mosaic N1488294894_1 h=1 msgs=[] 404s=0
+base  76 first=plain+484ms mosaic+4941 seq=plain>colour>mosaic end=mosaic N1597495827_1 h=1 msgs=[] 404s=0
+base  81 first=colour+2571ms mosaic+7979 seq=colour>mosaic end=mosaic W1689126066_1 h=1 msgs=[] 404s=0
+base  84 first=plain+430ms mosaic+4464 seq=plain>colour>mosaic end=mosaic N1861978206_1 h=1 msgs=[] 404s=0
+fix    5 first=colour+1652ms mosaic+4194 seq=colour>mosaic end=mosaic W1752975407_1 h=1 msgs=[] 404s=0
+fix   66 first=colour+1569ms mosaic+4100 seq=colour>mosaic end=mosaic N1488294894_1 h=1 msgs=[] 404s=0
+fix   76 first=colour+1549ms mosaic+4054 seq=colour>mosaic end=mosaic N1597495827_1 h=1 msgs=[] 404s=0
+fix   81 first=colour+1562ms mosaic+4105 seq=colour>mosaic end=mosaic W1689126066_1 h=1 msgs=[] 404s=0
+fix   84 first=colour+1562ms mosaic+4115 seq=colour>mosaic end=mosaic N1861978206_1 h=1 msgs=[] 404s=0
+##### play
+base   5 x600   firstFrame+133 firstMosaic+429 blankStates=0  seq=plain>mosaic end=mosaic h=1 
+base   5 x3600  firstFrame+179 firstMosaic+295 blankStates=0  seq=plain>colour>mosaic>movie end=movie h=1 
+base  66 x600   firstFrame+110 firstMosaic+421 blankStates=0  seq=plain>mosaic>plain>mosaic end=mosaic h=1 
+base  66 x3600  firstFrame+73 firstMosaic+338 blankStates=0  seq=plain>colour>mosaic>plain>mosaic>plain>colour>mosaic>plain end=plain h=1 
+base  76 x600   firstFrame+80 firstMosaic+113 blankStates=0  seq=plain>mosaic>movie end=movie h=1 
+base  76 x3600  firstFrame+106 firstMosaic+155 blankStates=0  seq=plain>mosaic>movie>plain>movie>plain end=plain h=1 
+base  81 x600   firstFrame+143 firstMosaic+445 blankStates=0  seq=plain>colour>mosaic>plain>movie end=movie h=1 
+base  81 x3600  firstFrame+69 firstMosaic+180 blankStates=0  seq=plain>colour>mosaic>movie end=movie h=1 
+base  84 x600   firstFrame+136 firstMosaic+203 blankStates=0  seq=plain>mosaic end=mosaic h=1 
+base  84 x3600  firstFrame+198 firstMosaic+198 blankStates=1 blankmsg=Next pictureSaturnin 36 s · 1  seq=mosaic>movie>plain end=plain h=1 
+fix    5 x600   firstFrame+314 firstMosaic+682 blankStates=0  seq=plain>colour>mosaic end=mosaic h=1 
+fix    5 x3600  firstFrame+100 firstMosaic+167 blankStates=0  seq=plain>mosaic>movie end=movie h=1 
+fix   66 x600   firstFrame+139 firstMosaic+702 blankStates=0  seq=plain>mosaic>plain>mosaic end=mosaic h=1 
+fix   66 x3600  firstFrame+148 firstMosaic+518 blankStates=0  seq=plain>mosaic>plain>mosaic>plain end=plain h=1 
+fix   76 x600   firstFrame+123 firstMosaic+123 blankStates=0  seq=mosaic>movie end=movie h=1 
+fix   76 x3600  firstFrame+28 firstMosaic+131 blankStates=0  seq=plain>mosaic>movie>plain>movie>plain end=plain h=1 
+fix   81 x600   firstFrame+130 firstMosaic+407 blankStates=0  seq=plain>colour>mosaic>movie end=movie h=1 
+fix   81 x3600  firstFrame+128 firstMosaic+203 blankStates=0  seq=plain>mosaic>movie end=movie h=1 
+fix   84 x600   firstFrame+118 firstMosaic+234 blankStates=0  seq=plain>mosaic end=mosaic h=1 
+fix   84 x3600  firstFrame+93 firstMosaic+93 blankStates=0  seq=mosaic>movie>plain end=plain h=1 
+##### phoneplay
+base   5 x600   firstFrame+104 firstMosaic+414 blankStates=0  seq=plain>colour>mosaic end=mosaic h=1 
+base  66 x600   firstFrame+91 firstMosaic+327 blankStates=0  seq=plain>mosaic>plain>mosaic end=mosaic h=1 
+base  84 x600   firstFrame+130 firstMosaic+197 blankStates=0  seq=plain>colour>mosaic end=mosaic h=1 
+fix    5 x600   firstFrame+93 firstMosaic+407 blankStates=0  seq=plain>colour>mosaic end=mosaic h=1 
+fix   66 x600   firstFrame+113 firstMosaic+333 blankStates=0  seq=plain>mosaic>plain>mosaic end=mosaic h=1 
+fix   84 x600   firstFrame+113 firstMosaic+196 blankStates=0  seq=plain>mosaic end=mosaic h=1 
+##### phoneopen
+base   5 first=colour+231ms mosaic+529 seq=colour>mosaic end=mosaic W1752975407_1 h=1 msgs=[] 404s=0
+base  66 first=colour+195ms mosaic+425 seq=colour>mosaic end=mosaic N1488294894_1 h=1 msgs=[] 404s=0
+base  84 first=None+Nonems mosaic+None seq= end=mosaic N1861978206_1 h=1 msgs=[] 404s=0
+fix    5 first=colour+243ms mosaic+364 seq=colour>mosaic end=mosaic W1752975407_1 h=1 msgs=[] 404s=0
+fix   66 first=colour+211ms mosaic+320 seq=colour>mosaic end=mosaic N1488294894_1 h=1 msgs=[] 404s=0
+fix   84 first=mosaic+385ms mosaic+385 seq=mosaic end=mosaic N1861978206_1 h=1 msgs=[] 404s=0
