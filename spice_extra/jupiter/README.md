@@ -1,7 +1,7 @@
 # Jupiter for the rest of the cruise (2001-03-07 on)
 
 `Jupiter_2001_spk.bsp`: Jupiter (599) and Io, Europa, Ganymede, Callisto (501-504) relative to the Jupiter barycentre
-(5), from 2001-03-07T11:58 to 2002-01-01 and for the two Jupiter calibration frames of 2004-05-14 (05:00 to 07:20),
+(5), from 2001-03-07T11:58 to 2002-01-01 and for the two Jupiter calibration frames of 2004-05-14 (02:00 to 08:00: Jupiter is placed where it was when the light left it, 45 minutes earlier),
 as NAIF's `jup365.bsp` has them.
 
 **Why.** The Cassini mission kernels have Jupiter's own body only in `co_1999312_01066_o_cru_v1.bsp`, which ends

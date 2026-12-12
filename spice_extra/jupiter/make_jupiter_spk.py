@@ -26,9 +26,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "Jupiter_2001_spk.bsp")
 # where the mission kernels have no Jupiter but the index has frames that need it (web/frames/kernel_coverage.py):
 # the cruise after co_1999312_01066_o_cru_v1.bsp ends (a minute before, so no gap at the seam), and the two Jupiter
-# calibration frames of 2004-135 (IOSIC_C44JU_JUPITRCAL007_SI)
+# calibration frames of 2004-135 (IOSIC_C44JU_JUPITRCAL007_SI). Each: the kernel's span (from 3 h before the first
+# frame there: Jupiter is placed where it was when the light left it, 45 min earlier from Saturn), then the index's
 WINDOWS = [("2001-03-07T11:58:00", "2002-01-01T00:00:00", "2001-066T11:58", "2002-001T00:00"),
-           ("2004-05-14T05:00:00", "2004-05-14T07:20:00", "2004-135T05:00", "2004-135T07:20")]
+           ("2004-05-14T02:00:00", "2004-05-14T08:00:00", "2004-135T05:00", "2004-135T07:20")]
 STEP = 1800.0                   # s (Io turns 1/84 of its orbit in that time)
 DEGREE = 7
 BODIES = (599, 501, 502, 503, 504)
