@@ -477,7 +477,7 @@ body.phone #ssound { width: 30px; height: 30px; }
     const want = clickRate(radiationAt(et)) * (to - from) * (calm ? 0.5 : 1);
     let n = 0, p = Math.exp(-want), q = Math.random();   // Poisson (Knuth), at most ~15 a quarter second
     while (q > p && n < 60) { n++; q *= Math.random(); }
-    const g = 0.3 * level * (calm ? 0.6 : 1);
+    const g = 0.6 * level * (calm ? 0.6 : 1);   // a 2 ms click sounds far softer than a chime at the same peak
     for (let k = 0; k < n; k++) click(from + Math.random() * (to - from), g);
   }
 
