@@ -9575,8 +9575,11 @@ function targetLabel(k) {
       want.tile = !want.held && (same(kb) || same(framesOf(cam, body).ks[p + 1])) && (!s || want.set >= 0 || !!want.movie);
       // a new frame of the pass whose mosaic is up: ask for the mosaic with it now, alongside the frame itself
       // (by this frame, also while the window holds an earlier colour set)
-      // (want.held: a colour set held up while the next is taken, as on opening paused inside a pass)
-      if ((obsShown && catalog.obs[k] === obsShown) || ((want.tile || want.held) && (mosaicPass(k) || modeOf(k) === "mosaic" || modeOf(k) === "mosaic_movie"))) mosaicOf(want.held ? { key: want.key, set: -1, k } : want, true);
+      // (want.held: a colour set held up while the next is taken, as on opening paused inside a pass; and a frame of a
+      // set still being taken shown on its own, where no earlier set is held because the camera took other frames
+      // since (viewOf cameBetween): the pass's mosaic so far, as with a held set; 255RI HRESCOLBC001, 2026-12-12)
+      const partial = !!s && !want.held && want.set < 0 && !want.movie && (same(kb) || same(framesOf(cam, body).ks[p + 1]));
+      if ((obsShown && catalog.obs[k] === obsShown) || ((want.tile || want.held || partial) && (mosaicPass(k) || modeOf(k) === "mosaic" || modeOf(k) === "mosaic_movie"))) mosaicOf(want.held || partial ? { key: want.key, set: -1, k } : want, true);
       const kp = catalog.km_per_px[k];
       if (!want.movie) { field("frame").innerHTML = pdsLinks(`${targetLabel(k)} · ${catalog.id[k]}`); rangeLine(k); }
       if (!want.movie) field("filter").innerHTML = filterHtml(k);
@@ -17839,7 +17842,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"43ae014c7f38";
+  const BUILD = /*BUILD*/"83c0f4ee4b5b";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
