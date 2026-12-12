@@ -65,7 +65,7 @@ reach = also give, fourth, how far the body reaches from its centre within the f
 drawn: _reach), None for a body of no known size; load_hdr's range test (grown) asks for it
 """
 def places(ids, reach=False):
-    if not ba.GEOMETRY_CACHE or not os.path.exists(ba.GEOMETRY_CACHE):
+    if ba.geometry_off():
         return {}
     db, out = ba._geometry_db(), {}
     shown = ba.shown_targets()
