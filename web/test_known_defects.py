@@ -26,6 +26,16 @@ def test_hal_stands_in_for_red():
     assert calibration.natural_mix("N", ["HAL", "GRN", "BL1"]) is None   # (the NAC's are night-side lightning searches)
 
 
+def test_cb1_stands_in_for_red_on_the_nac():
+    # (approach movies 2026-12-11: the NAC's CB1 / GRN / BL1 sets of Jupiter and Saturn drew lime-cream as false color)
+    assert np.allclose(calibration.natural_mix("N", ["CB1", "GRN", "BL1"]), calibration.natural_mix("N", ["RED", "GRN", "BL1"]))
+    assert calibration.natural_mix("W", ["CB1", "GRN", "BL1"]) is None   # (the WAC has no CB1)
+    assert calibration.natural_mix("N", ["CB1", "RED", "GRN"]) is None   # (a set with RED keeps it)
+    assert calibration.natural_mix("N", ["CB1", "GRN", "BL2"]) is None   # (CB1 / GRN / BL2 keeps the false balance: pink-salmon as natural)
+    assert calibration.color_mix("N", ["CB1", "GRN", "BL1"], "JUPITER") is not None
+    assert not isinstance(calibration.color_mix("N", ["CB1", "GRN", "BL1"], "JUPITER"), calibration.FalseMix)
+
+
 def test_flat_channel_placed_by_spice():
     rng = np.random.default_rng(4)
     yy, xx = np.mgrid[:400, :400]

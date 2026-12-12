@@ -26,6 +26,8 @@
   {"name": "masursky-still", "kind": "still", "frame": "N1327293041_1", "group": "plain", "watch": "asteroid Masursky, a few pixels"},
   {"name": "jupiter-portrait-composite", "kind": "composite", "frame": "N1356755399_1", "group": "plain", "watch": "Jupiter in natural colour"},
   {"name": "approach-composite", "kind": "composite", "frame": "N1455630732_1", "group": "plain", "watch": "Saturn on approach in colour"},
+  {"name": "jupiter-cb1-composite", "kind": "composite", "frame": "N1349183584_2", "group": "hard", "watch": "2000-10-03 Jupiter NAC CB1/GRN/BL1 set (C22JU 6ATM1X1000): natural colour, cream zones and tan belts, not lime-cream (CB1 as RED, approach movies 2026-12-11)", "checks": {"green_as_red": {}}},
+  {"name": "saturn-cb1-composite", "kind": "composite", "frame": "N1473219578_1", "group": "hard", "watch": "2004-09-07 Saturn NAC CB1/GRN/BL1 set (00ASA 2X2MOVIEA001): natural butterscotch, not lime-cream (CB1 as RED, approach movies 2026-12-11)", "checks": {"green_as_red": {}}},
   {"name": "phoebe-mosaic", "kind": "pass", "frame": "N1465677502_2", "group": "plain", "watch": "Phoebe close pass, no green or purple fringes (#396-#403)"},
   {"name": "titan04-composite", "kind": "composite", "frame": "W1481651010_2", "group": "plain", "watch": "Titan's haze limb in colour"},
   {"name": "saturn05-movie", "kind": "pass", "frame": "W1486379273_1", "group": "plain", "watch": "Saturn 3x3 movie, WAC; no doubled Saturn (odd_frame: frame014 drew a channel 102 px off before #525)", "checks": {"gray_colour": {}}},
