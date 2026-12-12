@@ -95,16 +95,18 @@ def body_dimmed(p, limit=DIMMED):
     return Result(round(level, 3), limit, level >= limit, f"main body's highlights at {level:.0%} of white", where=f)
 
 
-BLOWN = 0.05   # share of the biggest lit body flat white (every channel at the top) that fails body_blown
+BLOWN = 0.5   # share of the biggest lit body at white in some channel that fails body_blown
 
 
 @check("body_blown", kinds=("composite", "still"), default=("composite",),
-       about="the body that fills the picture drawn as a flat white disk (its own light left out of the white)")
+       about="the body that fills the picture blown to white or flat cream (its own light left out of the white)")
 def body_blown(p, limit=BLOWN):
-    """The share of the picture's biggest lit body at flat white (every channel 254 or more). Enceladus filling a WAC
-    frame whose label target, Saturn, is 5,085 px off it (120EN FP3SPMAP001, W1635842872_1): 714's neighbour rule took
-    Enceladus for a moon beside Saturn, left it out of the white, and drew it a blank white disk, 0.32 of it flat white;
-    0 on main and with the fix. A body the camera itself saturated reads here too: such an item sets its own limit."""
+    """The share of the picture's biggest lit body at white in some channel (254 or more). #714's neighbour rule left
+    the body the picture shows out of its own white twice: Enceladus filling a WAC frame whose label target, Saturn,
+    is 5,085 px off it (120EN FP3SPMAP001, W1635842872_1), drawn a blank white disk, 0.99; and Saturn, listed again by
+    the bodies table beside its target place, washed to flat cream in a 2014 WAC colour set (W1730569107_1), 0.77.
+    Today and with the fix 0 and 0.05. Half the body is the limit: a body the camera saturated over a third of
+    (saturn07-deck, 0.38) passes."""
     import cv2
     import numpy as np
     f = p.main()
@@ -120,5 +122,5 @@ def body_blown(p, limit=BLOWN):
     if n < 2:
         return Result(0.0, limit, True, "nothing lit", where=f)
     k = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))
-    share = float((rgb.min(axis=2)[lab == k] >= 254).mean())
-    return Result(round(share, 4), limit, share <= limit, f"{share:.1%} of the biggest lit body flat white", where=f)
+    share = float((lum[lab == k] >= 254).mean())
+    return Result(round(share, 4), limit, share <= limit, f"{share:.1%} of the biggest lit body at white", where=f)
