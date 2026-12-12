@@ -296,6 +296,36 @@ def test_pointing_jitter_judged_on_pairs_both_sides_match(tmp_path):
     assert r["pointing_jitter"]["verdict"] in ("pass", "fixed"), r["pointing_jitter"]
 
 
+def test_centre_landed(tmp_path):
+    """A picture reported centred whose body sits off the middle (PR 728: pushed off by twice its offset) fails; a
+    centred crescent (its light all inside its disk wherever the sun is) passes; a picture not reported centred, a
+    speck, or a body too big to fit are not judged."""
+    still = {"name": "s", "kind": "still", "frame": "N1", "group": "plain", "watch": ""}
+
+    def crescent(cx, cy, r=60):
+        a = disk(cx, cy, r)
+        yy, xx = np.mgrid[:256, :256]
+        a[..., :3][np.hypot(yy - cy, xx - cx + 0.6 * r) < r] = 0      # its night side dark: a crescent on the right
+        return a
+
+    def run(name, pic, centred=True, body="TITAN", r=240.0):
+        meta = {"kind": "still", "reports": {"still.webp": {"centred": centred, "ids": ["N1"]}},
+                "collected": {"centre_landed": {"disks": {"N1": [body, r]}}}}
+        return judge(str(tmp_path / name), still, {"still.webp": pic}, meta)["centre_landed"]
+
+    ok = run("ok", crescent(128, 128))                 # 256 px of a 1024 px frame: a 240 px radius is 60 px here
+    assert ok["ok"] and ok["value"] < 0.02, ok
+    off = run("off", crescent(88, 160))                # 51 px off the middle
+    assert not off["ok"] and off["value"] > off["limit"], off
+    assert run("asis", crescent(88, 160), centred=False)["value"] is None       # not centred: not judged
+    assert run("speck", crescent(88, 160, 2), r=8.0)["value"] is None            # a speck
+    assert run("big", crescent(88, 160), r=600.0)["value"] is None              # a body bigger than the picture
+    # Saturn's rings reach past its disk: judged on the ring system's reach
+    rings = disk(128, 128, 40)
+    rings[118:138, 30:226, :3] = 120
+    assert run("saturn", rings, body="SATURN", r=160.0)["ok"]
+
+
 if __name__ == "__main__":
     import pathlib
     n = 0
