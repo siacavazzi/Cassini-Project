@@ -6,7 +6,7 @@ geometry and the canvas ships with every report saying "centred". shown_place (7
 this checks the pictures themselves, whatever moved them.
 
   centre_landed   on each picture reported centred whose body fits on it, the share of its lit pixels lying outside
-                  the body's disk drawn about the canvas middle (SPICE's radius, RING_REACH times it for Saturn's rings,
+                  the body's disk drawn about the canvas middle (SPICE's radius, RING_REACH times it for Saturn's rings, HAZE_REACH for Titan's haze,
                   plus LANDED_MARGIN and the movie's own stabilizing shift). The worst picture's share. Limit 0.1.
 
 A crescent, a half-lit disk or a limb lies inside its disk wherever the sun is, so phase plays no part; a body moved
@@ -18,6 +18,8 @@ from bench_checks import Result, check, lit_mask
 LANDED_MARGIN = 8.0     # px on the picture: the pointing's own frame to frame error and the limb's blur
 LANDED_SLACK = 0.1      # of the radius: a haze or atmosphere over the limb (Titan's)
 RING_REACH = 2.35       # Saturn's disk radius to the A ring's outer edge
+HAZE_REACH = {"TITAN": 1.25}   # a body's haze lit past its solid limb: Titan's detached haze layers reach ~500 km
+                               # over 2,575 km (titan04-composite, 00BTI: its lit haze ring 1.1 to 1.2 radii out)
 SPECK = 6.0             # px across: smaller is a speck, judged by nothing here
 LIT_PIECE = 0.005       # of the lit area: smaller lit pieces (stars, cosmic rays, another moon's speck) are left out
 
@@ -66,7 +68,7 @@ def centre_landed(p, limit=0.1):
         h, w = rgba.shape[:2]
         view = rep.get("view") or [-512.0, -512.0, 1024.0, 1024.0]
         k = w / float(view[2])                         # picture px per full resolution frame px
-        reach = r * (RING_REACH if body == "SATURN" else 1.0) * k
+        reach = r * (RING_REACH if body == "SATURN" else HAZE_REACH.get(body, 1.0)) * k
         if 2 * r * k < SPECK or reach > min(h, w) / 2:
             continue
         shift = (rep.get("stabilized") or {}).get("shift") or [0.0, 0.0]
