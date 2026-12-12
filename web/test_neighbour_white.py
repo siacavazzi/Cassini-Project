@@ -56,4 +56,7 @@ assert d is not None and d[200, 200] and not d[512, 512] and not d[512, 1000], "
 # the body filling it is never left out
 corner = Lbl("SATURN", [("SATURN", -3000.0, -3000.0, 4000.0, 0), ("TITAN", 600.0, 600.0, 500.0, 0)])
 assert ci.neighbour_disks([corner], (1024, 1024)) is None, "the body filling the frame was left out"
+# a body listed twice (its target place, and the bodies table's a little off) is not its own neighbour
+twice = Lbl("SATURN", [("SATURN", 512.0, 900.0, 1200.0, 0), ("SATURN", 520.0, 905.0, 1180.0, 0)])
+assert ci.neighbour_disks([twice], (1024, 1024)) is None, "Saturn left out of its own white"
 print("ok")
