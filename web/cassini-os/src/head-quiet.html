@@ -2809,6 +2809,16 @@ function targetLabel(k) {
         csAgain = setTimeout(() => { if (!state.playing && want && shown && shownKey === want.key && colourPic(shown)) { shownKey = null; pump(); } }, 400);
       }, () => {});
     };
+    // whether the camera took a frame of neither set q nor set si after q's last frame and up to frame k (viewOf's
+    // held colour set: such a frame went up on its own, and q is no longer the picture before)
+    function cameBetween(q, si, k) {
+      const f = framesOf(q.cam), after = Math.max(...q.frames.map(x => catalog.et[x]));
+      for (let i = lastOfCam(q.cam, catalog.et[k]); i >= 0 && f.et[i] > after; i--) {
+        const x = f.ks[i];
+        if (x !== k && catalog.setOf[x] !== si) return true;
+      }
+      return false;
+    }
     function viewOf(k, et, sz) {
       // the processing level: Raw, the archive frame; Processed, the frame through the pipeline on its own; Color,
       // the frame's color set when it is taken, else the processed frame; Full, all that follows
@@ -2853,10 +2863,13 @@ function targetLabel(k) {
         if (s.ready <= et && !failed.has(si)) return { key: colorUrl(s, sz), set: si, k };
         // while the next set of a colour movie is being taken (the camera cycling through its filters), the
         // camera's last finished set of the same observation stays up, so the movie stays in colour
+        // (only while nothing else of the camera came between: a frame outside both sets taken after that set, such
+        // as a methane frame or another tile of a mosaic grid, went up already, and the older set brought back over it
+        // showed another place, an hour old, under the new frame's caption; Jupiter 2001-01-25 C24JU 2X2ATM008, 2026-12-12)
         for (let j = si - 1; j >= 0; j--) {
           const q = catalog.sets[j];
           if (q.cam !== s.cam) continue;
-          if (q.obs === s.obs && q.target === s.target && q.ready <= et && !failed.has(j)) return { key: colorUrl(q, sz), set: j, k: q.use[q.use.length - 1], held: true };
+          if (q.obs === s.obs && q.target === s.target && q.ready <= et && !failed.has(j) && !cameBetween(q, si, k)) return { key: colorUrl(q, sz), set: j, k: q.use[q.use.length - 1], held: true };
           break;
         }
       }
