@@ -123,11 +123,45 @@ def usgs_neighbours_frames():
         return {line.strip() for line in f if line.strip()}
 
 
+"""
+Jupiter and the Galilean moons for the rest of the cruise (spice_extra/jupiter/README.md). The mission kernels have
+Jupiter's own body (599) only to 2001-066T11:58:56, where co_1999312_01066_o_cru_v1.bsp ends: the next cruise SPK has
+Jupiter's barycentre but not Jupiter, so every Jupiter frame after that failed find_target (SPICE(SPKINSUFFDATA)) and
+was published as taken, uncentred, and the sky frames of those months could not be told whether Jupiter is in them
+(Sam 2026-12-12: 1,335 Jupiter frames, 2001-03-07 to 04-29; two 2004-05-14 Jupiter calibration frames too). JUPITER_SPK,
+cut from NAIF's jup365.bsp, covers only those times, so no frame the mission kernels placed changes. CASSINI_JUPITER_SPK=0 leaves it out.
+"""
+JUPITER_DIR = os.environ.get("CASSINI_JUPITER_DIR") or \
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "spice_extra", "jupiter")
+JUPITER_SPK = "Jupiter_2001_spk.bsp"
+JUPITER_TAG = "jupiter-2001"   # + the SPK's own content hash (pointing_tags)
+_jupiter_frames = None
+
+
+def jupiter_spk_on():
+    return os.environ.get("CASSINI_JUPITER_SPK", "1").lower() not in ("0", "false", "no") and \
+        os.path.exists(os.path.join(JUPITER_DIR, JUPITER_SPK))
+
+
+def jupiter_frames():
+    """Frame ids inside JUPITER_SPK's span (its frames.lis): worked out again once with it loaded (pointing_tag)."""
+    global _jupiter_frames
+    if _jupiter_frames is None:
+        _jupiter_frames = set()
+        path = os.path.join(JUPITER_DIR, "frames.lis")
+        if jupiter_spk_on() and os.path.exists(path):
+            with open(path) as f:
+                _jupiter_frames = {line.strip() for line in f if line.strip()}
+    return _jupiter_frames
+
+
 def extra_kernels():
     iss = [os.path.join(ISS_NEIGHBOURS_DIR, ISS_NEIGHBOURS_CK)] if iss_neighbours_on() else []
+    jup = [os.path.join(JUPITER_DIR, JUPITER_SPK)] if jupiter_spk_on() else []
     if not usgs_titan_on():
-        return iss
-    return iss + [os.path.join(USGS_TITAN_DIR, k) for k in USGS_TITAN_KERNELS if os.path.exists(os.path.join(USGS_TITAN_DIR, k))]
+        return iss + jup
+    return iss + jup + [os.path.join(USGS_TITAN_DIR, k) for k in USGS_TITAN_KERNELS
+                        if os.path.exists(os.path.join(USGS_TITAN_DIR, k))]
 
 
 _tags = None
@@ -156,18 +190,23 @@ def pointing_tags():
     global _tags
     if _tags is None:
         _tags = (_content_tag(USGS_TITAN_TAG, [os.path.join(USGS_TITAN_DIR, k) for k in USGS_TITAN_KERNELS]),
-                 _content_tag(ISS_NEIGHBOURS_TAG, [os.path.join(ISS_NEIGHBOURS_DIR, ISS_NEIGHBOURS_CK)]))
+                 _content_tag(ISS_NEIGHBOURS_TAG, [os.path.join(ISS_NEIGHBOURS_DIR, ISS_NEIGHBOURS_CK)]),
+                 _content_tag(JUPITER_TAG, [os.path.join(JUPITER_DIR, JUPITER_SPK)]))
     return _tags
 
 
 def pointing_tag(frame):
-    """The tag a geometry cache answer for frame is kept with when extra pointing kernels give its pointing
-    (pointing_tags), or None for the mission kernels' own."""
+    """The tag a geometry cache answer for frame is kept with when extra kernels give its pointing or its target's
+    place (pointing_tags), or None for the mission kernels' own. A frame of the Jupiter SPK's span (jupiter_frames)
+    takes its tag too, after its pointing's (+), so it is worked out again when either changes."""
+    tag = None
     if frame in usgs_titan_frames():
-        return pointing_tags()[0]
-    if frame in iss_neighbours_frames():
-        return pointing_tags()[1]
-    return None
+        tag = pointing_tags()[0]
+    elif frame in iss_neighbours_frames():
+        tag = pointing_tags()[1]
+    if frame in jupiter_frames():
+        tag = pointing_tags()[2] if tag is None else f"{tag}+{pointing_tags()[2]}"
+    return tag
 
 
 """
@@ -688,11 +727,10 @@ def build_geometry_cache(years=None, target=None, usgs_only=False, frames=None):
         frame for frame, error in cached if error and UNKNOWN_NAME in error}
     # frames the USGS Titan kernels cover that were worked out before they were added
     # and the frames the ISS neighbours CK covers: each worked out again until kept with its kernels' tag
+    # and the frames of the Jupiter SPK's span: each worked out again until kept with its kernels' tag (pointing_tag)
     usgs = usgs_titan_frames()
-    retry |= usgs - {frame for frame, in _geometry_db().execute("SELECT frame FROM pointing WHERE kernels = ?",
-                                                               (pointing_tags()[0],))}
-    retry |= iss_neighbours_frames() - {frame for frame, in _geometry_db().execute(
-        "SELECT frame FROM pointing WHERE kernels = ?", (pointing_tags()[1],))}
+    stored = dict(_geometry_db().execute("SELECT frame, kernels FROM pointing"))
+    retry |= {f for f in usgs | iss_neighbours_frames() | jupiter_frames() if stored.get(f) != pointing_tag(f)}
     if usgs_only:
         index = index[index["frame"].isin(usgs)]
     if frames is not None:
@@ -803,7 +841,7 @@ def stale_frames():
     db = _geometry_db()
     stored = dict(db.execute("SELECT frame, kernels FROM pointing"))
     placed = {f for f, in db.execute("SELECT frame FROM target WHERE version = ?", (GEOMETRY_VERSION,))}   # (rows held)
-    tagged = usgs_titan_frames() | iss_neighbours_frames()
+    tagged = usgs_titan_frames() | iss_neighbours_frames() | jupiter_frames()
     out = [f for f in tagged if f in placed and stored.get(f) != pointing_tag(f)]
     out += [f for f, k in stored.items() if f not in tagged and k is not None and f in placed]
     return sorted(set(out))
