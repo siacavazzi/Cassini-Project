@@ -87,10 +87,11 @@ def despike(x):
 
 
 def index(t, e4, p7):
-    e = despike(np.clip(e4, 0, None) * WIDTH["E4"])
-    p = despike(np.clip(p7, 0, None) * WIDTH["P7"])
+    """R per minute (nan: no reading in either channel, or a glitch in one)"""
+    e0, p0 = np.clip(e4, 0, None) * WIDTH["E4"], np.clip(p7, 0, None) * WIDTH["P7"]
+    e, p = despike(e0), despike(p0)
     r = np.nan_to_num(e) + np.nan_to_num(p)
-    r[np.isnan(e) & np.isnan(p)] = np.nan
+    r[(np.isnan(e) & np.isnan(p)) | (np.isnan(e) & ~np.isnan(e0)) | (np.isnan(p) & ~np.isnan(p0))] = np.nan
     return r
 
 
