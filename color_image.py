@@ -961,26 +961,38 @@ def _frame_bodies(lbl):
 
 
 NEIGHBOUR_GROW = 4   # px (full resolution) round a neighbour body's disk also left out of the white (its glare)
+NEIGHBOUR_AREA_GRID = 128   # px: the grid each body's share of the frame is measured on (neighbour_disks)
 
 
 def neighbour_disks(lbls, shape):
     """Where the white of a picture of shape is not taken from (calibration._balanced_scale's not_white): the disks of
     the other bodies SPICE puts on the frame (_frame_bodies, of every frame of the set, so a moon that moved between
     the filters is left out where each saw it) that are smaller than the body the frame shows. A bigger one (Saturn
-    behind a small moon) is the scene and keeps its share of the white. None when there is no such body or no
-    geometry for the frame."""
+    behind a small moon) is the scene and keeps its share of the white. The body the frame shows is its target when
+    the target is on the frame, else the body covering most of it; and the body covering most of the frame is never
+    left out (NEIGHBOUR_AREA_GRID: each disk's share of the frame). Enceladus filling a WAC frame whose target, Saturn,
+    is 5,085 px off it (120EN FP3SPMAP001, W1635842872_1) was taken for a neighbour of Saturn, left out of its own
+    white and drawn a flat white disk. A body is never its own neighbour: the bodies table lists the archive's target
+    again where the frame shows another body (bootleg_autonav.shown_targets), with a slightly different place and
+    radius, and Saturn left out of its own white washed 2017 Saturn WAC colour sets to flat cream (W1730569107_1).
+    None when there is no such body or no geometry for the frame."""
     try:
         out = None
+        grid = (NEIGHBOUR_AREA_GRID, NEIGHBOUR_AREA_GRID)
         for lbl in lbls:
             bodies = _frame_bodies(lbl)
             if not bodies or len(bodies) < 2:
                 continue
-            shown = bodies[0]
-            if shown[0] != str(lbl.info.get("TARGET_NAME", "")).replace('"', "").strip():
+            if bodies[0][0] != str(lbl.info.get("TARGET_NAME", "")).replace('"', "").strip():
                 continue   # (the frame's own body too small for _frame_bodies' list: nothing to measure it against)
-            for name, x, y, r, _ in bodies[1:]:
-                if r >= shown[3]:
-                    continue
+            seen = [float(_disk(grid, x, y, r).mean()) for _, x, y, r, _ in bodies]
+            top = int(np.argmax(seen))
+            if seen[top] <= 0:
+                continue
+            shown = 0 if seen[0] > 0 else top
+            for k, (name, x, y, r, _) in enumerate(bodies):
+                if k in (shown, top) or name in (bodies[shown][0], bodies[top][0]) or r >= bodies[shown][3]:
+                    continue   # (a body listed twice, its target place and the bodies table's, is no neighbour of itself)
                 d = _disk(shape, x, y, r + NEIGHBOUR_GROW) > 0
                 if d.any():
                     out = d if out is None else out | d
