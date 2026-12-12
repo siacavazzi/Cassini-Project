@@ -866,7 +866,7 @@ def one(u, tags=None, cache=None, resolve_fn=None, target=None, ledger=None, ver
             # (--add from a cache that lacks a picture an earlier publish put there, made by a phase this cache has
             # not run: the target still holds it under the same tag, so the manifest's page still finds it. 12-01:
             # 70,341 raw-placed and thumb pictures reported missing on a fresh clone)
-            rec.update(outcome="held", objects=1, role="whole", reason=KEPT)
+            rec.update(outcome="held", objects=1, role="whole", reason=KEPT, route=ans["route"], unit=u.get("pass"))
             src = ledger.source(rec["key"])
             if quick and (had is not None or (src and cache and os.path.exists(os.path.join(cache, src)))):
                 rec["_again"] = True   # (the file an earlier run read it from is still in the cache)
@@ -1000,6 +1000,29 @@ def settle(recs, ledger, code=None):
 SLOW = 60   # s: a resolve (or a unit) slower than this is named on stderr
 QUICK = 1.0   # s: a none that came within this is asked again (ask_again); a slower one did work to get there
 KEPT = "kept from an earlier publish"   # the reason of a URL the cache answers none for and the target holds
+# (a KEPT URL is one the cache this run read cannot answer, so the site goes on serving whatever an earlier publish put
+# there, which may be a picture the current code no longer makes, or makes under another name. 12-12: a whole-mission
+# check of the live keys found 15,944 size-128 movie frames an earlier publish put in an untagged folder, and 57,008
+# rolling pictures of 211 mosaic movies a rename left undrawn, all of which a publish would have kept silently. Each
+# is now counted, listed in published.json and named on stderr, and a run that keeps any outside its allowance
+# (--keep-held ROUTES, --keep-held-max N) writes no manifest: kept_failure)
+KEPT_LISTED = 200   # kept URLs listed in published.json (all are counted)
+
+
+def kept_failure(recs, routes=(), most=0):
+    """The run's URLs held only because an earlier publish put them in the target (reason KEPT): (report, failed).
+    routes: the routes whose keeping is intended (an --add run from a cache that has not run every phase: 12-01's
+    raw-placed and thumb pictures); most: how many others are tolerated. report = {count, allowed, by_route, by_unit,
+    listed}; failed when the others are more than most."""
+    kept = [r for r in recs if r.get("reason") == KEPT]
+    others = [r for r in kept if r.get("route") not in set(routes)]
+    by_route = collections.Counter(r.get("route") or "?" for r in kept)
+    by_unit = collections.Counter(str(r.get("unit") or r.get("family")) for r in others)
+    report = {"count": len(kept), "allowed": len(kept) - len(others), "unallowed": len(others),
+              "routes_allowed": sorted(routes), "most": most, "by_route": dict(by_route.most_common()),
+              "by_unit": dict(by_unit.most_common(50)),
+              "listed": [{k: r.get(k) for k in ("url", "key", "route", "unit", "family", "year")} for r in others[:KEPT_LISTED]]}
+    return report, len(others) > most
 # one URL in this many that the ledger knows is looked up all the same (one(), _picked): a check that the ledger's
 # answers are still what the cache gives (0: none)
 CHECK = int(os.environ.get("CASSINI_PUBLISH_CHECK", "100"))
@@ -1167,6 +1190,11 @@ def main(argv=None):
                     "counted from the ledger: no lookup, read or hash)")
     ap.add_argument("--uploads", type=int, default=None, help="upload threads per process (default 16 for R2, 0 for a "
                     "mirror: puts run in the process itself)")
+    ap.add_argument("--keep-held", default="", help="routes (comma separated) whose URLs the cache cannot answer may be "
+                    "kept from an earlier publish (an --add run from a cache that has not run every phase); any other "
+                    "such URL is a failure (kept_failure)")
+    ap.add_argument("--keep-held-max", type=int, default=0, help="how many URLs outside --keep-held may be kept from "
+                    "an earlier publish before the run writes no manifest (default 0)")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--limit", type=int, default=0, help="at most this many units per family (a quick look)")
     args = ap.parse_args(argv)
@@ -1253,7 +1281,19 @@ def main(argv=None):
                   known=sum(1 for r in recs if r.get("known")), checked=checked, drift=drift[:200],
                   asked_again=dict(asked, changed=asked["changed"][:200], changed_count=len(asked["changed"])),
                   code=args.code)
-    if args.no_manifest:
+    held, held_failed = kept_failure(recs, [r for r in args.keep_held.split(",") if r], args.keep_held_max)
+    report["kept"] = held
+    if held["count"]:
+        print(f"{'PUBLISH FAILURE' if held_failed else 'note'}: {held['count']} URLs the cache cannot answer were kept "
+              f"from an earlier publish ({held['allowed']} on routes allowed by --keep-held, {held['unallowed']} "
+              f"others, {held['most']} tolerated): by route {held['by_route']}; first passes "
+              f"{dict(list(held['by_unit'].items())[:5])}; listed under \"kept\" in published.json", file=sys.stderr,
+              flush=True)
+    if held_failed:
+        # (the objects this run put in the target stay, unserved; no manifest names them, so the site does not switch)
+        report["manifest_key"] = None
+        report["failed"] = "kept from an earlier publish: " + str(held["unallowed"])
+    elif args.no_manifest:
         report["manifest_key"] = None
     elif not args.dry_run:
         store(target, None, [(man_key, json.dumps(man, indent=1).encode(), "application/json", {}, "manifest")])
@@ -1266,6 +1306,11 @@ def main(argv=None):
           f"looked up again ({checked} more looked up as a check, {len(drift)} of them answered otherwise); "
           f"{asked['urls']} asked again, {len(asked['changed'])} of them answered otherwise the second time", flush=True)
     print(f"published.json: {os.path.join(state, 'published.json')}")
+    if held_failed:
+        print(f"no manifest written: {held['unallowed']} URLs the cache cannot answer would have gone on serving an "
+              "earlier publish's pictures. Draw them, or name their routes with --keep-held (or raise --keep-held-max) "
+              "if keeping them is meant", file=sys.stderr)
+        return 2
     if args.no_manifest:
         print("no manifest written (--no-manifest): write it with --manifest-only")
         return 0
@@ -1319,6 +1364,8 @@ def manifest_only(args, cache, state, target_spec, publish_id, commit, versions,
         raise SystemExit(f"no published.json in {state}: run the publish first")
     if last.get("partial") or last.get("dry_run"):
         raise SystemExit(f"the last run in {state} did not finish (partial or dry run): no manifest for it")
+    if last.get("failed"):
+        raise SystemExit(f"the last run in {state} failed ({last['failed']}): no manifest for it")
     if last.get("target") != target_spec or last.get("cache") != cache:
         raise SystemExit(f"the last run in {state} published {last.get('cache')} to {last.get('target')}, not this")
     spans = [tuple(s) for s in last["spans"]] if last.get("spans") else None

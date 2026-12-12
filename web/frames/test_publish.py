@@ -1182,6 +1182,43 @@ def test_need_geometry(tmp):
     check(bool(others) and stops(others, {}) is None, f"need_geometry: {', '.join(others)} need none")
 
 
+def test_kept_failure(tmp):
+    """A URL the cache cannot answer that the target holds from an earlier publish (KEPT) is counted, listed and,
+    outside the routes allowed, fails the run: no manifest (12-12: 15,944 size-128 movie frames and 57,008 renamed
+    rolling pictures would have gone on serving old pictures silently)."""
+    def rec(route, unit, reason=publish.KEPT, outcome="held"):
+        return {"url": f"/frames/{route}/{unit}", "key": f"k/{route}/{unit}", "route": route, "unit": unit,
+                "family": "pass", "year": 2010, "outcome": outcome, "reason": reason, "bytes": 0}
+    recs = [rec("movie", "p1"), rec("movie", "p1"), rec("rolling", "p2"), rec("thumb", "p3"),
+            rec("movie", "p4", reason=None, outcome="published")]
+    report, failed = publish.kept_failure(recs)
+    check(failed and report["count"] == 4 and report["unallowed"] == 4 and report["by_route"] == {"movie": 2, "rolling": 1, "thumb": 1}
+          and report["by_unit"]["p1"] == 2 and len(report["listed"]) == 4,
+          "kept URLs are counted by route and pass, listed, and fail the run by default")
+    report, failed = publish.kept_failure(recs, ["thumb"], most=2)
+    check(failed and report["allowed"] == 1 and report["unallowed"] == 3,
+          "three outside the allowed route with two tolerated: still failed")
+    report, failed = publish.kept_failure(recs, ["thumb", "movie"], most=1)
+    check(not failed and report["allowed"] == 3 and report["unallowed"] == 1,
+          "routes allowed by --keep-held and a tolerated count pass")
+    check(publish.kept_failure([rec("movie", "p4", reason=None, outcome="published")]) == (
+        {"count": 0, "allowed": 0, "unallowed": 0, "routes_allowed": [], "most": 0, "by_route": {}, "by_unit": {},
+         "listed": []}, False), "a run that keeps nothing passes")
+    # a failed run's objects get no manifest later either
+    state = os.path.join(tmp, "kept-state")
+    os.makedirs(state, exist_ok=True)
+    publish.write_json(os.path.join(state, "published.json"), {"partial": False, "dry_run": False,
+                                                                 "failed": "kept from an earlier publish: 3"})
+
+    class A:
+        pass
+    try:
+        publish.manifest_only(A(), tmp, state, "dir:" + tmp, "20261212T000000Z-abc", "abc", {}, {})
+        check(False, "manifest-only after a failed run refuses")
+    except SystemExit as e:
+        check("failed" in str(e), "manifest-only after a run that failed on kept URLs writes no manifest")
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="test-publish-")
     try:
@@ -1200,6 +1237,7 @@ def main():
         test_stretches(tmp)
         test_revisions(tmp)
         test_need_geometry(tmp)
+        test_kept_failure(tmp)
         cache, mirror = os.environ.get("CASSINI_PUBLISH_CACHE"), os.environ.get("CASSINI_PUBLISH_MIRROR")
         if cache and mirror:
             test_mirror_of_cache(os.path.abspath(cache), os.path.abspath(mirror), os.environ.get("CASSINI_PUBLISH_SERVER"))
