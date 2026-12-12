@@ -1,0 +1,37 @@
+frames in both 439111 only 8981 0 only 8983 0
+observation-cameras whose pass kind/size changed: 35
+CIRS_C24JU_TMP2IN601_PRIME N {((None, 70), ('movie', 70)): 70}
+CIRS_C24JU_TMP2IN603_PRIME N {((None, 72), ('movie', 72)): 72}
+CIRS_C24JU_TMP2IN605_PRIME N {((None, 17), ('movie', 17)): 17, ((None, 15), ('movie', 15)): 15}
+CIRS_C24JU_TMP2IN606_PRIME N {((None, 54), ('movie', 54)): 54}
+CIRS_C24JU_TMP2IN607_PRIME N {((None, 54), ('movie', 54)): 54}
+CIRS_C24JU_TMP2IN609_PRIME N {((None, 17), ('movie', 30)): 17, ((None, 13), ('movie', 30)): 13}
+CIRS_C24JU_TMP2IN611_PRIME N {((None, 25), ('movie', 33)): 25, ((None, 8), ('movie', 33)): 8}
+CIRS_C25JU_BORESIGHT_PRIME W {((None, 77), ('movie', 77)): 77, ((None, 62), ('movie', 62)): 62}
+CIRS_C25JU_TEMPL101_PRIME N {((None, 104), ('movie', 104)): 104}
+CIRS_C25JU_TEMPL101_PRIME W {((None, 14), ('movie', 14)): 14}
+CIRS_C25JU_TEMPL103_PRIME N {((None, 70), ('movie', 99)): 70, ((None, 29), ('movie', 99)): 29}
+CIRS_C25JU_TEMPL103_PRIME W {((None, 14), ('movie', 14)): 14}
+CIRS_C25JU_TEMPL105_PRIME N {((None, 24), ('movie', 46)): 24, ((None, 22), ('movie', 46)): 22}
+CIRS_C25JU_TEMPL106_PRIME N {((None, 54), ('movie', 54)): 54}
+CIRS_C25JU_TEMPL107_PRIME N {((None, 54), ('movie', 54)): 54}
+CIRS_C25JU_TEMPL109_PRIME N {((None, 18), ('movie', 18)): 18}
+CIRS_C25JU_TEMPL111_PRIME N {((None, 18), ('movie', 18)): 18}
+CIRS_C25JU_TEMPL201_PRIME N {((None, 104), ('movie', 104)): 104}
+CIRS_C25JU_TEMPL201_PRIME W {((None, 14), ('movie', 14)): 14}
+CIRS_C25JU_TEMPL203_PRIME N {((None, 104), ('movie', 104)): 104}
+CIRS_C25JU_TEMPL203_PRIME W {((None, 14), ('movie', 14)): 14}
+CIRS_C25JU_TEMPL205_PRIME N {((None, 52), ('movie', 52)): 52}
+CIRS_C25JU_TEMPL206_PRIME N {((None, 54), ('movie', 54)): 54}
+CIRS_C25JU_TEMPL207_PRIME N {((None, 54), ('movie', 54)): 54}
+CIRS_C25JU_TEMPL209_PRIME N {((None, 18), ('movie', 18)): 18}
+CIRS_C25JU_TEMPL211_PRIME N {((None, 8), ('movie', 10)): 8, ((None, 3), ('movie', 3)): 3, ((None, 2), ('movie', 10)): 2}
+IOSIC_063RI_TEMPU07LP001_SI W {(('movie', 16), ('mosaic', 16)): 16}
+IOSIC_107RI_TDIFN45HP001_SI W {(('movie', 2), ('mosaic', 14)): 2, (('mosaic', 12), ('mosaic', 14)): 12}
+ISS_007RI_AZSCNLOPH001_PRIME N {(('mosaic', 7), ('movie', 7)): 7}
+ISS_132RI_PROPELLR001_PRIME N {((None, 1), ('movie', 7)): 5, (('mosaic', 2), ('movie', 7)): 2}
+ISS_227RI_PROPRETRG001_PRIME N {(('mosaic', 14), ('movie', 14)): 14}
+ISS_260RI_URHRSPEC001_UVIS N {(('mosaic', 23), ('movie', 23)): 23}
+ISS_262RI_CPLTSTRKF001_PRIME N {(('mosaic', 5), (None, 5)): 10, ((None, 1), (None, 5)): 3, (('mosaic', 2), (None, 5)): 2}
+ISS_282RI_HIRESAFRG001_PRIME N {(('mosaic', 6), ('movie', 54)): 6, (('mosaic', 24), ('movie', 54)): 48}
+ISS_283RI_HIRESAFRG001_PRIME N {(('mosaic', 24), ('movie', 24)): 24}
