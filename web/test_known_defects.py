@@ -31,6 +31,7 @@ def test_cb1_stands_in_for_red_on_the_nac():
     assert np.allclose(calibration.natural_mix("N", ["CB1", "GRN", "BL1"]), calibration.natural_mix("N", ["RED", "GRN", "BL1"]))
     assert calibration.natural_mix("W", ["CB1", "GRN", "BL1"]) is None   # (the WAC has no CB1)
     assert calibration.natural_mix("N", ["CB1", "RED", "GRN"]) is None   # (a set with RED keeps it)
+    assert calibration.natural_mix("N", ["CB1", "GRN", "BL2"]) is None   # (CB1 / GRN / BL2 keeps the false balance: pink-salmon as natural)
     assert calibration.color_mix("N", ["CB1", "GRN", "BL1"], "JUPITER") is not None
     assert not isinstance(calibration.color_mix("N", ["CB1", "GRN", "BL1"], "JUPITER"), calibration.FalseMix)
 

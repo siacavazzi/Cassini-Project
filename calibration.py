@@ -1554,7 +1554,9 @@ RED_STANDINS = {"W": ("HAL",), "N": ("CB1",)}
 # (2004 approach, 611 sets; 1,114 in all): balanced as false color their green came out as bright as their red, a
 # lime-cream Jupiter beside the WAC's natural RED / GRN / BL1 set of the same hour (approach movies, 2026-12-11).
 # Taken as RED as it is (no gain: a body's I/F at 603-635 nm is its I/F in RED's passband to within the bodies'
-# own colour slope there), as HAL is.
+# own colour slope there), as HAL is. Only beside BL1: the NAC's CB1 / GRN / BL2 sets (723, Saturn 2004-2017, many of
+# them polarizer sequences) drew pink-salmon through the BL2 matrix, further from the WAC's set of the same hour than
+# their false-color balance (Fable blind, 2026-12-12: today's balance better in 6 of 7), so they keep it, in colour.
 
 
 def natural_mix(camera, bands):
@@ -1562,6 +1564,8 @@ def natural_mix(camera, bands):
     wac = not (camera.startswith("N") or camera == "ISSNA")
     if len(bands) != 3 or (bands[0] != "RED" and bands[0] not in RED_STANDINS["W" if wac else "N"]) or bands[1] != "GRN" \
             or bands[2] not in ("BL1", "BL2", "VIO"):
+        return None
+    if not wac and bands[0] == "CB1" and bands[2] != "BL1":   # CB1 stands in beside BL1 only (above)
         return None
     if _matrices is None:
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "color_matrices.json")) as f:
