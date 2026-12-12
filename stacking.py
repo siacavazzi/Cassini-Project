@@ -22,6 +22,7 @@ import cv2
 import numpy as np
 import pandas as pd
 import calibration as cal
+import failures
 import data_source as ds
 import label_handler as lh
 import image_correction as ic
@@ -65,7 +66,7 @@ reach = also give, fourth, how far the body reaches from its centre within the f
 drawn: _reach), None for a body of no known size; load_hdr's range test (grown) asks for it
 """
 def places(ids, reach=False):
-    if not ba.GEOMETRY_CACHE or not os.path.exists(ba.GEOMETRY_CACHE):
+    if ba.geometry_off():
         return {}
     db, out = ba._geometry_db(), {}
     shown = ba.shown_targets()
@@ -341,6 +342,7 @@ def load_stacked(path, window=120, max_frames=5, count=False, valid=False, deep=
                 deep_frame = cal.depth_image(repeat_codes, repeat_lbl.info, scale)
         except Exception as e:
             print(f"Skipping repeat {repeat}: {e}")
+            failures.record("repeat", e, [frame_id(str(repeat))], "the frame without this repeat merged in")
             continue
         if frame is not None:
             frames.append(frame)
@@ -644,6 +646,7 @@ def load_hdr(path, window=120, max_frames=8, valid=False, clipped=False, note=No
                 iof = cal.calibrate(codes, info, cal.depth_image(codes, info))
         except Exception as e:
             print(f"Skipping repeat {p}: {e}")
+            failures.record("repeat", e, [frame_id(str(p))], "the frame without this repeat merged in")
             continue
         if iof is None:
             if p == path:

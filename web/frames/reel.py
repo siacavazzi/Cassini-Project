@@ -307,7 +307,7 @@ def north_angles(ids):
     cv2.getRotationMatrix2D takes it: bootleg_autonav.find_target's angle), from the geometry cache: {id: angle}.
     Frames that are not cached, or that SPICE could not place, are left out."""
     import bootleg_autonav as ba
-    if not ba.GEOMETRY_CACHE or not os.path.exists(ba.GEOMETRY_CACHE):
+    if ba.geometry_off():
         return {}
     db, out = ba._geometry_db(), {}
     for k in range(0, len(ids), 900):
@@ -324,7 +324,7 @@ def turns(ids):
     processed_frame turns the frame by; the camera's twist about its axis changes during a pass when the spacecraft
     rolls). Frames that are not cached, or that SPICE could not place, are left out."""
     import bootleg_autonav as ba
-    if not ba.GEOMETRY_CACHE or not os.path.exists(ba.GEOMETRY_CACHE):
+    if ba.geometry_off():
         return {}
     db, out = ba._geometry_db(), {}
     for k in range(0, len(ids), 900):

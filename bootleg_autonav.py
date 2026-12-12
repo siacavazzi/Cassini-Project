@@ -37,9 +37,26 @@ def date_to_clock(start,end):
     return [start, end]
     
 """
+One lock for everything that touches CSPICE's state in a process with threads (the frame server, a build's
+--threads): kernels loaded or cleared, and any SPICE call made with them. CSPICE is not thread safe. Before 2026-12-12
+color_image (spice_lock) and obs_mosaic (_spice_lock) each held a lock of their own, so a request loading a year's
+kernels under one could kclear() them under another's spkpos: the 8981 frame server aborted inside CSPICE (SIGABRT,
+a range check) at 01:17Z on 12-12 while loading kernels, after running two days. Both are this lock now, and
+load_kernels / unload_kernels take it themselves, so a caller that forgets it can at least not load or clear kernels
+under another thread. Re-entrant: the pipeline nests SPICE steps.
+"""
+SPICE_LOCK = threading.RLock()
+
+
+"""
 Loads all SPICE kernels from start_year to end_year
 """
 def load_kernels(start_year, end_year):
+    with SPICE_LOCK:
+        _load_kernels(start_year, end_year)
+
+
+def _load_kernels(start_year, end_year):
     try:
         data = ds.listdir(Kernel_index_path)
     except (FileNotFoundError, KeyError) as e:
@@ -265,9 +282,10 @@ def extract_kernels(year):
 Unloads all SPICE kernels
 """
 def unload_kernels():
-    print("Unloading all kernels...")
-    sp.kclear()
-    ds.clear_spice_cache()
+    with SPICE_LOCK:
+        print("Unloading all kernels...")
+        sp.kclear()
+        ds.clear_spice_cache()
 
 # NAIF frame names of the two ISS cameras (cas_v4x.tf). These include the in-flight
 # boresight and twist calibration, so no hard coded camera vectors are needed.
@@ -472,6 +490,62 @@ surface reprojection (reproject.py) still needs its year loaded; the batch pipel
 GEOMETRY_CACHE = os.environ.get("CASSINI_GEOMETRY_CACHE")
 # bumped whenever find_target's answer changes, so older answers are not used
 GEOMETRY_VERSION = 1
+
+
+class GeometryMissing(BaseException):
+    """The geometry cache a build or server was told to use is not there, or holds far too few frames (Sam 2026-12-12,
+    the silent-failure audit: a frame server started without CASSINI_GEOMETRY_CACHE, or pointed at a path that does
+    not exist, answered every centred picture "SPICE has no place for the frame", and the page and film export fell
+    back to uncentred and raw gray pictures with no error, twice in one night). A BaseException, as
+    data_source.KernelsMissing is, so none of the pipeline's "except Exception: carry on without SPICE" fallbacks
+    swallow it: the work stops with this message."""
+
+
+# the share of Image_index.csv's frames the geometry cache must hold at GEOMETRY_VERSION for a build or server to use
+# it (the 2026-12 caches hold 443,113 of 443,144: a cache half filled, or a fresh file sqlite made at a mistyped path,
+# is far under)
+GEOMETRY_FULL = 0.95
+
+
+def geometry_off():
+    """True when no geometry cache is set (a script or test working SPICE out itself); False when the one set is there.
+    A cache that is set but missing raises GeometryMissing: read as no cache, every frame came out unplaced."""
+    if not GEOMETRY_CACHE:
+        return True
+    if not os.path.exists(GEOMETRY_CACHE):
+        raise GeometryMissing(f"CASSINI_GEOMETRY_CACHE={GEOMETRY_CACHE!r} does not exist: no picture can be placed")
+    return False
+
+
+def check_geometry(what="this build"):
+    """Stops (GeometryMissing) unless the geometry cache is set, exists and holds a place or a stored answer for at
+    least GEOMETRY_FULL of the index's frames. Called before a build or a server starts (prebuild.main,
+    frame_server.main); a test or preview that means to run without one sets CASSINI_ALLOW_NO_GEOMETRY=1."""
+    if os.environ.get("CASSINI_ALLOW_NO_GEOMETRY") == "1":
+        print(f"WARNING: {what} runs without checking the geometry cache (CASSINI_ALLOW_NO_GEOMETRY=1): pictures "
+              f"SPICE would place may come out unplaced", flush=True)
+        return None
+    if not GEOMETRY_CACHE:
+        raise GeometryMissing(f"{what}: CASSINI_GEOMETRY_CACHE is not set. Without it every centred picture is "
+                              f"answered 'SPICE has no place for the frame' and drawn uncentred. Set it to the "
+                              f"geometry.sqlite this cache was built with (or CASSINI_ALLOW_NO_GEOMETRY=1 for a test)")
+    geometry_off()
+    index = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Image_index.csv")
+    with open(index, "rb") as fh:
+        frames = sum(1 for _ in fh) - 1
+    import sqlite3
+    db = sqlite3.connect(f"file:{GEOMETRY_CACHE}?mode=ro", uri=True, timeout=60)
+    try:
+        held = db.execute("SELECT count(*) FROM target WHERE version = ?", (GEOMETRY_VERSION,)).fetchone()[0]
+    except sqlite3.Error as e:
+        raise GeometryMissing(f"{what}: CASSINI_GEOMETRY_CACHE={GEOMETRY_CACHE!r} is not a geometry cache ({e})")
+    finally:
+        db.close()
+    if held < GEOMETRY_FULL * frames:
+        raise GeometryMissing(f"{what}: CASSINI_GEOMETRY_CACHE={GEOMETRY_CACHE!r} holds {held:,} of the index's "
+                              f"{frames:,} frames at version {GEOMETRY_VERSION}: fill it first "
+                              f"(python bootleg_autonav.py geometry) or point at the right file")
+    return held
 _geometry_local = threading.local()
 
 
@@ -519,7 +593,7 @@ find_target sets it, or None if it isn't cached. Raises ValueError for a frame f
 could not centre.
 """
 def cached_target(label):
-    if not GEOMETRY_CACHE:
+    if geometry_off():
         return None
     if _needs_usgs(frame_id(label)):
         return None
@@ -555,6 +629,17 @@ def _needs_usgs(frame):
 TRANSIENT_SPICE = ("FILEOPENFAIL", "NOMOREUNITS", "TOOMANYFILES", "NOSUCHFILE", "NOLOADEDFILES", "FILEREADFAILED",
                    "DAFNOSUCHHANDLE", "FILARCHMISMATCH", "reconnect logical unit", "MemoryError", "OSError",
                    "PermissionError", "FileNotFoundError")
+
+
+# SPICE errors for a moment the loaded kernels do not cover (failures.COVERAGE): the kernel set's, worked out again on
+# each fill of the cache (build_geometry_cache), never the frame's answer for good
+COVERAGE_SPICE = ("SPKINSUFFDATA", "CKINSUFFDATA", "NOFRAMECONNECT", "FRAMEDATANOTFOUND", "NOTINPOINTING", "NOPOINTING")
+
+
+def coverage_error(error):
+    """Whether an error (or its stored text) says the kernels miss the frame's moment (COVERAGE_SPICE)."""
+    text = error if isinstance(error, str) else f"{type(error).__name__}: {error}"
+    return any(t in text for t in COVERAGE_SPICE)
 
 
 def transient(error):
@@ -642,30 +727,38 @@ as the pipeline draws it (linearized)
 def find_target_cached(label, load_year=None):
     target_loc = cached_target(label)
     if target_loc is None:
-        if load_year:
-            load_year()
-        try:
-            try:
-                target_loc = find_target(label, False, "graphs")
-            except Exception as e:
-                if not transient(e):
-                    raise
-                # (the run's failure: once more with the year's kernels unloaded and loaded afresh, not on the same
-                # handles: label_handler's load_year does nothing for the year already loaded unless forced)
-                if load_year:
-                    try:
-                        load_year(force=True)
-                    except TypeError:   # (a loader without force)
-                        unload_kernels()
-                        load_year()
-                target_loc = find_target(label, False, "graphs")
-        except Exception as e:
-            if GEOMETRY_CACHE and not transient(e):
-                _store_rows([_row(frame_id(label), error=f"{type(e).__name__}: {e}")])
-            raise
-        if GEOMETRY_CACHE:
-            _store_rows([_row(frame_id(label), target_loc, label.geometry)])
+        with SPICE_LOCK:
+            target_loc = _work_out(label, load_year)
     return linearized(label, shown_place(label, target_loc))
+
+
+def _work_out(label, load_year):
+    """(find_target_cached, under SPICE_LOCK) find_target's answer for label, worked out with its year's kernels and
+    stored in the cache, failures too (but not the run's own, transient)."""
+    if load_year:
+        load_year()
+    try:
+        try:
+            target_loc = find_target(label, False, "graphs")
+        except Exception as e:
+            if not transient(e):
+                raise
+            # (the run's failure: once more with the year's kernels unloaded and loaded afresh, not on the same
+            # handles: label_handler's load_year does nothing for the year already loaded unless forced)
+            if load_year:
+                try:
+                    load_year(force=True)
+                except TypeError:   # (a loader without force)
+                    unload_kernels()
+                    load_year()
+            target_loc = find_target(label, False, "graphs")
+    except Exception as e:
+        if GEOMETRY_CACHE and not transient(e):
+            _store_rows([_row(frame_id(label), error=f"{type(e).__name__}: {e}")])
+        raise
+    if GEOMETRY_CACHE:
+        _store_rows([_row(frame_id(label), target_loc, label.geometry)])
+    return target_loc
 
 
 """
@@ -739,6 +832,11 @@ def build_geometry_cache(years=None, target=None, usgs_only=False, frames=None):
         retry |= set(frames)
     # rows holding a failure of the run that stored them (transient), not the frame's answer: worked out again
     retry |= {frame for frame, error in cached if error and transient(error)}
+    # ... and rows holding a coverage failure (a kernel missing the moment: SPKINSUFFDATA, no pointing): the kernel
+    # set changes (spice_extra, a new meta-kernel), and a stored failure outlived its cause for ever: 6 2010 MUTUALEVE
+    # Janus/Prometheus frames kept SPKINSUFFDATA from an older kernel set the 2010 kernels cover (12-12). Few frames,
+    # each a quick SPICE call; one still failing is stored again
+    retry |= {frame for frame, error in cached if error and coverage_error(error)}
     done = {frame for frame, _ in cached} - retry - unnamed
     for year, rows in index.groupby("year"):
         if years and year not in years:
@@ -836,7 +934,7 @@ def stale_frames():
     no longer give its pointing. Read as they are, they gave a pass a different plan in the first build after a
     pointing change than in every later one, whose tiles had worked the frames out again meanwhile (cached_target):
     Titan 108TI REGMAP001's angle -1.5669 against -1.5711, 11-17. Read only; [] without a cache."""
-    if not GEOMETRY_CACHE or not os.path.exists(GEOMETRY_CACHE):
+    if geometry_off():
         return []
     db = _geometry_db()
     stored = dict(db.execute("SELECT frame, kernels FROM pointing"))
@@ -1069,7 +1167,7 @@ def bodies_of(ids):
     with no other body in it): every body but the one the frame shows (its target, or shown_targets'); a frame not
     worked out is left out. On the frame as it is drawn, as stacking.places
     reads the target's shift: a WAC frame's x, y and r grown by its geometric correction (linear_ratio)."""
-    if not GEOMETRY_CACHE or not os.path.exists(GEOMETRY_CACHE):
+    if geometry_off():
         return {}
     db, out = _bodies_db(), {}
     for k in range(0, len(ids), 900):
@@ -1178,7 +1276,7 @@ def shown_targets():
     with _shown_lock:
         if _shown is not None and time.monotonic() - _shown_checked < SHOWN_RECHECK:
             return _shown[1]
-        if not GEOMETRY_CACHE or not os.path.exists(GEOMETRY_CACHE):
+        if geometry_off():
             return {}
         db = _bodies_db()
         _seen_db()

@@ -321,6 +321,27 @@ def test_black_frames(tmp_path):
     r = judge(str(tmp_path / "e"), MOVIE, frames, MOVIE_META)["black_frames"]
     assert r["ok"], r
 
+def test_pipeline_failures(tmp_path):
+    # the 12-12 audit's defect: tiles left out of a published mosaic by a failure (a test server's empty frames folder)
+    item = {"name": "f", "kind": "pass", "frame": "N1", "group": "plain", "watch": ""}
+    left_out = [{"kind": "tile", "error": "FileNotFoundError: [Errno 2] No such file or directory: '/x/nodata/N1.lbl'",
+                 "frames": ["N1"], "shown": "left out of its pass's mosaic and movie"}]
+    pics = {"frame000.webp": disk()}
+    meta = {"kind": "pass", "pass_kind": "mosaic", "mosaic": True, "reports": {}}
+    r = judge(str(tmp_path / "bad"), item, pics, {**meta, "collected": {"pipeline_failures": left_out}})["pipeline_failures"]
+    assert not r["ok"] and r["value"] == 1 and "tile x1" in r["detail"], r
+    r = judge(str(tmp_path / "good"), item, pics, {**meta, "collected": {"pipeline_failures": []}})["pipeline_failures"]
+    assert r["ok"] and r["value"] == 0, r
+    # the collect hook keeps the failures recorded on the item's own frames only
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+    import failures
+    failures.record("tile", KeyError("box"), ["N1"], "left out")
+    failures.record("tile", KeyError("box"), ["N9"], "left out")
+    hook = bc.CHECKS["pipeline_failures"].collector
+    ctx = type("Ctx", (), {"item": {"frame": "N1"}, "unit": {"frames": [("p", "N1")]}})()
+    got = hook(ctx)
+    assert [e["frames"] for e in got] == [["N1"]], got
+
 
 if __name__ == "__main__":
     import pathlib
