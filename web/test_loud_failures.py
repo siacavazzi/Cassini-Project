@@ -209,3 +209,10 @@ finally:
 # --- a stored coverage failure is worked out again by the next fill ------------------------------------------------
 assert ba.coverage_error("SpiceSPKINSUFFDATA: ...") and not ba.coverage_error("ValueError: SATURN is behind the camera")
 print("ok")
+
+
+# a SKY frame that shows a body its group could not relabel: a named outcome of its own, counted apart
+assert failures.outcome("Spice returns not found for function: bodn2c; seen: RHEA, its group not relabelled") == "seen, not relabelled"
+assert failures.outcome("Spice returns not found for function: bodn2c; seen: nothing, its group not relabelled") == "unknown target"
+assert failures.outcome("Spice returns not found for function: bodn2c") == "unknown target"
+print("seen outcome: ok")

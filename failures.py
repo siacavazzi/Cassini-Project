@@ -28,7 +28,11 @@ import time
 
 # errors that are a frame's own answer, not the pipeline's failure: drawn as the named outcome, never counted
 OUTCOMES = {
-    "unknown target": "Spice returns not found for function: bodn2c",   # SKY, UNK, a star: the seen rule's business
+    # a SKY or UNK frame that shows a body, in a group the seen rule could not relabel as one (bootleg_autonav
+    # _seen_groups): left as taken (Fable 2026-12-12: 1 of 12 samples would gain from centring; the moons sit near
+    # the middle already), named apart so its count is seen
+    "seen, not relabelled": "its group not relabelled",
+    "unknown target": "Spice returns not found for function: bodn2c",   # SKY, UNK, a star with nothing seen
     "behind the camera": "is behind the camera",
     "close-up": "off the frame (close-up)",
     "not in the index": "not in the index",
@@ -47,6 +51,8 @@ def outcome(error):
     text = error if isinstance(error, str) else f"{type(error).__name__}: {error}"
     if any(c in text for c in COVERAGE):
         return None
+    if "seen: nothing," in text:
+        return "unknown target"   # (the seen rule found no body: nothing to centre)
     for name, mark in OUTCOMES.items():
         if mark in text:
             return name
