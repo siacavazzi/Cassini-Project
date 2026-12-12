@@ -128,8 +128,8 @@ Jupiter and the Galilean moons for the rest of the cruise (spice_extra/jupiter/R
 Jupiter's own body (599) only to 2001-066T11:58:56, where co_1999312_01066_o_cru_v1.bsp ends: the next cruise SPK has
 Jupiter's barycentre but not Jupiter, so every Jupiter frame after that failed find_target (SPICE(SPKINSUFFDATA)) and
 was published as taken, uncentred, and the sky frames of those months could not be told whether Jupiter is in them
-(Sam 2026-12-12: 1,335 Jupiter frames, 2001-03-07 to 04-29). JUPITER_SPK, cut from NAIF's jup365.bsp, covers only
-from that moment on, so no frame the mission kernels placed changes. CASSINI_JUPITER_SPK=0 leaves it out.
+(Sam 2026-12-12: 1,335 Jupiter frames, 2001-03-07 to 04-29; two 2004-05-14 Jupiter calibration frames too). JUPITER_SPK,
+cut from NAIF's jup365.bsp, covers only those times, so no frame the mission kernels placed changes. CASSINI_JUPITER_SPK=0 leaves it out.
 """
 JUPITER_DIR = os.environ.get("CASSINI_JUPITER_DIR") or \
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "spice_extra", "jupiter")

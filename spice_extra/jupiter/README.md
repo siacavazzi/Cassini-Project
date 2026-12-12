@@ -1,7 +1,8 @@
 # Jupiter for the rest of the cruise (2001-03-07 on)
 
 `Jupiter_2001_spk.bsp`: Jupiter (599) and Io, Europa, Ganymede, Callisto (501-504) relative to the Jupiter barycentre
-(5), from 2001-03-07T11:58 to 2002-01-01, as NAIF's `jup365.bsp` has them.
+(5), from 2001-03-07T11:58 to 2002-01-01 and for the two Jupiter calibration frames of 2004-05-14 (05:00 to 07:20),
+as NAIF's `jup365.bsp` has them.
 
 **Why.** The Cassini mission kernels have Jupiter's own body only in `co_1999312_01066_o_cru_v1.bsp`, which ends
 2001-066T11:58:56. The next cruise SPK (`041014R_SCPSE_01066_04199.bsp`) carries the barycentre but not Jupiter, so
@@ -9,7 +10,8 @@ every Jupiter frame after that failed `find_target` with `SPICE(SPKINSUFFDATA)` 
 centred (1,335 frames, 2001-03-07 to 04-29), and the sky frames of those months could not be told whether Jupiter is
 in them (`seen_body` skips a body SPICE cannot place).
 
-**Scope.** The file starts a minute before the mission file ends, so no frame the mission kernels placed changes.
+**Scope.** `web/frames/kernel_coverage.py` found these the only frames without Jupiter in the mission kernels
+(409,404 frames checked). The file starts a minute before the mission file ends, so no frame the mission kernels placed changes.
 `frames.lis` lists the index frames inside its span; each is worked out once more with it loaded
 (`bootleg_autonav.pointing_tag`, `refresh_stale`).
 
