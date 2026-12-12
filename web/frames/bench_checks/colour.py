@@ -63,3 +63,64 @@ def body_tint(p, limit=0.06, rgb=(1.0, 1.0, 1.0)):
     val = max(abs(np.log((r / g) / (er / eg))), abs(np.log((b / g) / (eb / eg))))
     return Result(val, limit, val <= limit, f"disk colour R:G:B {r / g:.2f}:1:{b / g:.2f} (expected {er / eg:.2f}:1:{eb / eg:.2f})",
                   where=f)
+
+
+DIMMED = 0.8   # the biggest lit body's 99th percentile under this share of white, with another body beside it: dimmed
+
+
+@check("body_dimmed", kinds=("composite",), default=("composite",),
+       about="the picture's main body drawn dim because a smaller, brighter body beside it set the white")
+def body_dimmed(p, limit=DIMMED):
+    """When the picture has another lit body (100 px or more) beside its biggest one: the biggest body's 99th
+    percentile brightest channel, as a share of white. Titan with Tethys at the frame's edge (139TI SFAD002,
+    N1666108461_1): Tethys set the white and Titan read olive, 0.68; its white from Titan, 0.98. A body alone is not
+    judged (its own white is the picture's)."""
+    import cv2
+    import numpy as np
+    f = p.main()
+    a = p.load(f)
+    cov = a[..., 3] > 0
+    if not cov.any():
+        return Result(None, limit, True, "no picture")
+    lum = a[..., :3].astype(np.float32).max(axis=2)
+    top = float(np.percentile(lum[cov], 99.5))
+    lit = (cov & (lum > 0.15 * top)).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(lit, connectivity=8)
+    if n < 3:
+        return Result(None, limit, True, "one body")
+    order = 1 + np.argsort(-st[1:, cv2.CC_STAT_AREA])
+    if not any(st[k, cv2.CC_STAT_AREA] >= 100 for k in order[1:]):
+        return Result(None, limit, True, "one body")
+    level = float(np.percentile(lum[lab == order[0]], 99)) / 255
+    return Result(round(level, 3), limit, level >= limit, f"main body's highlights at {level:.0%} of white", where=f)
+
+
+BLOWN = 0.5   # share of the biggest lit body at white in some channel that fails body_blown
+
+
+@check("body_blown", kinds=("composite", "still"), default=("composite",),
+       about="the body that fills the picture blown to white or flat cream (its own light left out of the white)")
+def body_blown(p, limit=BLOWN):
+    """The share of the picture's biggest lit body at white in some channel (254 or more). #714's neighbour rule left
+    the body the picture shows out of its own white twice: Enceladus filling a WAC frame whose label target, Saturn,
+    is 5,085 px off it (120EN FP3SPMAP001, W1635842872_1), drawn a blank white disk, 0.99; and Saturn, listed again by
+    the bodies table beside its target place, washed to flat cream in a 2014 WAC colour set (W1730569107_1), 0.77.
+    Today and with the fix 0 and 0.05. Half the body is the limit: a body the camera saturated over a third of
+    (saturn07-deck, 0.38) passes."""
+    import cv2
+    import numpy as np
+    f = p.main()
+    a = p.load(f)
+    cov = a[..., 3] > 0
+    if not cov.any():
+        return Result(None, limit, True, "no picture")
+    rgb = a[..., :3]
+    lum = rgb.astype(np.float32).max(axis=2)
+    top = float(np.percentile(lum[cov], 99.5))
+    lit = (cov & (lum > 0.15 * top)).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(lit, connectivity=8)
+    if n < 2:
+        return Result(0.0, limit, True, "nothing lit", where=f)
+    k = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))
+    share = float((lum[lab == k] >= 254).mean())
+    return Result(round(share, 4), limit, share <= limit, f"{share:.1%} of the biggest lit body at white", where=f)
