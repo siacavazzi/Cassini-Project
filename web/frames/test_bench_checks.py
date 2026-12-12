@@ -319,6 +319,20 @@ def test_pipeline_failures(tmp_path):
     assert [e["frames"] for e in got] == [["N1"]], got
 
 
+
+
+def test_kind_steady(tmp_path):
+    # (007RI AZSCNLOPH001 N_1 12-12: a held movie judged quietly, a mosaic while another thread swapped kernels)
+    pics = {f"frame{j:03d}.webp": disk() for j in range(3)}
+    quiet = [[0, None, 266], [1, "movie", 7]]
+    got = {"quiet": quiet, "busy": [[0, None, 266], [1, "mosaic", 7]], "loads": 40}
+    r = judge(str(tmp_path / "a"), MOVIE, pics, {**MOVIE_META, "collected": {"kind_steady": got}})
+    assert not r["kind_steady"]["ok"] and r["kind_steady"]["value"] == 1, r["kind_steady"]
+    got = {"quiet": quiet, "busy": quiet, "loads": 40}
+    r = judge(str(tmp_path / "b"), MOVIE, pics, {**MOVIE_META, "collected": {"kind_steady": got}})
+    assert r["kind_steady"]["ok"] and r["kind_steady"]["value"] == 0, r["kind_steady"]
+
+
 if __name__ == "__main__":
     import pathlib
     n = 0
