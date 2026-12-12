@@ -314,13 +314,16 @@ def test_centre_landed(tmp_path):
         return judge(str(tmp_path / name), still, {"still.webp": pic}, meta)["centre_landed"]
 
     ok = run("ok", crescent(128, 128))                 # 256 px of a 1024 px frame: a 240 px radius is 60 px here
-    assert ok["ok"] and ok["value"] < 0.02, ok
-    off = run("off", crescent(88, 160))                # 51 px off the middle
+    assert ok["ok"] and ok["value"] == 0.0, ok
+    off = run("off", crescent(10, 230))                # pushed off by twice its offset: its disk about the middle is sky
     assert not off["ok"] and off["value"] > off["limit"], off
-    assert run("asis", crescent(88, 160), centred=False)["value"] is None       # not centred: not judged
-    assert run("speck", crescent(88, 160, 2), r=8.0)["value"] is None            # a speck
-    assert run("big", crescent(88, 160), r=600.0)["value"] is None              # a body bigger than the picture
-    # Saturn's rings reach past its disk: judged on the ring system's reach
+    busy = disk(128, 128, 40, rgb=(60, 60, 60))        # a dim moon over a bright Saturn filling the rest of the frame
+    busy[..., :3][np.hypot(*np.mgrid[:256, :256] - 128) > 45] = 230
+    assert run("busy", busy, r=160.0)["ok"]            # light elsewhere raises no alarm
+    assert run("asis", crescent(10, 230), centred=False)["value"] is None       # not centred: not judged
+    assert run("speck", crescent(10, 230, 2), r=8.0)["value"] is None            # a speck
+    assert run("big", crescent(10, 230), r=600.0)["value"] is None              # a body bigger than the picture
+    # Saturn with its rings, centred
     rings = disk(128, 128, 40)
     rings[118:138, 30:226, :3] = 120
     assert run("saturn", rings, body="SATURN", r=160.0)["ok"]
