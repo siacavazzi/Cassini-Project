@@ -252,7 +252,8 @@
   // its exposure graph asks for: export.html's fetchPicture uses it as cassiniPlanLocal.fetchFinished.
   const WAIT_MOST = 900e3, sleep = ms => new Promise(r => setTimeout(r, ms));
   const behind = r => { try { return (JSON.parse(r.headers.get("X-Reel") || "{}").behind || 0) > 0; } catch (e) { return false; } };
-  async function fetchFinished(url, stop) {
+  // (why: gets a refusal's text, export.html's NO_TILE test)
+  async function fetchFinished(url, stop, why) {
     const t0 = Date.now();
     for (let wait = 500, again = false; !(stop && stop.done); wait = Math.min(4000, wait * 1.5), again = true) {
       let r;
@@ -262,6 +263,7 @@
         await sleep(wait);
         continue;
       }
+      if (!r.ok && why) why.text = `${r.statusText} ${await r.text().catch(() => "")}`;
       return r.ok ? r : null;
     }
     return null;
