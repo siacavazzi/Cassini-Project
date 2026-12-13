@@ -247,7 +247,8 @@ def corrections(u, made, cache):
                     got[t["n"]].append(_packed(kept[0]))
                 om._yield()
         if colour and base:
-            picture = om.colour_picture(u, p, colour, om.colour_planes(u, p, colour, tiles, rect, cache, ref, tag))
+            picture = om.colour_picture(u, p, colour, om.colour_planes(u, p, colour, tiles, rect, cache, ref, tag),
+                                        saturated=om.camera_clipped(tiles, colour))
             grey = om.filter_mosaic(u, p, om.LUM, tiles, rect, cache, None, tag)
             if om.mixes(u, p, tiles, colour):
                 shape = picture.shape[:2]
@@ -408,7 +409,7 @@ def block(u, made, corr, k, x0, y0, w, h, cache):
                                 decided=decided)
     # as so_far: the colour picture over the luminance base where it has one, the base alone, or the one filter
     if colour:
-        rgba = om.colour_picture(u, p, colour, [planes[f] for f in colour])
+        rgba = om.colour_picture(u, p, colour, [planes[f] for f in colour], saturated=om.camera_clipped(tiles, colour))
         if base:
             if mixing:
                 rgba = om.unmixed(rgba, om.set_mask([times[f] for f in colour], k, om.mix_span(u)), planes[om.LUM])

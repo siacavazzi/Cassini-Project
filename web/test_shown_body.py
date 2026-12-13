@@ -68,6 +68,15 @@ if ba.GEOMETRY_CACHE and os.path.exists(ba.GEOMETRY_CACHE):
         assert got[0] == "SATURN", got
         shown = ba.shown_targets()
         assert SEEN in shown and shown[SEEN][0] == "SATURN", shown.get(SEEN)
+        # placed by find_target's own shift for Saturn (the target row worked out on the seen body), not its negative:
+        # the picture moves Saturn to the middle, not twice as far away (2026-12-12, N1383182086_1)
+        x, y, z, camera, scale = ba._geometry_db().execute(
+            "SELECT x, y, z, camera, scale FROM target WHERE frame = ? AND version = ?", (SEEN, ba.GEOMETRY_VERSION)).fetchone()
+        assert shown[SEEN][1:] == (x, y, z), (shown[SEEN], (x, y, z))
+        import stacking
+        r = ba.linear_ratio(camera, scale)   # (a WAC frame's shift grown by its geometric correction, as places draws it)
+        px, py, pz = stacking.places([SEEN])[SEEN][:3]
+        assert abs(px - x * r) < 1e-6 and abs(py - y * r) < 1e-6, ((px, py), (x * r, y * r))
         # every frame of a relabelled group shows the same body (a pass is never split)
         group, members = ba._index_groups(), {}
         for f, g in group.items():

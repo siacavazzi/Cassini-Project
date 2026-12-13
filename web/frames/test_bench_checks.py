@@ -328,6 +328,65 @@ def test_centre_landed(tmp_path):
     rings[118:138, 30:226, :3] = 120
     assert run("saturn", rings, body="SATURN", r=160.0)["ok"]
 
+def test_pipeline_failures(tmp_path):
+    # the 12-12 audit's defect: tiles left out of a published mosaic by a failure (a test server's empty frames folder)
+    item = {"name": "f", "kind": "pass", "frame": "N1", "group": "plain", "watch": ""}
+    left_out = [{"kind": "tile", "error": "FileNotFoundError: [Errno 2] No such file or directory: '/x/nodata/N1.lbl'",
+                 "frames": ["N1"], "shown": "left out of its pass's mosaic and movie"}]
+    pics = {"frame000.webp": disk()}
+    meta = {"kind": "pass", "pass_kind": "mosaic", "mosaic": True, "reports": {}}
+    r = judge(str(tmp_path / "bad"), item, pics, {**meta, "collected": {"pipeline_failures": left_out}})["pipeline_failures"]
+    assert not r["ok"] and r["value"] == 1 and "tile x1" in r["detail"], r
+    r = judge(str(tmp_path / "good"), item, pics, {**meta, "collected": {"pipeline_failures": []}})["pipeline_failures"]
+    assert r["ok"] and r["value"] == 0, r
+    # the collect hook keeps the failures recorded on the item's own frames only
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+    import failures
+    failures.record("tile", KeyError("box"), ["N1"], "left out")
+    failures.record("tile", KeyError("box"), ["N9"], "left out")
+    hook = bc.CHECKS["pipeline_failures"].collector
+    ctx = type("Ctx", (), {"item": {"frame": "N1"}, "unit": {"frames": [("p", "N1")]}})()
+    got = hook(ctx)
+    assert [e["frames"] for e in got] == [["N1"]], got
+def test_black_frames(tmp_path):
+    # a black picture between pictures that show the scene fails (080RF's Saturn frames drawn black); a held frame
+    # playing the picture before it, a speck's light curve and a movie going dark to its end pass
+    black = disk(r=1, rgb=(0, 0, 0))
+    lit = [disk(120 + 4 * j) for j in range(5)]
+    frames = {"frame000.webp": lit[0], "frame001.webp": black, "frame002.webp": black, "frame003.webp": lit[3]}
+    r = judge(str(tmp_path / "a"), MOVIE, frames, MOVIE_META)["black_frames"]
+    assert not r["ok"] and r["value"] == 2, r
+    frames = {"frame000.webp": lit[0], "frame001.webp": lit[1], "frame002.webp": lit[2], "frame003.webp": lit[3]}
+    r = judge(str(tmp_path / "b"), MOVIE, frames, MOVIE_META)["black_frames"]
+    assert r["ok"] and r["value"] == 0, r
+    speck = [disk(128 + j, r=2, rgb=(200, 200, 200)) for j in range(4)]
+    frames = {"frame000.webp": speck[0], "frame001.webp": black, "frame002.webp": speck[2], "frame003.webp": speck[3]}
+    r = judge(str(tmp_path / "c"), MOVIE, frames, MOVIE_META)["black_frames"]
+    assert r["ok"], r
+    frames = {"frame000.webp": lit[0], "frame001.webp": lit[1], "frame002.webp": black, "frame003.webp": black}
+    r = judge(str(tmp_path / "d"), MOVIE, frames, MOVIE_META)["black_frames"]
+    assert r["ok"], r
+    # a black picture between flat gray squares (the Io eclipse movies' empty colour frames) is no black among the scene
+    gray = np.zeros((256, 256, 4), np.uint8)
+    gray[..., :3], gray[..., 3] = 41, 255
+    frames = {"frame000.webp": gray, "frame001.webp": black, "frame002.webp": gray}
+    r = judge(str(tmp_path / "e"), MOVIE, frames, MOVIE_META)["black_frames"]
+    assert r["ok"], r
+
+
+
+
+def test_kind_steady(tmp_path):
+    # (007RI AZSCNLOPH001 N_1 12-12: a held movie judged quietly, a mosaic while another thread swapped kernels)
+    pics = {f"frame{j:03d}.webp": disk() for j in range(3)}
+    quiet = [[0, None, 266], [1, "movie", 7]]
+    got = {"quiet": quiet, "busy": [[0, None, 266], [1, "mosaic", 7]], "loads": 40}
+    r = judge(str(tmp_path / "a"), MOVIE, pics, {**MOVIE_META, "collected": {"kind_steady": got}})
+    assert not r["kind_steady"]["ok"] and r["kind_steady"]["value"] == 1, r["kind_steady"]
+    got = {"quiet": quiet, "busy": quiet, "loads": 40}
+    r = judge(str(tmp_path / "b"), MOVIE, pics, {**MOVIE_META, "collected": {"kind_steady": got}})
+    assert r["kind_steady"]["ok"] and r["kind_steady"]["value"] == 0, r["kind_steady"]
+
 
 if __name__ == "__main__":
     import pathlib

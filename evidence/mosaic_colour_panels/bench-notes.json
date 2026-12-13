@@ -1,0 +1,11 @@
+{
+  "ringsFA-mosaic": "Saturated limb line: held at its reading next to dark sky as before; a few pixels change where the limb crosses the lit rings (two tiny dark specks at 1:1, Fable: same at viewing size).",
+  "earthsmiled-mosaic": "A few saturated limb/ring-edge pixels; Fable: same.",
+  "ringmosaic04-mosaic": "Faint change over the saturated Saturn panel; Fable: same.",
+  "photlit039-mosaic": "Over-exposed globe filled in the colour round it instead of held white; Fable: same, no new defect.",
+  "phoebe-mosaic": "Gray pass; at most a few levels, Fable: same.",
+  "saturn05-movie": "Saturated ring band edges filled from their neighbours; detail measure moves on the ring edge only; Fable: same.",
+  "rx-saturn05-movie": "Same frames as saturn05-movie; faint change on the disc, Fable: same.",
+  "featmap238-mosaicmovie": "Hairlines along saturated ring edges; Fable: same.",
+  "npoledyn176-mosaicmovie": "Blue/lavender wedge on the saturated top limb mostly gone; Fable: better."
+}
