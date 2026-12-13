@@ -1027,13 +1027,20 @@ body.phone #mestripin { grid-template-columns: repeat(auto-fill, 72px); grid-aut
   const LOOKNAMES = { ex: "exposure", ct: "contrast", bk: "black", wt: "white", md: "midtones", sa: "saturation", wa: "warmth", ti: "tint", dn: "denoise", sh: "sharpness", to: "tone", fi: "filter", st: "strength" };
   const lookText = r => r.split(",").map(kv => { const [k, v] = kv.split(":"); return `${LOOKNAMES[k] || k} ${/^-?[\d.]+$/.test(v) && +v > 0 && k !== "st" && k !== "wt" ? "+" : ""}${v}`; }).join(", ");
 
+  // the side's choices that can leave a stretch with no frames, in words ("Mosaics: Whole"), "" when none is picked
+  const PICWORD = { color: "Full color only", processed: "Every frame, processed", raw: "Every frame, raw" };
+  const MOSWORD = { whole: "Whole", tiles: "Tile by tile", off: "Off" };
+  const picks = () => [ME.pictures !== "movie" && PICWORD[ME.pictures] ? `Pictures: ${PICWORD[ME.pictures]}` : "", ME.mos ? `Mosaics: ${MOSWORD[ME.mos]}` : ""].filter(Boolean).join(" and ");
   function render() {
     $("meempty").hidden = !(ME.a == null || ME.loading || ME.error || !ME.frames.length);
     $("meempty").textContent = ME.a == null ? "Highlight a stretch of the timeline (drag across it), then Edit on its bar." : ME.loading ? (listText() || "Listing the frames of this stretch…")
-      : ME.error || (ME.only ? `No ${CAMWORD[ME.only]} frames in this stretch. The ${CAMWORD[ME.only === "N" ? "W" : "N"]} window is closed, so its frames were not loaded.` : "No frames in this stretch.");
-    // (no frames of the open camera: the offer to load the other's, over the strip)
-    if (!ME.frames.length && !ME.loading && !ME.error && ME.only) side();
-    $("mecard").querySelector(".meside").hidden = !ME.frames.length;
+      : ME.error || (ME.only ? `No ${CAMWORD[ME.only]} frames in this stretch. The ${CAMWORD[ME.only === "N" ? "W" : "N"]} window is closed, so its frames were not loaded.` : `No frames in this stretch${picks() ? ` with ${picks()}. Pick another choice on the right, or Undo.` : "."}`);
+    // (no frames: the side stays, with every choice as picked, so a choice that found none can be switched back,
+    // and over the strip the offer to load the closed camera's frames; Sam 12-12: Mosaics Whole on a stretch the
+    // page found no frames for took the whole side away, and only Undo got it back)
+    if (!ME.frames.length && ME.a != null && !ME.loading) { $("metag").textContent = ""; side(); }
+    $("mecard").querySelector(".meside").hidden = ME.a == null || ME.loading && !ME.shownOnce;
+    if (ME.a != null && !ME.loading) ME.shownOnce = true;
     const n = derived().film.length, all = derived().cam;
     // (a frame that plays as the picture before is folded into it by the plan, export.shown_once: each listed frame is
     // a picture of its own, and stepping never shows one picture twice; Sam 12-10)
@@ -1469,8 +1476,14 @@ body.phone #mestripin { grid-template-columns: repeat(auto-fill, 72px); grid-aut
   });
 
   // the side's This frame, Exposure and Framing
+  // the side's choices that do not need a frame (Mosaics, Auto center): shown as picked even when the stretch lists
+  // no frames, so a choice that found none can be switched back (Sam 12-12)
+  function sideChoices() {
+    $("mectr").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === (ME.ctr == null ? "" : ME.ctr ? "1" : "0"))));
+    $("memos").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === (ME.mos || ""))));
+  }
   function sideLevels() {
-    if (!ME.frames.length) return;
+    if (!ME.frames.length) { sideChoices(); sideLook(); $("memosnote").textContent = ""; return; }
     sideLook();
     const e = ME.frames[ME.sel], inFilm = e && kept(e), here = $("melvhere");
     here.disabled = !inFilm;
@@ -1482,9 +1495,8 @@ body.phone #mestripin { grid-template-columns: repeat(auto-fill, 72px); grid-aut
     $("melvnote").textContent = !ME.lv.ready && !ME.lv.error && ME.lv.total != null ? "Even exposure is not available here; the level points work."
       : ME.lv.error || (ME.levels.size ? "Drag a point on the graph to brighten or dim the movie there. Double-click a point to take it out."
         : "Even exposure takes out flashes and jumps in brightness from picture to picture (a filter brighter than the next, stray light) and keeps slow changes; slide right to even more. Double-click the graph to add a level point, then drag it up or down.");
-    $("mectr").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === (ME.ctr == null ? "" : ME.ctr ? "1" : "0"))));
+    sideChoices();
     sideSpice();
-    $("memos").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === (ME.mos || ""))));
     const mp = derived().passes;
     $("memosnote").textContent = ME.mos === "off" ? "No mosaics: every frame of a mosaic or a ring strip on its own, its color picture once a filter set is complete." : ME.mos === "tiles" || !ME.mos && !winWhole() && !winComplete() ? "Each mosaic builds up tile by tile."
       : ME.mos === "whole" || winWhole() && winComplete() ? `Each mosaic whole: a pass once, finished${mp ? ` (${mp.toLocaleString()} here)` : ""}, a mosaic movie once a lap.`
@@ -1775,7 +1787,7 @@ body.phone #mestripin { grid-template-columns: repeat(auto-fill, 72px); grid-aut
     if (ME.a !== a || ME.b !== b || r) {
       // (the frames of the stretch before are let go here, not when the new list is asked for: the recipe kept below
       //  writes runs of removed frames by the stretch's list, and that must not be another stretch's)
-      quit(); stopPlay(); ME.a = a; ME.b = b; ME.frames = []; ME.undo = []; ME.sel = -1; ME.picked = new Set(); ME.none = false; ME.scope = "movie";
+      quit(); stopPlay(); ME.a = a; ME.b = b; ME.frames = []; ME.shownOnce = false; ME.undo = []; ME.sel = -1; ME.picked = new Set(); ME.none = false; ME.scope = "movie";
       take(r || recalled(a, b) || "");
       // (a link names its own camera; otherwise a closed camera window keeps its camera out, until Load ... too)
       const lc = liveCam(), named = r && /(^|&)cams=/.test(r);
@@ -1984,7 +1996,8 @@ body.phone #mestripin { grid-template-columns: repeat(auto-fill, 72px); grid-aut
   }, true);
   // the Export window opens it (the highlighted stretch's bar: segment.html's Edit); so do the Go menu and a link with &cut=
   if ($("exedit")) $("exedit").addEventListener("click", () => open());
-  if (window.cassiniTools) cassiniTools(20, '<button id="gomovieedit">Movie Editor…</button>', () => open());
+  const go = $("gomenu");
+  if (go) { const li = document.createElement("li"); li.innerHTML = '<button id="gomovieedit">Movie Editor…</button>'; go.appendChild(li); li.querySelector("button").addEventListener("click", () => open()); }
   const shared = new URLSearchParams(location.search).get("cut");
   if (shared) {
     const ready = () => typeof catalog !== "undefined" && catalog && $("loading") && $("loading").hidden;

@@ -1034,10 +1034,14 @@ onmessage = async e => {
     // frame the table places, or a pass the server draws, whose table lists no frames), false (a frame of a local pass
     // SPICE could not place, prebuild.make_pass made no movie picture of it, or a frame in no movie pass: no table) or
     // undefined (the table is not here yet, asked for now)
+    // (read again after lookup: for a frame of a pass whose answer is in already, a pass the server draws whole, lookup
+    // fills the frame in at once; answering undefined then made the camera window take the frame's first ask for a
+    // still and put up the plain frame and colour set before the movie frame, a zoomed-in flash on every frame of 757
+    // such passes, feature tracks and spoke movies, 2026-12-12)
     placed(frames, id, center = true) {
       const k = `${tag(center, true)}:${id}`;
+      if (!byId.has(k)) lookup(frames, id, center, true);
       if (byId.has(k)) return byId.get(k) ? true : drawn.has(k);
-      lookup(frames, id, center, true);
       return undefined;
     },
     // whether a camera window at Color shows frame id's colour movie picture (head-quiet.html viewOf): true for a
@@ -1048,7 +1052,8 @@ onmessage = async e => {
     // set's composite; undefined while the colour table is asked for
     colourMovie(frames, id, center = true) {
       const k = `${tag(center, true)}:${id}`;
-      if (!byId.has(k)) { lookup(frames, id, center, true); return undefined; }
+      if (!byId.has(k)) lookup(frames, id, center, true);   // (read again after it, as placed)
+      if (!byId.has(k)) return undefined;
       const e = byId.get(k);
       if (!e) return drawn.has(k);
       const T = e.table, tint = T.tint || [];
