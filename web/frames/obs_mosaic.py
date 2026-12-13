@@ -1143,15 +1143,25 @@ def _ring_view(fid, t):
     et, camera = got
     import spiceypy as sp
     with _spice_lock:
-        if not _with_kernels(t):
-            return None
-        try:
-            pos = np.array(sp.spkpos("CASSINI", et, "J2000", "NONE", "SATURN")[0])
-            pole = np.array(sp.pxform("IAU_SATURN", "J2000", et)) @ np.array([0.0, 0.0, 1.0])
-            cam = np.array(sp.pxform(camera, "J2000", et))
-            scale = ba.pixel_scale(camera)
-        except Exception:   # noqa: BLE001  (no pointing: the pass is judged as before)
-            return None
+        for again in (False, True):
+            if again:
+                # once more on the year's kernels loaded afresh (find_target_cached's retry): a pool left half cleared
+                # answers nothing, and the pass came out a mosaic where the build that drew it, and the published
+                # tables, have a held movie (007RI_AZSCNLOPH001 N_1 on the 8983 frame server, 12-12)
+                label_handler.cur_year = None
+            if not _with_kernels(t):   # (a failure it records itself)
+                return None
+            try:
+                pos = np.array(sp.spkpos("CASSINI", et, "J2000", "NONE", "SATURN")[0])
+                pole = np.array(sp.pxform("IAU_SATURN", "J2000", et)) @ np.array([0.0, 0.0, 1.0])
+                cam = np.array(sp.pxform(camera, "J2000", et))
+                scale = ba.pixel_scale(camera)
+                break
+            except Exception as e:   # noqa: BLE001  (judged as before: a pipeline failure, never a quiet mosaic)
+                if again:
+                    failures.record("ring_held", e, [fid], "its pass judged without the held-view rule (a mosaic "
+                                    "where the rings may hold still)")
+                    return None
     g = np.linspace(0, ba.FULL_FRAME - 1, RING_HELD_GRID)
     s, l = np.meshgrid(g, g)
     ray = np.stack([(ba.CCD_CENTER - s) / scale, (ba.CCD_CENTER - l) / scale, np.ones_like(s)], -1) @ cam.T
