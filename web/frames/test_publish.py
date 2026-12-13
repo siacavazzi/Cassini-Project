@@ -1182,6 +1182,94 @@ def test_need_geometry(tmp):
     check(bool(others) and stops(others, {}) is None, f"need_geometry: {', '.join(others)} need none")
 
 
+def test_kept_failure(tmp):
+    """A URL the cache cannot answer that the target holds from an earlier publish (KEPT) is counted, listed and,
+    outside the routes allowed, fails the run: no manifest (12-12: 15,944 size-128 movie frames and 57,008 renamed
+    rolling pictures would have gone on serving old pictures silently)."""
+    def rec(route, unit, reason=publish.KEPT, outcome="held"):
+        return {"url": f"/frames/{route}/{unit}", "key": f"k/{route}/{unit}", "route": route, "unit": unit,
+                "family": "pass", "year": 2010, "outcome": outcome, "reason": reason, "bytes": 0}
+    recs = [rec("movie", "p1"), rec("movie", "p1"), rec("rolling", "p2"), rec("thumb", "p3"),
+            rec("movie", "p4", reason=None, outcome="published")]
+    report, failed = publish.kept_failure(recs)
+    check(failed and report["count"] == 4 and report["unallowed"] == 4 and report["by_route"] == {"movie": 2, "rolling": 1, "thumb": 1}
+          and report["by_unit"]["p1"] == 2 and len(report["listed"]) == 4,
+          "kept URLs are counted by route and pass, listed, and fail the run by default")
+    report, failed = publish.kept_failure(recs, ["thumb"], most=2)
+    check(failed and report["allowed"] == 1 and report["unallowed"] == 3,
+          "three outside the allowed route with two tolerated: still failed")
+    report, failed = publish.kept_failure(recs, ["thumb", "movie"], most=1)
+    check(not failed and report["allowed"] == 3 and report["unallowed"] == 1,
+          "routes allowed by --keep-held and a tolerated count pass")
+    unchanged = [rec("movie", "p5", reason=None), rec("thumb", "p5", reason=None), rec("movie", "p6", reason="")]
+    check(publish.kept_failure(unchanged)[1] is False and publish.kept_failure(unchanged)[0]["count"] == 0,
+          "an ordinary run whose answers are all unchanged (outcome held, no KEPT reason) passes: only KEPT counts")
+    check(publish.kept_failure([rec("movie", "p4", reason=None, outcome="published")]) == (
+        {"count": 0, "allowed": 0, "unallowed": 0, "routes_allowed": [], "keys_allowed": 0, "most": 0, "by_route": {}, "by_unit": {},
+         "listed": []}, False), "a run that keeps nothing passes")
+    report, failed = publish.kept_failure(recs, ["thumb", "movie"], keys_ok={"k/rolling/p2"})
+    check(not failed and report["unallowed"] == 0 and report["keys_allowed"] == 1,
+          "a key listed in --keep-held-keys is an exact allowance")
+    keyfile = os.path.join(tmp, "held-keys.txt")
+    with open(keyfile, "w") as fh:
+        fh.write("# intended\nk/rolling/p2  # renamed\n\n")
+    check(publish.held_keys(keyfile) == {"k/rolling/p2"} and publish.held_keys("") == set(), "the key file is read")
+
+    # end to end: main() on a run whose lookups keep two URLs writes no manifest, records no stretch, exits 2
+    import frame_server
+    import slices
+    mirror = os.path.join(tmp, "kept-mirror")
+    st = mirror + ".state"
+    os.makedirs(st, exist_ok=True)
+    publish.write_json(os.path.join(st, publish.STRETCHES), {"tags": {}, "spans": [["2004-01-01", "2005-01-01"]]})
+    with open(os.path.join(st, publish.STRETCHES)) as fh:
+        before = fh.read()
+    saved = {n: getattr(publish, n) for n in ("units", "lookups", "published_slices", "code_stamp", "git_commit")}
+    saved_fs = (frame_server.picture_versions, frame_server.site_version, slices.covered)
+    try:
+        frame_server.picture_versions = lambda: {"frame_server.FRAME_VERSION": "frames-q95"}
+        frame_server.site_version = lambda site: {"version": "x"}
+        slices.covered = lambda cache, versions: {"spans": None}
+        publish.units = lambda *a, **k: [{"family": "pass", "year": 2010, "urls": ["/a", "/b"], "pass": "p1"}]
+        publish.lookups = lambda *a, **k: ([rec("movie", "p1"), rec("rolling", "p1")], 0, [], {"urls": 0, "changed": []})
+        publish.published_slices = lambda *a: {"spans": None, "phases": {}}
+        publish.code_stamp = lambda: "abc"
+        publish.git_commit = lambda: "abcdef1234567"
+        code = publish.main(["--cache", tmp, "--to-dir", mirror, "--families", "pass", "--years", "2010"])
+        with open(os.path.join(st, "published.json")) as fh:
+            rep = json.load(fh)
+        with open(os.path.join(st, publish.STRETCHES)) as fh:
+            after = fh.read()
+        check(code == 2 and rep["manifest_key"] is None and rep["failed"] and rep["kept"]["unallowed"] == 2
+              and not os.path.isdir(os.path.join(mirror, "manifest")),
+              "a run that keeps URLs outside its allowance exits 2 and writes no manifest")
+        check(after == before, "and does not record its stretch (a later --add chunk would put it in its manifest)")
+        code = publish.main(["--cache", tmp, "--to-dir", mirror, "--families", "pass", "--years", "2010",
+                             "--keep-held", "movie,rolling"])
+        with open(os.path.join(st, publish.STRETCHES)) as fh:
+            after = fh.read()
+        check(code == 0 and after != before and os.path.isdir(os.path.join(mirror, "manifest")),
+              "allowed, the same run writes its manifest and records its stretch")
+    finally:
+        for n, f in saved.items():
+            setattr(publish, n, f)
+        frame_server.picture_versions, frame_server.site_version, slices.covered = saved_fs
+
+    # a failed run's objects get no manifest later either
+    state = os.path.join(tmp, "kept-state")
+    os.makedirs(state, exist_ok=True)
+    publish.write_json(os.path.join(state, "published.json"), {"partial": False, "dry_run": False,
+                                                                 "failed": "kept from an earlier publish: 3"})
+
+    class A:
+        pass
+    try:
+        publish.manifest_only(A(), tmp, state, "dir:" + tmp, "20261212T000000Z-abc", "abc", {}, {})
+        check(False, "manifest-only after a failed run refuses")
+    except SystemExit as e:
+        check("failed" in str(e), "manifest-only after a run that failed on kept URLs writes no manifest")
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="test-publish-")
     try:
@@ -1200,6 +1288,7 @@ def main():
         test_stretches(tmp)
         test_revisions(tmp)
         test_need_geometry(tmp)
+        test_kept_failure(tmp)
         cache, mirror = os.environ.get("CASSINI_PUBLISH_CACHE"), os.environ.get("CASSINI_PUBLISH_MIRROR")
         if cache and mirror:
             test_mirror_of_cache(os.path.abspath(cache), os.path.abspath(mirror), os.environ.get("CASSINI_PUBLISH_SERVER"))
