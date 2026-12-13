@@ -7,6 +7,7 @@
 #
 #   web/deploy/publish-unit.sh --live CACHE --work DIR (--years 2013 | --from 2008-01-01 --until 2008-07-01)
 #        [--to-dir MIRROR] [--site PAGE_DIR] [-n PROCS] [--uploads N] [--python PY] [--dry-run]
+#        [--keep-held ROUTES] [--keep-held-keys FILE] [--keep-held-max N]
 #
 # --live    the cache the build writes (read only here: it is cloned, never written)
 # --work    this script's own folder (a scratch-zone folder): the clone (cache-<stamp>), the tables that grow with
@@ -20,14 +21,17 @@
 # --uploads R2 upload threads per publish process (default 64): a PUT waits ~0.37 s on the network, and 16 in flight
 #           (publish.py's default) used ~25 of the Mini's 419 Mbit/s up for 2013; the uploader backs off on 429 and 5xx
 # --python  the interpreter with the pipeline's requirements (default python3)
+# --keep-held, --keep-held-keys, --keep-held-max  passed to publish.py: URLs the clone cannot answer that may go on
+#           serving an earlier publish's pictures (by default none may: the publish writes no manifest, and this stops)
 # The archive environment (CASSINI_DATA, CASSINI_KERNELS, ...) must be exported as for the build.
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-LIVE="" WORK="" TODIR="" SITE="" N=2 UPLOADS=64 PY=python3 DRY=0 STRETCH=() LABEL=""
+LIVE="" WORK="" TODIR="" SITE="" N=2 UPLOADS=64 PY=python3 DRY=0 STRETCH=() LABEL="" HELD=()
 while [ $# -gt 0 ]; do case "$1" in
   --live) LIVE="$2"; shift ;; --work) WORK="$2"; shift ;; --to-dir) TODIR="$2"; shift ;; --site) SITE="$2"; shift ;;
   -n) N="$2"; shift ;; --uploads) UPLOADS="$2"; shift ;; --python) PY="$2"; shift ;; --dry-run) DRY=1 ;;
+  --keep-held|--keep-held-keys|--keep-held-max) HELD+=("$1" "$2"); shift ;;
   --years) STRETCH+=(--years "$2"); LABEL="$LABEL$2"; shift ;;
   --from) STRETCH+=(--from "$2"); LABEL="${LABEL}from$2"; shift ;;
   --until) STRETCH+=(--until "$2"); LABEL="${LABEL}until$2"; shift ;;
@@ -75,11 +79,11 @@ SITEARG=()
 [ -n "$SITE" ] && SITEARG=(--site "$SITE")
 LOG="$WORK/publish-$STAMP.log"
 if [ "$DRY" = 1 ]; then
-  run publish "$PY" web/frames/publish.py --cache "$CLONE" "${STRETCH[@]}" --tables "$TABLES" --add --jobs "$N" "${SITEARG[@]}" "${DEST[@]}"
+  run publish "$PY" web/frames/publish.py --cache "$CLONE" "${STRETCH[@]}" --tables "$TABLES" --add --jobs "$N" "${SITEARG[@]}" ${HELD[@]+"${HELD[@]}"} "${DEST[@]}"
   exit 0
 fi
 run publish "$PY" web/frames/publish.py --cache "$CLONE" "${STRETCH[@]}" --tables "$TABLES" --add --jobs "$N" \
-  "${SITEARG[@]}" "${DEST[@]}" | tee "$LOG"
+  "${SITEARG[@]}" ${HELD[@]+"${HELD[@]}"} "${DEST[@]}" | tee "$LOG"
 KEY="$(tail -1 "$LOG")"
 case "$KEY" in manifest/*.json) ;; *) echo "the publish wrote no manifest (last line: $KEY); clones kept" >&2; exit 1 ;; esac
 
