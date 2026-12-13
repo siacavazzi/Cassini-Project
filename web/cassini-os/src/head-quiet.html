@@ -2812,6 +2812,29 @@ function targetLabel(k) {
         csAgain = setTimeout(() => { if (!state.playing && want && shown && shownKey === want.key && colourPic(shown)) { shownKey = null; pump(); } }, 400);
       }, () => {});
     };
+    // whether the camera took a frame of neither set q nor set si after q's last frame and up to frame k (viewOf's
+    // held colour set: such a frame went up on its own, and q is no longer the picture before)
+    function cameBetween(q, si, k) {
+      const f = framesOf(q.cam), after = Math.max(...q.frames.map(x => catalog.et[x]));
+      for (let i = lastOfCam(q.cam, catalog.et[k]); i >= 0 && f.et[i] > after; i--) {
+        const x = f.ks[i];
+        if (x !== k && catalog.setOf[x] !== si) return true;
+      }
+      return false;
+    }
+    // whether, before cameBetween, viewOf would have held an earlier set of the camera's over frame k of set si (a
+    // finished set of the same observation and target, the camera's set before si) and now does not: such a frame asks
+    // for its pass's mosaic so far, as the held set did. A pass's first set still being taken has none, and keeps
+    // showing its frame (its mosaic so far is a tile or nothing: Earth Smiled 195RI, 2026-12-12)
+    function heldBefore(si, k) {
+      const s = catalog.sets[si];
+      for (let j = si - 1; j >= 0; j--) {
+        const q = catalog.sets[j];
+        if (q.cam !== s.cam) continue;
+        return q.obs === s.obs && q.target === s.target && q.ready <= state.et && !failed.has(j) && cameBetween(q, si, k);
+      }
+      return false;
+    }
     function viewOf(k, et, sz) {
       // the processing level: Raw, the archive frame; Processed, the frame through the pipeline on its own; Color,
       // the frame's color set when it is taken, else the processed frame; Full, all that follows
@@ -2861,10 +2884,13 @@ function targetLabel(k) {
         if (s.ready <= et && !failed.has(si)) return { key: colorUrl(s, sz), set: si, k };
         // while the next set of a colour movie is being taken (the camera cycling through its filters), the
         // camera's last finished set of the same observation stays up, so the movie stays in colour
+        // (only while nothing else of the camera came between: a frame outside both sets taken after that set, such
+        // as a methane frame or another tile of a mosaic grid, went up already, and the older set brought back over it
+        // showed another place, an hour old, under the new frame's caption; Jupiter 2001-01-25 C24JU 2X2ATM008, 2026-12-12)
         for (let j = si - 1; j >= 0; j--) {
           const q = catalog.sets[j];
           if (q.cam !== s.cam) continue;
-          if (q.obs === s.obs && q.target === s.target && q.ready <= et && !failed.has(j)) return { key: colorUrl(q, sz), set: j, k: q.use[q.use.length - 1], held: true };
+          if (q.obs === s.obs && q.target === s.target && q.ready <= et && !failed.has(j) && !cameBetween(q, si, k)) return { key: colorUrl(q, sz), set: j, k: q.use[q.use.length - 1], held: true };
           break;
         }
       }
@@ -2923,8 +2949,30 @@ function targetLabel(k) {
     // a picture that finished loading goes up if it is the one wanted, or a stand-in no older than what is up
     // and no newer than what is wanted (after a scrub back, newer pictures still in flight are dropped)
     const fits = v => v.key === want.key || (shownKey !== want.key && etOf(v) <= etOf(want) && (!shown || etOf(v) > etOf(shown) || (etOf(v) === etOf(shown) && v.set >= shown.set)));
+    // A pass's mosaic on its way (mosaicOf: {o, at}) while the window shows no mosaic of that pass yet: a plain frame or
+    // colour set of the pass that loads first waits for it (parked), at most MOSAIC_WAIT ms, and goes up only if the
+    // mosaic does not. Jumping into a mosaic pass drew the frame (square) for a screen frame or two before the mosaic
+    // (wide) replaced it, on 18 of 23 mosaic passes (display audit, 2026-12-12; the movie passes' flash was PR 729's)
+    const MOSAIC_WAIT = 1500;
+    let mosaicPending = null, parked = null, parkTimer = 0;
+    const parks = v => !v.movie && !v.rolling && !!mosaicPending && mosaicPending.o === passOf(v.k) && obsShown !== catalog.obs[v.k]
+      && performance.now() - mosaicPending.at < MOSAIC_WAIT;
+    // the parked picture goes up now (the mosaic did not come), if it is still one the window wants
+    function unpark() {
+      clearTimeout(parkTimer);
+      const p = parked; parked = null;
+      if (!p || !want || hold || p.v.cat !== catalog || obsShown === catalog.obs[p.v.k]) return;
+      if (p.v.key === want.key || etOf(p.v) <= etOf(want)) { shownKey = null; display(p.v, p.im); }
+    }
     // the one place a picture goes on screen
     function display(v, im) {
+      if (parks(v)) {
+        // (shownKey: the lanes take it as up, so it is not asked again meanwhile)
+        parked = { v, im }; shownKey = v.key;
+        clearTimeout(parkTimer); parkTimer = setTimeout(unpark, Math.max(0, MOSAIC_WAIT - (performance.now() - mosaicPending.at)));
+        return;
+      }
+      if (parked && parked.v !== v) { clearTimeout(parkTimer); parked = null; }
       // while a pass's mosaic is shown, its next frames keep it up (until the mosaic with them arrives, mosaicOf)
       const keep = obsShown && catalog.obs[v.k] === obsShown && playsAs(v.k) !== "movie" && !(playsAs(v.k) === "mosaic_movie" && rolls());
       // the same picture again at another size (full view's full resolution one) is not a new picture
@@ -3399,9 +3447,10 @@ function targetLabel(k) {
       // the request is dropped (its connection freed; the server still finishes and keeps the mosaic) when the
       // other lane gives up on it, or the window is closed (mosaicStop)
       const ctl = L.ctl = new AbortController();
-      const cat0 = catalog, wid = catalog.id[w.k], done = () => {
+      const cat0 = catalog, wid = catalog.id[w.k], waits = (pass || mosaicPass(w.k)) ? (mosaicPending = { o: passOf(w.k), at: performance.now() }) : null, done = () => {
         if (over) return;
         over = true; L.busy = false; L.ctl = null; chipText();
+        if (waits && mosaicPending === waits) { mosaicPending = null; if (parked) unpark(); }
         const q = L.next; L.next = null;
         if (q && catalog === q[2] && lastK >= 0 && catalog.et[q[0].k] <= catalog.et[lastK]) mosaicOf(q[0], q[1]);
       };
@@ -3438,7 +3487,7 @@ function targetLabel(k) {
           ? lastK < 0 || catalog.obs[lastK] !== catalog.obs[k] || catalog.et[k] > catalog.et[lastK]
             || (obsShown === catalog.obs[k] && obsK >= 0 && catalog.et[obsK] >= catalog.et[k] && catalog.et[obsK] <= catalog.et[lastK]
               && !(obsK === k && rank(sz) > obsSize))
-          : shown !== w); };
+          : shown !== w && !(parked && parked.v === w)); };
         if (late()) return;
         const blob = await r.blob();
         if (late()) return;
@@ -3448,6 +3497,8 @@ function targetLabel(k) {
         shot.dataset.src = r.url; shot.dataset.report = r.headers.get("X-Reel") || "";
         saving(r.url);
         well.classList.add("mosaic"); drillable();
+        // (the first picture up when the pass's frame waited for it, parked: the window shows it as display would)
+        if (!well.classList.contains("has-frame") || parked) { well.classList.add("has-frame"); well.classList.remove("kept", "movie", "steadying"); upEt = catalog.et[k]; }
         mosaicId = rep && rep.observation ? id : null; redraw();
         if (rep && rep.newest) newest(shot.src, rep.newest);
         if (rep && rep.observation) {
@@ -4211,8 +4262,11 @@ function targetLabel(k) {
       want.tile = !want.held && (same(kb) || same(framesOf(cam, body).ks[p + 1])) && (!s || want.set >= 0 || !!want.movie);
       // a new frame of the pass whose mosaic is up: ask for the mosaic with it now, alongside the frame itself
       // (by this frame, also while the window holds an earlier colour set)
-      // (want.held: a colour set held up while the next is taken, as on opening paused inside a pass)
-      if ((obsShown && catalog.obs[k] === obsShown) || ((want.tile || want.held) && (mosaicPass(k) || modeOf(k) === "mosaic" || modeOf(k) === "mosaic_movie"))) mosaicOf(want.held ? { key: want.key, set: -1, k } : want, true);
+      // (want.held: a colour set held up while the next is taken, as on opening paused inside a pass; and a frame of a
+      // set still being taken shown on its own, where no earlier set is held because the camera took other frames
+      // since (viewOf cameBetween): the pass's mosaic so far, as with a held set; 255RI HRESCOLBC001, 2026-12-12)
+      const partial = !!s && !want.held && want.set < 0 && !want.movie && heldBefore(si, k);
+      if ((obsShown && catalog.obs[k] === obsShown) || ((want.tile || want.held || partial) && (mosaicPass(k) || modeOf(k) === "mosaic" || modeOf(k) === "mosaic_movie"))) mosaicOf(want.held || partial ? { key: want.key, set: -1, k } : want, true);
       const kp = catalog.km_per_px[k];
       if (!want.movie) { field("frame").innerHTML = pdsLinks(`${targetLabel(k)} · ${catalog.id[k]}`); rangeLine(k); }
       if (!want.movie) field("filter").innerHTML = filterHtml(k);
