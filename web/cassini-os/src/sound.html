@@ -64,6 +64,8 @@ body.phone #ssound { width: 30px; height: 30px; }
       hint: "Two quiet tones: one rises and wavers while Cassini turns, the other rises as it nears its target." });
   D({ key: "sound.crescendo", label: "Flyby crescendo", type: "range", value: 85, min: 0, max: 100, step: 1, unit: "%",
       hint: "The closer Cassini is to its target (for its size), the bigger the music: louder, brighter chimes, a swelling chord and a quickening pulse." });
+  D({ key: "sound.geiger", label: "Radiation counter", type: "range", value: 50, min: 0, max: 100, step: 1, unit: "%",
+      hint: "Geiger counter clicks as fast as the radiation Cassini was flying through (its MIMI/LEMMS particle detector, every 10 minutes, 2004-2017): a click every couple of seconds far from Saturn, up to 40 a second in the radiation belts, where pictures fill with specks." });
   D({ key: "sound.length", label: "Note length", type: "range", value: 1.4, min: 0.2, max: 4, step: 0.1, unit: "s",
       hint: "How long a chime rings at 10 min/s. Faster playback shortens it." });
   // (a new key, so a browser that saved the old, heavier echo setting starts from the lighter default)
@@ -303,6 +305,7 @@ body.phone #ssound { width: 30px; height: 30px; }
   // (a mosaic tile), et (mission time), pan}]; opts.speed: the film's mission seconds per second (default 600).
   // Uses the Sound settings' levels whether or not sound is on in the page.
   async function render(events, seconds, sampleRate = 48000, opts = {}) {
+    if (S.get("sound.geiger") > 0) await radiation();   // the film's counter needs the readings in hand
     const off = new OfflineAudioContext(2, Math.max(1, Math.ceil(seconds * sampleRate)), sampleRate), speed = opts.speed || 600;
     const live = [ctx, bus, master, echoSend, echoFb, humS, humD, padF, padG, voices, intensity, nextBeat], liveRecent = recent.splice(0), liveHeard = new Map(heard);
     heard.clear();
@@ -322,6 +325,7 @@ body.phone #ssound { width: 30px; height: 30px; }
           const p1 = new Float64Array(3), p2 = new Float64Array(3); positionAt(tc, et, p1); positionAt(tr, et, p2);
           return Math.hypot(p1[0] - p2[0], p1[1] - p2[1], p1[2] - p2[2]);
         });
+        geiger(t, t + 0.25, et, S.get("sound.geiger") / 100);
         for (const e of ev) if (e.t >= t && e.t < t + 0.25)
           note({ cam: e.cam, k: e.k, nm: e.nm || 0, set: e.set ? 0 : -1, use: e.set || null, tile: e.tile, of: e.of }, e.t, e.pan || 0, speed, e.t * 1000);
       }
@@ -334,7 +338,9 @@ body.phone #ssound { width: 30px; height: 30px; }
   }
   // unlock(): start the sound without waiting for a click, where the browser allows it (ambient mode on a screen
   // nobody touches: a kiosk or stream browser started with autoplay allowed); elsewhere the first click still does
-  window.cassiniSound = { render, get intensity() { return intensity; }, unlock() { gestured = true; start(); },
+  window.cassiniSound = { render, get intensity() { return intensity; },
+    // the radiation readings: load() once, then at(et) = log10 R (null where there is none), rate(et) = clicks a second
+    radiation: { load: radiation, at: radiationAt, rate: et => clickRate(radiationAt(et)) }, unlock() { gestured = true; start(); },
     setCalm(v) { calm = !!v; levels(); }, get calm() { return calm; },
     // sound is on but the browser holds it until the first click (no audio yet, or the context still suspended)
     get blocked() { return S.get("sound.on") && !(ctx && ctx.state === "running"); } };
@@ -418,6 +424,63 @@ body.phone #ssound { width: 30px; height: 30px; }
     o.connect(a); a.connect(bus); o.start(t); o.stop(t + 0.4);
   }
 
+  // ---------- the Geiger counter: clicks as fast as the radiation Cassini flew through ----------
+  // radiation/lemms-10min.bin (src/make_radiation.py): one byte per 10 minutes from 2004-01-01, 0 where there is no
+  // reading, else 1 + log10(R) / log10_max x 254, R the fast electrons and ions MIMI/LEMMS counted (particles / cm² s sr)
+  const RAD = { bytes: null, et0: 0, step: 600, logMax: 6, job: null };
+  function radiation() {
+    if (RAD.job) return RAD.job;
+    const get = (f, how) => fetch("radiation/" + f).then(r => { if (!r.ok) throw new Error(r.status); return r[how](); });
+    return RAD.job = Promise.all([get("lemms-10min.json", "json"), get("lemms-10min.bin", "arrayBuffer")]).then(([m, b]) => {
+      RAD.step = m.step; RAD.logMax = m.log10_max;
+      RAD.et0 = typeof utcToEt === "function" ? utcToEt(m.start) : (Date.parse(m.start + "Z") - Date.UTC(2000, 0, 1, 11, 58, 55, 816)) / 1000;
+      RAD.bytes = new Uint8Array(b);
+    }).catch(() => { RAD.bytes = new Uint8Array(0); });
+  }
+  // log10 R at mission time et, between the two nearest 10-minute readings (null in a 10 minutes with none)
+  function radiationAt(et) {
+    const b = RAD.bytes, x = b && (et - RAD.et0) / RAD.step, k = Math.floor(x);
+    if (!b || !(k >= 0 && k < b.length) || !b[k]) return null;
+    const j = x - k < 0.5 ? k - 1 : k + 1, n = j >= 0 && j < b.length && b[j] ? b[j] : b[k];   // the nearer neighbour
+    const f = Math.abs(x - k - 0.5);   // 0 at the bin's centre, 0.5 at its edge (halfway to the neighbour)
+    return (b[k] - 1 + (n - b[k]) * f) / 254 * RAD.logMax;
+  }
+  // clicks a second: one every two seconds where R is about 1, 40 a second at R 200,000 and above (the belts)
+  const clickRate = lg => lg === null ? 0 : 0.5 * 80 ** (Math.max(0, Math.min(5.3, lg)) / 5.3);
+  // one click: a ~2 ms burst of noise and a short 3.3 kHz ring, like a counter's speaker (made once per context)
+  const clickBufs = new WeakMap();
+  function clickBuffer() {
+    if (clickBufs.has(ctx)) return clickBufs.get(ctx);
+    const sr = ctx.sampleRate, n = Math.round(0.012 * sr), buf = ctx.createBuffer(1, n, sr), d = buf.getChannelData(0);
+    let prev = 0, peak = 0;
+    for (let i = 0; i < n; i++) {
+      const s = i / sr, x = (Math.random() * 2 - 1) * Math.exp(-s / 0.0006) + 0.6 * Math.sin(2 * Math.PI * 3300 * s) * Math.exp(-s / 0.0025);
+      d[i] = 0.5 * (x - prev) + 0.5 * x; prev = x; peak = Math.max(peak, Math.abs(d[i]));   // tilted toward the highs
+    }
+    for (let i = 0; i < n; i++) d[i] /= peak;
+    clickBufs.set(ctx, buf);
+    return buf;
+  }
+  function click(t, g) {
+    const s = ctx.createBufferSource(), a = ctx.createGain(), p = panner((Math.random() - 0.5) * 0.3);
+    s.buffer = clickBuffer(); s.playbackRate.value = 0.92 + Math.random() * 0.16;
+    a.gain.value = g * (0.7 + 0.3 * Math.random());
+    s.connect(a); a.connect(p); p.connect(master);   // dry: a counter on the desk, not in the music's echo
+    s.start(t);
+  }
+  // the clicks from audio time `from` to `to` at mission time et: a Poisson count spread at random, so a jump from
+  // quiet to the belts is heard at once; level 0..1 (the Radiation counter setting)
+  let clicksTo = 0;
+  function geiger(from, to, et, level) {
+    if (!(level > 0)) return;
+    if (!RAD.bytes) { radiation(); return; }
+    const want = clickRate(radiationAt(et)) * (to - from) * (calm ? 0.5 : 1);
+    let n = 0, p = Math.exp(-want), q = Math.random();   // Poisson (Knuth), at most ~15 a quarter second
+    while (q > p && n < 60) { n++; q *= Math.random(); }
+    const g = 0.6 * level * (calm ? 0.6 : 1);   // a 2 ms click sounds far softer than a chime at the same peak
+    for (let k = 0; k < n; k++) click(from + Math.random() * (to - from), g);
+  }
+
   // ---------- the spacecraft tones and the crescendo, updated four times a second (never from the render loop) ----------
   let lastQ = null, lastT = 0, turn = 0;
   setInterval(() => {
@@ -433,6 +496,12 @@ body.phone #ssound { width: 30px; height: 30px; }
     turn += (Math.min(rate, 360) - turn) * 0.5;
     const on = S.get("sound.on") && state.playing;
     tones(t, state.et, state.target, state.speed, turn, on ? S.get("sound.hum") / 100 : 0, tg => pos.CASSINI && pos[tg] ? Math.hypot(pos.CASSINI[0] - pos[tg][0], pos.CASSINI[1] - pos[tg][1], pos.CASSINI[2] - pos[tg][2]) : null, !on);
+    // the counter clicks while the mission plays (not while paused or scrubbed), the next ~quarter second at a time
+    if (on && !state.dragging && S.get("sound.geiger") > 0) {
+      const from = Math.max(t + 0.03, clicksTo), to = t + 0.3;
+      if (to > from) geiger(from, to, state.et, S.get("sound.geiger") / 100);
+      clicksTo = to;
+    } else clicksTo = 0;
   }, 250);
   // the two tones and the crescendo at audio time t, for mission time et: turn in degrees per second of playback,
   // level the tones' loudness, dist(body) the distance from Cassini to a body's centre in km (or null)

@@ -40,6 +40,15 @@
           "url": "https://pds-ppi.igpp.ucla.edu/"
         },
         {
+          "id": "radiation-data",
+          "title": "Radiation readings (the Geiger counter)",
+          "credit": "NASA Planetary Data System, Planetary Plasma Interactions Node; Cassini MIMI team (Johns Hopkins University Applied Physics Laboratory; LEMMS: Max Planck Institute for Solar System Research)",
+          "short": "NASA PDS · MIMI/LEMMS",
+          "detail": "The Radiation counter in Sound clicks as fast as the fast electrons (0.8-4.8 MeV) and ions (12-59 MeV) MIMI/LEMMS counted, averaged every 10 minutes from 2004 to 2017 (calibrated 1-minute accumulation rates, urn:nasa:pds:cassini-mimi-lemms-cal).",
+          "license": "NASA material, not copyrighted in the US",
+          "url": "https://pds-ppi.igpp.ucla.edu/data/cassini-mimi-lemms-cal/"
+        },
+        {
           "id": "facts",
           "title": "Mission facts and numbers",
           "credit": "NASA, NASA/JPL and ESA mission pages",

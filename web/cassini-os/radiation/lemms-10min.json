@@ -1,0 +1,8 @@
+{
+ "start": "2004-01-01T00:00:00",
+ "step": 600,
+ "count": 721008,
+ "log10_max": 6.0,
+ "value": "0 = no reading; else 1 + log10(R)/log10_max*254, R = E4*3960 + P7*46801 (particles / cm2 s sr)",
+ "source": "NASA PDS PPI, urn:nasa:pds:cassini-mimi-lemms-cal, data-accumulation-rates-avg-1min"
+}
