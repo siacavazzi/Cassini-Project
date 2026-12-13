@@ -8054,12 +8054,13 @@ def _compose(window, k, **kw):
     return rgba
 
 
-def _over(u, p, rgba, t, rect, cache, match=True, kept=None):
+def _over(u, p, rgba, t, rect, cache, match=True, kept=None, under=None):
     """Tile t composed over the mosaic rgba (in place) and matched to it (pin 0): only the tile's part of the
     canvas, and a margin for its soft edge, is composed, since nothing outside it changes. match=False: drawn
     over it with its soft edge as it is, on the pass's one scale (a mosaic movie's new lap is not pulled toward
     the older picture of its place under it). kept: as draw_over. A partial frame (partial) is drawn under the
-    picture instead, so it shows only where nothing else is."""
+    picture instead, so it shows only where nothing else is (under=False: over it all the same, for a caller that
+    draws its tiles lowest first, _rolled_whole)."""
     k = p["k"]
     bx, by, bw, bh = t["box"]
     left = round((t["offset"][0] + bx - rect[0]) * k)
@@ -8067,7 +8068,8 @@ def _over(u, p, rgba, t, rect, cache, match=True, kept=None):
     sw, sh = max(1, round(bw * k)), max(1, round(bh * k))
     draw_over(rgba, lambda: _subpixel_at(_shade(_part(_pic(u, cache, p["display_scale"], t), sw, sh), t), t, rect, k, left, top)
               if SUBPIXEL else _shade(_part(_pic(u, cache, p["display_scale"], t), sw, sh), t),
-              left, top, sw, sh, k, match, kept, under=partial(t) or bool(t.get("under")) or bool(t.get("long")) or bool(t.get("fill")))
+              left, top, sw, sh, k, match, kept,
+              under=(partial(t) or bool(t.get("under")) or bool(t.get("long")) or bool(t.get("fill"))) if under is None else under)
 
 
 def draw_over(rgba, part, left, top, sw, sh, k, match=True, kept=None, under=False):
@@ -8168,8 +8170,9 @@ def rolled_room(passes):
 
 
 def _as_drawn(mine):
-    """What a mosaic movie's picture of one filter is drawn from (_rolled): each tile and the gain it is drawn at."""
-    return frozenset((t["n"], t.get("gain", 1.0)) for t in mine)
+    """What a mosaic movie's picture of one filter is drawn from (_rolled): each tile and the gain it is drawn at, in
+    the order they are drawn (under_first: lowest first)."""
+    return tuple((t["n"], t.get("gain", 1.0)) for t in under_first(mine))
 
 
 def _rolled_put(key, drawn, rgba):
@@ -8182,32 +8185,47 @@ def _rolled_put(key, drawn, rgba):
         for old in passes[:max(0, len(passes) - ROLLED_PASSES)]:
             for k in [k for k in _rolled if k[:2] == old]:
                 del _rolled[k]
-ROLL_STEPS = 8   # most new tiles a mosaic movie's picture grows by from its last one; further than that, it is drawn anew
 
 
 def _roll(u, p, key, mine, rect, cache):
-    """A mosaic movie's picture of one filter (every place's newest tile, mine), grown from the last one drawn
-    (_rolled) by composing its new tiles over it, a tile's part of the canvas each (_over, as _grown does for a
-    pass's mosaic), so a new frame costs one tile's compose instead of every place's again: a playing window
-    gets its pictures about as fast as tiles are made. None when there is nothing to grow from (the first
-    picture, a jump, a step back in time): the caller draws it whole."""
+    """A mosaic movie's picture of one filter (every place's newest tile, mine), grown from one of the last drawn
+    (_rolled) when that one is this picture's own first tiles: every tile of it is still drawn, in the same order, and
+    the new tiles all go on top (a lap's places coming in one by one). Its new tiles are composed over it, a tile's
+    part of the canvas each (_over), which is what drawing the picture from nothing does (_rolled_whole), pixel for
+    pixel. None when there is no such picture: the caller draws it from nothing.
+    (Until 12-10 any earlier picture was grown from, a new copy of a place drawn over the picture holding its old
+    copy, "all still wanted or covered by a newer copy of its place". It is not covered: the camera's aim creeps a
+    few hundredths of a frame a lap, so the old copy's edge stayed out beside the new one, and its soft edge showed
+    through the new one's; lap after lap the strips piled up into a staircase of every earlier lap along the
+    picture's edges (the 2017-09-08 north pole map, 292SA NPOLEMAP001: five steps in the rings by its fifth lap, Sam
+    12-10 "we leave previous panels in and it causes the mosaic to look kind of chopped"), in 141 of the mission's
+    232 mosaic movies. And one frame had two pictures, by where the drawing had started from.)"""
     with _lock:
         kept = list(_rolled.get(key, []))
     want = _as_drawn(mine)
-    # only forward: what is kept of a picture is all still wanted or covered by a newer copy of its place; the
-    # one kept with the fewest tiles to add (a tile drawn at another gain is not the same tile)
     best = None
     for drawn, rgba in kept:
-        new = sorted(want - drawn)
-        if new and len(new) <= ROLL_STEPS and (not drawn or new[0][0] > max(drawn)[0]) and (best is None or len(new) < len(best[0])):
-            best = (new, rgba)
+        if len(drawn) < len(want) and want[:len(drawn)] == drawn and (best is None or len(drawn) > len(best[0])):
+            best = (drawn, rgba)
     if best is None:
         return None
-    new, rgba = best
+    drawn, rgba = best
     rgba = rgba.copy()
     by_n = {t["n"]: t for t in mine}
-    for n, _ in new:
-        _over(u, p, rgba, by_n[n], rect, cache, match=False)
+    for n, _ in want[len(drawn):]:
+        _over(u, p, rgba, by_n[n], rect, cache, match=False, under=False)
+    return rgba
+
+
+def _rolled_whole(u, p, mine, rect, cache):
+    """A mosaic movie's picture of one filter drawn from nothing: its tiles (mine: every place's newest) composed one
+    over another on an empty canvas, lowest first (under_first), each with its soft edge as it is and on the pass's one
+    scale (_over, match=False). The picture is what its tiles are and nothing else: no pixel of a copy the layout has
+    replaced (_roll)."""
+    k = p["k"]
+    rgba = np.zeros((math.ceil(rect[3] * k), math.ceil(rect[2] * k), 4), np.uint8)
+    for t in under_first(mine):
+        _over(u, p, rgba, t, rect, cache, match=False, under=False)
     return rgba
 
 
@@ -8299,8 +8317,12 @@ def filter_mosaic(u, p, f, tiles, rect, cache, ref=None, tag="", every=None):
         return same[0]
     # a mosaic movie's next picture, grown from one before it: kept in memory only (the movie's picture made of
     # it is kept in the cache), as writing the filter's whole canvas costs more than growing it
-    grew = _roll(u, p, roll, mine, rect, cache) if roll and not os.path.exists(path) else None
-    if grew is not None:
+    # (or drawn from nothing, _rolled_whole. Not read from the cache: the pictures kept there before 12-10 were composed
+    # whole and leveled to each other, another picture than the ones grown)
+    if roll:
+        grew = _roll(u, p, roll, mine, rect, cache)
+        if grew is None:
+            grew = _rolled_whole(u, p, mine, rect, cache)
         _rolled_put(roll, _as_drawn(mine), grew)
         return grew
     data = reel._cached(path, make)
@@ -8311,9 +8333,6 @@ def filter_mosaic(u, p, f, tiles, rect, cache, ref=None, tag="", every=None):
     rgba = drew.get("rgba")
     if rgba is None:
         rgba = np.asarray(Image.open(io.BytesIO(data)).convert("RGBA"))
-    if roll:
-        # a picture the mosaic movie's next ones grow from (_roll)
-        _rolled_put(roll, _as_drawn(mine), rgba)
     return rgba
 
 
@@ -8908,6 +8927,12 @@ TINT_HUE = (0.6, 1.6)   # how far a pixel's hue strays from the set's mean, per 
 TINT_FEATHER = 0.012   # of the picture's side: how far a tinted frame eases over to the set where it clipped
 TINT_LOCAL = 0.06      # of the picture's side: the reach of the local brightness match that fill is brought to
 TINT_EDGE = 0.012   # of the picture's side: how far inside what the set saw its own hue starts
+TINT_SPLIT = 0.002  # of the picture's side: over this the disk's hue gives way to the rest's (tinted_frame off_hue)
+SPLIT_MARGIN = (0.0, 0.5)  # the disk taken this much wider (of its radius, full resolution px) where its hue is drawn
+#                            (TINT_SPLIT's blend then falls across the limb itself: 3% + 2 px drew Rhea's neutral hue as a
+#                            thin light rim on Saturn round it, 128RH MUTUALEVE003)
+SPLIT_WHITE = 250 / 255    # a frame drawn in two hues (off_hue): no channel at or past this where its own grey is under
+#                            it; the pixel turns toward that grey instead (held_white), as a bright highlight loses colour
 LUM_REACH = 2 * sets_passes.SET_GAP   # s: (2 HOLD_AGE) how far a set's frame looks for the gray frame it is drawn from (shown_of): a set's
 #                            channels span minutes, so a polarizer run between two clear frames 10 minutes apart still
 #                            takes one (259EP EPIMETHEU001's P0/GRN frames played the misregistered, spiky set)
@@ -9018,6 +9043,11 @@ TINT_SET_MOVE = 10.0   # canvas px: a colour set whose bodies the movie moves fu
 SET_HUE_DISK = 0.9      # of the target's radius: set_hue measures the set's colour on its disk this far in
 SET_HUE_LIT = 0.25      # of the disk's bright end (99th percentile): its lit pixels
 SET_HUE_LEAST = 100     # lit pixels: fewer on the disk, and the set's frames play grey (a speck's)
+SET_HUE_OFF = 1.1       # of the target's radius: set_hues measures the rest of the picture's colour outside this ...
+SET_HUE_OFF_SHARE = 0.01  # ... from its lit pixels (SET_HUE_LIT of the set's bright end), when they are this share of
+#                         the picture or more: another body the frame shows past the target (Titan filling 162EN
+#                         MUTUALEVE001's frames behind a 40 px Enceladus, Saturn behind a moon). One hue measured on the
+#                         target's disk alone was drawn over it too: Titan and Saturn came out the moon's grey (Sam 12-11)
 
 
 def true_colour_set(used):
@@ -9053,9 +9083,15 @@ SET_HUE_REACH = 3   # filter cycles either side: a set Full color cannot registe
 def set_hue_near(u, js):
     """set_hue of the colour set of frames js (one a filter), or of the nearest set made of each filter's frames that
     many cycles earlier or later (0, -1, +1, ... SET_HUE_REACH) that registers; None when none does."""
+    return set_hues_near(u, js, both=False)[0]
+
+
+def set_hues_near(u, js, both=True):
+    """set_hues of the colour set of frames js, or of the nearest set (as set_hue_near) that gives either hue (with
+    both; else the disk's); (None, None) when none does."""
     frames = u["frames"]
     if not js:
-        return None
+        return None, None
     by = {}
     for j, fr in enumerate(frames):
         by.setdefault(fr[2], []).append(j)
@@ -9063,21 +9099,28 @@ def set_hue_near(u, js):
     for c in [0] + [d for k in range(1, SET_HUE_REACH + 1) for d in (-k, k)]:
         if not all(0 <= i + c < len(lst) for lst, i in pos):
             continue
-        got = set_hue(u, [frames[lst[i + c]][1] for lst, i in pos])
-        if got is not None:
+        got = set_hues(u, [frames[lst[i + c]][1] for lst, i in pos])
+        if got[0] is not None or both and got[1] is not None:
             return got
-    return None
+    return None, None
 
 
 def set_hue(u, ids):
-    """The one colour (R, G, B each over their mean, as drawn) of a colour set's lit pixels, measured on the set drawn as
-    Full color draws it (color_image.load_aligned: its channels registered on the pictures, every body on its own),
-    or None when that registration leaves a channel unplaced or fails on a body (then the movie draws the set's frames
-    grey) or the set has no three channels or too little lit."""
+    """The colour of a colour set's lit pixels on the target's disk (set_hues' first)."""
+    return set_hues(u, ids)[0]
+
+
+def set_hues(u, ids):
+    """(the colour, R, G, B each over their mean, as drawn, of a colour set's lit pixels on the target's disk, the colour
+    of its lit pixels off the disk), measured on the set drawn as Full color draws it (color_image.load_aligned: its
+    channels registered on the pictures, every body on its own). Either is None when that registration leaves a channel
+    unplaced or fails on a body (then the movie draws the set's frames grey), when the set has no three channels, or
+    when too little is lit there (off the disk: under SET_HUE_OFF_SHARE of the picture, so dark sky and glare take
+    none)."""
     key = tuple(ids)
     if key in _set_hues:
         return _set_hues[key]
-    got = None
+    got = off = None
     try:
         path = {fr[1]: fr[0] for fr in u["frames"]}
         if len(ids) == 3 and all(i in path for i in ids):
@@ -9093,26 +9136,86 @@ def set_hue(u, ids):
                 disk = color_image._still_disk(lbl, disp.shape[:2]) if lbl is not None else None
                 if disk is not None:
                     yy, xx = np.ogrid[:disp.shape[0], :disp.shape[1]]
-                    ok &= (xx - disk[0]) ** 2 + (yy - disk[1]) ** 2 <= (SET_HUE_DISK * disk[2]) ** 2
+                    d2 = (xx - disk[0]) ** 2 + (yy - disk[1]) ** 2
+                    # (the rest of the picture: another body the frame shows, measured apart, set_hues' second)
+                    out = ok & (d2 > (SET_HUE_OFF * disk[2]) ** 2)
+                    if ok.any():
+                        lit = out & (y > SET_HUE_LIT * float(np.percentile(y[ok], 99)))
+                        if lit.sum() >= max(SET_HUE_LEAST, SET_HUE_OFF_SHARE * lit.size):
+                            off = np.median(disp[lit] / y[lit][:, None], axis=0).astype(np.float32)
+                    ok &= d2 <= (SET_HUE_DISK * disk[2]) ** 2
                 if ok.sum() >= SET_HUE_LEAST:
                     lit = ok & (y > SET_HUE_LIT * float(np.percentile(y[ok], 99)))
                     if lit.sum() >= SET_HUE_LEAST:
                         got = np.median(disp[lit] / y[lit][:, None], axis=0).astype(np.float32)
     except Exception as e:   # noqa: BLE001  (no registered set: grey, as a set whose registration fails)
         print(f"No registered hue for the set {ids}: {e}", flush=True)
-        got = None
+        got = off = None
     if len(_set_hues) > 256:
         _set_hues.clear()
-    _set_hues[key] = got
-    return got
+    _set_hues[key] = (got, off)
+    return got, off
 
 
-def tinted_frame(colour, grey, gamma=2.2, same=False, body=None, speck=False, one_hue=None):
+def disk_on(pic, cx, cy, r, reach):
+    """(x, y) on picture pic (one channel, its pixels) of a disk of radius r px whose place is about (cx, cy), within
+    reach px: where the picture's edges run most strongly round a circle of that radius (its lit limb against the sky
+    or a body behind, its dark side against a lit body behind). (cx, cy) when the picture has no such edge."""
+    if r < 4 or reach < 1:
+        return cx, cy
+    g = cv2.GaussianBlur(pic.astype(np.float32), (0, 0), max(1.0, r / 40))
+    mag = cv2.magnitude(cv2.Sobel(g, cv2.CV_32F, 1, 0), cv2.Sobel(g, cv2.CV_32F, 0, 1))
+    a = np.linspace(0, 2 * np.pi, max(64, int(2 * np.pi * r / 3)), endpoint=False)
+    ox, oy = r * np.cos(a), r * np.sin(a)
+    h, w = mag.shape
+
+    def score(x, y):
+        px, py = np.round(x + ox).astype(int), np.round(y + oy).astype(int)
+        ok = (px >= 0) & (px < w) & (py >= 0) & (py < h)
+        return float(mag[py[ok], px[ok]].sum() / len(a)) if ok.sum() > len(a) / 4 else 0.0
+
+    best = (score(cx, cy), cx, cy)
+    for step in (max(1.0, reach / 12), 1.0):
+        x0, y0 = best[1], best[2]
+        span = reach if step > 1 else 2 * max(1.0, reach / 12)
+        for dy in np.arange(-span, span + step / 2, step):
+            for dx in np.arange(-span, span + step / 2, step):
+                if math.hypot(x0 + dx - cx, y0 + dy - cy) <= reach:
+                    v = score(x0 + dx, y0 + dy)
+                    if v > best[0]:
+                        best = (v, x0 + dx, y0 + dy)
+    return best[1], best[2]
+
+
+def held_white(rgba, top=SPLIT_WHITE):
+    """A tinted frame's pixels whose brightest channel reaches top turned toward their own grey (the mean of their
+    channels, kept) until it no longer does, or to grey where that grey is itself at top: nothing comes out clipped
+    that the frame in grey did not. (Saturn's warm off-disk hue over its bright band, brought up again by S2's
+    sharpening after tinted_frame's TINT_TOP, drew 4% of 128RH MUTUALEVE003's evened frame 0 red at 254+, flat
+    peach, where the grey frame had none.)"""
+    rgb = rgba[..., :3].astype(np.float32) / 255
+    hi = rgb.max(axis=2)
+    over = hi >= top
+    if not over.any():
+        return rgba
+    lum = rgb.mean(axis=2)
+    share = np.where(lum < top, (top - 1.5 / 255 - lum) / np.maximum(hi - lum, 1e-6), 0.0)
+    share = np.clip(share, 0, 1)
+    rolled = lum[..., None] + (rgb - lum[..., None]) * share[..., None]
+    rgb = np.where(over[..., None], rolled, rgb)
+    out = rgba.copy()
+    out[..., :3] = np.clip(rgb * 255 + 0.5, 0, 255).astype(np.uint8)
+    return out
+
+
+def tinted_frame(colour, grey, gamma=2.2, same=False, body=None, speck=False, one_hue=None, off_hue=None, disk=None):
     """A movie frame's own picture (grey: RGBA, its first channel the frame on the pass's display scale) drawn in the
     colour of a colour set (colour: colour_picture's RGBA on the same canvas): in linear light, the set's hue (each
     channel over its luminance) times the frame's brightness, brought to the set's over the lit part both cover. Where
     the set has no picture, or is dark, the hue is the set's mean over its lit part, so the frame keeps its whole
-    place in one colour. The frame's alpha. (set_shown: the frames between sets play their own moment in colour.)"""
+    place in one colour. The frame's alpha. (set_shown: the frames between sets play their own moment in colour.)
+    off_hue: with one_hue and disk (the target's disk on the picture, no wider than SPLIT_MARGIN), the hue drawn off the
+    disk (set_hues' second, as tint_hue gives it): one_hue on the disk, this past it, blended over TINT_SPLIT."""
     lin = lambda v: calibration.decode(v.astype(np.float32) / 255, gamma)
     colour = _onto_frame(colour, grey)
     ca = colour[..., 3].astype(np.float32) / 255
@@ -9200,7 +9303,15 @@ def tinted_frame(colour, grey, gamma=2.2, same=False, body=None, speck=False, on
     w = (seen * trust)[..., None] * frame_lit
     if speck or one_hue is not None:
         w = np.zeros_like(w)   # (a speck: gray, no hue of the set's at any pixel; one_hue: that hue at every pixel)
-    rest = hue[None, None, :] * frame_lit + (1 - frame_lit)
+    if one_hue is not None and off_hue is not None and disk is not None and not speck:
+        # (the target's disk in its own hue, the rest of the picture, another body behind or beside it, in its own:
+        # SET_HUE_OFF. On the disk itself, not body's DISK_MARGIN wider one: that margin drew a grey halo round Rhea
+        # over Saturn, 128RH MUTUALEVE003)
+        on = cv2.GaussianBlur(disk.astype(np.float32), (0, 0), max(1.0, TINT_SPLIT * side))[..., None]
+        hue = hue[None, None, :] * on + np.asarray(off_hue, np.float32)[None, None, :] * (1 - on)
+        rest = hue * frame_lit + (1 - frame_lit)
+    else:
+        rest = hue[None, None, :] * frame_lit + (1 - frame_lit)
     h = own * w + rest * (1 - w)
     out = h * (g * match)[..., None]
     if one_hue is not None:
@@ -9598,7 +9709,18 @@ def _target_off(ref, g, at, r, guess=(0.0, 0.0), exclude=None, wide=False):
     return float(best[1]), float(best[2])
 
 
-def colour_picture(u, p, colour, planes, away=None):
+THIN_CLIP = 15        # (colour_picture) a saturated line narrower than this many pixels beside the unlit picture is held at what it reads
+SAT_FILL_LEAST = 0.01   # (camera_clipped) the share of a colour tile the camera saturated from which its picture is filled unheld
+
+
+def camera_clipped(tiles, colour):
+    """(colour_picture's saturated) Whether these tiles (reports) hold a colour filter's frame the camera saturated over
+    SAT_FILL_LEAST of it or more: its saturated patches are drawn white in its tile (calibration.saturated_code), not
+    as bright as they were."""
+    return any(t.get("filter") in colour and (t.get("saturated") or 0) >= SAT_FILL_LEAST for t in tiles if t)
+
+
+def colour_picture(u, p, colour, planes, away=None, saturated=False):
     """The colour picture of a pass's three colour filters' planes (RGBA, each on the pass's display scale), RGBA:
     the pass's mosaic and its movie frames mixed alike. Natural color: a true color pass turned into what an eye
     would see, a false color one balanced so the body comes out gray, on the pass's own measure of its body
@@ -9630,22 +9752,55 @@ def colour_picture(u, p, colour, planes, away=None):
         x = calibration.decode(np.moveaxis(rgb.astype(np.float32) / 255, -1, 0), g).astype(np.float32)
         # (away: the other bodies of a movie frame (_per_body_planes), whose color is not the clipped body's: Rhea
         # saturated over Titan took Titan's orange)
-        filled, every = calibration.fill_saturated(list(x), clipped, CLIP_REACH * max(x.shape[1:]),
-                                                   where=None if away is None else ~away)
-        # never under what the band read: a clipped band is at least as bright as its clipped value, and the ratio
-        # the fill reads is measured where the band did not clip, its dimmer part, so where most of a frame clipped
-        # it came out under the band's own reading and turned the tile green, blue or flat yellow with ragged edges
-        # along each band's clipping (289SA SHEMMAP001, a VIMS ride-along map: RED saturated over 17-90% of every
-        # frame, GRN up to 66%, BL1 up to 67%). Floored, a band meets its own clipping edge without a step.
-        # Not for a band clipped over most of the picture (calibration.mostly_saturated), whose fill keeps the others'
-        # colour, as the camera window's fill does.
-        lit = calibration.lit_of(x)
-        filled = [f if calibration.mostly_saturated(m, lit) else np.maximum(f, c) for f, c, m in zip(filled, x, clipped)]
+        if saturated:
+            # a picture of frames the camera saturated (camera_clipped): the clipped band filled from the others and
+            # not held at what it reads, and its ratio read only where every filter has the picture.
+            # Not held: a saturated patch is drawn white in its tile (calibration.saturated_code: one with an edge, or
+            # whose clip is drawn past SAT_WHITE, as most of a lit disk is), so "never under what the band read" kept
+            # it white wherever the camera saturated it, and held at the brightest the band read unclipped
+            # (fill_saturated's floor, the top of all the picture's tiles, each saturating at its own exposure) it
+            # still stood out: the VIMS ride-along Saturn maps' long WAC exposures saturate RED over 40-90% of the
+            # disk, and every picture of them had salmon and pink patches with ragged edges along RED's clipping
+            # (2014-09-14 NREGMOV001, 2012-11-27 NPOLMAP001; the storm of 2011-07-12 NHEMMOVIE001 green and orange;
+            # Sam 12-11). The fill's ratio is read round the patch (CLIP_REACH), so the band meets its own unclipped
+            # part in its colour.
+            # Where every filter has the picture: past a tile's edge a band reads 0, and a ratio of 0 read beside a
+            # clipped band filled it black, a vivid green stripe down the 2012 north storm map movie (176SA NORSTRM001)
+            seen = alpha > 0 if away is None else (alpha > 0) & ~away
+            filled, every = calibration.fill_saturated(list(x), clipped, CLIP_REACH * max(x.shape[1:]), where=seen,
+                                                       floor=False)
+            # a thin clipped line still held at what it reads: a saturated limb or ring edge a few pixels wide, each
+            # filter's line a pixel or two from the others', filled from a ratio read in the dark sky beside it came
+            # out ragged and dashed with dark gaps (the rings' full-phase mosaic, ringsFA). A clipped line narrower
+            # than THIN_CLIP pixels beside the unlit picture (a limb, an edge) is held as before; one inside the lit
+            # body, a finger of a saturated patch, is filled like the patch (held, the 2012 storm's fingers drew pink)
+            kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (THIN_CLIP, THIN_CLIP))
+            edge = cv2.dilate((~calibration.lit_of(x)).view(np.uint8), kernel).astype(bool)
+            filled = [np.where(c & edge & ~cv2.morphologyEx(c.view(np.uint8), cv2.MORPH_OPEN, kernel).astype(bool),
+                               np.maximum(f, b), f) for f, b, c in zip(filled, x, clipped)]
+        else:
+            filled, every = calibration.fill_saturated(list(x), clipped, CLIP_REACH * max(x.shape[1:]),
+                                                       where=None if away is None else ~away)
+            # never under what the band read: a clipped band is at least as bright as its clipped value, and the ratio
+            # the fill reads is measured where the band did not clip, its dimmer part, so where most of a frame clipped
+            # it came out under the band's own reading and turned the tile green, blue or flat yellow with ragged edges
+            # along each band's clipping (289SA SHEMMAP001, a VIMS ride-along map: RED saturated over 17-90% of every
+            # frame, GRN up to 66%, BL1 up to 67%). Floored, a band meets its own clipping edge without a step.
+            # Not for a band clipped over most of the picture (calibration.mostly_saturated), whose fill keeps the
+            # others' colour, as the camera window's fill does.
+            lit = calibration.lit_of(x)
+            filled = [f if calibration.mostly_saturated(m, lit) else np.maximum(f, c) for f, c, m in zip(filled, x, clipped)]
         # (eased in from CLIP_FROM to white: a tile's clipped white, resampled and blended onto the canvas, comes in a
         # few levels under 255 along its edges)
         w = np.clip((rgb.astype(np.float32) - CLIP_FROM) / (255 - CLIP_FROM), 0, 1)
         w = np.moveaxis(w * w * (3 - 2 * w), -1, 0)
         x = x + w * (np.stack(filled) - x)
+        if saturated and len(planes) == 2:
+            # two filters: green is their mean (calibration.two_bands), so it is the mean of the filled bands, not of
+            # what they read. Left from the readings it stayed as bright as a saturated band that the fill had brought
+            # down, and Titan's haze in a CB3/MT1 mosaic came out mint green (159TI HIGHRES001, MT1 saturated over up
+            # to 95% of a tile)
+            x[1] = (x[0] + x[2]) / 2
         if every is not None:
             every &= np.logical_and.reduce([c >= 255 for c in np.moveaxis(rgb, -1, 0)])
         if mix is not None:
@@ -9756,7 +9911,7 @@ def so_far(u, n, cache, made=None, out=OUT):
     if len(used) > 1:
         colour = used
         acc = colour_planes(u, p, colour, tiles, rect, cache, ref, tag)
-        rgba, used = colour_picture(u, p, colour, acc), colour
+        rgba, used = colour_picture(u, p, colour, acc, saturated=camera_clipped([t for t in tiles if t.get("drawn", True)], colour)), colour
         if base:
             grey = filter_mosaic(u, p, LUM, tiles, rect, cache, None, tag)
             if mixes(u, p, tiles, colour):
@@ -13173,14 +13328,30 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
                 if not speck and not body.any():
                     body = None
 
-            one_hue, greyed = None, False
+            one_hue, off_hue, split, greyed = None, None, None, False
             if tint and moved and set_moves(moved) > TINT_SET_MOVE and true_colour_set(used):
                 # (a set whose bodies moved apart between its filters, past TINT_SET_MOVE: one hue, measured on the set
-                # registered as Full color registers it (set_hue); grey when that registration fails)
-                drawn_hue = set_hue_near(u, [got[f] for f in used if f in got])
+                # registered as Full color registers it (set_hue); grey when that registration fails. The rest of the
+                # picture, another body the frame shows, takes its own (set_hues, SET_HUE_OFF): the target's hue alone
+                # drew Titan grey behind Enceladus in 162EN MUTUALEVE001; with no hue on a disk too small to measure,
+                # the rest's hue serves the whole frame)
+                drawn_hue, drawn_off = set_hues_near(u, [got[f] for f in used if f in got])
+                if drawn_hue is None:
+                    drawn_hue, drawn_off = drawn_off, None
                 greyed = drawn_hue is None
                 rep["set_hue"] = "grey" if greyed else [round(float(v), 3) for v in drawn_hue]
                 one_hue = None if greyed else tint_hue(drawn_hue, gamma)
+                if drawn_off is not None and body is not None and not speck:
+                    rep["set_hue_off"] = [round(float(v), 3) for v in drawn_off]
+                    off_hue = tint_hue(drawn_off, gamma)
+                    # (the disk where the frame shows it: its limb's outline found on the frame's own picture near
+                    # SPICE's place, which in 128RH MUTUALEVE003's evened frames lies 20-30 px off Rhea as drawn, and
+                    # the disk's hue drew a grey crescent on Saturn beside it)
+                    cx, cy = disk_on(shown[..., 0], -rect[0] * k - 0.5, -rect[1] * k - 0.5, radius * k,
+                                     radius * k * DISK_MARGIN[0] + DISK_MARGIN[1] * k)
+                    rd = radius * k * (1 + SPLIT_MARGIN[0]) + SPLIT_MARGIN[1] * k
+                    yy, xx = np.ogrid[:H, :W]
+                    split = (xx - cx) ** 2 + (yy - cy) ** 2 <= rd * rd
 
             def in_colour():
                 on = planes
@@ -13190,12 +13361,12 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
                     # from the frame, and their limbs then crossed the frame's disk as ghost arcs, blue on one side and
                     # orange on the other (133TI CLOUD002, CB3 + MT1; Sam 11-08)
                     on = [_onto_frame(plane, shown) for plane in planes]
-                made = colour_picture(u, p, used, on, away)
+                made = colour_picture(u, p, used, on, away, saturated=camera_clipped([newest.get(f) for f in used], used))
                 if late:
                     made = _shade_rgb(made, gain, gamma)
                 if tint:
                     # frame n's own picture in the set's colour (set_shown): its brightness and detail, the set's hue
-                    made = tinted_frame(made, shown, gamma, tint == "near", body, speck or greyed, one_hue)
+                    made = tinted_frame(made, shown, gamma, tint == "near", body, speck or greyed, one_hue, off_hue, split)
                 return made
             # (the next frames of the filter cycle show this frame in this set again: the same planes, frame and
             # numbers, so the picture as it was made for the frame before, _as_before)
@@ -13203,7 +13374,8 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
                               (folder(u, cache), u["key"], p["display_scale"], list(used), tint, bool(moved),
                                gain if late else None, gamma, speck)
                               + ((greyed, None if one_hue is None else tuple(round(float(v), 6) for v in one_hue))
-                                 if (greyed or one_hue is not None) else ()))
+                                 if (greyed or one_hue is not None) else ())
+                              + ((tuple(round(float(v), 6) for v in off_hue),) if off_hue is not None else ()))
             rep["color"] = used
             rep["ids"] = [newest[f]["id"] for f in used]
             if tint:
@@ -13266,6 +13438,8 @@ def movie_frame(u, n, cache, trail=0, colour=True, out=OUT, centre=True, steady=
             before = rgba
             rgba = _as_before("detail", lambda: detail(before, DETAIL_SIGMA * FRAME * k, on_disk), [before],
                               (on_disk, DETAIL_SIGMA * FRAME * k))
+    if rep.get("set_hue_off") is not None:
+        rgba = held_white(rgba)   # (drawn in two hues: no channel clipped that the grey frame did not clip)
     rep.update({"view": [round(v, 1) for v in rect], "width": W, "height": H})
     im = Image.fromarray(rgba, "RGBA")
     if look_crop:
@@ -14131,8 +14305,88 @@ def slots(u):
     for a frame with no place."""
     if "slots" in u:
         return u["slots"]
-    u["slots"] = _slot_of(u, places(u))
+    where = _slot_of(u, places(u))
+    # ... unless those slots do not hold together (_slots_apart): then each place is followed from lap to lap instead
+    u["slots"] = _tracked_slots(u) if _slots_apart(u, where) else where
     return u["slots"]
+
+
+def _centres(u):
+    """Where each frame of pass u points on the pass's canvas, in frames (None where SPICE has no place for it)."""
+    out = []
+    for fr in u["frames"]:
+        x, y, z = fr[5:8]
+        out.append(np.array((-x * z / u["z"], -y * z / u["z"])) / FRAME if z and u.get("z") else None)
+    return out
+
+
+def _shared(a, b):
+    """The share of a frame two frames pointed at a and b (_centres) have in common."""
+    d = np.abs(a - b)
+    return max(0.0, 1 - float(d[0])) * max(0.0, 1 - float(d[1]))
+
+
+SLOT_SAME = 0.5   # of a frame: a slot's copy a lap on shares at least this much with the one before (_slots_apart, _tracked_slots)
+
+
+def _slots_apart(u, where):
+    """Whether pass u's slots (where, _slot_of's) do not hold together: the camera steps straight from one frame of a
+    slot to another RASTER_STEP of a frame or more away (two tiles of the raster in one slot), or a slot's copy in one
+    lap shares less than SLOT_SAME of a frame with its copy in the lap before (another place took its slot).
+    _slot_of merges the classifier's places by where they lie over the whole pass, and a raster that creeps fast for
+    its step puts one lap's tile where another tile was a lap or two before: the places chain into one slot, each new
+    panel takes the place of a panel somewhere else, and the movie shows fewer panels than the lap took. 10 of the
+    mission's 206 mosaic movies: the 2011 pearl storm's 2x2 (151SA HRESPEARL001, its columns' two rows 0.3-0.6 of a frame
+    apart creeping 0.17 a lap) played as two panels, the 2012 north pole 2x2 taken a column a lap (176SA NPOLEDYN001
+    W_1) with its top panel jumping a frame left and right every lap over both bottom ones (three panels: Sam 12-10),
+    188SA NPOLEDYN001's three columns as one, 135SA GLOBDYN003's 3x3 with one tile missing."""
+    c, lap = _centres(u), _laps(u, where)
+    prev, last = None, {}
+    for j, fr in enumerate(u["frames"]):
+        if where[j] is None or c[j] is None:
+            continue
+        if prev is not None and where[prev] == where[j] and np.abs(c[j] - c[prev]).max() >= RASTER_STEP:
+            return True
+        k = (where[j], fr[2])
+        if k in last and lap[last[k]] != lap[j] and _shared(c[j], c[last[k]]) < SLOT_SAME:
+            return True
+        last[k], prev = j, j
+    return False
+
+
+def _tracked_slots(u):
+    """(slots) The slot of each frame of pass u, each place followed from lap to lap: a pointing (frames less than
+    mosaic.min_step of a frame from the one before) takes the slot whose newest frame it shares the most of a frame
+    with: SLOT_SAME or more for a slot not yet taken in this lap (the place, crept on from where the last lap left
+    it), 1 - RASTER_STEP or more for one taken in this lap already (the same tile again, in another filter or a lap
+    on: a raster's own tiles share less than that); a slot of its own otherwise. A lap is counted as lap_of counts
+    it. So a place is the same place by where it was last, not by where it lies among every place of the pass."""
+    c = _centres(u)
+    latest, seen, counts, run = [], [], {}, {}
+    lap, out, cur, prev = 1, [], None, None
+    for j, fr in enumerate(u["frames"]):
+        if c[j] is None:
+            out.append(None)
+            continue
+        if cur is None or np.abs(c[j] - prev).max() >= mosaic.min_step:
+            best, most = None, 0.0
+            for i, q in enumerate(latest):
+                share = _shared(c[j], q)
+                if share >= (1 - RASTER_STEP if seen[i] == lap else SLOT_SAME) and share > most:
+                    best, most = i, share
+            if best is None:
+                latest.append(c[j])
+                seen.append(lap)
+                best = len(latest) - 1
+            cur = best
+        prev = latest[cur] = c[j]
+        if run.get(fr[2]) != cur:
+            run[fr[2]] = cur
+            counts[(fr[2], cur)] = counts.get((fr[2], cur), 0) + 1
+            lap = max(lap, counts[(fr[2], cur)])
+        seen[cur] = lap
+        out.append(cur)
+    return out
 
 
 # two places a mosaic movie steps between lap after lap are two tiles (not a drifted copy) when at least this far apart,
@@ -14209,15 +14463,20 @@ def lap_of(u):
     frame (a run of frames at one slot counts once), the most over its filters; 1 for a pass that never comes back."""
     if "lap_of" in u:
         return u["lap_of"]
+    u["lap_of"] = _laps(u, slots(u) if u["frames"] else [])
+    return u["lap_of"]
+
+
+def _laps(u, where):
+    """(lap_of) the lap of each frame of pass u, its slots being where."""
     runs, lap, out = {}, 1, []
-    for fr, i in zip(u["frames"], slots(u) if u["frames"] else []):
+    for fr, i in zip(u["frames"], where):
         if i is not None:
             seq = runs.setdefault(fr[2], [])
             if not seq or seq[-1] != i:
                 seq.append(i)
                 lap = max(lap, seq.count(i))
         out.append(lap)
-    u["lap_of"] = out
     return out
 
 
@@ -14364,7 +14623,7 @@ LAP_EVEN = 0.5           # ... and a step is an exposure only when the parts agr
 LAP_FREE = 0.12         # log: a step smaller than this (about 12% either way) is the scene's own change, kept as it is.
                          # Taken out lap after lap, the slow brightening of the 2013 hexagon movie's places (2-5% a lap,
                          # more at some places than others) left them up to twice as bright as each other by its end
-LAP_RULE = "g3s"         # in the pictures' names: these gains, the base drawn under the picture, and whole colour sets (set_laps)
+LAP_RULE = "g3w"         # in the pictures' names: these gains, the base drawn under the picture, and whole colour sets (set_laps)
 
 
 def _lap_prev(u):
@@ -14682,6 +14941,59 @@ def clipped_pointings(u, tiles):
     return low
 
 
+LEFT_COVERED = 0.85    # of a tile: a place's copy that newer copies of other places cover this much of is left out of
+                       # a mosaic movie's picture, when no lap takes its place and theirs both (left_behind). What shows
+                       # of it is a strip along the newer panel's edge. (At 2/3 a ring scan whose pointings fall a
+                       # third of a frame differently every lap lost a third of a panel each time, and the picture's
+                       # outline came and went from frame to frame: 049SA FIRMAP020 lost Saturn's top at frame 11)
+
+
+def _lap_mates(u):
+    """The pairs of slots of pass u that one lap takes both of (two tiles of its raster)."""
+    if "lap_mates" not in u:
+        took = {}
+        for i, lap in zip(slots(u), lap_of(u)):
+            if i is not None:
+                took.setdefault(lap, set()).add(i)
+        u["lap_mates"] = {(a, b) for v in took.values() for a in v for b in v if a != b}
+    return u["lap_mates"]
+
+
+def left_behind(u, n, keep):
+    """(rolling_layout) The tiles (n) of keep, a mosaic movie's picture at frame n (each place's newest copies), that the
+    picture leaves out: a copy that newer copies of its filter at other places cover LEFT_COVERED of or more, when no
+    lap of the pass takes its place and theirs both (_lap_mates). Two places a lap takes together are two tiles of
+    the raster, however much they share. Two that never are, one lying mostly over the other, are one spot looked at
+    in different laps (the raster moved a little, or a ring scan's pointings fall a little differently every lap), and
+    the older panel's edge stayed out beside the newer one over it: a mosaic of three panels read as four, or two as
+    three (Sam 12-10: "2 panels occupying the same spot").
+    (A place the camera stops coming back to keeps its last copy, however old: leaving it out after two laps cut the
+    2016 north pole movie's hexagon in half, 251SA NPOLMOV001, where the old panel beside the new ones reads well.)"""
+    where, mates, gone = slots(u), _lap_mates(u), set()
+    by = {}
+    for t in keep:
+        if t["n"] not in gone and "offset" in t and where[t["n"]] is not None:
+            by.setdefault(t["filter"], []).append(t)
+    G = 24
+    for mine in by.values():
+        mine.sort(key=lambda t: -t["n"])
+        for k, t in enumerate(mine):
+            a = where[t["n"]]
+            over = [q for q in mine[:k] if q["n"] not in gone and where[q["n"]] != a and (a, where[q["n"]]) not in mates]
+            if not over:
+                continue
+            x0, y0 = t["offset"][0] + t["box"][0], t["offset"][1] + t["box"][1]
+            xs = x0 + (np.arange(G) + 0.5) * t["box"][2] / G
+            ys = y0 + (np.arange(G) + 0.5) * t["box"][3] / G
+            hit = np.zeros((G, G), bool)
+            for q in over:
+                qx, qy = q["offset"][0] + q["box"][0], q["offset"][1] + q["box"][1]
+                hit |= ((ys >= qy) & (ys < qy + q["box"][3]))[:, None] & ((xs >= qx) & (xs < qx + q["box"][2]))[None, :]
+            if hit.mean() >= LEFT_COVERED:
+                gone.add(t["n"])
+    return gone
+
+
 def rolling_layout(u, n, cache, laps=1, made_only=False, skipped=None, fade=(0, 0)):
     """What a mosaic movie (a raster repeated over the same places: kind "mosaic_movie") shows at frame n, in the
     form of layout(): every place's newest tile of each filter taken by then, so the mosaic never empties when a
@@ -14763,6 +15075,9 @@ def rolling_layout(u, n, cache, laps=1, made_only=False, skipped=None, fade=(0, 
         seen[key] = seen.get(key, 0) + 1
         keep.append(t)
     keep += [t for key, t in spare.items() if not seen.get(key)]
+    # ... less the copies an older lap left where the camera no longer goes (left_behind)
+    gone = left_behind(u, n, keep)
+    keep = [t for t in keep if t["n"] not in gone]
     # a copy the camera saturated much more than the picture's other tiles of its filter goes under them (clipped_under)
     # (every filter of that pointing alike: one band under and the others over put the pole's eye in two places, a
     # blue spot at 05:32 on the 2017-04-26 north pole movie)
@@ -15295,7 +15610,8 @@ def pointing_picture(frame_id, n, cache, size="full", fmt="webp", slots=None, ch
     tint = None
     if not colour and len(used) > 1 and layers[0][1] == LUM and channel is None:
         ref = max(used, key=lambda g: count[g])
-        tint = grey_gain(colour_picture(u, p, used, [filter_mosaic(u, p, g, tiles, rect, cache, ref) for g in used]),
+        tint = grey_gain(colour_picture(u, p, used, [filter_mosaic(u, p, g, tiles, rect, cache, ref) for g in used],
+                                        saturated=camera_clipped(tiles, used)),
                          filter_mosaic(u, p, LUM, tiles, rect, cache), p["k"], p["display_scale"]["gamma"])
     if channel is not None and not 0 <= channel < len(layers):
         return None
@@ -15349,7 +15665,7 @@ def _pointing(u, p, tiles, rect, count, used, layers, cache, channel=None, tint=
     if channel is not None:
         rgba = planes[channel]
     elif len(planes) > 1:
-        rgba = colour_picture(u, p, used, planes)
+        rgba = colour_picture(u, p, used, planes, saturated=camera_clipped([t for t, _ in layers], used))
     elif tint is not None:
         rgba = np.dstack([(tinted(planes[0], tint, p["display_scale"]["gamma"]) + 0.5).astype(np.uint8), planes[0][..., 3]])
     else:
