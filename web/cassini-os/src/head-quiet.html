@@ -1808,8 +1808,14 @@ function targetLabel(k) {
       for (let y = yearOf(a); y <= yearOf(b); y++) if (mission.catalog[String(y)]) out.push({ file: mission.catalog[String(y)].file, span: [utcToEt(`${y}-01-01T00:00:00`), utcToEt(`${y + 1}-01-01T00:00:00`)] });
       return out;
     }
-    // one file's frames in time order (et, cam, target, filter class), or null while it is on its way
+    // one file's frames in time order (et, cam, target, filter class), or null while it is on its way. A file that
+    // did not come (offline, a server hiccup) is asked for again no sooner than RETRY later: forgotten at once, it
+    // was fetched again by every redraw of the timeline, many times a second, for as long as it kept failing
+    const RETRY = 15000;
+    const failed = file => { const e = got.get(file); return !!(e && e.failed); };
     function cat(file) {
+      const was = got.get(file);
+      if (was && was.failed && performance.now() - was.failed > RETRY) got.delete(file);
       if (!got.has(file)) {
         const e = { cat: null };
         got.set(file, e);
@@ -1818,11 +1824,11 @@ function targetLabel(k) {
           e.cat = { et: Float64Array.from(ks, k => c.et[k]), cam: ks.map(k => c.cam[k]), target: ks.map(k => c.target[k]), cls: Uint8Array.from(ks, k => classify(c.f1[k], c.f2[k])) };
           if (typeof drawTimeline === "function" && catalog) drawTimeline();
           document.dispatchEvent(new CustomEvent("cassini:part", { detail: { file } }));
-        }).catch(() => got.delete(file));
+        }).catch(() => { e.failed = performance.now(); document.dispatchEvent(new CustomEvent("cassini:part", { detail: { file, failed: true } })); });
       }
       return got.get(file).cat;
     }
-    return { files, cat };
+    return { files, cat, failed };
   })();
   function unloadedBars(g, w, h, lc) {
     if (typeof mission === "undefined" || !mission || !mission.frames_per_day) return;

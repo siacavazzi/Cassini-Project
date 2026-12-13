@@ -91,6 +91,7 @@ import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import frame_server  # noqa: E402  (puts the repo on the path, loads the pipeline)
+import failures  # noqa: E402
 import calibration  # noqa: E402
 import obs_mosaic  # noqa: E402
 import reel  # noqa: E402
@@ -191,7 +192,8 @@ def centred(frame_id):
     in; None where Auto center leaves the pass as it is (the window then asks for the picture as it is)."""
     try:
         view = obs_mosaic.centre_view(frame_id)
-    except Exception:   # noqa: BLE001  (not centred: the window shows the picture as it is)
+    except Exception as e:   # noqa: BLE001  (not centred: the window shows the picture as it is)
+        failures.record("centre", e, [frame_id], "the picture as taken, uncentred (centre_view raised)")
         return None
     return view if obs_mosaic.view_shown(view) else None
 
@@ -784,7 +786,13 @@ def make(args, todo, status, errors, holds):
         def one(name, work):
             t0 = time.monotonic()
             try:
-                work(args.cache)
+                # failures the pipeline recorded while drawing it (failures.record: a frame SPICE could not place for
+                # want of a kernel, a tile or an alignment that raised): the item is an error like one that raised,
+                # written to errors-<phase>.jsonl and counted, though its picture was drawn (Sam 2026-12-12)
+                with failures.collecting() as got:
+                    work(args.cache)
+                if got:
+                    return name, time.monotonic() - t0, f"PipelineFailure: {failures.summary(got)}"[:300]
                 return name, time.monotonic() - t0, None
             except Exception as e:
                 return name, time.monotonic() - t0, f"{type(e).__name__}: {e}"[:300]
@@ -1261,12 +1269,15 @@ class Segments:
                     job["partial"][k] = t
                     job["recent"].append((time.monotonic(), job["done"]))
             try:
-                if getattr(work, "pass_key", None):
-                    work(self.cache, made, lambda: job["stop"])
-                    if job["stop"] and told[0] < job["items"][k][2]:
-                        return k, "stopped", told[0]   # ended part way: what it made is counted, the rest is not
-                else:
-                    work(self.cache)
+                with failures.collecting() as got:
+                    if getattr(work, "pass_key", None):
+                        work(self.cache, made, lambda: job["stop"])
+                        if job["stop"] and told[0] < job["items"][k][2]:
+                            return k, "stopped", told[0]   # ended part way: what it made is counted, the rest is not
+                    else:
+                        work(self.cache)
+                if got:   # (drawn, but with a failure the pipeline recorded: counted and logged as one)
+                    return k, f"PipelineFailure: {failures.summary(got)}", told[0]
                 return k, None, told[0]
             except Exception as e:   # noqa: BLE001  (counted and logged; the stretch goes on)
                 return k, f"{type(e).__name__}: {e}", told[0]
@@ -1399,6 +1410,10 @@ def main():
     if args.until and args.until[5:10] in ("01-01", "") and until > since:
         until -= 1
     data_source.check_kernels(range(since, until + 1))
+    # ... and the geometry cache every picture is placed from (bootleg_autonav.check_geometry): a build without it, or
+    # pointed at a path that is not there, made every picture unplaced with no error (Sam 2026-12-12)
+    import bootleg_autonav
+    bootleg_autonav.check_geometry("the build")
     # ... and the 12-bit originals (data_source.check_originals): a cache built partly on the squeezed codes would keep
     # those pictures under the same names
     data_source.check_originals()

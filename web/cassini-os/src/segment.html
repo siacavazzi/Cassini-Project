@@ -116,20 +116,22 @@ body.phone #segbar button { padding: 6px 11px; }
       let n = 0; for (let i = i0; i < i1; i++) { const k = order[i]; if (cams.includes(catalog.cam[k]) && (!vb || catalog.target[k] === vb)) n++; }
       return n;
     }
-    let n = 0, waiting = false;
+    // (-1: a file did not come, so the count is not known; the bar says the stretch's length alone and Edit stays on,
+    // rather than "counting frames…" for good)
+    let n = 0, waiting = false, lost = false;
     for (const { file } of cassiniParts.files(a, b)) {
       const c = cassiniParts.cat(file);
-      if (!c) { waiting = true; continue; }
+      if (!c) { if (cassiniParts.failed && cassiniParts.failed(file)) lost = true; else waiting = true; continue; }
       for (let k = 0; k < c.et.length; k++) if (c.et[k] > a && c.et[k] <= b && cams.includes(c.cam[k]) && (!vb || c.target[k] === vb)) n++;
     }
-    return waiting ? null : n;
+    return waiting ? null : lost ? -1 : n;
   }
 
   // ---- the bar, over the stretch on the timeline ----
   function summary() {
     $("segwhen").textContent = `${short(P.a)} → ${short(P.b)} UTC`;
     const n = frames(P.a, P.b);
-    $("segwhat").textContent = n == null ? `· ${fmtDur(P.b - P.a)} · counting frames…` : n ? `· ${fmtDur(P.b - P.a)} · ${n.toLocaleString()} frame${n === 1 ? "" : "s"}` : `· ${fmtDur(P.b - P.a)} · no pictures`;
+    $("segwhat").textContent = n == null ? `· ${fmtDur(P.b - P.a)} · counting frames…` : n < 0 ? `· ${fmtDur(P.b - P.a)}` : n ? `· ${fmtDur(P.b - P.a)} · ${n.toLocaleString()} frame${n === 1 ? "" : "s"}` : `· ${fmtDur(P.b - P.a)} · no pictures`;
     $("segedit").disabled = !n;
   }
   // a stretch marked (export.html's marks, also its window's From and Until): the bar comes up for it

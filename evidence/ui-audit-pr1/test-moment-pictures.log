@@ -1,0 +1,14 @@
+PASS a flyby with pictures at it is left as it is
+PASS pictures before and after: opens on the approach run (7182000, 7185000)
+PASS pictures only after: opens on them
+PASS a picture at the flyby with no target named counts
+PASS a far pass of a small moon with no picture of it within two days is left out
+PASS a close flyby with no pictures stays, 3D view only
+PASS pictures 20 h away are not the flyby's: 3D view only
+PASS a milestone with no pictures: 3D view only
+PASS a milestone with pictures only hours away: 3D view only, not opened on them
+PASS a milestone with pictures at it (of anything) is left as it is
+PASS a Titan flyby at 8,000 km (3 radii) with no pictures stays, 3D view only
+PASS other kinds are left alone (a stale field is cleared)
+PASS counts {'pics': 2, 'no_pics': 5, 'hide': 1}
+PASS running it again gives the same
