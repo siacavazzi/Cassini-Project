@@ -1133,6 +1133,20 @@ function targetLabel(k) {
     const el = well || w, px = Math.max(el.clientWidth, el.clientHeight) * Math.min(window.devicePixelRatio || 1, 2);
     return phone() || px <= small ? small : 1024;
   };
+  // While Settings, the Gallery, Cassini Studio, About or the Movie Editor is in front, the viewer's one-key
+  // shortcuts are not taken behind it: F put a camera in full view under the window, H opened Highlights, M turned
+  // movie mode on, comma and period changed the speed and Space started the clock, all unseen (UI audit 2026-12-10).
+  // The window in front has had the key already (its own handlers listen on the window, before this one), and
+  // typing, buttons and sliders inside it work as before: only the key's way on to the viewer is cut
+  const WORK = "#settings, #galcard, #stucard, #about, #mecard", BEHIND = new Set(["f", "h", "m", ",", ".", " "]);
+  document.addEventListener("keydown", e => {
+    if (e.metaKey || e.ctrlKey || e.altKey || !BEHIND.has(e.key.toLowerCase())) return;
+    const w = [...document.querySelectorAll(WORK)].find(x => !x.hidden && x.classList.contains("front") && !x.dataset.min);
+    if (!w) return;
+    // (Space on a button or box inside the window is that control's own)
+    if (e.key === " " && e.target !== document.body && w.contains(e.target)) return;
+    e.stopPropagation();
+  }, true);
   window.addEventListener("keydown", e => {
     if (e.metaKey || e.ctrlKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
     const f = document.querySelector(".win.full");

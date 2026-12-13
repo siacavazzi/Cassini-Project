@@ -836,6 +836,8 @@ body.phone #galtoast { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--app
       if (w) { e.preventDefault(); addWindow(w, w.querySelector(".galadd")); }
       return;
     }
+    // Escape with the list showing closes the Gallery, as it closes the other windows (it did nothing)
+    if (e.key === "Escape" && !card.hidden && card.classList.contains("front") && !G.cur) { e.stopImmediatePropagation(); close(); return; }
     if (card.hidden || !card.classList.contains("front") || !G.cur) return;
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
       const j = G.items.indexOf(G.cur) + (e.key === "ArrowRight" ? 1 : -1);
