@@ -23,6 +23,7 @@ image looks along (u, v, 1) in the camera frame, with
 """
 import numpy as np
 import cv2
+import failures
 
 
 minnaert_k = 0.9     # limb darkening (Minnaert exponent); 1 is a plain Lambert surface
@@ -54,6 +55,8 @@ def spice_view(geometry, spin_et=None):
         sun = np.array(sp.spkpos("SUN", et - lt, "J2000", "LT+S", target)[0])
     except Exception as e:
         print(f"No surface geometry for {geometry.get('target')}: {e}")
+        if failures.outcome(e) is None:
+            failures.record("surface", e, [], f"no surface geometry for {geometry.get('target')}: drawn without it")
         return None
     return {
         "cam_to_body": j2000_to_body @ cam_to_j2000,

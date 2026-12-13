@@ -59,9 +59,10 @@ for n in range(N):
     data, rep = om.rolling_webp(fr[n][1], 512, cache, 1)
     took.append(time.perf_counter() - t0)
     grown[n] = pic(data)
-    if n >= 1:
-        assert calls == [2], (n, calls)   # one tile composed over the picture before
-print("grown: one tile's compose per frame; s per frame", [round(x, 2) for x in took])
+    # the first lap grows a place at a time (one tile composed over the picture before); a place taken again is
+    # drawn with the other places' tiles from nothing, so nothing of the copy it replaces stays in the picture
+    assert calls == ([2] if n < 4 else [2] * 4), (n, calls)
+print("first lap grown a tile a frame, later frames drawn from their four tiles; s per frame", [round(x, 2) for x in took])
 
 # the same frames drawn whole (a fresh process's state: nothing to grow from) look the same
 for n in (3, 7, 11, 15):   # whole laps (a whole picture of mixed laps pulls the laps to one level)
@@ -71,19 +72,28 @@ for n in (3, 7, 11, 15):   # whole laps (a whole picture of mixed laps pulls the
     shutil.copytree(d, om.folder(u, cache2), dirs_exist_ok=True)
     for sub in ("rolling-level", "filters-level"):
         shutil.rmtree(os.path.join(om.drawn(u, cache2), sub), ignore_errors=True)
-    calls.clear()
     whole = pic(om.rolling_webp(fr[n][1], 512, cache2, 1)[0])
-    assert calls and calls[0] > 2 or n < 4, (n, calls)
-    # where only one place's tile is (the middle of each quarter) the two are the same picture, but for the whole
-    # one's seams leveled (its places' patterns here do not line up, so their seams are leveled a level or so over
-    # half a frame, which a new lap grown over the picture is not); where places overlap, the grown one has each
-    # place's newest tile on top and the whole one blends them
-    H, W = whole.shape[:2]
-    for cy, cx in ((H // 4, W // 4), (H // 4, 3 * W // 4), (3 * H // 4, W // 4), (3 * H // 4, 3 * W // 4)):
-        a, b = whole[cy - 30:cy + 30, cx - 30:cx + 30, :3], grown[n][cy - 30:cy + 30, cx - 30:cx + 30, :3]
-        assert np.abs(a - b).mean() < 7, (n, cy, cx, np.abs(a - b).mean())
-    diff = np.abs(whole[..., :3] - grown[n][..., :3])[whole[..., 3] > 200]
-    print(n, "grown vs whole: places' middles the same; whole picture mean diff", round(float(diff.mean()), 2))
+    # the picture is what its tiles are, however the drawing got there: pixel for pixel the one played in order
+    assert np.array_equal(whole, grown[n]), (n, float(np.abs(whole - grown[n]).max()))
+    print(n, "played in order and drawn at once: the same picture")
+
+# a place that creeps from lap to lap leaves nothing of its older copies: the last lap's picture is lit only where
+# its own four tiles are (it used to keep a strip of every lap before, a staircase along the picture's edges)
+om._rolled.clear()
+cache4 = tempfile.mkdtemp()
+shutil.copytree(d, om.folder(u, cache4), dirs_exist_ok=True)
+for sub in ("rolling-level", "filters-level"):
+    shutil.rmtree(os.path.join(om.drawn(u, cache4), sub), ignore_errors=True)
+tile = om.tile
+om.tile = lambda u_, j, c, s=None: dict(tile(u_, j, c, s), offset=[tile(u_, j, c, s)["offset"][0] + 40.0 * (j // 4), tile(u_, j, c, s)["offset"][1]])
+for n in range(N):
+    data, rep = om.rolling_webp(fr[n][1], 512, cache4, 1)
+om.tile = tile
+alpha = pic(data)[..., 3]
+k = alpha.shape[1] / 2248
+left = (min(o[0] for o in offs) + 40.0 * 3 - 512 + 1124) * k   # the last lap's left edge on the picture
+assert alpha[:, :int(left) - 3].max() == 0, ("an older lap's strip is left of the newest tiles", float(alpha[:, :int(left) - 3].max()))
+print("a creeping place leaves no strip of its older laps")
 
 # made ahead: a window at frame 4 finds frames 5.. made by rolling_ahead
 om._rolled.clear()

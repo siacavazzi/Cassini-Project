@@ -1,0 +1,17 @@
+RESULT quiet 0 True
+RESULT quiet 1 True
+RESULT quiet 2 True
+RESULT quiet 3 True
+RESULT quiet 4 True
+RESULT quiet 5 True
+RESULT quiet 6 True
+RESULT quiet 7 True
+RESULT churn 8 False
+RESULT churn 9 False
+RESULT churn 10 False
+RESULT churn 11 False
+RESULT churn 12 False
+RESULT churn 13 False
+RESULT churn 14 False
+RESULT churn 15 False
+RESULT quiet held 8 / 8  churn held 0 / 8
