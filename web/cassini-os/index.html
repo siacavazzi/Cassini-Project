@@ -2067,6 +2067,10 @@ body.phone #landcap { top: calc(env(safe-area-inset-top, 0px) + 40px); font-size
 #welcome .wpts a { color: var(--q-accent); text-decoration: none; }
 #welcome .wpts a:hover { text-decoration: underline; }
 #welcome .wpts a:focus-visible { outline: 1px solid var(--q-accent); outline-offset: 1px; border-radius: 2px; }
+#welcome .wheads { margin: -8px 0 20px; padding: 9px 12px; border-radius: 9px; background: rgba(230,187,104,.09); border: 1px solid rgba(230,187,104,.28); font-size: 12.5px; line-height: 1.5; color: var(--q-text); }
+#welcome .wheads p { margin: 0; }
+#welcome .wheads p + p { margin-top: 4px; }
+#welcome .wheads b { font-weight: 600; color: #f0d29a; }
 #welcome .wfoot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 #welcome .wfoot .wnote { flex: 1 1 180px; font-size: 10.5px; line-height: 1.45; color: var(--q-dim); }
 #welcome button { all: unset; box-sizing: border-box; cursor: default; padding: 8px 16px; border-radius: 7px; font-size: 13px; color: var(--q-text);
@@ -2080,6 +2084,12 @@ body.phone #landcap { top: calc(env(safe-area-inset-top, 0px) + 40px); font-size
 body.phone #welcome { padding: calc(env(safe-area-inset-top, 0px) + 12px) 10px calc(env(safe-area-inset-bottom, 0px) + 12px); }
 body.phone #welcome .wcard { padding: 26px 20px 18px; font-size: 14px; max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
 body.phone #welcome h2 { font-size: 23px; }
+/* tighter on a phone, so the heads-up fits with both buttons still on the first screen */
+body.phone #welcome .wcard { line-height: 1.45; }
+body.phone #welcome .wlead { margin-bottom: 12px; }
+body.phone #welcome .wpts { gap: 7px; margin-bottom: 18px; }
+body.phone #welcome .wheads { margin: -4px 0 14px; padding: 8px 11px; font-size: 12.5px; line-height: 1.4; }
+body.phone #welcome .wfoot { gap: 8px; }
 body.phone #welcome .wfoot { flex-direction: column-reverse; align-items: stretch; }
 body.phone #welcome .wfoot .wnote { flex: none; text-align: center; margin-top: 4px; }
 body.phone #welcome button:not(.wx) { padding: 11px 16px; font-size: 14.5px; }
@@ -18539,7 +18549,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"ad22c3e9528d";
+  const BUILD = /*BUILD*/"b7592a05d38d";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
@@ -18644,6 +18654,9 @@ void main() {
       "<b>The flight telemetry is real.</b> The spacecraft moves and turns the way NASA's navigation and pointing records say it did.",
       "<b>Everything else is as close to the truth as we can make it,</b> built only from NASA's public data. Anyone can look at it: <a href=\"https://pds-imaging.jpl.nasa.gov/\" target=\"_blank\" rel=\"noopener\">the Planetary Data System</a> keeps the archive, and <a href=\"#\" data-w=\"sources\">every source</a> is listed in About."
     ],
+    // a short heads-up above the buttons: the phone line only on a phone layout (Sam, 2026-12-13), the beta line for everyone
+    phone: "<b>Best on a laptop or desktop.</b> It works on a phone too, with a simpler layout.",
+    beta: "<b>This is a beta.</b> Expect some rough edges and bugs.",
     note: "By Sam Iacavazzi. Pictures <span style=\"white-space: nowrap\">NASA/JPL-Caltech/SSI.</span> Not affiliated with NASA, ESA or JPL."
   };
   function pictures() {
@@ -18664,6 +18677,7 @@ void main() {
       <h2 id="wtitle">${c.title}</h2>
       <p class="wlead">${c.lead}</p>
       <ul class="wpts">${c.points.map(p => `<li><span>${p.replace("{pictures}", n)}</span></li>`).join("")}</ul>
+      <div class="wheads">${document.body.classList.contains("phone") ? `<p>${c.phone}</p>` : ""}<p>${c.beta}</p></div>
       <div class="wfoot"><span class="wnote">${c.note}</span>
         <button data-w="explore">Just explore</button><button class="wtour" data-w="tour">Take the tour</button></div>
     </div>`;
