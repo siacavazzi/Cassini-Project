@@ -295,6 +295,30 @@ def _still_detail(imgs, valid, look, disk=None):
             for c, img in zip(picked, imgs)]
 
 
+LOST_MOST = 0.25   # a colour set's channel that lost more than this share of its lit picture (where the set's other
+                   # channels have light) in the downlink is left out, while two channels stay (obs_mosaic.MOVIE_HOLD_LOST's
+                   # share: a movie holds the frame before such a frame)
+LOST_LIT = 0.15    # ... lit: over this share of a channel's 99.5th percentile, as the bench's lit_mask
+
+
+def lost_on_lit(imgs, masks):
+    """Each channel's share of the lit picture it lost in the downlink: its lost pixels where the other channels have
+    light (over LOST_LIT of their own 99.5th percentile, on their valid pixels), over that lit area; its share of the
+    whole frame where the others have none. Lines lost over sky cost a colour picture nothing (half the frames over a
+    quarter lost lose it mostly over sky, 2026-12-10)."""
+    lits = []
+    for img, mask in zip(imgs, masks):
+        g = np.asarray(img, np.float32)
+        g = g.mean(axis=2) if g.ndim == 3 else g
+        v = g[mask]
+        lits.append(mask & (g > LOST_LIT * float(np.percentile(v, 99.5))) if v.size else np.zeros(mask.shape, bool))
+    out = []
+    for j, mask in enumerate(masks):
+        lit = np.logical_or.reduce([l for k, l in enumerate(lits) if k != j]) if len(lits) > 1 else lits[j]
+        out.append(float((~mask & lit).sum()) / float(lit.sum()) if lit.sum() >= 100 else float((~mask).mean()))
+    return out
+
+
 def _load_aligned(paths, hdr=False, scale=None, repeat_window=120, around=None, look=None):
     # Settings > Processing turns steps off per request (calibration.step); stacking checks its own
     calibrating, fill, align = calibrate and cal.step("calibrate"), cal.step("fill"), cal.step("align")
@@ -346,6 +370,8 @@ def _load_aligned(paths, hdr=False, scale=None, repeat_window=120, around=None, 
                 iofs[0] = ic.unspike(iofs[0], found, cal.summing_of(lbls[0].info))
             spiked = int(found.sum())
     lost = sum(int((~m).sum()) for m in masks)
+    # each channel's share lost in the downlink (after stacking: what no repeat exposure gave back), for LOST_MOST below
+    lost_shares = lost_on_lit(imgs, masks) if len(masks) > 1 and lost else [float((~m).mean()) for m in masks]
     if fill and lost:
         # short runs of lost lines from the rows above and below (now valid); the rest from round them, only so
         # they don't skew the brightness scale or bleed when shifted: those stay invalid
@@ -373,6 +399,14 @@ def _load_aligned(paths, hdr=False, scale=None, repeat_window=120, around=None, 
         own = list(iofs)   # (as given: the guide below calibrates them again without the slope guard)
         iofs = cal.calibrated_each(lbls, imgs, iofs, deeps)
         keep = [j for j, iof in enumerate(iofs) if iof is not None]
+        # ... and a channel that lost over LOST_MOST of its lit picture in the downlink is left out the same way, while
+        # two channels stay: its few lines were matched to nothing, so the set came out in stripes of colour, or drawn
+        # grey as "moved", in the middle of a colour movie (139TI SFAD002: N1666107461_3, 356 lines missing, its GRN
+        # N1666107621_3 too). A set it would leave with one channel is drawn as before, never grey for it (Sam
+        # 2026-12-10: no rule that turns colour pictures black and white more often)
+        whole = [j for j in keep if lost_shares[j] <= LOST_MOST]
+        if len(keep) > len(whole) >= 2:
+            keep = whole
         # a channel that can't be calibrated (an 8LSB frame: only its low 8 bits were sent) is left out
         # when two others calibrate, so the set is a calibrated two-filter picture instead of every
         # channel falling back to its own stretch (Phoebe day, 2004-06-11: every NAC BL1 frame is 8LSB)
@@ -383,13 +417,15 @@ def _load_aligned(paths, hdr=False, scale=None, repeat_window=120, around=None, 
             keep = keep or [0]
         if len(keep) < len(lbls):
             dropped = [os.path.basename(paths[j]).split(".")[0] for j in range(len(lbls)) if j not in keep]
-            print(f"Can't calibrate {dropped}, making a {'two-filter' if len(keep) > 1 else 'grey'} picture of the others")
+            print(f"Can't calibrate or lost most of {dropped}, making a {'two-filter' if len(keep) > 1 else 'grey'} picture of the others")
             lbls, imgs, iofs, masks, stacked, clips, own, deeps = ([v[j] for j in keep] for v in (lbls, imgs, iofs, masks, stacked, clips, own, deeps))
+            lost_shares = [lost_shares[j] for j in keep]
             if unfilled is not None:
                 # (each channel kept keeps its own lost pixels: load_channels' valid goes label by label)
                 unfilled = [unfilled[j] for j in keep]
             if scale is not None:
                 scale = dict(scale, blacks=[scale["blacks"][j] for j in keep])
+    kept_lost = lost_shares
     calibrated = False
     alone = False   # a color set drawn on its own in the classic look (its sky made neutral after alignment)
     guide = linear = saturated = full = None
@@ -405,7 +441,8 @@ def _load_aligned(paths, hdr=False, scale=None, repeat_window=120, around=None, 
                 full = None if full[0] is None else full
                 share = float(full[0].mean()) if full else 0.0
             linear = cal.load_linear(lbls, imgs, iofs, floor=cal.saturated_floor(share), glow=cal.saturated_glow(share),
-                                     off_disk=lambda linear: dim_off_disk(lbls, linear), deep=deeps)
+                                     off_disk=lambda linear: dim_off_disk(lbls, linear), deep=deeps,
+                                     not_white=lambda shape: neighbour_disks(lbls, shape))
         if linear is not None:
             calibrated = True
             if full is not None:
@@ -585,6 +622,9 @@ def _load_aligned(paths, hdr=False, scale=None, repeat_window=120, around=None, 
     if lost:
         # lost pixels (1024 px grid) after stacking, and how many of them are still missing after the fill
         report["lost_px"] = [lost, left]
+        # ... and each channel drawn's own share of its lit picture lost (after stacking, lost_on_lit; a channel over
+        # LOST_MOST is left out, "dropped", while two stay)
+        report["lost_share"] = [round(v, 4) for v in kept_lost]
     if dropped:
         report["dropped"] = dropped
     if spiked:
@@ -885,6 +925,14 @@ PER_BODY_MOST = 4        # bodies at most
 PER_BODY_CLIPPED = 0.01  # of a nearer body's disk saturated in some filter: drawn grey
 PER_BODY_HAZY = ("TITAN", "SATURN")   # bodies whose limb is a haze, its color ring its own (per_body's region rule)
 PER_BODY_FILL_REACH = 24  # px round the far body's part a filter did not see, whose color it is filled with
+PER_BODY_RING = ("TITAN",)   # nearer bodies drawn over what is behind them with their haze ring (_drawn_radius)
+
+
+def _drawn_radius(name, r):
+    """The radius (px) a nearer body is drawn over what is behind it in per_body: its disk, and Titan's haze ring past
+    it too (PER_BODY_RING: PER_BODY_HAZE of its radius and PER_BODY_GROW, as its match sees it). Not Saturn's: its
+    haze is thin, and 8 % of its radius past the limb would take a moon just behind it onto Saturn's alignment."""
+    return r + PER_BODY_GROW + PER_BODY_HAZE * r if name in PER_BODY_RING else r
 
 
 def _frame_bodies(lbl):
@@ -910,6 +958,48 @@ def _frame_bodies(lbl):
             float(loc[2]))]
     out += [(b, ba.CCD_CENTER + x, ba.CCD_CENTER + y, r, z) for b, x, y, r, z in others if obs_mosaic.RADIUS.get(b)]
     return [b for b in out if 2 * b[3] >= PER_BODY_LEAST]
+
+
+NEIGHBOUR_GROW = 4   # px (full resolution) round a neighbour body's disk also left out of the white (its glare)
+NEIGHBOUR_AREA_GRID = 128   # px: the grid each body's share of the frame is measured on (neighbour_disks)
+
+
+def neighbour_disks(lbls, shape):
+    """Where the white of a picture of shape is not taken from (calibration._balanced_scale's not_white): the disks of
+    the other bodies SPICE puts on the frame (_frame_bodies, of every frame of the set, so a moon that moved between
+    the filters is left out where each saw it) that are smaller than the body the frame shows. A bigger one (Saturn
+    behind a small moon) is the scene and keeps its share of the white. The body the frame shows is its target when
+    the target is on the frame, else the body covering most of it; and the body covering most of the frame is never
+    left out (NEIGHBOUR_AREA_GRID: each disk's share of the frame). Enceladus filling a WAC frame whose target, Saturn,
+    is 5,085 px off it (120EN FP3SPMAP001, W1635842872_1) was taken for a neighbour of Saturn, left out of its own
+    white and drawn a flat white disk. A body is never its own neighbour: the bodies table lists the archive's target
+    again where the frame shows another body (bootleg_autonav.shown_targets), with a slightly different place and
+    radius, and Saturn left out of its own white washed 2017 Saturn WAC colour sets to flat cream (W1730569107_1).
+    None when there is no such body or no geometry for the frame."""
+    try:
+        out = None
+        grid = (NEIGHBOUR_AREA_GRID, NEIGHBOUR_AREA_GRID)
+        for lbl in lbls:
+            bodies = _frame_bodies(lbl)
+            if not bodies or len(bodies) < 2:
+                continue
+            if bodies[0][0] != str(lbl.info.get("TARGET_NAME", "")).replace('"', "").strip():
+                continue   # (the frame's own body too small for _frame_bodies' list: nothing to measure it against)
+            seen = [float(_disk(grid, x, y, r).mean()) for _, x, y, r, _ in bodies]
+            top = int(np.argmax(seen))
+            if seen[top] <= 0:
+                continue
+            shown = 0 if seen[0] > 0 else top
+            for k, (name, x, y, r, _) in enumerate(bodies):
+                if k in (shown, top) or name in (bodies[shown][0], bodies[top][0]) or r >= bodies[shown][3]:
+                    continue   # (a body listed twice, its target place and the bodies table's, is no neighbour of itself)
+                d = _disk(shape, x, y, r + NEIGHBOUR_GROW) > 0
+                if d.any():
+                    out = d if out is None else out | d
+        return out
+    except Exception as e:   # noqa: BLE001  (no geometry: the white as before)
+        print(f"No neighbour disks: {e}")
+        return None
 
 
 def _disk(shape, x, y, r, soft=0.0):
@@ -1084,7 +1174,10 @@ def per_body(lbls, ref, guide, chans, masks, bands=None, full=None, whole=None, 
     for name in order[1:]:
         moved, mmasks, shifts = aligned[name]
         b = at[ref][name]
-        w = _disk(shape, b[1] + fx, b[2] + fy, b[3], PER_BODY_FEATHER)
+        # (a hazy body's haze ring past its disk is its own, moved with it: left on the far body's alignment, Titan's
+        # ring in front of Dione came apart into a red copy and a grey band 25 px wide, N1650467933_1)
+        r = _drawn_radius(name, b[3])
+        w = _disk(shape, b[1] + fx, b[2] + fy, r, PER_BODY_FEATHER)
         for j, c in enumerate(moved):
             ww = w if c.ndim == 2 else w[..., None]
             mixed = out[j].astype(np.float32) * (1 - ww) + c.astype(np.float32) * ww
@@ -1099,8 +1192,8 @@ def per_body(lbls, ref, guide, chans, masks, bands=None, full=None, whole=None, 
                 dx = shifts[j][0] - (base[j] or (0, 0))[0]
                 dy = shifts[j][1] - (base[j] or (0, 0))[1]
                 ghosts[j] = np.maximum(ghosts[j], _disk(shape, b[1] + fx + dx / k, b[2] + fy + dy / k,
-                                                        b[3] + PER_BODY_GROW))
-        nearer_disks |= _disk(shape, b[1] + fx, b[2] + fy, b[3] + PER_BODY_GROW) > 0
+                                                        r + PER_BODY_GROW))
+        nearer_disks |= _disk(shape, b[1] + fx, b[2] + fy, r + PER_BODY_GROW) > 0
         for g in ghosts:
             g *= 1 - (w > 0)
     # that filter saw the nearer body there, not the far one: filled with the far body's own color near it (the other
@@ -1202,7 +1295,8 @@ def per_body(lbls, ref, guide, chans, masks, bands=None, full=None, whole=None, 
             if name in clipped:
                 continue
             b = at[ref][name]
-            inside = np.maximum(inside, _disk(shape, b[1] + fx, b[2] + fy, b[3] - PER_BODY_FEATHER / 2))
+            # (and Titan's haze ring, drawn with it: grey there, the ring lost its blue, a grey halo round Titan)
+            inside = np.maximum(inside, _disk(shape, b[1] + fx, b[2] + fy, _drawn_radius(name, b[3]) - PER_BODY_FEATHER / 2))
         # (but for what a filter cut off it at the frame's edge)
         region = np.maximum(region * (1 - inside), cut_near.astype(np.float32))
         if not region.any():
