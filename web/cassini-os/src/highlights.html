@@ -26,7 +26,7 @@
 .hlt { font-size: 12px; color: var(--q-text, #ddd); line-height: 1.25; }
 .hlm { font: 10px/1.3 var(--hudf, monospace); color: var(--q-dim, #888); }
 .hlw { font-size: 10.5px; line-height: 1.3; color: var(--q-dim, #999); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-#hlmenu li button.on::before { content: "▶"; font-size: 8px; }
+#hlmenu li button.on::before { content: "▶︎"; font-size: 8px; }
 /* what is playing, under the menu bar while a highlight plays and the window is put away (desktop; a phone has its own layout) */
 #hlbar { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 30px); left: 50%; transform: translateX(-50%); z-index: 990; max-width: calc(100% - 40px);
   display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 12px; border-radius: 14px; border: 1px solid var(--q-line, #555);
@@ -53,7 +53,7 @@ body.phone .hlt { font-size: 15px; } body.phone .hlm { font-size: 10.5px; } body
 
 <section class="win" id="hlcard" aria-label="Highlights" hidden>
   <div class="titlebar"><span class="lights"><button class="close" aria-label="Close the highlights">×</button><button class="min" aria-label="Close the highlights">–</button><button class="zoom" aria-label="Zoom">+</button></span>Highlights</div>
-  <div class="hlhead"><button id="hlplay">▶ Play all</button><span id="hlsum"></span><span id="hlnow"></span></div>
+  <div class="hlhead"><button id="hlplay">▶︎ Play all</button><span id="hlsum"></span><span id="hlnow"></span></div>
   <ul id="hllist"></ul>
 </section>
 <div id="hlbar" hidden role="status"><span class="hbk"></span><span class="hbt"></span><button id="hlbarlist" title="Show the highlights (H)">All highlights</button><button id="hlbarstop">Stop</button></div>
@@ -114,7 +114,7 @@ body.phone .hlt { font-size: 15px; } body.phone .hlm { font-size: 10.5px; } body
   function mark() {
     [...list.children].forEach((li, k) => li.classList.toggle("on", k === H.i));
     if (menu) menu.querySelectorAll("button[data-n]").forEach(b => b.classList.toggle("on", +b.dataset.n === H.i));
-    $("hlplay").textContent = H.auto ? "❚❚ Stop" : "▶ Play all";
+    $("hlplay").textContent = H.auto ? "❚❚ Stop" : "▶︎ Play all";
     const e = H.list[H.i];
     $("hlnow").textContent = e ? `${H.i + 1} / ${H.list.length} · ${e.label}` : "";
     // the line under the menu bar: while a highlight plays and its window is out of the way

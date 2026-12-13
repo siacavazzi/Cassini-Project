@@ -180,8 +180,8 @@ movie = open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])), "movie.
 part = lambda tag: movie[movie.index(f"<{tag}"):movie.index(f"</{tag}>") + len(tag) + 3]
 for old, new in [
     ("</style>\n</head>", part("style")[len("<style>"):] + "\n</head>"),
-    ('<button class="btn round skip" id="next" aria-label="Next moment">▶▶</button>',
-     '<button class="btn round skip" id="next" aria-label="Next moment">▶▶</button>\n'
+    ('<button class="btn round skip" id="next" aria-label="Next moment">▶︎▶︎</button>',
+     '<button class="btn round skip" id="next" aria-label="Next moment">▶︎▶︎</button>\n'
      '          <button class="btn round skip" id="movie" aria-pressed="false" aria-label="Movie mode" title="Movie mode: skip the time between pictures and play them at a set frame rate (M)">'
      '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M5 3v10M11 3v10M2 6.3h3M2 9.7h3M11 6.3h3M11 9.7h3"/></svg></button>'),
 ]:
@@ -284,6 +284,9 @@ study = study.replace("<script>\n// ---------- Cassini OS chrome", filmsteady[fi
 # chrome script (it wraps studyAdvance and studyHud, and the viewer reaches it as window.tlWarp)
 quiet = open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])), "quiet.html")).read()
 study += quiet[quiet.index("<script>"):quiet.index("</script>") + 9] + "\n"
+# the timeline under a finger and kept centered on Cassini (tltouch.html, window.tlTouch): after quiet.html's script
+tltouch = open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])), "tltouch.html")).read()
+study += tltouch[tltouch.index("<script>"):tltouch.index("</script>") + 9] + "\n"
 
 bodywin = open(os.path.join(os.path.dirname(os.path.abspath(sys.argv[2])), "bodywin.html")).read()
 bpart = lambda tag: bodywin[bodywin.index(f"<{tag}"):bodywin.index(f"</{tag}>") + len(tag) + 3]
@@ -663,7 +666,7 @@ rep('''    list.appendChild(li);
 rep('    setTime(state.et + dt * state.speed);\n',
     '    setTime(window.studyAdvance ? window.studyAdvance(state.et, dt, state.speed) : state.et + dt * state.speed);\n')
 rep('''function setPlaying(p) { state.playing = p; $("play").textContent = p ? "❚❚" : "▶"; }''',
-    '''function setPlaying(p) { state.playing = p; $("play").textContent = p ? "❚❚" : "▶"; $("play").classList.toggle("playing", p); }''')
+    '''function setPlaying(p) { state.playing = p; $("play").textContent = p ? "❚❚" : "▶︎"; $("play").classList.toggle("playing", p); }''')
 # timeline colours/fonts
 tl = script[script.index('function drawTimeline() {'):script.index('function setView(')]
 t2 = tl
@@ -751,6 +754,17 @@ rep('function zoomTimeline(span, at, f) {\n', 'function zoomTimeline(span, at, f
 rep('function panTimeline(dt) { ', 'function panTimeline(dt) { if (tlWarpOn()) return tlWarp.pan(dt / (state.view[1] - state.view[0]) * tl.clientWidth); ')
 rep('  if (tlPan) {\n    const span = tlPan.view[1] - tlPan.view[0], dt = -(e.clientX - tlPan.x) / tl.clientWidth * span;',
     '  if (tlPan && tlWarpOn()) { tlWarp.pan(-(e.clientX - (tlPan.lx ?? tlPan.x))); tlPan.lx = e.clientX; }\n  else if (tlPan) {\n    const span = tlPan.view[1] - tlPan.view[0], dt = -(e.clientX - tlPan.x) / tl.clientWidth * span;')
+# a timeline that stays centered on Cassini (Sam, 2026-12-13; tltouch.html): every zoom keeps the current moment in
+# the middle, a click or drag that moves the clock glides back to the middle when it lets go, and on a phone (or by
+# touch) playback scrolls the timeline under a fixed middle line instead of turning the page
+rep('function keepNowInView() {\n  if (!state.tlFollow) return;\n', 'function keepNowInView() {\n  if (!state.tlFollow) return;\n  if (window.tlTouch && tlTouch.centered()) return recenterTimeline();\n')
+rep('  setView(5 * 86400, state.et + 95400);', '  setView(5 * 86400, window.tlTouch && tlTouch.centered() ? state.et : state.et + 95400);')
+rep('function zoomTimeline(span, at, f) {\n', 'function zoomTimeline(span, at, f) {\n  if (at === undefined) { at = state.et; f = 0.5; state.tlFollow = true; }\n')
+rep('    zoomTimeline(ns, xToEt(x, w), x / w);\n', '    zoomTimeline(ns);\n')
+rep('const tlUp = () => { state.dragging = false; ', 'const tlUp = e => { if (e && e.pointerType === "touch" && window.tlTouch) return; if (state.dragging && window.tlTouch) { state.dragging = false; tlTouch.glide(); } state.dragging = false; ')
+# ...and a finger on the timeline is tltouch.html's: the viewer's own handlers leave touch to it
+rep('tl.addEventListener("pointerdown", e => {\n  tl.setPointerCapture(e.pointerId);', 'tl.addEventListener("pointerdown", e => {\n  if (e.pointerType === "touch" && window.tlTouch) return;\n  tl.setPointerCapture(e.pointerId);')
+rep('tl.addEventListener("pointermove", e => {\n', 'tl.addEventListener("pointermove", e => {\n  if (e.pointerType === "touch" && window.tlTouch) return;\n')
 rep('  const span = state.view[1] - state.view[0];\n  const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? w : 1;',
     '  const span = tlSpanNow();\n  const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? w : 1;')
 rep('    panTimeline(d * unit / w * span);\n', '    if (tlWarpOn()) tlWarp.pan(d * unit); else panTimeline(d * unit / w * span);\n')

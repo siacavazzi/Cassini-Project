@@ -1108,11 +1108,64 @@ body.phone #dock:not(.phmore) .clockbox { text-align: left; min-width: 0; }
    day and the speed are in the open drawer */
 body.phone .clockbox .sub { white-space: normal; overflow-wrap: anywhere; }
 body.phone #dock:not(.phmore) .clockbox .sub :is(.relsep, #mday) { display: none; }
-body.phone #dock:not(.phmore) .speedtool { height: 34px; padding: 0 9px; border: 1px solid rgba(255,255,255,.2); border-radius: 9px; cursor: pointer; }
-body.phone #dock:not(.phmore) .speedtool > :not(.speedval) { display: none !important; }
 /* the expanded controls never run off the screen: they scroll inside their window */
 body.phone #dock { max-height: calc(100dvh - var(--menu) - var(--gap) - var(--appdockh, 0px) - env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
 body.phone.phone-land #dock.zoomed :is(.nowcam, .legend, #zooms) { display: none; }
+
+/* the transport buttons as drawn icons: their text arrows (◀◀ ▶ ▶▶) came out as emoji on a phone (Sam, 2026-12-13).
+   #play gets .playing from setPlaying (build.py), so pause is drawn while it plays */
+body.phone :is(#prev, #next, #play) { font-size: 0 !important; letter-spacing: 0 !important; color: var(--q-text, #e8ecf2); display: grid; place-items: center; }
+body.phone :is(#prev, #next, #play)::before { content: ""; display: block; width: 15px; height: 15px; background: currentColor;
+  -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+body.phone #play { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 2.6v10.8a.6.6 0 0 0 .9.5l8.6-5.4a.6.6 0 0 0 0-1L5.4 2.1a.6.6 0 0 0-.9.5z'/%3E%3C/svg%3E"); }
+body.phone #play.playing { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='3.5' y='2.5' width='3' height='11' rx='.8'/%3E%3Crect x='9.5' y='2.5' width='3' height='11' rx='.8'/%3E%3C/svg%3E"); }
+body.phone #prev { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2.5 2.5h1.6v11H2.5zM14 3.2v9.6a.5.5 0 0 1-.8.4L6.6 8.4a.5.5 0 0 1 0-.8l6.6-4.8a.5.5 0 0 1 .8.4z'/%3E%3C/svg%3E"); }
+body.phone #next { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M13.5 2.5h-1.6v11h1.6zM2 3.2v9.6a.5.5 0 0 0 .8.4l6.6-4.8a.5.5 0 0 0 0-.8L2.8 2.8a.5.5 0 0 0-.8.4z'/%3E%3C/svg%3E"); }
+body.phone #dock:not(.phmore) #play::before { width: 17px; height: 17px; }
+body.phone :is(#prev, #next)::before { width: 13px; height: 13px; }
+/* the speed on a phone: the button with the speed opens a small panel over the controls (#phspeed, script below)
+   with Slower and Faster and the steps between; the open drawer has the same button, not a row of arrows */
+body.phone .speedtool > :not(.speedval) { display: none !important; }
+body.phone .lcdhead .speedtool, body.phone #dock:not(.phmore) .speedtool { height: 34px; padding: 0 10px 0 9px; gap: 6px; border: 1px solid rgba(255,255,255,.2); border-radius: 9px; cursor: pointer; color: var(--q-text, #e8ecf2); }
+body.phone .speedtool::before { content: ""; flex: none; width: 15px; height: 15px; background: currentColor; opacity: .75;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M2.6 12a6 6 0 1 1 10.8 0'/%3E%3Cpath d='M8 10l3.2-3.6'/%3E%3C/svg%3E") center / contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M2.6 12a6 6 0 1 1 10.8 0'/%3E%3Cpath d='M8 10l3.2-3.6'/%3E%3C/svg%3E") center / contain no-repeat; }
+body.phone .speedtool[aria-expanded="true"] { background: rgba(138,182,255,.2); border-color: rgba(138,182,255,.55); }
+body.phone #dock.phmore .lcdhead { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "clock speed" "tr tools"; align-items: center; }
+body.phone #dock.phmore .clockbox { text-align: left; }
+#phspeed { display: none; }
+body.phone #phspeed:not([hidden]) { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px 34px; align-items: center; gap: 6px; position: fixed; z-index: 1300;
+  left: var(--side); right: var(--sider); box-sizing: border-box; padding: 8px 8px 8px 8px; border-radius: 16px; background: rgba(24,27,34,.96); border: 1px solid rgba(255,255,255,.14);
+  box-shadow: 0 10px 34px rgba(0,0,0,.55); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); color: var(--q-text, #e8ecf2); font: 12px/1.2 var(--ui, sans-serif);
+  animation: phspin .16s ease-out; }
+body.phone.phone-land #phspeed:not([hidden]) { left: calc(var(--side) + var(--col) + var(--gap)); }
+@keyframes phspin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+#phspeed button { all: unset; box-sizing: border-box; display: grid; place-items: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+#phspeed .phsp-step { height: 52px; border-radius: 12px; background: rgba(255,255,255,.08); gap: 2px; align-content: center; font-size: 10.5px; color: var(--q-dim, rgba(232,236,242,.7)); }
+#phspeed .phsp-step:active { background: rgba(255,255,255,.18); }
+#phspeed .phsp-step[disabled] { opacity: .35; pointer-events: none; }
+#phspeed svg { width: 18px; height: 18px; display: block; }
+#phspeed svg * { fill: none; stroke: var(--q-text, #e8ecf2); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#phspeed .phsp-mid { display: grid; justify-items: center; gap: 7px; min-width: 0; }
+#phspeed .phsp-mid b { font: 600 17px/1 var(--ui, sans-serif); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#phspeed .phsp-dots { display: flex; gap: 3px; justify-content: center; width: 100%; }
+#phspeed .phsp-dots button { flex: 0 1 18px; height: 22px; }
+#phspeed .phsp-dots button::before { content: ""; display: block; width: 100%; height: 6px; border-radius: 3px; background: rgba(255,255,255,.16); }
+#phspeed .phsp-dots button.on::before { background: #e3e7ee; }
+#phspeed .phsp-dots button.nopic::before { background: rgba(255,255,255,.08); }
+#phspeed .phsp-dots button.nopic.on::before { background: rgba(227,231,238,.5); }
+#phspeed.movie .phsp-dots button.on::before { background: var(--q-accent, #8ab6ff); }
+#phspeed .phsp-x { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.1); }
+#phspeed .phsp-x svg { width: 14px; height: 14px; }
+#phspeed .phsp-note { grid-column: 1 / -1; text-align: center; font-size: 10.5px; color: var(--q-dim, rgba(232,236,242,.62)); margin-top: -2px; }
+#phspeed .phsp-note:empty { display: none; }
+body.phone.phsheet #phspeed, body.phone.hasfull #phspeed { display: none !important; }
+/* the open drawer folds with a tap on its handle, a swipe down on it, or this button */
+#phfold { display: none; }
+body.phone #dock.phmore > .titlebar { height: 30px; }   /* room for the fold button beside the handle */
+body.phone #dock.phmore #phfold { all: unset; display: grid; place-items: center; position: absolute; z-index: 3; top: 3px; right: 10px; width: 28px; height: 26px; border-radius: 13px; background: rgba(255,255,255,.1); cursor: pointer; }
+body.phone #phfold svg { width: 14px; height: 14px; display: block; }
+body.phone #phfold svg * { fill: none; stroke: var(--q-text, #e8ecf2); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
 /* screens: every window that is not a picture, the controls or a world's bar fills the room between the menu bar
    and the tab bar, edge to edge and opaque, with its name at the top. Moments, Highlights and Gallery are tabs
@@ -1271,7 +1324,7 @@ body.idle .rlwell { border-color: transparent; box-shadow: 0 6px 30px rgba(0,0,0
 .hlt { font-size: 12px; color: var(--q-text, #ddd); line-height: 1.25; }
 .hlm { font: 10px/1.3 var(--hudf, monospace); color: var(--q-dim, #888); }
 .hlw { font-size: 10.5px; line-height: 1.3; color: var(--q-dim, #999); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-#hlmenu li button.on::before { content: "▶"; font-size: 8px; }
+#hlmenu li button.on::before { content: "▶︎"; font-size: 8px; }
 /* what is playing, under the menu bar while a highlight plays and the window is put away (desktop; a phone has its own layout) */
 #hlbar { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 30px); left: 50%; transform: translateX(-50%); z-index: 990; max-width: calc(100% - 40px);
   display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 12px; border-radius: 14px; border: 1px solid var(--q-line, #555);
@@ -2018,6 +2071,10 @@ body.phone #landcap { top: calc(env(safe-area-inset-top, 0px) + 40px); font-size
 #welcome .wpts a { color: var(--q-accent); text-decoration: none; }
 #welcome .wpts a:hover { text-decoration: underline; }
 #welcome .wpts a:focus-visible { outline: 1px solid var(--q-accent); outline-offset: 1px; border-radius: 2px; }
+#welcome .wheads { margin: -8px 0 20px; padding: 9px 12px; border-radius: 9px; background: rgba(230,187,104,.09); border: 1px solid rgba(230,187,104,.28); font-size: 12.5px; line-height: 1.5; color: var(--q-text); }
+#welcome .wheads p { margin: 0; }
+#welcome .wheads p + p { margin-top: 4px; }
+#welcome .wheads b { font-weight: 600; color: #f0d29a; }
 #welcome .wfoot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 #welcome .wfoot .wnote { flex: 1 1 180px; font-size: 10.5px; line-height: 1.45; color: var(--q-dim); }
 #welcome button { all: unset; box-sizing: border-box; cursor: default; padding: 8px 16px; border-radius: 7px; font-size: 13px; color: var(--q-text);
@@ -2031,6 +2088,12 @@ body.phone #landcap { top: calc(env(safe-area-inset-top, 0px) + 40px); font-size
 body.phone #welcome { padding: calc(env(safe-area-inset-top, 0px) + 12px) 10px calc(env(safe-area-inset-bottom, 0px) + 12px); }
 body.phone #welcome .wcard { padding: 26px 20px 18px; font-size: 14px; max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
 body.phone #welcome h2 { font-size: 23px; }
+/* tighter on a phone, so the heads-up fits with both buttons still on the first screen */
+body.phone #welcome .wcard { line-height: 1.45; }
+body.phone #welcome .wlead { margin-bottom: 12px; }
+body.phone #welcome .wpts { gap: 7px; margin-bottom: 18px; }
+body.phone #welcome .wheads { margin: -4px 0 14px; padding: 8px 11px; font-size: 12.5px; line-height: 1.4; }
+body.phone #welcome .wfoot { gap: 8px; }
 body.phone #welcome .wfoot { flex-direction: column-reverse; align-items: stretch; }
 body.phone #welcome .wfoot .wnote { flex: none; text-align: center; margin-top: 4px; }
 body.phone #welcome button:not(.wx) { padding: 11px 16px; font-size: 14.5px; }
@@ -2438,9 +2501,9 @@ body.ambient.phone .ambtag { white-space: normal; overflow: visible; letter-spac
       <div class="lcd">
         <div class="lcdhead">
           <div class="transport">
-            <button class="btn round skip" id="prev" aria-label="Previous moment">◀◀</button>
+            <button class="btn round skip" id="prev" aria-label="Previous moment">◀︎◀︎</button>
             <button class="btn round" id="play" aria-label="Play or pause">❚❚</button>
-            <button class="btn round skip" id="next" aria-label="Next moment">▶▶</button>
+            <button class="btn round skip" id="next" aria-label="Next moment">▶︎▶︎</button>
           <button class="btn round skip" id="movie" aria-pressed="false" aria-label="Movie mode" title="Movie mode: skip the time between pictures and play them at a set frame rate (M)"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M5 3v10M11 3v10M2 6.3h3M2 9.7h3M11 6.3h3M11 9.7h3"/></svg></button>
             <button class="btn round skip" id="phmom" aria-pressed="false" aria-label="Moments" title="Moments"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4h10M3 8h10M3 12h10"/></svg></button>
           </div>
@@ -2510,14 +2573,14 @@ body.ambient.phone .ambtag { white-space: normal; overflow: visible; letter-spac
   <section class="win" id="reelcard" aria-label="Body reel" hidden>
   <div class="titlebar"><span class="lights"><button class="close" aria-label="Close the body reel">×</button><button class="min" aria-label="Close the body reel">–</button><button class="zoom" aria-label="Zoom">+</button></span>Body Reel</div>
   <div class="body">
-    <div class="rlpick"><label for="rlbody">Body</label><select id="rlbody" aria-label="Body to play"><option>Loading…</option></select><button id="rlgo">▶ Play all</button></div>
+    <div class="rlpick"><label for="rlbody">Body</label><select id="rlbody" aria-label="Body to play"><option>Loading…</option></select><button id="rlgo">▶︎ Play all</button></div>
     <div class="rlwells">
       <div class="rlwell" id="rlwellN"><canvas id="rlcanvasN" width="1024" height="1024"></canvas><span class="rlhow"></span><span class="rlcam">NAC</span><span class="rltag"></span><div id="rlmsg">Pick a body and press Play all</div></div>
       <div class="rlwell" id="rlwellW"><canvas id="rlcanvasW" width="768" height="768"></canvas><span class="rlhow"></span><span class="rlcam">WAC</span><span class="rltag"></span></div>
     </div>
     <div class="rlbar">
       <input type="range" id="rlpos" min="0" max="0" step="1" value="0" aria-label="Picture in the reel">
-      <button class="btn round" id="rlplay" aria-label="Play or pause the reel">▶</button>
+      <button class="btn round" id="rlplay" aria-label="Play or pause the reel">▶︎</button>
       <label for="rlfps">Speed</label><input type="range" id="rlfps" min="2" max="24" step="1" value="8" aria-label="Pictures per second"><span id="rlfpsv">8 fps</span>
       <label class="chk"><input type="checkbox" id="rlmos" checked>Mosaic</label>
       <span id="rlcount"></span>
@@ -2527,7 +2590,7 @@ body.ambient.phone .ambtag { white-space: normal; overflow: visible; letter-spac
 
   <section class="win" id="hlcard" aria-label="Highlights" hidden>
   <div class="titlebar"><span class="lights"><button class="close" aria-label="Close the highlights">×</button><button class="min" aria-label="Close the highlights">–</button><button class="zoom" aria-label="Zoom">+</button></span>Highlights</div>
-  <div class="hlhead"><button id="hlplay">▶ Play all</button><span id="hlsum"></span><span id="hlnow"></span></div>
+  <div class="hlhead"><button id="hlplay">▶︎ Play all</button><span id="hlsum"></span><span id="hlnow"></span></div>
   <ul id="hllist"></ul>
 </section>
   <div id="hlbar" hidden role="status"><span class="hbk"></span><span class="hbt"></span><button id="hlbarlist" title="Show the highlights (H)">All highlights</button><button id="hlbarstop">Stop</button></div>
@@ -2682,7 +2745,7 @@ body.ambient.phone .ambtag { white-space: normal; overflow: visible; letter-spac
       </div>
       <div class="mebar">
         <button class="rnd" id="meprev" aria-label="Previous frame (←)" title="Previous frame (←)">‹</button>
-        <button class="rnd" id="meplay" aria-label="Play the kept frames (Space)" title="Play the kept frames (Space)">▶</button>
+        <button class="rnd" id="meplay" aria-label="Play the kept frames (Space)" title="Play the kept frames (Space)">▶︎</button>
         <button class="rnd" id="menext" aria-label="Next frame (→)" title="Next frame (→)">›</button>
         <span id="mepos"></span>
         <input type="range" id="mefps" min="1" max="30" step="1" aria-label="Play frame rate" title="Play's frame rate (the movie mode frame rate, Settings > Playback)"><span id="mefpsv"></span>
@@ -3662,9 +3725,69 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
     const grab = document.createElement("button"); grab.id = "phgrab"; grab.type = "button";
     grab.setAttribute("aria-label", "More controls"); grab.setAttribute("aria-expanded", "false");
     dock.appendChild(grab);
-    const more = on => { dock.classList.toggle("phmore", on); grab.setAttribute("aria-expanded", String(on)); if (typeof drawTimeline === "function") drawTimeline(); };
+    const more = on => { dock.classList.toggle("phmore", on); grab.setAttribute("aria-expanded", String(on)); speedPanel(false); if (typeof drawTimeline === "function") drawTimeline(); };
     grab.addEventListener("click", () => more(!dock.classList.contains("phmore")));
-    $("speedtool").addEventListener("click", () => { if (document.body.classList.contains("phone") && !dock.classList.contains("phmore")) more(true); });
+    // ...a swipe down on the handle folds it, a swipe up opens it, and so does the fold button in the open drawer
+    let gy = null;
+    grab.addEventListener("pointerdown", e => { gy = e.clientY; });
+    grab.addEventListener("pointerup", e => { if (gy === null) return; const d = e.clientY - gy; gy = null; if (Math.abs(d) > 24) { e.preventDefault(); more(d < 0); grab.dataset.swiped = "1"; setTimeout(() => delete grab.dataset.swiped, 400); } });
+    grab.addEventListener("click", e => { if (grab.dataset.swiped) { e.stopImmediatePropagation(); } }, true);
+    const fold = document.createElement("button"); fold.id = "phfold"; fold.type = "button"; fold.setAttribute("aria-label", "Fewer controls");
+    fold.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6"/></svg>';
+    fold.addEventListener("click", () => more(false));
+    dock.appendChild(fold);
+
+    // the speed: a tap on the button with the speed opens a small panel over the controls with Slower, Faster
+    // and the steps between (the desktop's time warp ladder, window.cassiniWarp). It closes with its X, a tap
+    // anywhere else, the same button again, four seconds after the last touch, or when the screen goes quiet
+    const st = $("speedtool"), warpBox = $("warp");
+    st.setAttribute("role", "button"); st.setAttribute("aria-haspopup", "dialog"); st.setAttribute("aria-expanded", "false");
+    const ico = d => `<svg viewBox="0 0 18 18" aria-hidden="true"><path d="${d}"/></svg>`;
+    const sp = document.createElement("div"); sp.id = "phspeed"; sp.hidden = true; sp.setAttribute("role", "dialog"); sp.setAttribute("aria-label", "Playback speed");
+    sp.innerHTML = `<button type="button" class="phsp-step" data-d="-1" aria-label="Slower">${ico("M9.5 4.5L5 9l4.5 4.5M14 4.5L9.5 9l4.5 4.5")}Slower</button>`
+      + `<div class="phsp-mid"><b></b><div class="phsp-dots" role="group" aria-label="Speed steps"></div></div>`
+      + `<button type="button" class="phsp-step" data-d="1" aria-label="Faster">${ico("M8.5 4.5L13 9l-4.5 4.5M4 4.5L8.5 9 4 13.5")}Faster</button>`
+      + `<button type="button" class="phsp-x" aria-label="Close">${ico("M4.5 4.5l9 9M13.5 4.5l-9 9")}</button><div class="phsp-note"></div>`;
+    document.body.appendChild(sp);
+    const dots = sp.querySelector(".phsp-dots");
+    let spT = 0, spTick = 0, spKey = "";
+    const spSync = () => {
+      const wb = [...warpBox.querySelectorAll("button[data-i]")];
+      const key = wb.map(b => b.className).join() + $("speedv").textContent + st.classList.contains("movie") + ($("speedeff") && !$("speedeff").hidden ? $("speedeff").textContent : "");
+      if (key === spKey) return; spKey = key;
+      sp.querySelector("b").textContent = $("speedv").textContent;
+      sp.classList.toggle("movie", st.classList.contains("movie"));
+      if (dots.children.length !== wb.length) dots.replaceChildren(...wb.map((b, i) => { const d = document.createElement("button"); d.type = "button"; d.dataset.i = i; return d; }));
+      wb.forEach((b, i) => { const d = dots.children[i]; d.className = (b.classList.contains("on") ? "on " : "") + (b.classList.contains("nopic") ? "nopic" : ""); d.setAttribute("aria-label", b.getAttribute("aria-label") || ""); d.setAttribute("aria-pressed", String(b.classList.contains("cur"))); });
+      const lvl = window.cassiniWarp ? cassiniWarp.level() : -1, n = wb.length;
+      sp.querySelector('[data-d="-1"]').disabled = lvl <= 0;
+      sp.querySelector('[data-d="1"]').disabled = lvl >= n - 1;
+      sp.querySelector(".phsp-note").textContent = st.classList.contains("movie") ? "Movie mode: pictures per second" : (wb[Math.max(0, lvl)] && wb[Math.max(0, lvl)].classList.contains("nopic") ? "Too fast for pictures: the cameras catch up when you slow down" : "");
+    };
+    const spKeep = () => { clearTimeout(spT); spT = setTimeout(() => speedPanel(false), 4000); };
+    function spPlace() {
+      const r = dock.getBoundingClientRect();
+      sp.style.bottom = `${Math.round(innerHeight - r.top + 8)}px`;
+    }
+    function speedPanel(on) {
+      if (on === !sp.hidden) { if (on) spKeep(); return; }
+      sp.hidden = !on; st.setAttribute("aria-expanded", String(on));
+      clearTimeout(spT); clearInterval(spTick);
+      if (on) { spKey = ""; spSync(); spPlace(); spKeep(); spTick = setInterval(() => { spSync(); spPlace(); }, 200); }
+    }
+    window.cassiniPhoneSpeed = speedPanel;
+    st.addEventListener("click", e => { if (!document.body.classList.contains("phone")) return; e.stopPropagation(); speedPanel(sp.hidden); });
+    sp.addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.classList.contains("phsp-x")) { speedPanel(false); return; }
+      if (b.dataset.d && window.cassiniWarp) cassiniWarp.step(+b.dataset.d);
+      else if (b.dataset.i !== undefined) { const w = warpBox.querySelector(`button[data-i="${b.dataset.i}"]`); if (w) w.click(); }
+      spSync(); spKeep();
+    });
+    sp.addEventListener("pointerdown", spKeep);
+    document.addEventListener("pointerdown", e => { if (!sp.hidden && !sp.contains(e.target) && !st.contains(e.target)) speedPanel(false); }, true);
+    new MutationObserver(() => { const b = document.body.classList; if (!b.contains("phone") || b.contains("idle") || b.contains("phsheet") || b.contains("hasfull")) { speedPanel(false); if (b.contains("idle") && dock.classList.contains("phmore")) more(false); } })
+      .observe(document.body, { attributes: true, attributeFilter: ["class"] });
   });
 })();
 </script>
@@ -10970,6 +11093,118 @@ function targetLabel(k) {
 })();
 </script>
 <script>
+(() => {
+  const tl = document.getElementById("tl");
+  if (!tl) return;
+  const coarse = window.matchMedia ? matchMedia("(pointer: coarse)") : { matches: false };
+  let touchSeen = false;
+  // the timeline stays centered while playing on a phone layout, or once a finger has used it
+  const centered = () => document.body.classList.contains("phone") || touchSeen || coarse.matches;
+  const ready = () => typeof state !== "undefined" && state.view && typeof catalog !== "undefined" && !!catalog;
+  const width = () => tl.clientWidth || 1;
+
+  // move the clock by px of the timeline as it is drawn now (the strip follows: the moment under the finger stays
+  // under it), then put the clock back in the middle. In pixels, so squeezed quiet stretches (quiet.html) go by as
+  // fast as they are drawn
+  function slide(px) {
+    const w = width(), x = etToX(state.et, w), before = state.et;
+    setTime(xToEt(x - px, w));
+    recenterTimeline();
+    return state.et !== before;
+  }
+
+  // a glide back to the middle (a tap, a click, a jump while centered): the view eases over about a quarter second
+  let glideId = 0, flingId = 0;
+  function stop() { cancelAnimationFrame(glideId); cancelAnimationFrame(flingId); glideId = flingId = 0; }
+  function glide() {
+    if (!ready()) return;
+    cancelAnimationFrame(glideId);
+    let last = performance.now();
+    const step = now => {
+      const w = width(), off = etToX(state.et, w) - w / 2, dt = Math.min(100, now - last); last = now;
+      if (Math.abs(off) < 0.75 || state.dragging) { recenterTimeline(); glideId = 0; return; }
+      const v0 = state.view[0];
+      const move = off * (1 - Math.exp(-dt / 70));
+      if (typeof tlWarpOn === "function" && tlWarpOn()) tlWarp.pan(move);
+      else { const span = state.view[1] - state.view[0]; state.view = [state.view[0] + move / w * span, state.view[1] + move / w * span]; clampView(); }
+      state.tlFollow = true;
+      if (state.view[0] === v0) { recenterTimeline(); glideId = 0; return; }   // at the start or end of the mission
+      glideId = requestAnimationFrame(step);
+    };
+    glideId = requestAnimationFrame(step);
+  }
+
+  // ---------- fingers on the timeline ----------
+  const pts = new Map();   // pointerId -> {x, y}
+  let drag = null;         // {x0, y0, lx, lt, v, moved, wasPlaying}
+  let pinch = null;        // {d0, span0}
+  const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+
+  function fling(v) {   // px per ms, after the finger lifts: slows to a stop in about a second
+    let last = performance.now();
+    state.dragging = true;
+    const step = now => {
+      const dt = Math.min(64, now - last); last = now;
+      v *= Math.exp(-dt / 325);
+      if (Math.abs(v) < 0.02 || !slide(v * dt)) { flingId = 0; state.dragging = false; return; }
+      flingId = requestAnimationFrame(step);
+    };
+    flingId = requestAnimationFrame(step);
+  }
+
+  document.addEventListener("pointerdown", e => {
+    if (e.target !== tl || e.pointerType !== "touch" || !ready()) return;
+    e.preventDefault();
+    touchSeen = true;
+    if (flingId) state.dragging = false;
+    stop();
+    try { tl.setPointerCapture(e.pointerId); } catch (err) {}
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 1) {
+      drag = { x0: e.clientX, y0: e.clientY, lx: e.clientX, lt: e.timeStamp, v: 0, moved: false };
+      pinch = null;
+    } else if (pts.size === 2) {
+      drag = null; state.dragging = false;
+      pinch = { d0: dist(), span0: typeof tlSpanNow === "function" ? tlSpanNow() : state.view[1] - state.view[0] };
+    }
+  }, true);
+
+  document.addEventListener("pointermove", e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pts.size === 2) { zoomTimeline(pinch.span0 * pinch.d0 / dist()); return; }
+    if (!drag) return;
+    if (!drag.moved && Math.abs(e.clientX - drag.x0) < 7) return;   // a tap can wobble a little
+    if (!drag.moved) { drag.moved = true; drag.lx = e.clientX; drag.lt = e.timeStamp; state.dragging = true; return; }
+    const dx = e.clientX - drag.lx, dt = Math.max(1, e.timeStamp - drag.lt);
+    drag.v = drag.v * 0.6 + (dx / dt) * 0.4;
+    drag.lx = e.clientX; drag.lt = e.timeStamp;
+    slide(dx);
+  }, true);
+
+  function up(e) {
+    if (!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    if (pinch) { if (!pts.size) pinch = null; return; }   // the finger left after a pinch does not drag
+    if (!drag || pts.size) return;
+    const d = drag; drag = null;
+    if (e.type === "pointercancel") { state.dragging = false; return; }
+    if (!d.moved) {   // a tap: that moment, brought to the middle
+      const r = tl.getBoundingClientRect();
+      setTime(xToEt(e.clientX - r.left, r.width));
+      state.dragging = false; glide(); return;
+    }
+    state.dragging = false;
+    const still = e.timeStamp - d.lt > 80;   // held still before lifting: no flick
+    if (!still && Math.abs(d.v) > 0.3) fling(Math.max(-8, Math.min(8, d.v)));
+  }
+  document.addEventListener("pointerup", up, true);
+  document.addEventListener("pointercancel", up, true);
+
+  window.tlTouch = { centered, glide, stop };
+})();
+</script>
+<script>
 // ---------- per-body camera windows ----------
 (function () {
   const $ = id => document.getElementById(id);
@@ -11327,7 +11562,7 @@ function targetLabel(k) {
     if (e.detail.away) { for (const [j, b] of R.buf) if (b.ok === null) { b.ctl.abort(); R.buf.delete(j); } }
     else { R.due += e.detail.ms; if (R.waitSince) R.waitSince += e.detail.ms; }
   });
-  function setReelPlaying(p) { R.playing = p; $("rlplay").textContent = p ? "❚❚" : "▶"; R.due = performance.now(); R.waitSince = 0; }
+  function setReelPlaying(p) { R.playing = p; $("rlplay").textContent = p ? "❚❚" : "▶︎"; R.due = performance.now(); R.waitSince = 0; }
 
   async function playAll() {
     const target = $("rlbody").value;
@@ -11448,7 +11683,7 @@ function targetLabel(k) {
   function mark() {
     [...list.children].forEach((li, k) => li.classList.toggle("on", k === H.i));
     if (menu) menu.querySelectorAll("button[data-n]").forEach(b => b.classList.toggle("on", +b.dataset.n === H.i));
-    $("hlplay").textContent = H.auto ? "❚❚ Stop" : "▶ Play all";
+    $("hlplay").textContent = H.auto ? "❚❚ Stop" : "▶︎ Play all";
     const e = H.list[H.i];
     $("hlnow").textContent = e ? `${H.i + 1} / ${H.list.length} · ${e.label}` : "";
     // the line under the menu bar: while a highlight plays and its window is out of the way
@@ -12213,9 +12448,9 @@ function targetLabel(k) {
   const etAt = e => { const r = tl.getBoundingClientRect(); return xToEt(e.clientX - r.left, r.width); };
   window.addEventListener("pointerdown", e => {
     if (e.target !== tl || !catalog || e.button > 0) return;
-    // on a phone a finger on the timeline scrubs, wherever it lands (index.html): no stretch is highlighted there,
-    // since what a highlight is for, the Movie Editor, stays on the desktop (phone.html)
-    if (document.body.classList.contains("phone")) return;
+    // on a phone, and by touch anywhere, a finger on the timeline moves it (tltouch.html): no stretch is highlighted
+    // there, since what a highlight is for, the Movie Editor, stays on the desktop (phone.html)
+    if (document.body.classList.contains("phone") || (e.pointerType === "touch" && window.tlTouch)) return;
     const r = tl.getBoundingClientRect(), x = e.clientX - r.left, near = v => v != null && Math.abs(etToX(v, r.width) - x) < 7;
     if (e.shiftKey) drag = { from: etAt(e), edge: null };
     else if (near(X.a)) drag = { edge: "a", x0: e.clientX };
@@ -16295,7 +16530,7 @@ void main() {
     await show();
     playT = setTimeout(tick, Math.max(0, 1000 / fps - (performance.now() - at)));
   }
-  function stopPlay() { ME.playing = false; clearTimeout(playT); $("meplay").textContent = "▶"; }
+  function stopPlay() { ME.playing = false; clearTimeout(playT); $("meplay").textContent = "▶︎"; }
 
   // ---------- one frame, downloaded at full size with the look ----------
   // the frame's picture at full size, as shown (the raw frame standing in when the movie's picture cannot be made)
@@ -18336,7 +18571,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"5b436b8ffc47";
+  const BUILD = /*BUILD*/"8825eefbe9e2";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
@@ -18441,6 +18676,9 @@ void main() {
       "<b>The flight telemetry is real.</b> The spacecraft moves and turns the way NASA's navigation and pointing records say it did.",
       "<b>Everything else is as close to the truth as we can make it,</b> built only from NASA's public data. Anyone can look at it: <a href=\"https://pds-imaging.jpl.nasa.gov/\" target=\"_blank\" rel=\"noopener\">the Planetary Data System</a> keeps the archive, and <a href=\"#\" data-w=\"sources\">every source</a> is listed in About."
     ],
+    // a short heads-up above the buttons: the phone line only on a phone layout (Sam, 2026-12-13), the beta line for everyone
+    phone: "<b>Best on a laptop or desktop.</b> It works on a phone too, with a simpler layout.",
+    beta: "<b>This is a beta.</b> Expect some rough edges and bugs.",
     note: "By Sam Iacavazzi. Pictures <span style=\"white-space: nowrap\">NASA/JPL-Caltech/SSI.</span> Not affiliated with NASA, ESA or JPL."
   };
   function pictures() {
@@ -18461,6 +18699,7 @@ void main() {
       <h2 id="wtitle">${c.title}</h2>
       <p class="wlead">${c.lead}</p>
       <ul class="wpts">${c.points.map(p => `<li><span>${p.replace("{pictures}", n)}</span></li>`).join("")}</ul>
+      <div class="wheads">${document.body.classList.contains("phone") ? `<p>${c.phone}</p>` : ""}<p>${c.beta}</p></div>
       <div class="wfoot"><span class="wnote">${c.note}</span>
         <button data-w="explore">Just explore</button><button class="wtour" data-w="tour">Take the tour</button></div>
     </div>`;
@@ -21023,6 +21262,7 @@ function setView(span, center = state.et) { if (tlWarpOn() && tlWarp.setView(spa
 // while following, a clock that runs off the right edge turns the page: now goes back near the left
 function keepNowInView() {
   if (!state.tlFollow) return;
+  if (window.tlTouch && tlTouch.centered()) return recenterTimeline();
   if (tlWarpOn()) return tlWarp.keepNow();
   const span = state.view[1] - state.view[0];
   if (state.et > state.view[1] - span * 0.05 || state.et < state.view[0]) setView(span, state.et + span * 0.4);
@@ -21030,6 +21270,7 @@ function keepNowInView() {
 function recenterTimeline() { if (tlWarpOn()) return tlWarp.recenter(); setView(state.view[1] - state.view[0], state.et); }
 // zoom to span keeping the time at fraction f of the width where it is; following, that time is now
 function zoomTimeline(span, at, f) {
+  if (at === undefined) { at = state.et; f = 0.5; state.tlFollow = true; }
   if (tlWarpOn()) return tlWarp.zoom(span, at, f);
   const old = state.view[1] - state.view[0];
   span = Math.max(TL_MIN_SPAN, Math.min(coverage[1] - coverage[0], span));
@@ -21046,11 +21287,13 @@ const TL_RULER = 18;
 let tlPan = null;
 const inRuler = e => e.offsetY < (e.pointerType === "touch" ? 26 : TL_RULER);
 tl.addEventListener("pointerdown", e => {
+  if (e.pointerType === "touch" && window.tlTouch) return;
   tl.setPointerCapture(e.pointerId);
   if (inRuler(e)) { tlPan = { x: e.clientX, view: state.view.slice() }; tl.style.cursor = "grabbing"; return; }
   state.dragging = true; state.tlFollow = true; scrubTo(e.clientX);
 });
 tl.addEventListener("pointermove", e => {
+  if (e.pointerType === "touch" && window.tlTouch) return;
   if (tlPan && tlWarpOn()) { tlWarp.pan(-(e.clientX - (tlPan.lx ?? tlPan.x))); tlPan.lx = e.clientX; }
   else if (tlPan) {
     const span = tlPan.view[1] - tlPan.view[0], dt = -(e.clientX - tlPan.x) / tl.clientWidth * span;
@@ -21058,7 +21301,7 @@ tl.addEventListener("pointermove", e => {
   } else if (state.dragging) scrubTo(e.clientX);
   else tl.style.cursor = inRuler(e) ? "grab" : "ew-resize";
 });
-const tlUp = () => { state.dragging = false; if (tlPan) { tlPan = null; tl.style.cursor = "grab"; } };
+const tlUp = e => { if (e && e.pointerType === "touch" && window.tlTouch) return; if (state.dragging && window.tlTouch) { state.dragging = false; tlTouch.glide(); } state.dragging = false; if (tlPan) { tlPan = null; tl.style.cursor = "grab"; } };
 tl.addEventListener("pointerup", tlUp);
 tl.addEventListener("pointercancel", tlUp);
 // the wheel or a two-finger swipe scrolls through time; a pinch (or ⌘/Ctrl + wheel) zooms at the pointer
@@ -21069,7 +21312,7 @@ tl.addEventListener("wheel", e => {
   const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? w : 1;
   if (e.ctrlKey || e.metaKey) {
     const ns = span * Math.exp(e.deltaY * unit * 0.01);
-    zoomTimeline(ns, xToEt(x, w), x / w);
+    zoomTimeline(ns);
     const fn = (state.et - state.view[0]) / (state.view[1] - state.view[0]);
     if (fn < 0 || fn > 1) state.tlFollow = false;
   } else {
@@ -21337,7 +21580,7 @@ function aimFollow() {
 // a duration as "40 min" or "2 h 40 min"
 function fmtSpan(sec) { const m = Math.round(sec / 60), h = Math.floor(m / 60); return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ""}` : `${Math.max(1, m)} min`; }
 function setSpeed(v) { state.speed = v; document.querySelectorAll("#speeds .btn").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.v === v))); }
-function setPlaying(p) { state.playing = p; $("play").textContent = p ? "❚❚" : "▶"; $("play").classList.toggle("playing", p); }
+function setPlaying(p) { state.playing = p; $("play").textContent = p ? "❚❚" : "▶︎"; $("play").classList.toggle("playing", p); }
 // the body a moment is about: a flyby's or imaging session's own, the planet or moon a milestone names, or none
 function momentBody(e) {
   if (e.body) return e.body;
@@ -21485,7 +21728,7 @@ function frame(now) {
   build(); buildUi(); resize();
   if (!att && !mission) $("pnote").textContent = "Spacecraft pointing is not loaded: Cassini's dish is shown aimed at Earth, and the camera cone is aimed at the target of each frame.";
   setSpeed(600);
-  setView(5 * 86400, state.et + 95400);
+  setView(5 * 86400, window.tlTouch && tlTouch.centered() ? state.et : state.et + 95400);
   updateBodies();
   // open just behind Cassini, looking past it toward Titan with Saturn in the background
   state.focus = "CASSINI";
