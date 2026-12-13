@@ -21,7 +21,7 @@
   background: rgba(20,22,27,.96); border: 1px solid var(--q-line, #444); color: var(--q-text, #ddd); font-size: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
 #linktoast[hidden] { display: none; }
 body.idle #linktoast { opacity: 1; }
-body.phone #linktoast { bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
+body.phone #linktoast { left: 12px; right: 12px; transform: none; box-sizing: border-box; text-align: center; overflow-wrap: anywhere; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--appdockh, 0px) + 12px); }   /* inside the screen, over the tab bar */
 </style>
 
 <div id="linktoast" role="status" hidden></div>
