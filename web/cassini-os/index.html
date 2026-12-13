@@ -694,6 +694,10 @@ body.idle.pinned #app .camwin { opacity: 1; pointer-events: auto; }
    view keeps the right side for the body's own panel, so there the wide-angle window stays beside the narrow-angle one */
 body:not(.phone):not(.bodymode) #wacard { left: auto; right: max(14px, env(safe-area-inset-right, 0px)); }
 body:not(.phone):not(.bodymode) #moments { right: var(--wacroom, max(14px, env(safe-area-inset-right, 0px))); }
+/* ...and Moments, open on the first screen (Sam, 2026-12-13), goes under the wide-angle window, as wide as it, where
+   there is room above the controls; on a shorter screen it goes to that window's left, narrower, so Cassini in the
+   middle stays clear (--momtop, --momw, --momh, set with --wacroom). A window moved or resized by hand keeps its own */
+body:not(.phone):not(.bodymode) #moments:not(.zoomed) { top: var(--momtop, calc(env(safe-area-inset-top, 0px) + 36px)); width: var(--momw, 340px); height: var(--momh, min(560px, calc(100% - 260px))); }
 /* full view: a picture window fills the screen under the menu bar, its picture as big as it fits (never stretched) */
 .fullbtn { all: unset; position: absolute; right: 7px; top: 3px; width: 14px; height: 14px; display: grid; place-items: center; border-radius: 3px; color: var(--q-dim); cursor: default; }
 .fullbtn:hover { color: #fff; background: rgba(255,255,255,.12); }
@@ -3418,7 +3422,7 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
   // Data
   D({ key: "data.layout", section: "Data", label: "Window layout", type: "action", button: "Reset",
       hint: "Put every window back where it starts and bring back the ones tucked into the menu bar.",
-      run() { try { localStorage.removeItem("cassini-os-layout-v2"); } catch (e) {} location.reload(); } });
+      run() { try { localStorage.removeItem("cassini-os-layout-v3"); localStorage.removeItem("cassini-os-layout-v2"); } catch (e) {} location.reload(); } });
   D({ key: "data.reset", section: "Data", label: "All settings", type: "action", button: "Restore defaults",
       hint: "Every setting back to how Cassini OS ships.", run: () => S.reset() });
 })();
@@ -6876,15 +6880,30 @@ function targetLabel(k) {
   window.cassiniWM = { wire, front, minimize, restore, zoom, full, sized, syncMenu: () => syncMenu() };
   // the WAC window starts where the NAC window ends, however wide that is
   // Moments opens to the left of the wide-angle window while that window is in its own place at the top right
+  const MOM_UNDER = 280;   // the least height for Moments under the wide-angle window (its list shows about five moments)
   const wacRoom = () => { const w = $("wacard"), r = w.getBoundingClientRect(), mine = !w.hidden && r.width && !w.style.left && !w.classList.contains("full");
-    $("app").style.setProperty("--wacroom", mine ? `${Math.round(innerWidth - r.left + 10)}px` : "max(14px, env(safe-area-inset-right, 0px))"); };
+    const app = $("app").style, set = (k, v) => v === null ? app.removeProperty(k) : app.setProperty(k, v);
+    if (!mine) { set("--wacroom", "max(14px, env(safe-area-inset-right, 0px))"); set("--momtop", null); set("--momw", null); set("--momh", null); return; }
+    const d = $("dock").getBoundingClientRect(), floor = (d.height && !$("dock").hidden ? d.top : innerHeight) - 10;
+    if (floor - (r.bottom + 10) >= MOM_UNDER) {
+      set("--wacroom", `${Math.round(innerWidth - r.right)}px`); set("--momtop", `${Math.round(r.bottom + 10)}px`);
+      set("--momw", `${Math.round(r.width)}px`); set("--momh", `${Math.round(Math.min(560, floor - r.bottom - 10))}px`);
+    } else {
+      set("--wacroom", `${Math.round(innerWidth - r.left + 10)}px`); set("--momtop", null);
+      set("--momw", "300px"); set("--momh", `${Math.round(Math.max(240, Math.min(430, floor - r.top)))}px`);   // (under 440 its filters fold behind a button, moments.html, so the list shows)
+    }
+  };
   new ResizeObserver(wacRoom).observe($("wacard"));
+  new ResizeObserver(wacRoom).observe($("dock"));
   new MutationObserver(wacRoom).observe($("wacard"), { attributes: true, attributeFilter: ["hidden", "style", "class"] });
   addEventListener("resize", wacRoom);
   new ResizeObserver(() => { const n = $("imgcard"); if (n.offsetWidth && (n.style.width || n.querySelector(".well.has-frame"))) $("app").style.setProperty("--nacw", n.offsetWidth + "px"); }).observe($("imgcard"));
 
   // layout is the viewer's own: where windows sit and which are tucked away is remembered on this device
-  const LAYOUT = "cassini-os-layout-v2";
+  // (v3, 2026-12-13: the first screen now has Moments open; v2 kept Moments tucked away for everyone who never
+  // opened it, so a v2 layout is carried over with its positions and sizes, but with Moments and both camera
+  // windows open once)
+  const LAYOUT = "cassini-os-layout-v3", LAYOUT_V2 = "cassini-os-layout-v2";
   function saveLayout() {
     const out = {};
     document.querySelectorAll(".win:not(.bodywin)").forEach(w => { out[w.id] = { left: w.style.left, top: w.style.top, width: w.style.width, height: w.style.height, min: !!w.dataset.min, zoomed: w.classList.contains("zoomed") }; });
@@ -6892,9 +6911,12 @@ function targetLabel(k) {
   }
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(LAYOUT)); } catch (e) {}
-  // a first visit (nothing saved yet) starts with Moments in the dock, so the first screen is the view, the two camera
-  // windows and the timeline; Moments is one click away there and in the Window menu (a phone has its own layout)
-  if (!saved && !document.body.classList.contains("phone")) saved = { moments: { min: true } };
+  if (!saved) {
+    try { saved = JSON.parse(localStorage.getItem(LAYOUT_V2)); } catch (e) {}
+    if (saved) for (const id of ["moments", "imgcard", "wacard"]) if (saved[id]) saved[id].min = false;
+  }
+  // a first visit (nothing saved yet) opens with the view, both camera windows, Moments to the left of the wide-angle
+  // window, and the timeline (Sam, 2026-12-13; a phone has its own layout)
   saved = saved || {};
   for (const [id, s] of Object.entries(saved)) {
     const w = $(id); if (!w || !s) continue;
@@ -18314,7 +18336,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"b3681b5fbc8c";
+  const BUILD = /*BUILD*/"5b436b8ffc47";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
