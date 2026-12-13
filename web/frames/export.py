@@ -354,6 +354,25 @@ def _lap_end(frame_id):
         return True
 
 
+def _unit(frame_id):
+    """The mosaic movie pass (obs_mosaic's unit) frame_id is in, or None."""
+    import obs_mosaic
+    try:
+        found = obs_mosaic.unit_of(frame_id)
+    except Exception:
+        return None
+    return found[0] if found and found[0].get("kind") == "mosaic_movie" else None
+
+
+def obs_mosaic_lap_ends(u):
+    """obs_mosaic.lap_ends(u): the frames (indices) of mosaic movie u that finish a lap; [] when it cannot be told."""
+    import obs_mosaic
+    try:
+        return obs_mosaic.lap_ends(u)
+    except Exception:
+        return []
+
+
 def _pass_of(frame_id):
     """The mosaic pass frame_id is in (obs_mosaic's unit key, as text), or None."""
     import obs_mosaic
@@ -432,14 +451,12 @@ def plan(opt, cache=None, work=False, progress=None):
         made = list(mix(st))
         return [("color", [ids[u] for u in made])] + ([("color", [ids[u] for u in st["use"]])] if made != list(st["use"]) else [])
     out = []
-    tell(0, int(hi - lo), "frames")
-    for q in range(lo, hi):
-        if (q - lo) % PROGRESS_EVERY == 0 and q > lo:
-            tell(int(q - lo), int(hi - lo), "frames")
+    whole = {}   # Whole mosaics: each mosaic movie pass with frames in the stretch -> (unit, a lap end of it kept)
+
+    def picture(q, prev, lap_end=False):
+        """The film's picture for row q (prev: its camera's frame before), or None when it is not one. lap_end: q is
+        known to finish a lap of its mosaic movie (whole_laps)."""
         cam = cam_of(q)
-        prev, last[cam] = last.get(cam), q
-        if cam not in opt["cams"]:
-            continue
         s = int(set_of[q])
         st = sets[s] if s >= 0 else None
         # the frame that completes its set: the set's last channel (the composite exists once it is taken)
@@ -463,13 +480,22 @@ def plan(opt, cache=None, work=False, progress=None):
         # film flicker from grey to color, and a color movie pass held each set for three or four frames)
         if how == "movie" and st is not None and opt["movie"].get("sets", True) and kind not in ("mosaic", "mosaic_movie") \
                 and t[q] != st["ready"]:
-            continue
+            return None
         if kind == "movie":
             tries.append(("movie", ids[q]))
         elif kind == "mosaic_movie":
             # Whole mosaics: the frames inside a lap are left out, the lap's last frame shows the whole new mosaic
-            if opt["movie"].get("whole") and not _lap_end(ids[q]):
-                continue
+            if opt["movie"].get("whole") and not lap_end:
+                u = _unit(ids[q])
+                if u is not None:
+                    k = tuple(u["key"])
+                    got = whole.get(k, (u, False))[1]
+                    end = _lap_end(ids[q])
+                    whole[k] = (u, got or end)
+                    if not end:
+                        return None
+                elif not _lap_end(ids[q]):
+                    return None
             tries.append(("rolling", ids[q]))
         elif kind == "mosaic":
             # every frame of a mosaic pass shows the pass's mosaic so far, as the camera windows play it
@@ -482,12 +508,14 @@ def plan(opt, cache=None, work=False, progress=None):
         if how == "color":
             # a mosaic pass stays its mosaic and a mosaic movie its rolling mosaic (in color, every tile and filter
             # so far), as in the movie, not each pointing's own color picture on its own: at each finished color set,
-            # or with Whole mosaics at each lap's end (only those got here)
+            # or with Whole mosaics at each lap's end (only those got here; a lap's end is often a frame of no color
+            # set, a polarizer or methane frame, and was left out: Full color only with Whole found no picture in a
+            # mosaic movie such as Saturn's 059SA 1X2WPH25001, Sam 12-12)
             # (every colour set: two-filter colour too, Sam 12-01, which this left out, 16,100 sets)
             full = comp and len(st["use"]) >= 2
-            lap = kind == "mosaic_movie" and opt["movie"].get("whole") and st is not None
+            lap = kind == "mosaic_movie" and opt["movie"].get("whole")
             if not full and not lap:
-                continue
+                return None
             lead = [tries[0]] if kind in ("mosaic", "mosaic_movie") and tries[0][0] in ("mosaic", "rolling") else []
             tries = lead + (set_tries(st) if full else []) + [("processed", ids[q]), ("frame", ids[q])]
         elif how == "processed":
@@ -502,7 +530,37 @@ def plan(opt, cache=None, work=False, progress=None):
             e["set_nm"] = [reel.wavelength(insts[u], f1s[u] + f2s[u]) for u in mix(st)]
         if kind == "mosaic":
             e["pass"] = _pass_of(ids[q])
-        out.append(e)
+        return e
+
+    tell(0, int(hi - lo), "frames")
+    for q in range(lo, hi):
+        if (q - lo) % PROGRESS_EVERY == 0 and q > lo:
+            tell(int(q - lo), int(hi - lo), "frames")
+        cam = cam_of(q)
+        prev, last[cam] = last.get(cam), q
+        if cam not in opt["cams"]:
+            continue
+        e = picture(q, prev)
+        if e is not None:
+            out.append(e)
+    # Whole mosaics: a mosaic movie whose lap ends all fall outside the stretch (a stretch inside one lap) still shows
+    # a whole mosaic: the end of the lap the stretch is in (the pass's first lap end after the stretch), or for a
+    # stretch after the pass's last whole lap, that lap's end (Sam 12-12: Whole on a stretch of Saturn's 059SA
+    # 1X2WPH25001, 13:21 to 13:40 of a lap ending 13:41:49, found no frames at all)
+    for u, got in whole.values():
+        if got:
+            continue
+        ends = [u["frames"][j] for j in obs_mosaic_lap_ends(u)]
+        if not ends:
+            continue
+        fr = next((f for f in ends if f[3] >= opt["from"]), ends[-1])
+        try:
+            qq = ids.index(fr[1])
+        except ValueError:
+            continue
+        e = picture(qq, None, lap_end=True)
+        if e is not None:
+            out.insert(int(np.searchsorted([x["t"] for x in out], e["t"], "right")), e)
     if opt["movie"].get("complete"):
         out = complete_mosaics(out)
     # a frame that plays as the picture before is not a picture of its own, in the film nor in the Movie Editor's list

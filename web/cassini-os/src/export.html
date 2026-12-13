@@ -43,8 +43,8 @@
 body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !important; right: auto !important; top: calc(env(safe-area-inset-top, 0px) + 30px) !important; }
 </style>
 
-<section class="win" id="excard" aria-label="Save a Movie" hidden>
-  <div class="titlebar"><span class="lights"><button class="close" aria-label="Close">×</button><button class="min" aria-label="Minimize">–</button><button class="zoom" aria-label="Zoom">+</button></span>Save a Movie</div>
+<section class="win" id="excard" aria-label="Export Movie" hidden>
+  <div class="titlebar"><span class="lights"><button class="close" aria-label="Close">×</button><button class="min" aria-label="Minimize">–</button><button class="zoom" aria-label="Zoom">+</button></span>Export Movie</div>
   <div class="body">
     <div id="exhint">Drag across the timeline to mark a stretch, or press I at its start and O at its end.</div>
     <div class="exrow"><span>From</span><input type="text" id="exfrom" placeholder="YYYY-MM-DD hh:mm:ss" spellcheck="false" aria-label="Start, UTC"><button class="exbtn" id="exin" title="Start at the mission clock (I)">Here</button></div>
@@ -125,12 +125,26 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
   const NO_CODEC = "This browser cannot make films: it has no video encoder. A recent Chrome, Edge or Safari can.";
   // a film key's options as the planner takes them (export.py options: every value a string, as parse_qs gives it)
   const optionsOf = key => Object.fromEntries(new URLSearchParams(key));
+  // public: a plan's mosaic tries that the site never publishes left out. The plan (export.py's, ported line for line)
+  // tries a mosaic first for every frame that may be a tile (the frame before is of the same target and observation),
+  // which the frame server draws on request; the public build publishes /frames/mosaic only for a mosaic pass's frames
+  // (publish.pass_units), the plan entries that name their pass (e.pass). Every other such try was a 404 before the
+  // picture the film shows: 61% of still-pass frames (display audit, 2026-12-12)
+  function published(p) {
+    for (const e of p.pictures || []) {
+      if (e.pass || !e.tries || !e.tries.some(t => t[0] === "mosaic")) continue;
+      const tries = e.tries.filter(t => t[0] !== "mosaic");
+      if (!tries.length) continue;
+      e.tries = tries; e.first = tries[0][0]; e.src = tries[0][1];
+    }
+    return p;
+  }
   // the film's plan (export.py plan + public_plan): the page's own on the public site, else the frame server's.
   // Answers { ok, plan } or { ok: false, error }
   async function planOf(key) {
     if (PUB()) {
       if (!PL() || !PL().plan) return { ok: false, error: NO_PLAN };
-      try { const p = await PL().plan(optionsOf(key)); return p && !p.error ? { ok: true, plan: p } : { ok: false, error: window.cassiniPlain(p && p.error, "The page cannot plan that film.") }; }
+      try { const p = await PL().plan(optionsOf(key)); return p && !p.error ? { ok: true, plan: published(p) } : { ok: false, error: window.cassiniPlain(p && p.error, "The page cannot plan that film.") }; }
       catch (err) { return { ok: false, error: window.cassiniPlain(err, "The page cannot plan that film.") }; }
     }
     const r = await fetch(`${FRAMES}/export/plan.json?${key}`), p = await r.json();
@@ -1199,7 +1213,8 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
     else if (k === "e") { card.hidden ? open() : close(); }
     else if (e.key === "Escape" && !card.hidden) close();
   });
-  if (window.cassiniTools) cassiniTools(30, '<button id="goexport">Save a Movie…<span class="kbd">E</span></button>', () => open());
+  const go2 = $("gomenu");
+  if (go2) { const li = document.createElement("li"); li.innerHTML = '<button id="goexport">Export Movie…<span class="kbd">E</span></button>'; go2.appendChild(li); li.querySelector("button").addEventListener("click", () => open()); }
 })();
 
 // ---------- the 3D view for a film (export.view): the page's own view, drawn at each picture's moment ----------

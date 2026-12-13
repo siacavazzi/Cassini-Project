@@ -130,7 +130,7 @@ body.phone #galtoast { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--app
     <div class="galtitle" id="galtitle"></div>
     <div class="galinfo" id="galinfo"></div>
     <div class="galacts">
-      <button class="galbtn" id="galedit" title="Edit in Photo Studio (E)" hidden>Edit</button>
+      <button class="galbtn" id="galedit" title="Edit in Cassini Studio (E)" hidden>Edit</button>
       <button class="galbtn go" id="galgo" title="Set the mission clock and the view to when this was saved">Go to this moment</button>
       <button class="galbtn" id="galsharebtn" aria-haspopup="true">Share…</button>
       <a class="galbtn" id="galdl" download>Download</a>
@@ -838,7 +838,8 @@ body.phone #galtoast { bottom: calc(env(safe-area-inset-bottom, 0px) + var(--app
       if (G.items[j]) { e.preventDefault(); e.stopImmediatePropagation(); view(G.items[j].id); }
     } else if (e.key === "Escape") { e.stopImmediatePropagation(); back(); }
   }, true);
-  if (window.cassiniTools) cassiniTools(10, '<button id="gogallery">Gallery…</button>', open);
+  const go = $("gomenu");
+  if (go) { const li = document.createElement("li"); li.innerHTML = '<button id="gogallery">Gallery…</button>'; go.appendChild(li); li.querySelector("button").addEventListener("click", open); }
 
   window.cassiniGallery = { open, close, add, addWindow, view, link, share, fromWindow, moment, fullUrl: src => { const r = recipe(src); return r ? sized(r, "full") : src; },
     get state() { return G; }, _zip: zip, _unzip: unzip };

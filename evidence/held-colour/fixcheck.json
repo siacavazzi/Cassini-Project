@@ -1,0 +1,182 @@
+{
+ "v2-flat-fields": {
+  "kind": "held",
+  "today": 4,
+  "fixed": 0,
+  "changed": 4,
+  "n": 15,
+  "today_seq": "pppccpppccccccc",
+  "fixed_seq": "pppccpppppppccc",
+  "today_at": [
+   "N1308947602_1",
+   "N1308947648_1",
+   "N1308947710_1",
+   "N1308947756_1"
+  ],
+  "fixed_at": []
+ },
+ "uvis-bright19001": {
+  "kind": "held",
+  "today": 2,
+  "fixed": 0,
+  "changed": 2,
+  "n": 30,
+  "today_seq": "ppppccccpppccppcccccccccccccpp",
+  "fixed_seq": "ppppccccppppcpppccccccccccccpp",
+  "today_at": [
+   "N1421841524_1",
+   "N1421842328_1"
+  ],
+  "fixed_at": []
+ },
+ "jupiter-2x2atm008": {
+  "kind": "held",
+  "today": 3,
+  "fixed": 0,
+  "changed": 3,
+  "n": 30,
+  "today_seq": "pcccppppccccppppccccppppccccpp",
+  "fixed_seq": "pcccpppppcccpppppcccpppppcccpp",
+  "today_at": [
+   "N1359146879_1",
+   "N1359151739_1",
+   "N1359156599_1"
+  ],
+  "fixed_at": []
+ },
+ "sample55-ISS_133ST_CALSTAR2001_PRIME": {
+  "kind": "held",
+  "today": 10,
+  "fixed": 0,
+  "changed": 10,
+  "n": 30,
+  "today_seq": "ppppcpcccccccccccccpcccccccccc",
+  "fixed_seq": "ppppcpppppppcccccccpppppcccccc",
+  "today_at": [
+   "W1655077033_1",
+   "W1655077127_1",
+   "W1655077205_1",
+   "W1655077283_1",
+   "W1655077353_1",
+   "W1655077401_1",
+   "W1655079845_1",
+   "W1655079939_1",
+   "W1655080009_1",
+   "W1655080079_1"
+  ],
+  "fixed_at": []
+ },
+ "cycle-CIRS_C24JU_TMP2IN601_PRIME": {
+  "kind": "cycle",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 24,
+  "today_seq": "pppccccccccccccccccccccc",
+  "fixed_seq": "pppccccccccccccccccccccc",
+  "today_at": [],
+  "fixed_at": []
+ },
+ "sample56-ISS_218RI_HPLELR001_PRIME": {
+  "kind": "held",
+  "today": 2,
+  "fixed": 0,
+  "changed": 2,
+  "n": 30,
+  "today_seq": "pppppcccccpppppppppppcccccppMM",
+  "fixed_seq": "pppppcccccpppppppppppppcccppMM",
+  "today_at": [
+   "N1815059265_1",
+   "N1815059282_1"
+  ],
+  "fixed_at": []
+ },
+ "cycle-CIRS_C24JU_TMP2IN606_PRIME": {
+  "kind": "cycle",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 24,
+  "today_seq": "ppcccccccccccccccccccccc",
+  "fixed_seq": "ppcccccccccccccccccccccc",
+  "today_at": [],
+  "fixed_at": []
+ },
+ "cycle-CIRS_C25JU_TEMPL107_PRIME": {
+  "kind": "cycle",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 24,
+  "today_seq": "ppcccccccccccccccccccccc",
+  "fixed_seq": "ppcccccccccccccccccccccc",
+  "today_at": [],
+  "fixed_at": []
+ },
+ "cycle-ISS_028RI_WN50208001_PRIME": {
+  "kind": "cycle",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 24,
+  "today_seq": "ppcccccccccccccccccccccc",
+  "fixed_seq": "ppcccccccccccccccccccccc",
+  "today_at": [],
+  "fixed_at": []
+ },
+ "cycle-ISS_037TI_MIDIRTMAP002_CIRS": {
+  "kind": "cycle",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 12,
+  "today_seq": "pccccccccccc",
+  "fixed_seq": "pccccccccccc",
+  "today_at": [],
+  "fixed_at": []
+ },
+ "cycle-ISS_234RI_COMPDARK001_VIMS": {
+  "kind": "cycle",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 24,
+  "today_seq": "ppcccccccccccccccccccccc",
+  "fixed_seq": "ppcccccccccccccccccccccc",
+  "today_at": [],
+  "fixed_at": []
+ },
+ "movie3-ISS_C22JU_6ATM1X1000_PRIME": {
+  "kind": "movie",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 20,
+  "today_seq": "MMMMMMMMMMMMMMMMMMMM",
+  "fixed_seq": "MMMMMMMMMMMMMMMMMMMM",
+  "today_at": [],
+  "fixed_at": []
+ },
+ "movie5-ISS_C23JU_6ATM2X2A043_PRIME": {
+  "kind": "movie",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 20,
+  "today_seq": "MMMMMMMMMMMMMMMMMMMM",
+  "fixed_seq": "MMMMMMMMMMMMMMMMMMMM",
+  "today_at": [],
+  "fixed_at": []
+ },
+ "movie-ISS_222SA_STORMLAT001_VIMS": {
+  "kind": "movie",
+  "today": 0,
+  "fixed": 0,
+  "changed": 0,
+  "n": 20,
+  "today_seq": "MMMMMMMMMMMMMMMMMMMM",
+  "fixed_seq": "MMMMMMMMMMMMMMMMMMMM",
+  "today_at": [],
+  "fixed_at": []
+ }
+}
