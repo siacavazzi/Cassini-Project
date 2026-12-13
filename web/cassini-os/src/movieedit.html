@@ -252,7 +252,7 @@ body.phone #mestripin { grid-template-columns: repeat(auto-fill, 72px); grid-aut
       </div>
       <div class="mebar">
         <button class="rnd" id="meprev" aria-label="Previous frame (←)" title="Previous frame (←)">‹</button>
-        <button class="rnd" id="meplay" aria-label="Play the kept frames (Space)" title="Play the kept frames (Space)">▶</button>
+        <button class="rnd" id="meplay" aria-label="Play the kept frames (Space)" title="Play the kept frames (Space)">▶︎</button>
         <button class="rnd" id="menext" aria-label="Next frame (→)" title="Next frame (→)">›</button>
         <span id="mepos"></span>
         <input type="range" id="mefps" min="1" max="30" step="1" aria-label="Play frame rate" title="Play's frame rate (the movie mode frame rate, Settings > Playback)"><span id="mefpsv"></span>
@@ -1277,7 +1277,7 @@ body.phone #mestripin { grid-template-columns: repeat(auto-fill, 72px); grid-aut
     await show();
     playT = setTimeout(tick, Math.max(0, 1000 / fps - (performance.now() - at)));
   }
-  function stopPlay() { ME.playing = false; clearTimeout(playT); $("meplay").textContent = "▶"; }
+  function stopPlay() { ME.playing = false; clearTimeout(playT); $("meplay").textContent = "▶︎"; }
 
   // ---------- one frame, downloaded at full size with the look ----------
   // the frame's picture at full size, as shown (the raw frame standing in when the movie's picture cannot be made)
