@@ -17,6 +17,7 @@ kind, toss-up and lap ends by a hash of its name) that both sides read the same 
   python web/test_plan_local.py [--data <export dir with catalog/<year>.json>] [--synthetic]
 """
 import sys; import os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.join(HERE, "frames"), os.path.join(HERE, "replay"), os.path.dirname(HERE)]
+INSIDE = None
 import argparse, calendar, json, math, subprocess, tempfile, time, zlib  # noqa: E401,E402
 
 ap = argparse.ArgumentParser()
@@ -122,8 +123,15 @@ for (tg, ob, inst), rows in idx[(t >= utc("2005-03-01T00:00")) & (t < utc("2006-
     if us:
         u = us[0]
         STRETCHES["mosaic movie " + ob] = (int(u["frames"][0][3]) - 1800, int(u["last"]) + 1800)
+        # a stretch inside one lap of it, between two lap ends: Whole mosaics still shows the lap's whole mosaic, the
+        # lap end just after the stretch (Sam 12-12: Saturn's 059SA 1X2WPH25001 inside a lap found no frames)
+        ends = om.lap_ends(u)
+        inner = next(((a, b) for a, b in zip(ends, ends[1:]) if b - a >= 3), None)
+        if inner:
+            INSIDE = ("inside one lap of " + ob, u["frames"][inner[1]][1])
+            STRETCHES[INSIDE[0]] = (int(u["frames"][inner[0] + 1][3]), int(u["frames"][inner[1] - 1][3]) + 1)
         break
-assert len(STRETCHES) == 4, "no mosaic movie pass found"
+assert len(STRETCHES) >= 4, "no mosaic movie pass found"
 iso = lambda s: time.strftime("%Y-%m-%dT%H:%M:%S", time.gmtime(s))
 
 # the kind tables of every frame of a mosaic movie pass in the stretches (the page asks for one frame of each)
@@ -185,6 +193,11 @@ if __name__ == "__main__":
         if r.get("same_film_as_before"):
             ids = [[e["id"] for e in w["pictures"]] for w in want[i - 1:i + 1]]
             assert ids[0] == ids[1] and len(ids[0]) < len(pics_of[r["name"]]), f"{r['name']}: a cut's runs {runs[i - 1]['q']['drop']} kept {len(ids[0])} pictures, the same frames by name {len(ids[1])}"
+    # inside one lap: Whole mosaics shows the lap's end (after the stretch), not nothing
+    if INSIDE:
+        w = next(w for r, w in zip(runs, want) if r["name"] == INSIDE[0] and r["q"].get("mos") == "whole")
+        assert [e["id"] for e in w["pictures"] if e["first"] == "rolling"] == [INSIDE[1]], f"{INSIDE[0]}: Whole showed {[e['id'] for e in w['pictures']]}, not its lap's end {INSIDE[1]}"
+        print(f"{INSIDE[0]}: Whole mosaics shows the lap's end {INSIDE[1]}")
     print(f"cut runs: {sum(1 for r in runs if r.get('same_film_as_before'))} stretches, each the same film as its frames named one by one")
 
     job = os.path.join(tmp, "job.json")

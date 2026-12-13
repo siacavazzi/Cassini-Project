@@ -670,6 +670,9 @@ t2 = tl
 for a, b in [
   ('g.font = "400 10px \'IBM Plex Mono\', monospace";', 'g.font = THEME.font;'),
   ('g.fillStyle = "rgba(150,172,205,0.18)"; g.fillRect(Math.round(x), 0, 1, h);', 'g.fillStyle = THEME.grid; g.fillRect(Math.round(x), 0, 1, h);'),
+  # the canvas follows its box's height too (a phone's drawer makes the timeline taller when it opens; the width alone
+  # was checked, so the rows were drawn stretched)
+  ('if (tl.width !== Math.round(w * dpr)) {', 'if (tl.width !== Math.round(w * dpr) || tl.height !== Math.round(h * dpr)) {'),
   ('g.fillStyle = "#8794a8"; g.fillText(lab, x + 4, 5);', 'g.fillStyle = THEME.text; g.fillText(lab, x + 4, 5);'),
   ('g.fillStyle = "rgba(142,201,255,0.75)";', 'g.fillStyle = THEME.barN;'),
   ('g.fillStyle = "rgba(111,143,179,0.65)";', 'g.fillStyle = THEME.barW;'),
@@ -723,7 +726,8 @@ for a, b in [
     const yr = dd.getUTCFullYear(), lab = end ? (step >= YEAR ? String(yr) : step < 86400 && day === labDay ? dd.toISOString().slice(11, 16) : labYear && yr !== labYear ? `${day}, ${yr}` : day)
       : step >= 30 * 86400 ? (dd.getUTCMonth() ? MONTHS[dd.getUTCMonth()] : String(dd.getUTCFullYear()))
       : step < 86400 && (dd.getUTCHours() || dd.getUTCMinutes()) ? dd.toISOString().slice(11, 16) : day;
-    if (x + 4 < labX || lab === labText) continue;   // never over the label before, nor the same words twice
+    // never over the label before, nor the same words twice, nor run off the right edge and drawn cut off ("Oct 1" for Oct 15)
+    if (x + 4 < labX || lab === labText || x + 4 + g.measureText(lab).width > w - 2) continue;
     g.fillStyle = THEME.text; g.fillText(lab, x + 4, 5); labX = x + 4 + g.measureText(lab).width + 8; labDay = day; labText = lab; labYear = yr;
   }
 '''),
