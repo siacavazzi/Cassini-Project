@@ -1460,7 +1460,7 @@ function targetLabel(k) {
       craftMat = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
     }
     hudCam.position.copy(camera.position); hudCam.quaternion.copy(camera.quaternion);
-    hudCam.fov = camera.fov; hudCam.aspect = camera.aspect; hudCam.zoom = camera.zoom;
+    hudCam.fov = camera.fov; hudCam.aspect = camera.aspect; hudCam.zoom = camera.zoom; hudCam.view = camera.view;
     hudCam.near = camera.near * HUD_K; hudCam.far = camera.far * HUD_K;
     hudCam.updateProjectionMatrix();
     // the NASA model replaces the primitive one once it loads: copy whichever is in the group now
@@ -1629,7 +1629,7 @@ function targetLabel(k) {
   function lookRow(g, w, h, runs) {
     const L = lanes(h); if (!L.look) { lookRuns = runs; return; }
     g.font = THEME.efont.replace(/\d+px/, "10.5px"); g.textBaseline = "middle";
-    let last = w >= 520 ? g.measureText("Looking at").width + 2 : -1e9;   // clear of the row's own name
+    let last = g.measureText("Looking at").width + 2;   // clear of the row's own name (laneNames writes it at every width)
     for (const r of runs) {
       if (!r.name) continue;
       if (r.x1 < last + 8) continue;

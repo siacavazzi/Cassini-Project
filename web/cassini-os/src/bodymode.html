@@ -61,14 +61,21 @@ body.bodymode .camwin:not(.full) .well.has-frame { aspect-ratio: 1 !important; }
 #dock .titlebar .bmtag { color: var(--q-accent); }
 /* the body in view in the dock: a ring round its icon */
 .dk.inview .orb, .dk.inview .gl { box-shadow: 0 0 0 1.5px var(--q-accent), inset calc(var(--ds) * -.12) calc(var(--ds) * -.1) calc(var(--ds) * .2) rgba(0,0,0,.75); }
-/* phone: a bar on top of the replay controls; the sessions open from it as a sheet */
+/* phone: a bar on top of the replay controls; the sessions open from it as a sheet. The bar has no title bar of its
+   own (the world's name is in it already): its close button sits at its top right corner */
 body.phone #bodymenu { left: var(--side) !important; right: var(--sider) !important; top: auto !important; width: auto !important; height: auto !important; min-height: 0;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--dockh, 150px) + var(--appdockh, 0px) + 2 * var(--gap)) !important; z-index: 1390 !important; }
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--dockh, 150px) + var(--appdockh, 0px) + var(--gap)) !important; z-index: 1390 !important; border-radius: 14px; }
+body.phone #bodymenu > .titlebar { position: absolute; right: 0; top: 0; z-index: 3; width: 44px; height: 40px; padding: 0; font-size: 0; color: transparent; background: none; border: 0; }
+body.phone #bodymenu > .titlebar .lights { right: 6px; top: 5px; }
+body.phone #bodymenu > .titlebar .lights .close { width: 30px; height: 30px; }
+body.phone #bodymenu .bmhead { padding-right: 46px !important; }
+body.phone #bodymenu:not(.open) .bmstats { display: none; }   /* the counts are in the opened sheet: the bar stays low, for the view */
 body.phone #bodymenu .bmhead { grid-template-columns: 30px 1fr auto; padding: 5px 8px 3px; }
 body.phone #bodymenu .bmorb { width: 28px; height: 28px; }
 body.phone #bodymenu .bmname { font-size: 13px; }
 body.phone #bodymenu .bmnav { padding: 0 8px 5px; }
 body.phone #bodymenu .bmnav button { padding: 7px 10px; }
+body.phone #bmnow { white-space: normal; overflow: visible; }
 body.phone #bodymenu:not(.open) :is(#bmlist, footer, .bmopts) { display: none; }
 body.phone #bodymenu.open #bmlist { max-height: 34dvh; }
 body.phone #bodymenu #bmlist button { padding: 7px 10px; }
