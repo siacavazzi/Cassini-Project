@@ -2366,6 +2366,26 @@ def main():
     if missing and not args.allow_no_replay_data:
         sys.exit(missing)
     print(f"Frames from {data_source.get_source()}, kernels from {data_source.get_kernel_source()}, cache in {args.cache}")
+    # the geometry cache and every year's kernels, or no server (Sam 2026-12-12, the silent-failure audit): started
+    # without CASSINI_GEOMETRY_CACHE (8976, then 8981 after a restart, the same night) a server answered every centred
+    # picture "SPICE has no place for the frame" and the page and film export fell back to uncentred and raw gray
+    # pictures, which looked exactly like frames SPICE cannot place. CASSINI_ALLOW_NO_GEOMETRY=1 for a test.
+    import bootleg_autonav
+    held = bootleg_autonav.check_geometry("the frame server")
+    if held:
+        print(f"Geometry from {bootleg_autonav.GEOMETRY_CACHE} ({held:,} frames)", flush=True)
+    if os.environ.get("CASSINI_ALLOW_NO_GEOMETRY") != "1":
+        data_source.check_kernels(range(1997, 2018))
+    # ... and frames to draw from: a server on an empty or missing data folder draws every picture it is asked for
+    # as a failure, and before 12-12 kept those failures in its cache (a test server on the hub with CASSINI_DATA an
+    # empty folder, 12-10, left 46 tiles of 11 published passes out of their mosaics and movies for good)
+    source = data_source.get_source()
+    if not os.path.exists(source) or (os.path.isdir(source) and not os.listdir(source)):
+        if os.environ.get("CASSINI_ALLOW_NO_DATA") != "1":
+            sys.exit(f"the frame server: no frames in CASSINI_DATA={source!r} (missing or empty): every picture drawn "
+                     f"would fail. Point it at the frames archive, or set CASSINI_ALLOW_NO_DATA=1 for a test, with a "
+                     f"--cache of its own, never a build's or the hub")
+        print(f"WARNING: no frames in {source!r} (CASSINI_ALLOW_NO_DATA=1): pictures not in the cache fail", flush=True)
     # every year's kernels stay extracted once used, so a reel going back and forth in time is not slowed
     data_source.KEEP_SPICE_CACHE = True
     data_source._zip_index() if data_source.using_zip() else None  # build or load the zip index up front

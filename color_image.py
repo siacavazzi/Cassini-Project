@@ -12,6 +12,7 @@ import index_maker as im
 import stacking
 import calibration as cal
 import bootleg_autonav as ba
+import failures
 import data_source as ds
 import numpy as np
 import mosaic as mo
@@ -579,8 +580,11 @@ def _load_aligned(paths, hdr=False, scale=None, repeat_window=120, around=None, 
                     why = "moved" if region is not None else None
             if why == "moved":
                 imgs = grey_from(imgs, ref, region)
-    except Exception:
+    except Exception as e:
         print("Image alignment failure")
+        # (the set is then drawn gray from one channel, grey_from: a failure, not a set whose channels do not match)
+        failures.record("align", e, [stacking.frame_id(p) for p in paths if isinstance(p, str)],
+                        "the set drawn gray from one channel")
         aligned = ["failed"] * len(imgs)
         if linear is not None:
             guide = None
@@ -1605,6 +1609,8 @@ def derotation_fields(lbls, ref, shape):
     except Exception as e:   # noqa: BLE001  (SPICE can't follow the set: its channels stay as taken; a year's kernels
         # missing is data_source.KernelsMissing, a BaseException, which stops the build or render instead)
         print(f"DEROTATION FAILED, channels as taken: {type(e).__name__}: {e}"[:200])
+        failures.record("derotate", e, [os.path.basename(l.get_info().get("path", "")).split(".")[0] for l in lbls],
+                        "the set's channels as taken, not turned to one moment")
         return None
 
 
@@ -1866,6 +1872,10 @@ def processed_frame(paths, max_offset=600, hdr=False, scale=None, repeat_window=
         print(f"Can't centre {lbl.info.get('PRODUCT_ID')}: {e}")
         report["centred"] = False
         report["why"] = str(e)[:200]
+        # a frame's own answer (a sky frame, a body behind the camera) is a named outcome; anything else (a kernel
+        # missing the moment, a bug) is a failure, recorded where the build and the completeness check count it
+        outcome = failures.centre(e, [stacking.frame_id(p) for p in paths], "the frame as taken, uncentred")
+        report["outcome"] = outcome or "failed"
         return cv2.cvtColor(image, cv2.COLOR_BGR2RGBA), lbl, report
 
 
@@ -1922,8 +1932,9 @@ def science_frame(path):
 
 
 # auto_center loads a year of SPICE kernels into the one SPICE pool when the year changes;
-# a server centring frames on several threads takes turns
-spice_lock = threading.Lock()
+# a server centring frames on several threads takes turns. The one lock of the process (bootleg_autonav.SPICE_LOCK),
+# shared with obs_mosaic's: two locks let one thread clear kernels under another's SPICE call (8981 abort, 12-12)
+spice_lock = ba.SPICE_LOCK
 
 
 def frame_path(row, target, folder):
