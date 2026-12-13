@@ -5126,14 +5126,12 @@ onmessage = async e => {
       return want.every(f => newest.has(f)) ? want.map(f => newest.get(f)) : st.use;
     };
     let out = [];
-    tell(0, hi - lo, "frames");
     const how = opt.pictures || "movie", mv = opt.movie;
-    for (let q = lo; q < hi; q++) {
-      if ((q - lo) % PROGRESS_EVERY === 0 && q > lo) tell(q - lo, hi - lo, "frames");
+    const whole = new Map();   // Whole mosaics: each mosaic movie pass with frames in the stretch -> a lap end of it kept
+    // the film's picture for row q (prev: its camera's frame before), or null when it is not one; lapEndKnown: q is
+    // known to finish a lap of its mosaic movie (export.plan's picture)
+    const picture = async (q, prev, lapEndKnown) => {
       const cam = camOf(q);
-      const prev = last[cam];
-      last[cam] = q;
-      if (!opt.cams.includes(cam)) continue;
       const s = setOf[q];
       const st = s >= 0 ? ix.set(s) : null;
       let comp = false;
@@ -5147,19 +5145,25 @@ onmessage = async e => {
       let kind = how === "movie" || how === "color" ? passKind(q) : null;
       if (how === "color" && kind === "movie") kind = null;
       if (mv.mosaics === false && (kind === "mosaic" || kind === "mosaic_movie" || (kind === "movie" && tossup(q)))) { kind = null; tile = false; }
-      if (how === "movie" && st !== null && mv.sets !== false && kind !== "mosaic" && kind !== "mosaic_movie" && t[q] !== st.ready) continue;
+      if (how === "movie" && st !== null && mv.sets !== false && kind !== "mosaic" && kind !== "mosaic_movie" && t[q] !== st.ready) return null;
       if (kind === "movie") tries.push(["movie", ids[q]]);
       else if (kind === "mosaic_movie") {
-        if (mv.whole && !(await lapEnd(q))) continue;
+        if (mv.whole && !lapEndKnown) {
+          const end = await lapEnd(q);
+          if (R[q].pass >= 0) { const k = R[q].pass; whole.set(k, { q: whole.has(k) ? whole.get(k).q : q, got: (whole.has(k) && whole.get(k).got) || end }); }
+          if (!end) return null;
+        }
         tries.push(["rolling", ids[q]]);
       } else if (kind === "mosaic") tries.push(["mosaic", ids[q]]);
       else if (tile && mv.mosaics !== false) tries.push(["mosaic", comp ? ids[st.use[0]] : ids[q]]);
       if (comp) tries.push(["color", mix(st).map(u => ids[u])]);
       tries.push(["processed", ids[q]], ["frame", ids[q]]);
       if (how === "color") {
-        const full = comp && st.use.length >= 3;
-        const lap = kind === "mosaic_movie" && mv.whole && st !== null;
-        if (!full && !lap) continue;
+        // (a lap's end is often a frame of no color set, a polarizer or methane frame: Whole keeps it all the same;
+        // Full color only with Whole found no picture in Saturn's 059SA 1X2WPH25001, Sam 12-12)
+        const full = comp && st.use.length >= 2;
+        const lap = kind === "mosaic_movie" && !!mv.whole;
+        if (!full && !lap) return null;
         const lead = (kind === "mosaic" || kind === "mosaic_movie") && (tries[0][0] === "mosaic" || tries[0][0] === "rolling") ? [tries[0]] : [];
         tries = lead.concat(full ? [["color", mix(st).map(u => ids[u])]] : [], [["processed", ids[q]], ["frame", ids[q]]]);
       } else if (how === "processed") tries = [["processed", ids[q]], ["frame", ids[q]]];
@@ -5171,7 +5175,37 @@ onmessage = async e => {
         e.set_nm = mix(st).map(u => wavelength(inst(u), f1s[u] + f2s[u]));
       }
       if (kind === "mosaic") e.pass = passOf(q);
-      out.push(e);
+      return e;
+    };
+    tell(0, hi - lo, "frames");
+    for (let q = lo; q < hi; q++) {
+      if ((q - lo) % PROGRESS_EVERY === 0 && q > lo) tell(q - lo, hi - lo, "frames");
+      const cam = camOf(q);
+      const prev = last[cam];
+      last[cam] = q;
+      if (!opt.cams.includes(cam)) continue;
+      const e = await picture(q, prev, false);
+      if (e) out.push(e);
+    }
+    // Whole mosaics: a mosaic movie whose lap ends all fall outside the stretch (a stretch inside one lap) still shows
+    // a whole mosaic: the end of the lap the stretch is in (the pass's first lap end after the stretch), or for a
+    // stretch after the pass's last whole lap, that lap's end (export.plan; Sam 12-12: Whole on a stretch of Saturn's
+    // 059SA 1X2WPH25001, 13:21 to 13:40 of a lap ending 13:41:49, found no frames at all)
+    if (whole.size) {
+      const rowAt = new Map();
+      ids.forEach((id, q) => rowAt.set(id, q));
+      for (const [k, w] of whole) {
+        if (w.got) continue;
+        const j = await tableOf(w.q);
+        const ends = ((j && j.lap_ends) || []).map(id => rowAt.get(id)).filter(q => q !== undefined && R[q].pass === k).sort((a, b) => t[a] - t[b] || a - b);
+        if (!ends.length) continue;
+        const qq = ends.find(q => t[q] >= opt.from) ?? ends[ends.length - 1];
+        const e = await picture(qq, undefined, true);
+        if (!e) continue;
+        let at = out.length;
+        while (at > 0 && out[at - 1].t > e.t) at--;
+        out.splice(at, 0, e);
+      }
     }
     if (mv.complete) out = completeMosaics(out);
     // a frame that plays as the picture before is not a picture of its own, in the film nor in the Movie Editor's list
@@ -15529,13 +15563,20 @@ void main() {
   const LOOKNAMES = { ex: "exposure", ct: "contrast", bk: "black", wt: "white", md: "midtones", sa: "saturation", wa: "warmth", ti: "tint", dn: "denoise", sh: "sharpness", to: "tone", fi: "filter", st: "strength" };
   const lookText = r => r.split(",").map(kv => { const [k, v] = kv.split(":"); return `${LOOKNAMES[k] || k} ${/^-?[\d.]+$/.test(v) && +v > 0 && k !== "st" && k !== "wt" ? "+" : ""}${v}`; }).join(", ");
 
+  // the side's choices that can leave a stretch with no frames, in words ("Mosaics: Whole"), "" when none is picked
+  const PICWORD = { color: "Full color only", processed: "Every frame, processed", raw: "Every frame, raw" };
+  const MOSWORD = { whole: "Whole", tiles: "Tile by tile", off: "Off" };
+  const picks = () => [ME.pictures !== "movie" && PICWORD[ME.pictures] ? `Pictures: ${PICWORD[ME.pictures]}` : "", ME.mos ? `Mosaics: ${MOSWORD[ME.mos]}` : ""].filter(Boolean).join(" and ");
   function render() {
     $("meempty").hidden = !(ME.a == null || ME.loading || ME.error || !ME.frames.length);
     $("meempty").textContent = ME.a == null ? "Highlight a stretch of the timeline (drag across it), then Edit on its bar." : ME.loading ? (listText() || "Listing the frames of this stretch…")
-      : ME.error || (ME.only ? `No ${CAMWORD[ME.only]} frames in this stretch. The ${CAMWORD[ME.only === "N" ? "W" : "N"]} window is closed, so its frames were not loaded.` : "No frames in this stretch.");
-    // (no frames of the open camera: the offer to load the other's, over the strip)
-    if (!ME.frames.length && !ME.loading && !ME.error && ME.only) side();
-    $("mecard").querySelector(".meside").hidden = !ME.frames.length;
+      : ME.error || (ME.only ? `No ${CAMWORD[ME.only]} frames in this stretch. The ${CAMWORD[ME.only === "N" ? "W" : "N"]} window is closed, so its frames were not loaded.` : `No frames in this stretch${picks() ? ` with ${picks()}. Pick another choice on the right, or Undo.` : "."}`);
+    // (no frames: the side stays, with every choice as picked, so a choice that found none can be switched back,
+    // and over the strip the offer to load the closed camera's frames; Sam 12-12: Mosaics Whole on a stretch the
+    // page found no frames for took the whole side away, and only Undo got it back)
+    if (!ME.frames.length && ME.a != null && !ME.loading) { $("metag").textContent = ""; side(); }
+    $("mecard").querySelector(".meside").hidden = ME.a == null || ME.loading && !ME.shownOnce;
+    if (ME.a != null && !ME.loading) ME.shownOnce = true;
     const n = derived().film.length, all = derived().cam;
     // (a frame that plays as the picture before is folded into it by the plan, export.shown_once: each listed frame is
     // a picture of its own, and stepping never shows one picture twice; Sam 12-10)
@@ -15968,8 +16009,14 @@ void main() {
   });
 
   // the side's This frame, Exposure and Framing
+  // the side's choices that do not need a frame (Mosaics, Auto center): shown as picked even when the stretch lists
+  // no frames, so a choice that found none can be switched back (Sam 12-12)
+  function sideChoices() {
+    $("mectr").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === (ME.ctr == null ? "" : ME.ctr ? "1" : "0"))));
+    $("memos").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === (ME.mos || ""))));
+  }
   function sideLevels() {
-    if (!ME.frames.length) return;
+    if (!ME.frames.length) { sideChoices(); sideLook(); $("memosnote").textContent = ""; return; }
     sideLook();
     const e = ME.frames[ME.sel], inFilm = e && kept(e), here = $("melvhere");
     here.disabled = !inFilm;
@@ -15981,9 +16028,8 @@ void main() {
     $("melvnote").textContent = !ME.lv.ready && !ME.lv.error && ME.lv.total != null ? "Even exposure is not available here; the level points work."
       : ME.lv.error || (ME.levels.size ? "Drag a point on the graph to brighten or dim the movie there. Double-click a point to take it out."
         : "Even exposure takes out flashes and jumps in brightness from picture to picture (a filter brighter than the next, stray light) and keeps slow changes; slide right to even more. Double-click the graph to add a level point, then drag it up or down.");
-    $("mectr").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === (ME.ctr == null ? "" : ME.ctr ? "1" : "0"))));
+    sideChoices();
     sideSpice();
-    $("memos").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === (ME.mos || ""))));
     const mp = derived().passes;
     $("memosnote").textContent = ME.mos === "off" ? "No mosaics: every frame of a mosaic or a ring strip on its own, its color picture once a filter set is complete." : ME.mos === "tiles" || !ME.mos && !winWhole() && !winComplete() ? "Each mosaic builds up tile by tile."
       : ME.mos === "whole" || winWhole() && winComplete() ? `Each mosaic whole: a pass once, finished${mp ? ` (${mp.toLocaleString()} here)` : ""}, a mosaic movie once a lap.`
@@ -16274,7 +16320,7 @@ void main() {
     if (ME.a !== a || ME.b !== b || r) {
       // (the frames of the stretch before are let go here, not when the new list is asked for: the recipe kept below
       //  writes runs of removed frames by the stretch's list, and that must not be another stretch's)
-      quit(); stopPlay(); ME.a = a; ME.b = b; ME.frames = []; ME.undo = []; ME.sel = -1; ME.picked = new Set(); ME.none = false; ME.scope = "movie";
+      quit(); stopPlay(); ME.a = a; ME.b = b; ME.frames = []; ME.shownOnce = false; ME.undo = []; ME.sel = -1; ME.picked = new Set(); ME.none = false; ME.scope = "movie";
       take(r || recalled(a, b) || "");
       // (a link names its own camera; otherwise a closed camera window keeps its camera out, until Load ... too)
       const lc = liveCam(), named = r && /(^|&)cams=/.test(r);
@@ -17803,7 +17849,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"ab45d5941bee";
+  const BUILD = /*BUILD*/"5185c9129398";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
