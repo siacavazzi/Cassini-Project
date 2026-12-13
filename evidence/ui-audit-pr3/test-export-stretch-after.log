@@ -1,0 +1,9 @@
+PASS a stretch with both cameras' pictures is planned with Both (NW: 62 pictures (NAC 31, WAC 31) · film 6 s at 2048×1072 · about)
+PASS NAC picked by hand there (31 pictures (NAC 31, WAC 0) · film 4 s at 1024×1072 · about )
+PASS on a stretch with WAC pictures alone, Export plans them and can be pressed (W, Export on: 2 pictures (NAC 0, WAC 2) · film 0 s at 1024×1072 · about 0.)
+PASS NAC picked by hand on that stretch stays NAC, with no pictures (N, N: No pictures in this stretch.)
+PASS the film (cassini-2005-06-01-0445-saturn.mp4) stays shown when only an option changes
+PASS the film of the earlier stretch is put away when another stretch is highlighted (shown: false; state "")
+PASS Export can be pressed for the new stretch (31 pictures (NAC 0, WAC 31) · film 4 s at 1024×1024 · about )
+PASS no page errors (0)
+EXIT 0
