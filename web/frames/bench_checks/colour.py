@@ -65,6 +65,23 @@ def body_tint(p, limit=0.06, rgb=(1.0, 1.0, 1.0)):
                   where=f)
 
 
+@check("lost_channel", kinds=("composite",), default=("composite",),
+       about="a colour set drawn with a channel the downlink lost most of (stripes of colour, or the set drawn gray)")
+def lost_channel(p, limit=0.25):
+    """The most any channel the composite was drawn with lost of its lit picture in the downlink (its report's
+    lost_share, color_image.lost_on_lit, after stacking), held to limit (color_image.LOST_MOST), when the set has a
+    a channel could be left out with two others still drawn (else the set keeps it rather than turn gray). 139TI
+    SFAD002's N1666107581_1 set drew its GRN frame N1666107621_3 with 81 % of its lit picture lost: white and coloured
+    stripes over Titan. A commit whose report has no lost_share (before it was reported) is judged by its lost_px,
+    every channel's lost pixels together on the 1024 px grid over the frame: at least the worst channel's."""
+    f = p.main()
+    rep = p.report(f)
+    shares = rep.get("lost_share") or [(rep.get("lost_px") or [0])[0] / (1024 * 1024)]
+    worst = max(shares)
+    # (no channel to leave out: fewer than two would stay whole, so the set is drawn as it was, in colour)
+    ok = worst <= limit or ("lost_share" in rep and sum(v <= limit for v in shares) < 2)
+    return Result(round(worst, 4), limit, ok, f"most lost of a channel drawn: {worst:.0%}"
+                  + (f"; left out: {', '.join(rep['dropped'])}" if rep.get("dropped") else ""), where=f)
 FRINGE_SAT = 0.75  # a pixel this saturated (max - min over max) round a limb is a colour fringe, not a body's colour
                    # (Titan's own orange haze and blue outer haze, backlit, reach 0.6: titan04-composite)
 
