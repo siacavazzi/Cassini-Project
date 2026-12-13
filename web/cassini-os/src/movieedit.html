@@ -1412,7 +1412,11 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
       quit(); stopPlay(); ME.a = a; ME.b = b; ME.undo = []; ME.sel = -1; ME.picked = new Set(); ME.none = false; ME.scope = "movie";
       take(r || recalled(a, b) || ""); remember();
       begin();
-    } else { render(); levelsSoon(0); }
+    }
+    // the same stretch again after its frames could not be listed (offline, a hiccup): listed again, where it showed
+    // the old error with no way to try again short of marking another stretch
+    else if (ME.error && !ME.frames.length && !ME.loading) begin();
+    else { render(); levelsSoon(0); }
     setTimeout(paint);
   }
   // L: the stretch loading: its frames listed (plan), and its pictures made ahead on the frame server (job, from
@@ -1492,7 +1496,12 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
     stopPlay(); quit(); card.hidden = true; card.classList.remove("big", "loading"); if (WM) WM.syncMenu();
     // the stretch marked for Save movie… goes with the editor, unless the Export window has it
     if (same() && (!$("excard") || $("excard").hidden)) EX.clear(true);
+    // a link's edit (&cut=) leaves the address with the editor: kept there, a reload opened the editor again and
+    // Go > Copy Link shared the edit with every moment copied afterwards
+    if (/[?&]cut=/.test(location.search)) { try { history.replaceState(history.state, "", noCut(location.href)); } catch (e) {} }
   }
+  // an address without its &cut=
+  const noCut = href => href.replace(/([?&])cut=[^&#]*&?/, "$1").replace(/[?&](#|$)/, "$1");
   // the editor holds stretch a-b (the highlighted stretch's bar stays down for it: Save movie… marks it)
   const holds = (a, b) => !card.hidden && ME.a != null && a != null && Math.abs(a - ME.a) < 1 && Math.abs(b - ME.b) < 1;
   $("mlcancel").addEventListener("click", close);
@@ -1523,7 +1532,9 @@ body.phone #mestrip { grid-template-columns: repeat(auto-fill, 72px); grid-auto-
   // Save movie…: the Export window, its stretch this one (marked for it again: Edit let the highlight go)
   $("meexport").addEventListener("click", () => { stopPlay(); if (same()) EX.mark(); else EX.mark(ME.a, ME.b, "new"); EX.open(); });
   $("mecopy").addEventListener("click", async () => {
-    const base = window.cassiniLink && window.cassiniLink.href ? window.cassiniLink.href() : location.href.replace(/[?&]cut=[^&]*/, "");
+    // (the page's link keeps what else the address holds, an opened link's own cut= too: taken out, or the link
+    // copied here carried two and opened the old edit)
+    const base = noCut(window.cassiniLink && window.cassiniLink.href ? window.cassiniLink.href() : location.href);
     const url = `${base}${base.includes("?") ? "&" : "?"}cut=${encodeURIComponent(recipe())}`;
     try { await navigator.clipboard.writeText(url); $("mecopy").textContent = "Copied"; setTimeout(() => { $("mecopy").textContent = "Copy link"; }, 1500); } catch (e) { prompt("Link to this movie edit", url); }
   });
