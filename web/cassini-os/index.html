@@ -12278,6 +12278,12 @@ function targetLabel(k) {
     $("exgo").disabled = true;
     if (X.a == null || X.b == null || X.b - X.a < 1) { $("exsum").textContent = X.a != null || X.b != null ? "Mark the other end too." : ""; return; }
     $("exsum").textContent = "Counting pictures…";
+    // the finished film under the plan is another stretch's (X.shown): put away, so its Download, Add to Gallery and
+    // Copy link are not taken for this stretch's (it stays while the marks are only cleared)
+    if (X.shown && X.a != null && X.b != null && (X.a !== X.shown.a || X.b !== X.shown.b) && !$("exdone").hidden) {
+      $("exdone").hidden = true; X.shown = null; setState("", 0);
+      try { $("exvid").pause(); } catch (e) {}
+    }
     // another stretch than the one the Cameras were picked for (and not set by hand since): pick them for it
     if (X.auto && X.cams === X.auto.cams && (X.a !== X.auto.a || X.b !== X.auto.b)) { X.cams = null; segs(); }
     // with one camera window closed its camera is off (cassiniFeeds.liveCams): the open one's frames alone are planned,
@@ -12302,6 +12308,10 @@ function targetLabel(k) {
           X.auto = { cams: X.cams, a: X.a, b: X.b };
           segs(); if (X.cams !== "NW") return estimate();
         }
+        // one camera picked by hand for another stretch, and it took no picture in this one: the cameras are picked
+        // for this stretch (once: X.hand is let go of), instead of "No pictures in this stretch." over a stretch that
+        // has the other camera's
+        if (!p.count && X.cams && X.cams !== "NW" && X.hand && (X.a !== X.hand.a || X.b !== X.hand.b)) { X.cams = null; X.hand = null; segs(); return estimate(); }
         X.plan = p; X.planKey = key;
         const n = { N: 0, W: 0 }; p.pictures.forEach(e => n[e.cam]++);
         // measured on the Mac Mini: about 0.065 MB a second of film at 1024 x 1072, 0.11 at 2048 x 1072, sound included
@@ -12358,6 +12368,7 @@ function targetLabel(k) {
       } catch (err) { return estimate(); }
     }
     $("exgo").disabled = true; setState("Starting…", 0); $("exdone").hidden = true;
+    X.asked = { a: X.a, b: X.b };   // the stretch this film is of (X.shown, once it is done)
     const plan = X.plan;
     if (await canMakeHere(plan)) return makeHere(plan, X.planKey);
     // the 3D view is drawn by this page, so a film with it is made here or not at all
@@ -12394,7 +12405,7 @@ function targetLabel(k) {
   function done(job) {
     const url = `${FRAMES}/export/${job.id}.mp4`;
     setState(`Done${job.took ? ` in ${fmtDur(job.took)}` : ""}${job.audio ? " · with sound" : ""}`, 1);
-    $("exdone").hidden = false;
+    $("exdone").hidden = false; X.shown = X.asked || { a: X.a, b: X.b };
     const v = $("exvid"); v.hidden = false; if (v.dataset.src !== url) { v.src = url; v.dataset.src = url; }
     $("exdl").href = `${url}?download=1`; $("exdl").setAttribute("download", job.name || "cassini.mp4");
     $("exsize2").textContent = job.bytes ? `${(job.bytes / 1048576).toFixed(1)} MB · ${job.name}` : job.name || "";
@@ -12805,7 +12816,7 @@ function targetLabel(k) {
   async function makeHere(plan, key) {
     // from: where the stretch started when the film was asked for (the marks may move while it is made: the film's
     // name and its Gallery entry are this stretch's, not the one marked when it is done)
-    const job = X.job = { id: "here:" + key, here: true }, from = X.a;
+    const job = X.job = { id: "here:" + key, here: true }, from = X.a, until = X.b;
     let out = null;
     try { out = await filmHere(plan, key, { alive: () => X.job === job, tell: setState, view: viewOn() }); }
     catch (err) {
@@ -12819,7 +12830,7 @@ function targetLabel(k) {
     if (X.job === job) $("exgo").disabled = !(X.plan && X.plan.count && X.planKey === params());
     if (!out) return;
     X.made = out.made;
-    doneHere(out.blob, plan, out.took, out.audio, key, from);
+    doneHere(out.blob, plan, out.took, out.audio, key, from, until);
   }
   // a film made here from its plan and key (export.py render and Film): ui.alive() says whether it is still wanted,
   // ui.tell(text, fraction) how far it is. Answers { blob, took, audio, made }, or null when it stopped or failed
@@ -13086,11 +13097,11 @@ function targetLabel(k) {
     return createImageBitmap(await r.blob());
   }
   let hereUrl = null;   // the last film made here, let go of when the next one is done
-  function doneHere(blob, plan, took, audio, key = X.planKey, start = X.a) {
+  function doneHere(blob, plan, took, audio, key = X.planKey, start = X.a, end = X.b) {
     if (hereUrl) URL.revokeObjectURL(hereUrl);
     const url = hereUrl = URL.createObjectURL(blob), name = nameOf(plan, iso(start)).replace(/\.mp4$/, X.made && X.made.view ? "-3d.mp4" : ".mp4");
     setState(`Done here in ${fmtDur(Math.max(1, Math.round(took)))}${audio ? " · with sound" : ""}`, 1);
-    $("exdone").hidden = false;
+    $("exdone").hidden = false; X.shown = { a: start, b: end };
     const v = $("exvid"); v.hidden = false; v.src = url; v.dataset.src = url;
     $("exdl").href = url; $("exdl").setAttribute("download", name);
     $("exsize2").textContent = `${(blob.size / 1048576).toFixed(1)} MB · ${name}`;
@@ -13140,7 +13151,9 @@ function targetLabel(k) {
   $("exin").addEventListener("click", () => mark(state.et, null));
   $("exout").addEventListener("click", () => mark(null, state.et));
   for (const [id, end] of [["exfrom", "a"], ["exuntil", "b"]]) $(id).addEventListener("change", e => { const t = parse(e.target.value); if (t != null) mark(end === "a" ? t : null, end === "b" ? t : null); else mark(); });
-  $("excams").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; X.cams = b.dataset.v; segs(); estimate(); });
+  // set by hand: no longer the pick made for a stretch (X.auto), which a later stretch would take back, and with it
+  // the Movie Editor's camera when it is the same one
+  $("excams").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; X.cams = b.dataset.v; X.hand = { a: X.a, b: X.b }; X.auto = null; segs(); estimate(); });
   $("exauto").addEventListener("change", e => { setOpt("export.adaptive", e.target.checked); controls(); estimate(); });
   $("exfps").addEventListener("input", e => { setOpt("export.fps", +e.target.value); controls(); estimate(); });
   $("exsize").addEventListener("input", e => {
@@ -18314,7 +18327,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"b3681b5fbc8c";
+  const BUILD = /*BUILD*/"e92c674ca9c2";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
