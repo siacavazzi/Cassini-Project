@@ -1,0 +1,59 @@
+{
+ "about": "10 min/s (600 s/s) on the private page (main d580d29e as is = before, this branch = after) served by the Mac Mini frame server 8971, Image stabilization on (movies.stabilize), Chrome on the MacBook, 60 s a run. drawings: frames steadied on this computer (cassiniSteadyLocal.stats.frames); on 05-16 the stretch has 56 pictures to show. Bench: play_rate_doc.cjs (DOC= serves the built page in place of the server one).",
+ "runs": [
+  {
+   "run": "m-before",
+   "page": "before",
+   "stretch": "2012-05-15 16-20 UTC aurora stare (filled)",
+   "min_per_s": 0.8,
+   "catching_up": 0.996,
+   "drawings": 433,
+   "pictures_put_up": 412
+  },
+  {
+   "run": "m-after",
+   "page": "after",
+   "stretch": "2012-05-15 16-20 UTC",
+   "min_per_s": 3.0,
+   "catching_up": 0.621,
+   "drawings": 463,
+   "pictures_put_up": 439
+  },
+  {
+   "run": "m2-before",
+   "page": "before",
+   "stretch": "2012-05-16 16-20 UTC aurora stare (filled)",
+   "min_per_s": 5.5,
+   "catching_up": 0.518,
+   "drawings": 203,
+   "pictures_put_up": 189
+  },
+  {
+   "run": "m2-after",
+   "page": "after",
+   "stretch": "2012-05-16 16-20 UTC",
+   "min_per_s": 8.3,
+   "catching_up": 0.111,
+   "drawings": 65,
+   "pictures_put_up": 54
+  },
+  {
+   "run": "m3-after",
+   "page": "after",
+   "stretch": "2012-05-16 (repeat, after first)",
+   "min_per_s": 8.2,
+   "catching_up": 0.118,
+   "drawings": 66,
+   "pictures_put_up": 52
+  },
+  {
+   "run": "m3-before",
+   "page": "before",
+   "stretch": "2012-05-16 (repeat)",
+   "min_per_s": 5.5,
+   "catching_up": 0.52,
+   "drawings": 200,
+   "pictures_put_up": 192
+  }
+ ]
+}
