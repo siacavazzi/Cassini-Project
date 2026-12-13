@@ -21,7 +21,7 @@ each machine: nothing here needs a person at a keyboard, and nothing needs `sudo
 farm/farm.json         machines and settings (start from web/frames/farm.example.json)
 farm/plan.json         units heaviest first, the commit and the Python packages' hash
 farm/claims/<unit>/    taken; owner.json says by whom
-farm/done/<unit>.json  finished: each phase's exit code and seconds
+farm/done/<unit>.json  finished: each phase's exit code and seconds (all 0; a failed unit goes to farm/failed/)
 farm/logs/<machine>/phases.log
 farm/stop-<machine>    touch it: that machine finishes its unit and stops
 ```
@@ -91,9 +91,10 @@ packages' hash against the plan, and (for the laptop) that SSH to the hub works.
    (the laptop's: `ssh mini ~/agents/bin/job start farm-mbp "cache build, MacBook share" --thread "<thread>" --eta +34h`),
    and `job done` it when `run` ends.
 9. **Watch**: `farm.py status --shared farm` (units done, building, waiting, each machine's last phase line). A
-   failed phase is retried once; a unit still failing shows `FAILED <phase>` there and in `done/<unit>.json`: rerun
-   it by deleting its `done/` file (keep the claim) and restarting that machine's `run`, which resumes its own claim
-   first. To pause a machine: touch its `pause` file (prebuild waits); to stop it after the current unit: touch
+   failed phase is retried once; a unit still failing shows `FAILED <phase>` there and is written to
+   `failed/<unit>.json`, never `done/` (its slot then waits `FARM_FAIL_PAUSE`, 600 s, so a full disk cannot fail
+   every unit left). Its claim stays held: rerun it by deleting its `failed/` file, and that machine's `run` resumes
+   its own claim at its next unit. To pause a machine: touch its `pause` file (prebuild waits); to stop it after the current unit: touch
    `farm/stop-<machine>`.
 10. **Finish**: when `status` says all done and the laptop's last ship has ended:
     `farm.py merge --into build-cache --move build-cache-incoming-mbp` (moves files, keeps the hub's where both built one,

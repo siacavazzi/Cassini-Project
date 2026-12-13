@@ -102,6 +102,20 @@ def test_slots(tmp):
     log = shared.read("logs", "mbp", "phases.log").splitlines()
     assert len(log) == 4 and log[0].startswith("2017-08 composites start"), log
     # the slots still building share the machine's processes: 16 over 3 slots, then over the 2 and the 1 left
+    # a phase that still fails after its retry: failed/, never done/, the claim kept (no machine takes it again)
+    fake_fail = os.path.join(tmp, "fakepy-fail")
+    write(fake_fail, "#!/bin/sh\nexit 1\n")
+    os.chmod(fake_fail, 0o755)
+    farm.FAIL_PAUSE = 0
+    farm.build_unit(shared, {}, plan, "mbp", mach, {"unit": "2017-09", "weight": 1}, fake_fail, dict(os.environ), logdir)
+    assert shared.read("done", "2017-09.json") is None
+    bad = json.loads(shared.read("failed", "2017-09.json"))
+    assert all(r["exit"] == 1 and r["attempts"] == 2 for r in bad["phases"].values()), bad
+    shared.claim("2017-09")
+    shared.write(json.dumps({"machine": "mbp"}), "claims", "2017-09", "owner.json")
+    assert farm.next_unit(shared, plan, "mbp", m, busy={"2017-08", "2017-04"}) is None   # held, not resumed
+    os.remove(shared.path("failed", "2017-09.json"))
+    assert farm.next_unit(shared, plan, "mbp", m, busy={"2017-08", "2017-04"})["unit"] == "2017-09"
     assert [farm.slot_procs(16, n) for n in (3, 2, 1, 0)] == [6, 8, 16, 16]
     assert [farm.slot_procs(9, n) for n in (2, 1)] == [5, 9] and farm.slot_procs(1, 3) == 1
     # ... asked as each phase starts: a slot that ran out of units between this unit's phases leaves it more
