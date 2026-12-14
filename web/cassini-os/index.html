@@ -1006,7 +1006,7 @@ body.phone .camwin:not(.full) .well:not(.has-frame, .kept) .idlecard { padding: 
 body.phone .camwin:not(.full) .well:not(.has-frame, .kept) :is(.idlek, .idlewhen) { display: none; }
 body.phone .camwin:not(.full) .well:not(.has-frame, .kept) .idlewhat { font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
 body.phone .camwin:not(.full) .well:not(.has-frame, .kept) .idlego { padding: 7px 10px; gap: 0; font-size: 0; }   /* the arrow alone: the name of what comes next keeps the room */
-body.phone .camwin .well::after { position: absolute; left: 6px; top: 5px; font: 500 10.5px/1 var(--ui); color: rgba(232,236,242,.7); text-shadow: 0 0 3px #000; }
+body.phone .camwin .well::after { position: absolute; left: 6px; top: 5px; font: 500 10.5px/1 var(--ui); text-transform: none; letter-spacing: 0; color: rgba(232,236,242,.7); text-shadow: 0 0 3px #000; }
 body.phone #imgcard .well::after { content: "NAC"; }
 body.phone #wacard .well::after { content: "WAC"; }
 body.phone .camwin .kindtag { top: 4px; }
@@ -18564,7 +18564,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"5e3e9302a7e3";
+  const BUILD = /*BUILD*/"d94ea16c549f";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
