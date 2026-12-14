@@ -17868,7 +17868,7 @@ void main() {
   const bar = document.createElement("div"); bar.id = "mbar";
   bar.innerHTML = `
     <div class="mrow msearch"><input id="mq" type="search" placeholder="Search moments" aria-label="Search moments" autocomplete="off" spellcheck="false"><button id="mmore" aria-expanded="false" title="Sort and show">Filters</button></div>
-    <div class="mrow"><div id="msort" role="group" aria-label="Sort by"></div></div>
+    <div class="mrow mone"><div id="msort" role="group" aria-label="Sort by"></div></div>
     <div class="mrow mx"><span class="mlab">Show</span><div id="mtypes" role="group" aria-label="Types shown"></div></div>
     <div class="mrow mx mlenrow"><span class="mlab" title="Keep the entries that last at least this long">At least</span><input id="mlen" type="range" min="0" max="${LENS.length - 1}" step="1" aria-label="Longer than"><span id="mlenv"></span></div>
     <div class="mrow mx mone"><div class="mpot"><button class="sw" id="mpot" role="switch" aria-checked="false" aria-label="Potential moments"></button>
@@ -18564,7 +18564,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"e0b64062dacf";
+  const BUILD = /*BUILD*/"5e3e9302a7e3";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
