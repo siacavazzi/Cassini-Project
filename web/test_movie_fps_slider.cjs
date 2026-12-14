@@ -7,13 +7,14 @@ const [port, three] = process.argv.slice(2);
 const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) process.exitCode = 1; };
 (async () => {
   const br = await chromium.launch({ args: ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
+  // (Settings > Playback > Speed control: Slider. The default, Warp steps, hides the slider this test drives)
   const open = async (q, settings = {}) => {
     const ctx = await br.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await ctx.newPage(); page.errors = [];
     page.on("pageerror", e => { console.log("PAGEERROR", e.message); page.errors.push(e.message); });
     await page.route("https://cdn.jsdelivr.net/npm/three@0.128.0/**", r => r.fulfill({ path: `${three}/${r.request().url().split("three@0.128.0/")[1]}`, headers: { "Content-Type": "application/javascript" } }));
     await page.route("https://fonts.googleapis.com/**", r => r.fulfill({ status: 200, body: "", headers: { "Content-Type": "text/css" } }));
-    await page.addInitScript(s => { try { localStorage.clear(); localStorage.setItem("cassini-welcome", "1"); localStorage.setItem("cassini-os-settings-v1", JSON.stringify(Object.assign({ "interface.autohide": false, "interface.tips": false }, s.v))); if (s.d) localStorage.setItem("cassini-os-settings-defaults-v1", JSON.stringify(s.d)); } catch (e) {} }, settings);
+    await page.addInitScript(s => { try { localStorage.clear(); localStorage.setItem("cassini-welcome", "1"); localStorage.setItem("cassini-os-settings-v1", JSON.stringify(Object.assign({ "interface.autohide": false, "interface.tips": false, "playback.speedControl": "slider" }, s.v))); if (s.d) localStorage.setItem("cassini-os-settings-defaults-v1", JSON.stringify(s.d)); } catch (e) {} }, settings);
     await page.goto(`http://127.0.0.1:${port}/?${q}`);
     await page.waitForFunction("document.getElementById('loading').hidden", null, { timeout: 240000 });
     await page.waitForTimeout(2500);
