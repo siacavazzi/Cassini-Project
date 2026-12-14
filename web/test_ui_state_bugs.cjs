@@ -20,7 +20,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) process
     page.on("pageerror", e => { console.log("PAGEERROR", e.message); page.errors.push(e.message); });
     if (three) await page.route("https://cdn.jsdelivr.net/npm/three@0.128.0/**", r => r.fulfill({ path: `${three}/${r.request().url().split("three@0.128.0/")[1]}`, headers: { "Content-Type": "application/javascript" } }));
     await page.route("https://fonts.googleapis.com/**", r => r.fulfill({ status: 200, body: "", headers: { "Content-Type": "text/css" } }));
-    await page.addInitScript(() => { try { localStorage.clear(); localStorage.setItem("cassini-os-settings-v1", JSON.stringify({ "interface.autohide": false, "interface.tips": false })); localStorage.setItem("cassini-os-welcomed", "1"); } catch (e) {} });
+    await page.addInitScript(() => { try { localStorage.clear(); localStorage.setItem("cassini-os-settings-v1", JSON.stringify({ "interface.autohide": false, "interface.tips": false })); localStorage.setItem("cassini-welcome", "1"); } catch (e) {} });
     await page.goto(`http://127.0.0.1:${port}/?${q}`);
     await page.waitForFunction("document.getElementById('loading').hidden", null, { timeout: 240000 });
     await page.waitForTimeout(2500);
@@ -89,10 +89,12 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) process
   }
 
   // ---- 3. a cancelled pointer ends a highlight drag ----
+  // (a pen: a finger on the timeline moves it and highlights nothing since 2026-12-13, tltouch.html; a pen's press is
+  // cancelled by the browser as a finger's is)
   r = await p.evaluate(async () => {
     const tl = document.getElementById("tl"), b = tl.getBoundingClientRect(), y = b.top + b.height - 12, X = cassiniExport.state;
     cassiniExport.clear(true);
-    const ev = (type, x) => tl.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 7, pointerType: "touch", isPrimary: true, button: 0, buttons: type === "pointerup" || type === "pointercancel" ? 0 : 1 }));
+    const ev = (type, x) => tl.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, pointerId: 7, pointerType: "pen", isPrimary: true, button: 0, buttons: type === "pointerup" || type === "pointercancel" ? 0 : 1 }));
     const x0 = b.left + b.width * 0.3;
     ev("pointerdown", x0); ev("pointermove", x0 + 30); ev("pointermove", x0 + 80);
     const during = [X.a, X.b];
