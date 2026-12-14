@@ -428,7 +428,9 @@ body.phone.phone-land .bodywin.alone[data-cam="W"]:not(.full) { top: calc(var(--
       // both: the big picture's caption, under the small one (the window's own caption line is hidden on a phone)
       if (live.length === 2) {
         const f = k => { const e = card[big].querySelector(`.capline [data-f="${k}"]`); return e ? e.textContent.trim() : ""; };
-        const html = `<b>${esc(f("target"))}</b><span>${esc(f("range"))}</span><span>${esc(f("colour") || f("filter"))}</span>`;
+        // (Sam 12-14: the kind of color in words, not the filter codes or the channel count)
+        const kind = f("colour").split(/[:,]/)[0].trim();
+        const html = `<b>${esc(f("target"))}</b><span>${esc(f("range"))}</span>` + (kind ? `<span>${esc(kind)}</span>` : "");
         if (cap._h !== html) { cap._h = html; cap.innerHTML = html; }
       }
       // the 3D view centers on the room between the pictures and the controls, so Cassini is not under a picture

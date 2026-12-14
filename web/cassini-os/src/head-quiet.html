@@ -415,6 +415,7 @@ body.idle .win.full .orbitcorner { opacity: .55; }
    it, a frame that came in after a quiet spell sat squashed in a wide 58px strip that resizing could not undo */
 .well:not(.has-frame):has(.idlecard), .camwin.zoomed .well:not(.has-frame):has(.idlecard) { aspect-ratio: auto; height: 58px; }
 /* (Sam 12-14, question every element: with no picture up there is nothing to switch between Raw and Full) */
+.relv { display: none; }
 .camwin:has(.well:not(.has-frame) .idlecard) .levels,
 body:not(.phone) .camwin:has(.well:not(.has-frame) .idlecard) :is(.capline, dl.info) { display: none; }
 .well:not(.has-frame) .wellmsg:has(.idlecard) { position: absolute; inset: 0; }
@@ -1606,8 +1607,9 @@ function targetLabel(k) {
       state.vrel = parseFloat(b[1].textContent);
       // (far from every body, "7,602,819 km above Hyperion" says nothing: only the speed stays; 12-14)
       let read = $("rel").innerHTML.replace(/^Cassini is /, "");
-      if (parseFloat(b[0].textContent.replace(/,/g, "")) > 1e6 && read.includes("·")) read = read.replace(/^[^·]*·\s*/, "");
+      if (parseFloat(b[0].textContent.replace(/,/g, "")) > 1e6 && !/ AU</.test(read)) read = "";
       if ($("mread").innerHTML !== read) $("mread").innerHTML = read;
+      $("mread").title = `Cassini's height above the nearest body; its speed relative to it is ${b[1].textContent}`;
     }
     $("sbar").textContent = $("imgm").textContent.split("·").pop().trim();
   };

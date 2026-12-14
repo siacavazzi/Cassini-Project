@@ -437,6 +437,7 @@ body.idle .win.full .orbitcorner { opacity: .55; }
    it, a frame that came in after a quiet spell sat squashed in a wide 58px strip that resizing could not undo */
 .well:not(.has-frame):has(.idlecard), .camwin.zoomed .well:not(.has-frame):has(.idlecard) { aspect-ratio: auto; height: 58px; }
 /* (Sam 12-14, question every element: with no picture up there is nothing to switch between Raw and Full) */
+.relv { display: none; }
 .camwin:has(.well:not(.has-frame) .idlecard) .levels,
 body:not(.phone) .camwin:has(.well:not(.has-frame) .idlecard) :is(.capline, dl.info) { display: none; }
 .well:not(.has-frame) .wellmsg:has(.idlecard) { position: absolute; inset: 0; }
@@ -3660,7 +3661,9 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
       // both: the big picture's caption, under the small one (the window's own caption line is hidden on a phone)
       if (live.length === 2) {
         const f = k => { const e = card[big].querySelector(`.capline [data-f="${k}"]`); return e ? e.textContent.trim() : ""; };
-        const html = `<b>${esc(f("target"))}</b><span>${esc(f("range"))}</span><span>${esc(f("colour") || f("filter"))}</span>`;
+        // (Sam 12-14: the kind of color in words, not the filter codes or the channel count)
+        const kind = f("colour").split(/[:,]/)[0].trim();
+        const html = `<b>${esc(f("target"))}</b><span>${esc(f("range"))}</span>` + (kind ? `<span>${esc(kind)}</span>` : "");
         if (cap._h !== html) { cap._h = html; cap.innerHTML = html; }
       }
       // the 3D view centers on the room between the pictures and the controls, so Cassini is not under a picture
@@ -7447,8 +7450,9 @@ function targetLabel(k) {
       state.vrel = parseFloat(b[1].textContent);
       // (far from every body, "7,602,819 km above Hyperion" says nothing: only the speed stays; 12-14)
       let read = $("rel").innerHTML.replace(/^Cassini is /, "");
-      if (parseFloat(b[0].textContent.replace(/,/g, "")) > 1e6 && read.includes("·")) read = read.replace(/^[^·]*·\s*/, "");
+      if (parseFloat(b[0].textContent.replace(/,/g, "")) > 1e6 && !/ AU</.test(read)) read = "";
       if ($("mread").innerHTML !== read) $("mread").innerHTML = read;
+      $("mread").title = `Cassini's height above the nearest body; its speed relative to it is ${b[1].textContent}`;
     }
     $("sbar").textContent = $("imgm").textContent.split("·").pop().trim();
   };
@@ -18568,7 +18572,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"6f44674907e8";
+  const BUILD = /*BUILD*/"c8b67ee2ed1c";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
@@ -21103,8 +21107,8 @@ function updateHud() {
   const a1 = v3(), a2 = v3(), b1 = v3(), b2 = v3();
   positionAt(tc, state.et + 30, a1); positionAt(tc, state.et - 30, a2); positionAt(tr, state.et + 30, b1); positionAt(tr, state.et - 30, b2);
   const vrel = len([(a1[0] - b1[0]) - (a2[0] - b2[0]), (a1[1] - b1[1]) - (a2[1] - b2[1]), (a1[2] - b1[2]) - (a2[2] - b2[2])]) / 60;
-  $("rel").innerHTML = ref === "SUN" ? `Cassini is <b>${(d / AU).toFixed(3)} AU</b> from the Sun · <b>${vrel.toFixed(2)} km/s</b>`
-    : `Cassini is <b>${fmtInt(alt)} km</b> above ${titleCase(ref)} · <b>${vrel.toFixed(2)} km/s</b>`;
+  $("rel").innerHTML = ref === "SUN" ? `<b>${(d / AU).toFixed(3)} AU</b> from the Sun<span class="relv"> · <b>${vrel.toFixed(2)} km/s</b></span>`
+    : `<b>${fmtInt(alt)} km</b> above ${titleCase(ref)}<span class="relv"> · <b>${vrel.toFixed(2)} km/s</b></span>`;
 
   const pe = $("probe");
   pe.hidden = !probe || !shown("HUYGENS");
