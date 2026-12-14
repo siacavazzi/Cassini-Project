@@ -6867,9 +6867,30 @@ function targetLabel(k) {
   }
   async function restore(w) {
     const wasMin = !!w.dataset.min, from = wasMin && sink(w).getBoundingClientRect(); delete w.dataset.min;
-    w.hidden = false; front(w); syncMenu();
+    w.hidden = false; fitWin(w); front(w); syncMenu();
     if (wasMin) await animateTo(w, from, true);
     w.classList.remove("shaded", "closed");
+  }
+  // A window the viewer moved keeps its place in pixels. In a browser window made smaller since (or on a smaller
+  // screen: the place is remembered on this device), it could come back under the dock or off the screen, the main
+  // window with its timeline first (seen 2026-12-14 at 1726 x 836). fitWin pulls such a window back inside: above the
+  // dock, under the menu bar, inside the left and right edges. fitWins does it for every open window when the page
+  // opens in a smaller window than the layout was saved in (wasView) and when the window is made smaller, so a window
+  // parked half off the screen on purpose stays there until then; a window brought back from the dock is fitted too
+  let wasView = null;
+  function fitWin(w) {
+    const b = document.body;
+    if (b.classList.contains("phone") || w.hidden || !w.style.top || w.classList.contains("full") || w.classList.contains("zoomed")) return;
+    const r = w.getBoundingClientRect(); if (!r.width || !r.height) return;
+    const room = b.classList.contains("has-dock") && b.classList.contains("dock-bottom") ? (parseFloat(b.style.getPropertyValue("--appdockh")) || 0) + 14 : 8;
+    const top = Math.max(23, Math.min(r.top, innerHeight - room - r.height)), left = Math.max(0, Math.min(r.left, innerWidth - r.width));
+    if (Math.abs(top - r.top) >= 1) w.style.top = Math.round(top) + "px";
+    if (Math.abs(left - r.left) >= 1) w.style.left = Math.round(left) + "px";
+  }
+  function fitWins() {
+    const smaller = !wasView || innerWidth < wasView[0] || innerHeight < wasView[1];
+    wasView = [innerWidth, innerHeight];
+    if (smaller) document.querySelectorAll(".win").forEach(w => { if (!w.dataset.min) fitWin(w); });
   }
   // pin a window by its left and top where it is now, without moving it: whatever placed it before (right, bottom, a
   // centering translate like the main window's and Highlights') gives way, so the grabbed point stays under the pointer
@@ -7011,10 +7032,13 @@ function targetLabel(k) {
   function saveLayout() {
     const out = {};
     document.querySelectorAll(".win:not(.bodywin)").forEach(w => { out[w.id] = { left: w.style.left, top: w.style.top, width: w.style.width, height: w.style.height, min: !!w.dataset.min, zoomed: w.classList.contains("zoomed") }; });
+    // the browser window's size the places are for (fitWins)
+    out._view = [innerWidth, innerHeight];
     try { localStorage.setItem(LAYOUT, JSON.stringify(out)); } catch (e) {}
   }
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(LAYOUT)); } catch (e) {}
+  if (saved && Array.isArray(saved._view)) wasView = saved._view;
   // a first visit (nothing saved yet) starts with Moments in the dock, so the first screen is the view, the two camera
   // windows and the timeline; Moments is one click away there and in the Window menu (a phone has its own layout)
   if (!saved && !document.body.classList.contains("phone")) saved = { moments: { min: true } };
@@ -7027,6 +7051,10 @@ function targetLabel(k) {
     if (s.min) { w.dataset.min = "1"; w.hidden = true; }
   }
   syncMenu();
+  // once the page is laid out (the dock has its height), and whenever the browser window changes size
+  const fitSoon = () => requestAnimationFrame(() => requestAnimationFrame(fitWins));
+  if (document.readyState === "complete") fitSoon(); else addEventListener("load", fitSoon);
+  addEventListener("resize", fitWins);
   new MutationObserver(saveLayout).observe($("app"), { subtree: true, attributes: true, attributeFilter: ["style", "class", "hidden"] });
 
   // resting: after a few seconds without the pointer or keyboard, the interface fades out of the way (Settings: Interface)
@@ -18562,7 +18590,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"7dd04f43471f";
+  const BUILD = /*BUILD*/"258132ac82b7";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
