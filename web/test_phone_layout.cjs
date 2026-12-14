@@ -6,8 +6,8 @@
 // a short drawer whose handle opens the rest, and the 3D view centers on the room between the pictures and the drawer.
 // The rest of the interface fits a phone too: the menu bar is one menu; the dock is a tab bar along the bottom edge
 // (Cassini, Worlds, Moments, Highlights, Gallery) and each tab is a screen of its own, edge to edge, with no close
-// button; Settings and About open the same way with one; one screen at a time. A finger on the timeline scrubs (no
-// stretch is highlighted: the Movie Editor stays on the desktop), the timeline names its moments, and a docked camera
+// button; Settings and About open the same way with one; one screen at a time. A finger on the timeline moves the
+// timeline under a fixed middle line, the current moment (no stretch is highlighted: the Movie Editor stays on the desktop), the timeline names its moments, and a docked camera
 // window is its picture and nothing else (no raw frames or filmstrip hanging under it).
 // Sideways (landscape) keeps the pictures down the left edge; the desktop is as it was.
 // Run: node web/test_phone_layout.cjs http://127.0.0.1:PORT [THREE_DIR]
@@ -76,27 +76,52 @@ const at = async (page, t, wait = 1200) => { await page.evaluate(e => setTime(e)
   ok(await shown(page, "#prev") && await shown(page, "#tlzoom") && d1.h > d0.h + 40, `the handle opens the rest of the controls (${Math.round(d0.h)} to ${Math.round(d1.h)} px)`);
   await page.tap("#phgrab"); await page.waitForTimeout(500);
   ok(Math.abs((await box(page, "#dock")).h - d0.h) < 2, "and closes them again");
+  // the speed: a tap opens a small panel over the drawer (Slower, Faster, the steps between), not the whole drawer;
+  // it closes with its X, a tap elsewhere, or by itself a few seconds after the last touch (Sam, 2026-12-13, PR 737)
   await page.tap("#speedtool"); await page.waitForTimeout(400);
-  ok(await page.evaluate("document.getElementById('dock').classList.contains('phmore')") && (await shown(page, "#warp") || await shown(page, "#speed")), "a tap on the speed opens the controls, where the speed is set");
+  const sp0 = await page.textContent("#speedv");
+  ok(await shown(page, "#phspeed") && !(await page.evaluate("document.getElementById('dock').classList.contains('phmore')")) && (await box(page, "#phspeed")).b <= (await box(page, "#dock")).y + 1,
+    "a tap on the speed opens the speed panel over the drawer (the drawer stays short)");
+  await page.tap('#phspeed [data-d="1"]'); await page.waitForTimeout(300);
+  ok(await page.textContent("#speedv") !== sp0 && await page.textContent("#phspeed b") === await page.textContent("#speedv"), `Faster sets the speed (${sp0} to ${await page.textContent("#speedv")}), and the panel shows it`);
+  await page.tap("#phspeed .phsp-x"); await page.waitForTimeout(300);
+  ok(!(await shown(page, "#phspeed")), "its X closes it");
+  await page.tap("#speedtool"); await page.waitForTimeout(4600);
+  ok(!(await shown(page, "#phspeed")), "and it closes by itself after four seconds untouched");
+  await page.evaluate("window.cassiniWarp && cassiniWarp.step(-1)");   // (back to the speed it had)
+  await page.tap("#phgrab"); await page.waitForTimeout(500);
   // the open drawer's timeline is taller, and its canvas is drawn at that height (not stretched)
   const tlShape = () => page.evaluate("(t => ({ css: t.clientHeight, drawn: t.height / t.width * t.clientWidth }))(document.getElementById('tl'))");
   const tlOpen = await tlShape();
   ok(tlOpen.css >= 100 && Math.abs(tlOpen.drawn - tlOpen.css) <= 1.5, `the open drawer's timeline is ${tlOpen.css} px tall, drawn at that height (not stretched)`);
   ok(await page.evaluate("(e => e.scrollWidth <= e.clientWidth + 1)(document.querySelector('#dock .clockbox .sub'))"), "the line under the clock is whole in the open drawer");
-  await page.tap("#phgrab"); await page.waitForTimeout(400);
+  await page.tap("#phfold"); await page.waitForTimeout(400);
+  ok(!(await page.evaluate("document.getElementById('dock').classList.contains('phmore')")), "the open drawer's fold button closes it");
   // the timeline: tall enough for the moments' names, and the line under the clock is not cut off
   const tlBox = await box(page, "#tl");
   ok(tlBox.h >= 76 && Math.abs((await tlShape()).drawn - tlBox.h) <= 1.5, `the timeline is ${Math.round(tlBox.h)} px tall: room for the moments' names over the camera rows`);
   ok(await page.evaluate("(e => e.scrollWidth <= e.clientWidth + 1 && e.getBoundingClientRect().right <= innerWidth)(document.querySelector('#dock .clockbox .sub'))") && /km/.test(await page.textContent("#rel")),
     "the line under the clock says where Cassini is, whole (it wraps, no \"...\")");
-  // a finger dragged along the timeline's rows scrubs: the clock follows it, and no stretch is highlighted
-  const et0 = await page.evaluate("state.et");
+  // a finger on the timeline moves the timeline (Sam, 2026-12-13, PR 737; tltouch.html): the current moment is the line
+  // in the middle and the strip slides under the finger, so a drag goes on into earlier and later sections; the clock
+  // is the time under the middle line. A drag to the right goes back in time by about as much as the finger moved
+  await page.waitForTimeout(300);
+  const et0 = await page.evaluate("state.et"), v0 = await page.evaluate("state.view[0]");
   const cdp = await page.context().newCDPSession(page), ty = Math.round(tlBox.y + tlBox.h * .7), tx = f => Math.round(tlBox.x + tlBox.w * f);
+  const want = await page.evaluate(f => { const w = document.getElementById("tl").clientWidth; return xToEt(etToX(state.et, w) - f * w, w); }, .4);
   await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: tx(.3), y: ty }] });
-  for (let i = 1; i <= 8; i++) await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: tx(.3 + i * .05), y: ty }] });
+  for (let i = 1; i <= 8; i++) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: tx(.3 + i * .05), y: ty }] }); await page.waitForTimeout(20); }
+  await page.waitForTimeout(200);   // held still before lifting: a drag, not a flick
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await page.waitForTimeout(500);
-  const want = await page.evaluate(f => xToEt(f * document.getElementById("tl").clientWidth, document.getElementById("tl").clientWidth), .7), et1 = await page.evaluate("state.et");
-  ok(Math.abs(et1 - want) < 3600 && Math.abs(et1 - et0) > 86400, `a drag along the timeline scrubs: the clock went ${((et1 - et0) / 86400).toFixed(1)} days to where the finger stopped`);
+  const et1 = await page.evaluate("state.et"), v1 = await page.evaluate("state.view[0]"), mid = await page.evaluate("(w => etToX(state.et, w) / w)(document.getElementById('tl').clientWidth)");
+  const span = await page.evaluate("state.view[1] - state.view[0]");
+  ok(et1 < et0 - 86400 && Math.abs(et1 - want) < span * 0.05, `a drag to the right goes back in time: the clock went ${((et1 - et0) / 86400).toFixed(1)} days (finger moved ${((want - et0) / 86400).toFixed(1)} days' worth)`);
+  ok(v1 < v0 - 86400 && Math.abs(mid - .5) < .02, `the timeline moved with the finger (its start ${((v1 - v0) / 86400).toFixed(1)} days) and the clock is on the middle line (${mid.toFixed(3)})`);
+  const et2 = await page.evaluate("state.et");
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: tx(.85), y: ty }] });
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await page.waitForTimeout(1500);
+  const mid2 = await page.evaluate("(w => etToX(state.et, w) / w)(document.getElementById('tl').clientWidth)");
+  ok(await page.evaluate("state.et") > et2 && Math.abs(mid2 - .5) < .02, `a tap goes to the moment tapped and brings it to the middle (${mid2.toFixed(3)})`);
   ok(!(await shown(page, "#segbar")) && !(await shown(page, "#seghint")) && await inside0(page, "#dock *"), "no stretch is highlighted and no Edit bar opens (the Movie Editor is on the desktop); nothing in the drawer is off the screen");
   await at(page, "2005-10-11T17:30:10");
 
