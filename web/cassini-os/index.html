@@ -83,9 +83,9 @@ body.nohud #hud, body.nohud #reticle { display: none; }
 .lbl::before { content: ""; position: absolute; left: 2px; top: 8px; width: 12px; height: 1px; background: currentColor; opacity: .45; }
 .lbl small { display: none; font-size: 10.5px; color: rgba(242,238,228,.55); }
 .lbl:hover small, .lbl.focus small { display: block; }
-.lbl.cassini { color: var(--gold); }
-.lbl.cassini::before { opacity: .8; }
-.lbl.cassini small { color: rgba(226,179,94,.65); }
+/* (no label on Cassini itself, Sam 12-14: the spacecraft is the one thing always in view, and its speed is in the
+   menu bar; the dock's Cassini icon still brings the view back to it) */
+.lbl.cassini { display: none !important; }
 .lbl.focus { color: #fff; }
 .lbl.probe { color: #ffd08c; }
 #probe[hidden] { display: none; }
@@ -18564,7 +18564,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"d94ea16c549f";
+  const BUILD = /*BUILD*/"29967778f3d1";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
@@ -21052,6 +21052,7 @@ function updateLabels() {
     // a label that was hidden for an overlap needs a few pixels of clear space to come back, so two labels whose
     // boxes just touch settle on one state instead of blinking as the view drifts by a fraction of a pixel
     const m = el.hidden ? 4 : 0;
+    if (name === "CASSINI") hide = true;
     if (!hide && placed.some(b => box[0] - m < b[2] && box[2] + m > b[0] && box[1] - m < b[3] && box[3] + m > b[1])) hide = true;
     el.hidden = hide;
     if (hide) continue;

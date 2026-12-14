@@ -651,6 +651,10 @@ function loadTexture(url, onLoad, onError) {
 rep('    texLoader.load(dir + f + ".webp", t => {', '    loadTexture(dir + f + ".webp", t => {')
 rep('    }, undefined, () => console.warn("texture missing for " + name));', '    }, () => console.warn("texture missing for " + name));')
 
+# no label on Cassini (Sam 12-14): hidden before the overlap pass, so it keeps no room from the moons near it
+rep("    if (!hide && placed.some(b => box[0] - m < b[2]",
+    "    if (name === \"CASSINI\") hide = true;\n    if (!hide && placed.some(b => box[0] - m < b[2]")
+
 # HUD hook: studies can add their own read-outs (and the speed reads from the shared scale, any speed the slider sets)
 rep('''  $("mday").textContent = `Mission day ${fmtInt(Math.floor((ms - LAUNCH_MS) / 86400000))} · ${SPEEDS.find(s => s[0] === state.speed)[1]}${state.playing ? "" : " · paused"}`;''',
     '''  $("mday").textContent = `Mission day ${fmtInt(Math.floor((ms - LAUNCH_MS) / 86400000))}`;

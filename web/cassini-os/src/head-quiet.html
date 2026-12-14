@@ -61,9 +61,9 @@ body.nohud #hud, body.nohud #reticle { display: none; }
 .lbl::before { content: ""; position: absolute; left: 2px; top: 8px; width: 12px; height: 1px; background: currentColor; opacity: .45; }
 .lbl small { display: none; font-size: 10.5px; color: rgba(242,238,228,.55); }
 .lbl:hover small, .lbl.focus small { display: block; }
-.lbl.cassini { color: var(--gold); }
-.lbl.cassini::before { opacity: .8; }
-.lbl.cassini small { color: rgba(226,179,94,.65); }
+/* (no label on Cassini itself, Sam 12-14: the spacecraft is the one thing always in view, and its speed is in the
+   menu bar; the dock's Cassini icon still brings the view back to it) */
+.lbl.cassini { display: none !important; }
 .lbl.focus { color: #fff; }
 .lbl.probe { color: #ffd08c; }
 #probe[hidden] { display: none; }
