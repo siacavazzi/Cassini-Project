@@ -43,14 +43,14 @@ body.idle .rlwell { border-color: transparent; box-shadow: 0 6px 30px rgba(0,0,0
 <section class="win" id="reelcard" aria-label="Body reel" hidden>
   <div class="titlebar"><span class="lights"><button class="close" aria-label="Close the body reel">×</button><button class="min" aria-label="Close the body reel">–</button><button class="zoom" aria-label="Zoom">+</button></span>Body Reel</div>
   <div class="body">
-    <div class="rlpick"><label for="rlbody">Body</label><select id="rlbody" aria-label="Body to play"><option>Loading…</option></select><button id="rlgo">▶ Play all</button></div>
+    <div class="rlpick"><label for="rlbody">Body</label><select id="rlbody" aria-label="Body to play"><option>Loading…</option></select><button id="rlgo">▶︎ Play all</button></div>
     <div class="rlwells">
       <div class="rlwell" id="rlwellN"><canvas id="rlcanvasN" width="1024" height="1024"></canvas><span class="rlhow"></span><span class="rlcam">NAC</span><span class="rltag"></span><div id="rlmsg">Pick a body and press Play all</div></div>
       <div class="rlwell" id="rlwellW"><canvas id="rlcanvasW" width="768" height="768"></canvas><span class="rlhow"></span><span class="rlcam">WAC</span><span class="rltag"></span></div>
     </div>
     <div class="rlbar">
       <input type="range" id="rlpos" min="0" max="0" step="1" value="0" aria-label="Picture in the reel">
-      <button class="btn round" id="rlplay" aria-label="Play or pause the reel">▶</button>
+      <button class="btn round" id="rlplay" aria-label="Play or pause the reel">▶︎</button>
       <label for="rlfps">Speed</label><input type="range" id="rlfps" min="2" max="24" step="1" value="8" aria-label="Pictures per second"><span id="rlfpsv">8 fps</span>
       <label class="chk"><input type="checkbox" id="rlmos" checked>Mosaic</label>
       <span id="rlcount"></span>
@@ -173,7 +173,7 @@ body.idle .rlwell { border-color: transparent; box-shadow: 0 6px 30px rgba(0,0,0
     if (e.detail.away) { for (const [j, b] of R.buf) if (b.ok === null) { b.ctl.abort(); R.buf.delete(j); } }
     else { R.due += e.detail.ms; if (R.waitSince) R.waitSince += e.detail.ms; }
   });
-  function setReelPlaying(p) { R.playing = p; $("rlplay").textContent = p ? "❚❚" : "▶"; R.due = performance.now(); R.waitSince = 0; }
+  function setReelPlaying(p) { R.playing = p; $("rlplay").textContent = p ? "❚❚" : "▶︎"; R.due = performance.now(); R.waitSince = 0; }
 
   async function playAll() {
     const target = $("rlbody").value;

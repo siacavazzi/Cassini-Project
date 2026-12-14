@@ -1,0 +1,128 @@
+<!-- The timeline under a finger, and a timeline that stays centered on Cassini (Sam, 2026-12-13).
+
+     build.py runs this script after the chrome script (next to quiet.html's); the viewer's own timeline handlers
+     reach it as window.tlTouch.
+
+     Touch (a phone, or a tablet in the desktop layout): the current moment is the line in the middle of the
+     timeline, and the timeline moves under it. A drag moves the timeline with the finger, so it goes on into the
+     sections before and after the one on screen (the old drag only moved the clock inside the section on screen);
+     a flick keeps it going and slows to a stop; a tap brings the moment tapped to the middle; two fingers pinch to
+     zoom, around the middle. While the clock plays, the timeline scrolls so Cassini stays in the middle.
+
+     Everywhere (a mouse too): a zoom (the slider, the + and - buttons, a pinch or Ctrl + wheel) keeps the current
+     moment in the middle of the timeline, and a click or a drag that moves the clock glides the timeline back so
+     the new moment is in the middle when the button comes up. Scrolling with the wheel, or dragging the strip along
+     the top edge, still looks elsewhere without moving the clock; the next zoom or click comes back to Cassini.
+     The viewer's own timeline handlers and export.html leave touch to this script (build.py). -->
+<script>
+(() => {
+  const tl = document.getElementById("tl");
+  if (!tl) return;
+  const coarse = window.matchMedia ? matchMedia("(pointer: coarse)") : { matches: false };
+  let touchSeen = false;
+  // the timeline stays centered while playing on a phone layout, or once a finger has used it
+  const centered = () => document.body.classList.contains("phone") || touchSeen || coarse.matches;
+  const ready = () => typeof state !== "undefined" && state.view && typeof catalog !== "undefined" && !!catalog;
+  const width = () => tl.clientWidth || 1;
+
+  // move the clock by px of the timeline as it is drawn now (the strip follows: the moment under the finger stays
+  // under it), then put the clock back in the middle. In pixels, so squeezed quiet stretches (quiet.html) go by as
+  // fast as they are drawn
+  function slide(px) {
+    const w = width(), x = etToX(state.et, w), before = state.et;
+    setTime(xToEt(x - px, w));
+    recenterTimeline();
+    return state.et !== before;
+  }
+
+  // a glide back to the middle (a tap, a click, a jump while centered): the view eases over about a quarter second
+  let glideId = 0, flingId = 0;
+  function stop() { cancelAnimationFrame(glideId); cancelAnimationFrame(flingId); glideId = flingId = 0; }
+  function glide() {
+    if (!ready()) return;
+    cancelAnimationFrame(glideId);
+    let last = performance.now();
+    const step = now => {
+      const w = width(), off = etToX(state.et, w) - w / 2, dt = Math.min(100, now - last); last = now;
+      if (Math.abs(off) < 0.75 || state.dragging) { recenterTimeline(); glideId = 0; return; }
+      const v0 = state.view[0];
+      const move = off * (1 - Math.exp(-dt / 70));
+      if (typeof tlWarpOn === "function" && tlWarpOn()) tlWarp.pan(move);
+      else { const span = state.view[1] - state.view[0]; state.view = [state.view[0] + move / w * span, state.view[1] + move / w * span]; clampView(); }
+      state.tlFollow = true;
+      if (state.view[0] === v0) { recenterTimeline(); glideId = 0; return; }   // at the start or end of the mission
+      glideId = requestAnimationFrame(step);
+    };
+    glideId = requestAnimationFrame(step);
+  }
+
+  // ---------- fingers on the timeline ----------
+  const pts = new Map();   // pointerId -> {x, y}
+  let drag = null;         // {x0, y0, lx, lt, v, moved, wasPlaying}
+  let pinch = null;        // {d0, span0}
+  const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+
+  function fling(v) {   // px per ms, after the finger lifts: slows to a stop in about a second
+    let last = performance.now();
+    state.dragging = true;
+    const step = now => {
+      const dt = Math.min(64, now - last); last = now;
+      v *= Math.exp(-dt / 325);
+      if (Math.abs(v) < 0.02 || !slide(v * dt)) { flingId = 0; state.dragging = false; return; }
+      flingId = requestAnimationFrame(step);
+    };
+    flingId = requestAnimationFrame(step);
+  }
+
+  document.addEventListener("pointerdown", e => {
+    if (e.target !== tl || e.pointerType !== "touch" || !ready()) return;
+    e.preventDefault();
+    touchSeen = true;
+    if (flingId) state.dragging = false;
+    stop();
+    try { tl.setPointerCapture(e.pointerId); } catch (err) {}
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 1) {
+      drag = { x0: e.clientX, y0: e.clientY, lx: e.clientX, lt: e.timeStamp, v: 0, moved: false };
+      pinch = null;
+    } else if (pts.size === 2) {
+      drag = null; state.dragging = false;
+      pinch = { d0: dist(), span0: typeof tlSpanNow === "function" ? tlSpanNow() : state.view[1] - state.view[0] };
+    }
+  }, true);
+
+  document.addEventListener("pointermove", e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pts.size === 2) { zoomTimeline(pinch.span0 * pinch.d0 / dist()); return; }
+    if (!drag) return;
+    if (!drag.moved && Math.abs(e.clientX - drag.x0) < 7) return;   // a tap can wobble a little
+    if (!drag.moved) { drag.moved = true; drag.lx = e.clientX; drag.lt = e.timeStamp; state.dragging = true; return; }
+    const dx = e.clientX - drag.lx, dt = Math.max(1, e.timeStamp - drag.lt);
+    drag.v = drag.v * 0.6 + (dx / dt) * 0.4;
+    drag.lx = e.clientX; drag.lt = e.timeStamp;
+    slide(dx);
+  }, true);
+
+  function up(e) {
+    if (!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    if (pinch) { if (!pts.size) pinch = null; return; }   // the finger left after a pinch does not drag
+    if (!drag || pts.size) return;
+    const d = drag; drag = null;
+    if (e.type === "pointercancel") { state.dragging = false; return; }
+    if (!d.moved) {   // a tap: that moment, brought to the middle
+      const r = tl.getBoundingClientRect();
+      setTime(xToEt(e.clientX - r.left, r.width));
+      state.dragging = false; glide(); return;
+    }
+    state.dragging = false;
+    const still = e.timeStamp - d.lt > 80;   // held still before lifting: no flick
+    if (!still && Math.abs(d.v) > 0.3) fling(Math.max(-8, Math.min(8, d.v)));
+  }
+  document.addEventListener("pointerup", up, true);
+  document.addEventListener("pointercancel", up, true);
+
+  window.tlTouch = { centered, glide, stop };
+})();
+</script>

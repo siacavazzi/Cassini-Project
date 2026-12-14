@@ -1544,18 +1544,28 @@ True color sets (RED, GRN and BL1, BL2 or VIO): the fitted filter-to-sRGB matrix
 (color_matrices.json), which turns what the three filters saw into the color an eye would see; a gray body
 stays gray. None for other sets, and for a NAC set with VIO (no fit).
 """
-RED_STANDINS = ("HAL",)   # natural_mix: on the wide-angle camera, a narrow band inside RED's passband (H-alpha, 656 nm)
-#                          stands in for RED in a set that has no RED, so a HAL / GRN / BL1 set of a sunlit body is true
-#                          color: the 1999 Moon flyby's (W1313634468_1) was balanced as false color, which drew the gray
-#                          Moon exactly gray. Not on the narrow-angle camera, whose HAL / GRN / BL1 sets are night-side
-#                          lightning and emission searches (146SA NALGTNG001, C24JU 1X2NITE022): emission, not a colour
+RED_STANDINS = {"W": ("HAL",), "N": ("CB1",)}
+# natural_mix: a band inside RED's passband stands in for RED in a set that has no RED, so the set of a sunlit body is
+# true color. On the wide-angle camera HAL (H-alpha, 656 nm): the 1999 Moon flyby's HAL / GRN / BL1 set
+# (W1313634468_1) was balanced as false color, which drew the gray Moon exactly gray. Not HAL on the narrow-angle
+# camera, whose HAL / GRN / BL1 sets are night-side lightning and emission searches (146SA NALGTNG001, C24JU
+# 1X2NITE022): emission, not a colour. On the narrow-angle camera CB1 (619 nm, the continuum either side of methane's
+# 619 nm band: 603 and 635 nm), the red of its CB1 / GRN / BL1 sets of Jupiter (2000 approach, 377 sets) and Saturn
+# (2004 approach, 611 sets; 1,114 in all): balanced as false color their green came out as bright as their red, a
+# lime-cream Jupiter beside the WAC's natural RED / GRN / BL1 set of the same hour (approach movies, 2026-12-11).
+# Taken as RED as it is (no gain: a body's I/F at 603-635 nm is its I/F in RED's passband to within the bodies'
+# own colour slope there), as HAL is. Only beside BL1: the NAC's CB1 / GRN / BL2 sets (723, Saturn 2004-2017, many of
+# them polarizer sequences) drew pink-salmon through the BL2 matrix, further from the WAC's set of the same hour than
+# their false-color balance (Fable blind, 2026-12-12: today's balance better in 6 of 7), so they keep it, in colour.
 
 
 def natural_mix(camera, bands):
     global _matrices
     wac = not (camera.startswith("N") or camera == "ISSNA")
-    if len(bands) != 3 or (bands[0] != "RED" and not (wac and bands[0] in RED_STANDINS)) or bands[1] != "GRN" \
+    if len(bands) != 3 or (bands[0] != "RED" and bands[0] not in RED_STANDINS["W" if wac else "N"]) or bands[1] != "GRN" \
             or bands[2] not in ("BL1", "BL2", "VIO"):
+        return None
+    if not wac and bands[0] == "CB1" and bands[2] != "BL1":   # CB1 stands in beside BL1 only (above)
         return None
     if _matrices is None:
         with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "color_matrices.json")) as f:
@@ -2231,9 +2241,11 @@ dim parts keep the color the camera measured and only get darker.
 labels, images, iofs = as load_channels; floor = how much of the picture's floor black to take (0 to 1, saturated_floor); glow = how much of its glow black (0 to 1, saturated_glow)
 off_disk = for a color set, a function of its channels' I/F giving where its sky is off its body's disk (a mask, or None),
 asked only when _sky finds under a tenth of the frame is sky (color_image.dim_off_disk)
+not_white = optional function of the picture's shape giving where its white is not taken from (a mask, or None):
+another body smaller than the one the frame shows (color_image.neighbour_disks)
 returns (channels, margin, the channel mix (color_mix) or None), or None when a frame can't be calibrated or there is nothing to draw
 """
-def load_linear(labels, images=None, iofs=None, floor=1.0, glow=1.0, off_disk=None, deep=None):
+def load_linear(labels, images=None, iofs=None, floor=1.0, glow=1.0, off_disk=None, deep=None, not_white=None):
     if images is None:
         images = [lbl.resize_image() for lbl in labels]
     iofs = _calibrated(labels, images, iofs, deep)
@@ -2249,7 +2261,8 @@ def load_linear(labels, images=None, iofs=None, floor=1.0, glow=1.0, off_disk=No
         if disk_sky is not None and disk_sky.mean() > share:
             sky = disk_sky
     levels, margin, white, measured = _balanced_scale(iofs, share, sky=sky, floor=floor, glow=glow,
-                                                      summing=[summing_of(lbl.get_info()) for lbl in labels])
+                                                      summing=[summing_of(lbl.get_info()) for lbl in labels],
+                                                      not_white=None if not_white is None else not_white(iofs[0].shape[:2]))
     if white > 0 and all(overexposed(lbl.get_info()) for lbl in labels):
         # frames the planners exposed past full well on purpose: white from what the camera did not saturate
         white = unsaturated_white(iofs, levels, margin, white,
@@ -2860,7 +2873,8 @@ def noise_floor(skies, sky_percentile=98):
     return max(float(np.percentile(v, sky_percentile) - np.median(v)) for v in skies if v.size) if skies else 0.0
 
 
-def _balanced_scale(iofs, sky_fraction=0.1, sky_percentile=98, sky=None, floor=True, glow=1.0, summing=None):
+def _balanced_scale(iofs, sky_fraction=0.1, sky_percentile=98, sky=None, floor=True, glow=1.0, summing=None,
+                    not_white=None):
     sky = _sky(iofs) if sky is None else sky
     measured = bool(sky.mean() > sky_fraction)
     levels, margin = [0.0] * len(iofs), 0.0
@@ -2878,6 +2892,14 @@ def _balanced_scale(iofs, sky_fraction=0.1, sky_percentile=98, sky=None, floor=T
     lit = ~sky if measured else np.ones(sky.shape, dtype=bool)
     if lit.sum() < 100:
         lit = np.ones(sky.shape, dtype=bool)
+    # ... and not on a smaller body beside the one the frame shows (not_white): a bright icy moon by Titan set the
+    # white, and Titan, a fifth as bright, was drawn a third darker than in the sets either side, an olive Titan
+    # flickering through its movie (139TI SFAD002 with Tethys, N1666108421_1). The moon is still drawn: the shoulder
+    # rolls it off towards white as it does any highlight
+    away = None
+    if not_white is not None and not_white.shape == lit.shape and (lit & ~not_white).sum() >= 100:
+        lit = lit & ~not_white
+        away = ~not_white
     blurred = [cv2.medianBlur(iof - np.float32(black), 3) for iof, black in zip(iofs, blacks)]
     white = max(float(np.percentile(b[lit], WHITE_PCT)) for b in blurred)
     # (the brightest pixel after a 3x3 median at the camera's own pixel size, _despeckled: on a summed frame one of its
@@ -2887,9 +2909,11 @@ def _balanced_scale(iofs, sky_fraction=0.1, sky_percentile=98, sky=None, floor=T
     # few pixels are all there is to show and taken off they lift its noise into a gray veil; between, a blend on a log
     # scale, as the glow black's)
     summing = summing or [1] * len(iofs)
-    brightest = max(float(b.max()) for b in blurred)
+    # (off the neighbour bodies too: the moon's own brightest pixel held the white up as well)
+    brightest = max(float(b.max() if away is None else b[away].max()) for b in blurred)
     if max(summing) > 1:
-        native = max(float(_despeckled(iof - np.float32(black), s).max()) for iof, black, s in zip(iofs, blacks, summing))
+        native = max(float(_despeckled(iof - np.float32(black), s).max() if away is None else
+                           _despeckled(iof - np.float32(black), s)[away].max()) for iof, black, s in zip(iofs, blacks, summing))
         sunlit = _sunlit(iofs)
         brightest = native * sunlit + brightest * (1 - sunlit) if native < brightest else brightest
     white = max(white, brightest / MAX_STRETCH)

@@ -10,7 +10,9 @@
   a white band) is held; a frame saturated over half its lit part is over-exposed (011RI IMPACT003's clear frame); a
   pass's first frame held shows the first whole frame after it (010SA EUVFUV003, 011RI IMPACT003 opened white)
 - a small body's frame lit all over by stray light (no dark sky) takes its own black from everything off the disk
-  (tile_scale's disk), so the veil goes (Pallene 139PL, Hati 182OT, Kiviuq 112OT); a frame with dark sky, a plume
+  (tile_scale's disk), so the veil goes (Hati 182OT, Kiviuq 112OT); not a frame Saturn fills behind the moon, as
+  bright as a sunlit surface (Pallene 139PL's 0.2 I/F was Saturn's clouds, drawn black: test_blank_movie_frames.py,
+  so the veil here is faint stray light, 2e-3 I/F at most); a frame with dark sky, a plume
   movie's Enceladus (64 px) and a pass without a small body keep the rule they had; Earth from Saturn is one (fix
   plan PR 10: 195RI's stray-light veil drew gray, yellow and cyan frames with line bands); a moon of Saturn under a
   pixel is not (Daphnis 115RI: its A ring went under the veil's black)
@@ -160,7 +162,7 @@ rng = np.random.default_rng(3)
 
 
 def veiled(level, x=340.0, y=-100.0):
-    """A Pallene frame: stray light all over (no dark sky), a 10 px moon, a few stars."""
+    """A small moon's frame: faint stray light all over (no dark sky), a 10 px moon, a few stars."""
     iof = level * (1 + 0.1 * np.linspace(0, 1, 1024)[None, :]) + rng.normal(0, 0.004 * level, (1024, 1024))
     iof = iof.astype(np.float32)
     cy, cx = int(511.5 - y), int(511.5 - x)
@@ -169,20 +171,20 @@ def veiled(level, x=340.0, y=-100.0):
     return iof
 
 
-pal = {"blacks": {"CL1/CL2": 0.12}, "white": 0.11, "gamma": 3.0}
+pal = {"blacks": {"CL1/CL2": 0.0012}, "white": 0.0011, "gamma": 3.0}
 disk = (340.0, -100.0, 10.0)
 before = om.tile_scale(pal, "CL1/CL2", True)
 # no sky_tops: the pass's black, as before (a frame lit all over by a glow aside: test_movie_glow_sky.py)
-assert "black_of" not in before or before["black_of"](veiled(0.2)) is None
+assert "black_of" not in before or before["black_of"](veiled(0.002)) is None
 black_of = om.tile_scale(pal, "CL1/CL2", True, disk=disk)["black_of"]
-for level in (0.2, 0.15):
+for level in (0.002, 0.0015):
     iof = veiled(level)
     got = black_of(iof)
     q = iof[::4, ::4]
     off = ~om._disk_mask(q.shape, iof.shape, *disk)
     assert got is not None and np.mean(q[off] > got["black"]) < 0.06, (level, got)      # the veil under black
     assert got["black"] < 3 * level                                                     # the moon over it
-assert black_of(veiled(0.07)) is None                               # never lowered: a dim frame keeps the pass's
+assert black_of(veiled(0.0007)) is None                               # never lowered: a dim frame keeps the pass's
 # a frame with dark sky keeps the old rule (no fallback needed)
 dark = np.full((1024, 1024), 0.001, np.float32) + rng.normal(0, 0.0002, (1024, 1024)).astype(np.float32)
 dark[400:600, 400:600] = 0.5        # a body bright enough for the sky test to find the dark sky
@@ -190,7 +192,7 @@ kept = om.tile_scale({**pal, "blacks": {"CL1/CL2": 0.0}, "sky_tops": {"CL1/CL2":
 also = om.tile_scale({**pal, "blacks": {"CL1/CL2": 0.0}, "sky_tops": {"CL1/CL2": 0.0005}}, "CL1/CL2", True, disk=disk)["black_of"](dark)
 assert kept == also, (kept, also)
 # without a small body (the plume movie's Enceladus) a veiled frame keeps the pass's black, as before
-assert om.tile_scale({**pal, "sky_tops": {"CL1/CL2": 0.001}}, "CL1/CL2", True)["black_of"](veiled(0.2)) is None
+assert om.tile_scale({**pal, "sky_tops": {"CL1/CL2": 0.00001}}, "CL1/CL2", True)["black_of"](veiled(0.002)) is None
 # a speck under a pixel (Earth from Saturn) whose veil fades to a dark corner: the dark corner is not its sky, the
 # veil goes under black all the same (195RI N1752968916_1, N1752969019_1)
 spk = (0.0, 0.0, 0.7)
