@@ -75,7 +75,7 @@ body.phone .camwin:not(.full) .well:not(.has-frame, .kept) .idlecard { padding: 
 body.phone .camwin:not(.full) .well:not(.has-frame, .kept) :is(.idlek, .idlewhen) { display: none; }
 body.phone .camwin:not(.full) .well:not(.has-frame, .kept) .idlewhat { font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
 body.phone .camwin:not(.full) .well:not(.has-frame, .kept) .idlego { padding: 7px 10px; gap: 0; font-size: 0; }   /* the arrow alone: the name of what comes next keeps the room */
-body.phone .camwin .well::after { position: absolute; left: 5px; top: 4px; font: 9px/1 var(--hudf); letter-spacing: .08em; color: rgba(232,236,242,.6); text-shadow: 0 0 3px #000; }
+body.phone .camwin .well::after { position: absolute; left: 6px; top: 5px; font: 500 10.5px/1 var(--ui); color: rgba(232,236,242,.7); text-shadow: 0 0 3px #000; }
 body.phone #imgcard .well::after { content: "NAC"; }
 body.phone #wacard .well::after { content: "WAC"; }
 body.phone .camwin .kindtag { top: 4px; }
@@ -94,8 +94,8 @@ body.phone:not(.phone-land) .camwin.ph-solo:not(.full) { left: calc((100vw - var
 body.phone:not(.phone-land) .camwin.ph-big:not(.full) { left: var(--side) !important; width: var(--phb) !important; }
 body.phone:not(.phone-land) .camwin.ph-small:not(.full) { left: calc(var(--side) + var(--phb) + var(--gap)) !important; width: var(--phm) !important; }
 body.phone:not(.phone-land) .camwin.ph-fold:not(.full) { left: calc(var(--side) + var(--phb) + var(--gap)) !important; width: var(--phm) !important; opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; transition: left .45s, width .45s, opacity .3s ease, visibility 0s .3s; }   /* !important: the idle screen (body.idle) keeps windows with a picture visible */
-body.phone:not(.phone-land) #imgcard .well::after { content: "Narrow camera"; text-transform: uppercase; }
-body.phone:not(.phone-land) #wacard .well::after { content: "Wide camera"; text-transform: uppercase; }
+body.phone:not(.phone-land) #imgcard .well::after { content: "Narrow camera"; }
+body.phone:not(.phone-land) #wacard .well::after { content: "Wide camera"; }
 body.phone:not(.phone-land) #imgcard.ph-small .well::after { content: "Narrow"; }
 body.phone:not(.phone-land) #wacard.ph-small .well::after { content: "Wide"; }
 body.phone:not(.phone-land) .camwin .kindtag { left: 96px; }
@@ -112,7 +112,7 @@ body.phone:not(.phone-land) :is(#phnote, #phpill, #phcap)[hidden] { opacity: 0; 
 #phnote > div { flex: 1; min-width: 0; }
 #phnote small { display: block; font-size: 11px; color: var(--q-dim, rgba(232,236,242,.62)); }
 #phnote b { display: block; font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#phnote button { flex: none; height: 36px; padding: 0 13px; border: 0; border-radius: 10px; background: var(--q-accent, #8ab6ff); color: #0b1220; font: 600 13.5px var(--ui, sans-serif); white-space: nowrap; }
+#phnote button { flex: none; height: 36px; padding: 0 13px; border: 0; border-radius: 10px; background: var(--q-accent, #e2b35e); color: #0b1220; font: 600 13.5px var(--ui, sans-serif); white-space: nowrap; }
 #phpill { left: calc((100vw - var(--ph1)) / 2); top: calc(var(--menu) + 2 * var(--gap) + var(--ph1)); max-width: calc(100vw - (100vw - var(--ph1)) / 2 - var(--sider)); padding: 5px 11px; border-radius: 999px; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #phcap { left: calc(var(--side) + var(--phb) + var(--gap)); width: var(--phm); top: calc(var(--menu) + 2 * var(--gap) + var(--phm)); height: calc(var(--phb) - var(--phm) - var(--gap)); border-radius: 12px; padding: 8px 9px; flex-direction: column; gap: 2px; font-size: 11.5px; color: var(--q-dim, rgba(232,236,242,.7)); overflow: hidden; }
 #phcap b { color: #fff; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
@@ -175,7 +175,7 @@ body.phone #dock > .titlebar { height: 16px; font-size: 0; color: transparent; }
 body.phone #dock > .titlebar .lights { display: none; }
 body.phone #phgrab { all: unset; display: block; position: absolute; left: 0; right: 0; top: 0; height: 22px; cursor: pointer; z-index: 2; }
 body.phone #phgrab::before { content: ""; position: absolute; left: 50%; top: 6px; width: 38px; height: 5px; margin-left: -19px; border-radius: 3px; background: rgba(255,255,255,.34); }
-body.phone #phgrab:focus-visible::before { background: var(--q-accent, #8ab6ff); }
+body.phone #phgrab:focus-visible::before { background: var(--q-accent, #e2b35e); }
 body.phone #dock:not(.phmore) .lcdhead { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "tr clock speed"; align-items: center; column-gap: 10px; }
 body.phone #dock:not(.phmore) .transport > :not(#play, #phmom) { display: none !important; }
 body.phone #dock:not(.phmore) .transport { gap: 6px; }
@@ -208,7 +208,7 @@ body.phone .lcdhead .speedtool, body.phone #dock:not(.phmore) .speedtool { heigh
 body.phone .speedtool::before { content: ""; flex: none; width: 15px; height: 15px; background: currentColor; opacity: .75;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M2.6 12a6 6 0 1 1 10.8 0'/%3E%3Cpath d='M8 10l3.2-3.6'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M2.6 12a6 6 0 1 1 10.8 0'/%3E%3Cpath d='M8 10l3.2-3.6'/%3E%3C/svg%3E") center / contain no-repeat; }
-body.phone .speedtool[aria-expanded="true"] { background: rgba(138,182,255,.2); border-color: rgba(138,182,255,.55); }
+body.phone .speedtool[aria-expanded="true"] { background: rgba(226,179,94,.2); border-color: rgba(226,179,94,.55); }
 body.phone #dock.phmore .lcdhead { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "clock speed" "tr tools"; align-items: center; }
 body.phone #dock.phmore .clockbox { text-align: left; }
 #phspeed { display: none; }
@@ -232,7 +232,7 @@ body.phone.phone-land #phspeed:not([hidden]) { left: calc(var(--side) + var(--co
 #phspeed .phsp-dots button.on::before { background: #e3e7ee; }
 #phspeed .phsp-dots button.nopic::before { background: rgba(255,255,255,.08); }
 #phspeed .phsp-dots button.nopic.on::before { background: rgba(227,231,238,.5); }
-#phspeed.movie .phsp-dots button.on::before { background: var(--q-accent, #8ab6ff); }
+#phspeed.movie .phsp-dots button.on::before { background: var(--q-accent, #e2b35e); }
 #phspeed .phsp-x { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.1); }
 #phspeed .phsp-x svg { width: 14px; height: 14px; }
 #phspeed .phsp-note { grid-column: 1 / -1; text-align: center; font-size: 10.5px; color: var(--q-dim, rgba(232,236,242,.62)); margin-top: -2px; }

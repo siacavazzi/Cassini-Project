@@ -11,20 +11,20 @@
 #hlcard.zoomed { width: clamp(460px, 76vw, 1180px); max-height: calc(100% - 60px); }
 #hlcard[style*="left"] { transform: none; }
 #hlcard .hlhead { flex: none; display: flex; gap: 10px; align-items: center; padding: 4px 10px 8px; font-size: 11px; color: var(--q-dim, #888); }
-#hlplay { font: inherit; padding: 4px 12px; border-radius: 4px; border: 1px solid var(--q-line, #555); background: rgba(138,182,255,.18); color: var(--q-text, #ddd); cursor: pointer; white-space: nowrap; }
-#hlplay:hover { background: rgba(138,182,255,.3); }
-#hlnow { margin-left: auto; text-align: right; font: 10.5px/1.3 var(--hudf, monospace); font-variant-numeric: tabular-nums; }
+#hlplay { font: inherit; padding: 4px 12px; border-radius: 4px; border: 1px solid var(--q-line, #555); background: rgba(226,179,94,.18); color: var(--q-text, #ddd); cursor: pointer; white-space: nowrap; }
+#hlplay:hover { background: rgba(226,179,94,.3); }
+#hlnow { margin-left: auto; text-align: right; font: 10.5px/1.3 var(--ui); font-variant-numeric: tabular-nums; }
 #hllist { flex: 1 1 auto; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 0 8px 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
 #hllist li button { all: unset; box-sizing: border-box; width: 100%; height: 100%; display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 4px 9px; padding: 6px; border: 1px solid transparent; border-radius: 5px; cursor: pointer; }
 #hllist li button:hover, #hllist li button:focus-visible { background: rgba(255,255,255,.06); border-color: var(--q-line, #555); }
-#hllist li.on button { background: rgba(138,182,255,.14); border-color: rgba(138,182,255,.55); }
+#hllist li.on button { background: rgba(226,179,94,.14); border-color: rgba(226,179,94,.55); }
 .hlthumb { grid-row: 1 / span 3; width: 76px; height: 76px; border-radius: 3px; background: #000; overflow: hidden; position: relative; }
 .hlthumb img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .2s ease; }
 .hlthumb img.ok { opacity: 1; }
-.hlthumb b { position: absolute; left: 4px; top: 3px; font: 600 10px/1 var(--hudf, monospace); color: rgba(232,236,242,.85); text-shadow: 0 0 3px #000, 0 0 6px #000; }
-.hlthumb i { position: absolute; inset: auto 0 0 0; height: 2px; background: var(--q-accent, #8ab6ff); transform-origin: left; transform: scaleX(var(--p, 0)); }
+.hlthumb b { position: absolute; left: 4px; top: 3px; font: 600 10.5px/1 var(--ui); color: rgba(232,236,242,.85); text-shadow: 0 0 3px #000, 0 0 6px #000; }
+.hlthumb i { position: absolute; inset: auto 0 0 0; height: 2px; background: var(--q-accent, #e2b35e); transform-origin: left; transform: scaleX(var(--p, 0)); }
 .hlt { font-size: 12px; color: var(--q-text, #ddd); line-height: 1.25; }
-.hlm { font: 10px/1.3 var(--hudf, monospace); color: var(--q-dim, #888); }
+.hlm { font: 10.5px/1.3 var(--ui); color: var(--q-dim, #888); }
 .hlw { font-size: 10.5px; line-height: 1.3; color: var(--q-dim, #999); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 #hlmenu li button.on::before { content: "▶︎"; font-size: 8px; }
 /* what is playing, under the menu bar while a highlight plays and the window is put away (desktop; a phone has its own layout) */
@@ -32,10 +32,10 @@
   display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 12px; border-radius: 14px; border: 1px solid var(--q-line, #555);
   background: rgba(14,15,18,.72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font: 12px/1.4 var(--ui); color: var(--q-text, #ddd); white-space: nowrap; transition: opacity .7s ease; }
 #hlbar[hidden] { display: none; }
-#hlbar .hbk { font: 10px/1 var(--hudf, monospace); color: var(--q-dim, #888); letter-spacing: .06em; text-transform: uppercase; }
+#hlbar .hbk { font: 11px/1 var(--ui); color: var(--q-dim, #888); }
 #hlbar .hbt { font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
 #hlbar button { all: unset; padding: 2px 9px; border-radius: 10px; border: 1px solid var(--q-line, #555); color: var(--q-dim, #aaa); font-size: 11px; cursor: default; }
-#hlbar button:hover { color: #fff; border-color: var(--q-accent, #8ab6ff); background: rgba(138,182,255,.12); }
+#hlbar button:hover { color: #fff; border-color: var(--q-accent, #e2b35e); background: rgba(226,179,94,.12); }
 body.idle #hlbar { opacity: .75; } body.idle #hlbar button { opacity: 0; pointer-events: none; }
 body.phone #hlbar, body.hasfull #hlbar { display: none; }
 @media (max-width: 600px) {
@@ -70,12 +70,11 @@ body.phone .hlt { font-size: 15px; } body.phone .hlm { font-size: 10.5px; } body
   // one: a single highlight was picked from the list, and the reel stops after it instead of moving on
   const H = { list: [], i: -1, auto: false, one: false, tucked: [], left: Infinity, jumping: false };
   // lengths past two days read as days ("34 days", not "826 h 9 min")
-  const fmtLen = sec => sec >= 48 * 3600 ? `${Math.round(sec / 86400)} days` : fmtSpan(sec);
   const fmtDate = s => { const d = new Date(s + "Z"); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
   function meta(e) {
-    if (e.kind === "milestone") return `Probe camera (ESA/NASA/JPL/UA) · ${fmtLen(e.end_et - e.et)}`;
-    const cams = Object.keys(e.cams).map(c => c === "N" ? "NAC" : "WAC").join(" + ");
-    return `${fmtInt(e.frames)} pictures · ${cams}${e.rgb_sets ? " · color" : ""} · ${fmtLen(e.end_et - e.et)}`;
+    if (e.kind === "milestone") return "Probe camera (ESA/NASA/JPL/UA)";
+    // (date and picture count only; the cameras, color and length were a dotted chain nobody reads, 12-14)
+    return `${fmtInt(e.frames)} pictures`;
   }
 
   // ---- thumbnails: one small picture each, made by the frame server through the pipeline (/frames/thumb.webp: the
@@ -120,7 +119,7 @@ body.phone .hlt { font-size: 15px; } body.phone .hlm { font-size: 10.5px; } body
     // the line under the menu bar: while a highlight plays and its window is out of the way
     const bar = $("hlbar"), on = !!e && (H.auto || H.one);
     bar.hidden = !on || !card.hidden;
-    if (on) { bar.querySelector(".hbk").textContent = `Highlight ${H.i + 1} of ${H.list.length}`; bar.querySelector(".hbt").textContent = e.label; }
+    if (on) { bar.querySelector(".hbk").textContent = `${H.i + 1} of ${H.list.length}`; bar.querySelector(".hbt").textContent = e.label; }
   }
   function untuck() { H.tucked.forEach(w => { if (w.hidden) window.cassiniWM.restore(w); }); H.tucked = []; }
   // auto: Play all, moving on through the list; one: only this highlight (picked from the list or the menu)
