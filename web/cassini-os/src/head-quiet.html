@@ -414,6 +414,8 @@ body.idle .win.full .orbitcorner { opacity: .55; }
    The card stays in the hidden message after a picture goes up, so the strip shape holds only without one: with
    it, a frame that came in after a quiet spell sat squashed in a wide 58px strip that resizing could not undo */
 .well:not(.has-frame):has(.idlecard), .camwin.zoomed .well:not(.has-frame):has(.idlecard) { aspect-ratio: auto; height: 58px; }
+/* (Sam 12-14, question every element: with no picture up there is nothing to switch between Raw and Full) */
+.camwin:has(.well:not(.has-frame) .idlecard) .levels { display: none; }
 .well:not(.has-frame) .wellmsg:has(.idlecard) { position: absolute; inset: 0; }
 .idlecard { position: absolute; inset: 0; display: flex; align-items: center; gap: 10px; padding: 0 10px; text-transform: none; letter-spacing: normal; text-align: left; font: 11px/1.3 var(--ui); color: var(--q-dim); }
 .idletext { flex: 1; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 1px 7px; }
@@ -2944,7 +2946,7 @@ function targetLabel(k) {
       const nt = nk !== undefined ? catalog.target[nk] : null;
       card0.querySelector(".idlewhat").textContent = nk !== undefined ? titleCase(nt || "Unknown") : "None in the months loaded";
       const d = nk !== undefined && new Date(etToMs(catalog.et[nk]));
-      card0.querySelector(".idlewhen").textContent = d ? `in ${fmtDur(catalog.et[nk] - state.et)} · ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")} UTC` : "";
+      card0.querySelector(".idlewhen").textContent = d ? `in ${fmtDur(catalog.et[nk] - state.et)}` : "";
       card0.querySelector(".idlego").hidden = nk === undefined;
     }
     well.addEventListener("click", e => {
@@ -4258,7 +4260,8 @@ function targetLabel(k) {
       // still; after a jump to another frame, an old one is idle as at any time, never brought up)
       const keep = lastK >= 0 && k === lastK && well.classList.contains("has-frame") && window.cassiniPin && cassiniPin.pinned();
       if (k < 0 || (!holdUp && !keep && state.et - catalog.et[k] > stale * 3600)) {
-        field("status").textContent = k < 0 ? "Camera" : `Last frame ${fmtDur(state.et - catalog.et[k])} ago`;
+        // (an idle window already says what comes next; how long ago the last one was goes to the light's tooltip; 12-14)
+        field("status").textContent = ""; { const led = card.querySelector(".capstat"); if (led) led.title = k < 0 ? "" : `Last frame ${fmtDur(state.et - catalog.et[k])} ago`; }
         strip(null); filmstrip(-1);
         if (lastK !== -1) {
           lastK = -1; want = null; shownKey = null; shown = null; well.classList.remove("inpass");
@@ -4643,6 +4646,7 @@ function targetLabel(k) {
     if (slowedTo && state.playing && !state.dragging && !movie) $("mday").textContent += ` · imaging burst, slowed to ${fmtRate(slowedTo)}`;
     if (paced < 1 && state.playing && !state.dragging && !movie) $("mday").textContent += ` · catching up on pictures, ${Math.round(paced * 100)}% speed`;
     if (tooFast()) $("mday").textContent += ` · no pictures above ${cassiniSpeed.label(picturesCap())}`;
+    { const md = $("mday"); if (md.textContent.startsWith(" · ")) md.textContent = md.textContent.slice(3); }
     prep();
     for (const f of feeds) { f(); f.retier(); }
   };

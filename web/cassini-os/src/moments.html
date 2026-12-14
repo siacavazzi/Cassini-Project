@@ -285,7 +285,6 @@ body.phone #mbar .mrow.mlenrow { grid-template-columns: 54px minmax(0, 1fr) 48px
     const pot = cands ? all().filter(x => x.potential).length : 0;
     foot.textContent = (name ? `${fmtInt(n)} moment${n === 1 ? "" : "s"} of ${titleCase(name)}`
       : n === picks.length && !V.movies && !V.potential ? `${fmtInt(n)} moments` : `${fmtInt(n)} shown`)
-      + (window.cassiniSlice && cassiniSlice.spans ? ` · ${cassiniSlice.label} only` : "")
       + (V.movies || V.potential ? ` · ${fmtInt(pot)} potential in all` : "");
     foot.title = "Potential moments: movies, finds and transits nobody has picked yet (Potential movies, and the switch above)";
   }

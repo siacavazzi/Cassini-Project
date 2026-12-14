@@ -657,7 +657,7 @@ rep("    if (!hide && placed.some(b => box[0] - m < b[2]",
 
 # HUD hook: studies can add their own read-outs (and the speed reads from the shared scale, any speed the slider sets)
 rep('''  $("mday").textContent = `Mission day ${fmtInt(Math.floor((ms - LAUNCH_MS) / 86400000))} · ${SPEEDS.find(s => s[0] === state.speed)[1]}${state.playing ? "" : " · paused"}`;''',
-    '''  $("mday").textContent = `Mission day ${fmtInt(Math.floor((ms - LAUNCH_MS) / 86400000))}`;
+    '''  $("mday").textContent = "";   // (Sam 12-14: "Mission day N" cut; the line keeps only the slow-down notes)
   if (window.studyHud) window.studyHud(ms);''')
 rep('''<span class="sc" title="Photo score">''', '''<span class="sc" title="Photo score" style="--s:${Math.round(e.photo_score)}">''')
 rep('''    list.appendChild(li);
