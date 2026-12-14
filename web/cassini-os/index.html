@@ -10485,6 +10485,12 @@ function targetLabel(k) {
   };
   const fmtRate = s => s < 60 ? `${Math.round(s)} s/s` : s < 3600 ? `${+(s / 60).toFixed(1)} min/s` : `${+(s / 3600).toFixed(1)} h/s`;
 
+  // (12-14: "Mission day N" is gone, so the notes other parts add to the line under the clock (movie mode, the quiet
+  // stretch skip, the slow-downs) would start with " · ": strip it after every wrapper, the ones scripts add later too)
+  addEventListener("DOMContentLoaded", () => {
+    const all = window.studyHud;
+    window.studyHud = ms => { all(ms); const md = $("mday"); if (md && md.textContent.startsWith(" · ")) md.textContent = md.textContent.slice(3); };
+  });
   const frameHud = window.studyHud;
   window.studyHud = ms => {
     frameHud(ms);
@@ -10492,7 +10498,6 @@ function targetLabel(k) {
     if (slowedTo && state.playing && !state.dragging && !movie) $("mday").textContent += ` · imaging burst, slowed to ${fmtRate(slowedTo)}`;
     if (paced < 1 && state.playing && !state.dragging && !movie) $("mday").textContent += ` · catching up on pictures, ${Math.round(paced * 100)}% speed`;
     if (tooFast()) $("mday").textContent += ` · no pictures above ${cassiniSpeed.label(picturesCap())}`;
-    { const md = $("mday"); if (md.textContent.startsWith(" · ")) md.textContent = md.textContent.slice(3); }
     prep();
     for (const f of feeds) { f(); f.retier(); }
   };
@@ -18572,7 +18577,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"c8b67ee2ed1c";
+  const BUILD = /*BUILD*/"ccd8e34d7a63";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {

@@ -4642,6 +4642,12 @@ function targetLabel(k) {
   };
   const fmtRate = s => s < 60 ? `${Math.round(s)} s/s` : s < 3600 ? `${+(s / 60).toFixed(1)} min/s` : `${+(s / 3600).toFixed(1)} h/s`;
 
+  // (12-14: "Mission day N" is gone, so the notes other parts add to the line under the clock (movie mode, the quiet
+  // stretch skip, the slow-downs) would start with " · ": strip it after every wrapper, the ones scripts add later too)
+  addEventListener("DOMContentLoaded", () => {
+    const all = window.studyHud;
+    window.studyHud = ms => { all(ms); const md = $("mday"); if (md && md.textContent.startsWith(" · ")) md.textContent = md.textContent.slice(3); };
+  });
   const frameHud = window.studyHud;
   window.studyHud = ms => {
     frameHud(ms);
@@ -4649,7 +4655,6 @@ function targetLabel(k) {
     if (slowedTo && state.playing && !state.dragging && !movie) $("mday").textContent += ` · imaging burst, slowed to ${fmtRate(slowedTo)}`;
     if (paced < 1 && state.playing && !state.dragging && !movie) $("mday").textContent += ` · catching up on pictures, ${Math.round(paced * 100)}% speed`;
     if (tooFast()) $("mday").textContent += ` · no pictures above ${cassiniSpeed.label(picturesCap())}`;
-    { const md = $("mday"); if (md.textContent.startsWith(" · ")) md.textContent = md.textContent.slice(3); }
     prep();
     for (const f of feeds) { f(); f.retier(); }
   };
