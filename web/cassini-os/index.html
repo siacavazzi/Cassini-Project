@@ -3308,9 +3308,10 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
   // (Huygens, Saturn arrival, the Grand Finale): those are for visitors who go to them (Sam, 2026-11-01).
   // (Sam, 2026-12-07: twelve moments, each busy and recognisable in its first minute on the finished cache; the choice page
   // with every candidate's first minute is docs/landing-moments/shots-1206.) Every
-  // moment opens in the normal layout: no window is put in full view for the visitor (Sam, 2026-12-13: the mosaic moments
-  // opening the wide-angle window in full view read as the page opening something by itself). movie: the moment plays in
-  // movie mode. landing-caption.html names the moment on screen.
+  // moment opens in the normal layout: no window is put in full view for the visitor and none opens in movie mode (Sam,
+  // 2026-12-13 and 12-17: the mosaic moments opening the wide-angle window in full view, and the hexagon opening in movie
+  // mode, read as the page opening things by itself). A moment may still carry movie: true (the address gets movie=1),
+  // but none does. landing-caption.html names the moment on screen.
   const LANDINGS = window.cassiniLandings = [
     { t: "2006-09-15T14:28:00", speed: 600, label: "In Saturn's Shadow" },
     { t: "2013-07-19T22:23:19", speed: 600, label: "The Day the Earth Smiled" },
@@ -3322,7 +3323,7 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
     { t: "2015-04-11T16:08:17", speed: 120, label: "Tethys up close" },
     { t: "2007-09-10T22:40:48", speed: 120, label: "Iapetus, the two-faced moon" },
     { t: "2009-07-18T01:11:37", speed: 600, label: "Titan's shadow on Saturn" },
-    { t: "2013-06-13T13:04:11", speed: 60, label: "Saturn's hexagon", movie: true },
+    { t: "2013-06-13T13:04:11", speed: 60, label: "Saturn's hexagon" },
     { t: "2017-04-26T07:48:14", speed: 60, label: "The first dive inside the rings" }
   ];
   const OLD_STARTS = [["2005-01-14T09:30:00", "Huygens lands"], ["2004-07-01T00:00:00", "Saturn arrival"]];
@@ -18550,7 +18551,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"36f95dc8915f";
+  const BUILD = /*BUILD*/"73fee2351d66";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {

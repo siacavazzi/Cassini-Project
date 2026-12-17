@@ -114,9 +114,10 @@ async function open(br, path, seed, keepLast, slices, wait = 700) {
     const r = await open(br, "?welcome=0", { "playback.start": m.t, "~defaults": { "playback.start": "random" } }, null, null, 1500);
     check(`${m.label}: opens in the normal layout, no window in full view`, !r.wacFull && !r.anyFull, r.fullIds);
   }
-  // the hexagon plays in movie mode, and its address says so
+  // no landing opens in movie mode or puts a window in full view by itself (Sam, 2026-12-17)
+  check("no landing moment asks for movie mode", list.every(m => !m.movie), list.filter(m => m.movie).map(m => m.label));
   const hx = await open(br, "?welcome=0", { "playback.start": hex.t, "~defaults": { "playback.start": "random" } }, null, null, 1500);
-  check("Saturn's hexagon opens in movie mode", hx.movie && new URLSearchParams(hx.q).get("movie") === "1", hx.q);
+  check("Saturn's hexagon opens in the normal layout, not movie mode", !hx.movie && !hx.anyFull && !new URLSearchParams(hx.q).get("movie"), hx.q);
   await br.close();
   console.log(bad ? `${bad} FAILED` : "ok");
   process.exit(bad ? 1 : 0);
