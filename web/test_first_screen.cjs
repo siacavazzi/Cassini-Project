@@ -1,5 +1,5 @@
 // First-visitor review fixes on a desktop (2026-12): the interface fades after 10 s, not 3.5 s, and not while the
-// welcome is up; a first visit starts with Moments in the dock and the wide-angle window at the top right; a highlight
+// welcome is up; a first visit opens Moments under the wide-angle window at the top right (Sam 2026-12-13, PR 738); a highlight
 // picked from the list puts the Highlights window away, plays that one only and names it under the menu bar; a menu
 // opens over a picture in full view; a Moments chip with every type shown picks its type alone; a body's sessions
 // read in plain words.
@@ -26,9 +26,10 @@ async function open(br, q, fresh) {
   let [ctx, page] = await open(br, "?t=2005-02-17T03:30:00&play=1", true);
   await page.waitForSelector("#welcome:not([hidden])", { timeout: 15000 });
   ok(await page.evaluate("cassiniSettings.get('interface.idleDelay')") === 10, "the interface fades after 10 s by default");
-  ok(await page.evaluate("document.getElementById('moments').hidden && document.getElementById('moments').dataset.min === '1'"), "a first visit starts with Moments in the dock");
-  const [n, w] = await page.evaluate(() => ["imgcard", "wacard"].map(id => document.getElementById(id).getBoundingClientRect()));
+  const [n, w, m] = await page.evaluate(() => ["imgcard", "wacard", "moments"].map(id => document.getElementById(id).getBoundingClientRect()));
+  ok(await page.evaluate("!document.getElementById('moments').hidden && !document.getElementById('moments').dataset.min"), "a first visit opens Moments (PR 738)");
   ok(w.right > 1400 && w.left > n.right + 300, "the wide-angle window sits at the top right, clear of the middle");
+  ok(Math.abs(m.left - w.left) < 2 && m.top >= w.bottom && m.top - w.bottom < 20, "Moments sits under the wide-angle window, as wide as it");
   await page.waitForTimeout(11500);
   ok(!(await page.evaluate("document.body.classList.contains('idle')")), "no fade while the welcome is up");
   await page.click('#welcome button[data-w="explore"]'); await page.mouse.move(700, 450);
@@ -74,6 +75,8 @@ async function open(br, q, fresh) {
 
   // Moments chips
   await page.evaluate("cassiniWM.restore(document.getElementById('moments'))"); await page.waitForTimeout(500);
+  // (a short Moments window folds its chips behind its Filters button, moments.html)
+  if (await page.evaluate("document.getElementById('moments').classList.contains('mshort')")) { await page.click("#mmore"); await page.waitForTimeout(200); }
   await page.click('#mtypes button[data-type="milestone"]'); await page.waitForTimeout(300);
   const types = await page.evaluate(() => [...new Set([...document.querySelectorAll("#mlist li[data-type]:not([hidden])")].map(li => li.dataset.type))]);
   ok(types.length === 1 && types[0] === "milestone", `with every type shown, Milestones shows the milestones alone (${types})`);
