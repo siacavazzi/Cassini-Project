@@ -1,0 +1,8 @@
+# node web/test_window_fit.cjs on public-release e95631f0 (web/cassini-os served as is, cloud container, no mission data)
+FAIL a main window placed in a 980 px tall window opens above the dock at 836 px (window 766 to 914, dock from 778, screen 836)
+FAIL and after a reload (window 766 to 914)
+FAIL the same from a layout saved without its window size (window 766 to 914, dock from 778)
+PASS at 980 px the window is where it was put (top 766)
+FAIL made 836 px tall, the window moves up above the dock (window 766 to 914, dock from 778)
+PASS a window parked low in a window of this size stays there (top 740)
+FAIL a camera window placed at the right of a wider window is inside a narrower one (1500 to 1910 of 1280)

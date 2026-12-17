@@ -1,0 +1,8 @@
+# node web/test_window_fit.cjs on this branch (public-release e95631f0 merged in, fix applied, index.html rebuilt; cloud container, no mission data)
+PASS a main window placed in a 980 px tall window opens above the dock at 836 px (window 622 to 770, dock from 778, screen 836)
+PASS and after a reload (window 622 to 770)
+PASS the same from a layout saved without its window size (window 622 to 770, dock from 778)
+PASS at 980 px the window is where it was put (top 766)
+PASS made 836 px tall, the window moves up above the dock (window 622 to 770, dock from 778)
+PASS a window parked low in a window of this size stays there (top 740)
+PASS a camera window placed at the right of a wider window is inside a narrower one (870 to 1280 of 1280)
