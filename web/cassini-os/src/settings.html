@@ -637,7 +637,7 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
   // Data
   D({ key: "data.layout", section: "Data", label: "Window layout", type: "action", button: "Reset",
       hint: "Put every window back where it starts and bring back the ones tucked into the menu bar.",
-      run() { try { localStorage.removeItem("cassini-os-layout-v2"); } catch (e) {} location.reload(); } });
+      run() { try { localStorage.removeItem("cassini-os-layout-v3"); localStorage.removeItem("cassini-os-layout-v2"); } catch (e) {} location.reload(); } });
   D({ key: "data.reset", section: "Data", label: "All settings", type: "action", button: "Restore defaults",
       hint: "Every setting back to how Cassini OS ships.", run: () => S.reset() });
 })();
