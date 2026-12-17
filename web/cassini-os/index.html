@@ -38,7 +38,10 @@
   color-scheme: dark;
   --ui: "Lucida Grande", "Lucida Sans Unicode", "Lucida Sans", Verdana, Tahoma, sans-serif;
   --pixel: "Silkscreen", "Lucida Grande", Verdana, monospace;
-  --hudf: "Share Tech Mono", ui-monospace, Menlo, monospace;
+  /* (read-outs and tags use the page's own type since 12-14: a typewriter face for "technical" text read as stock
+     sci-fi; the cutscenes' cinematic read-outs keep it, as --readout) */
+  --hudf: "Lucida Grande", "Lucida Sans Unicode", "Lucida Sans", Verdana, Tahoma, sans-serif;
+  --readout: "Share Tech Mono", ui-monospace, Menlo, monospace;
   --ink: #1d1d1d;
   --ink-2: #5a5a5a;
   --edge: #7d7d7d;
@@ -48,6 +51,7 @@
   --lcd-1: #eef0e2; --lcd-2: #d4d9c2; --lcd-ink: #2a2e22; --lcd-ink-2: #5d6450;
   --neon: #3dff8f;
   --neon-2: #4fe6ff;
+  --gold: #e2b35e;   /* Cassini's gold foil: the page's own accent (12-14) */
 
   /* 3D + timeline */
   --gl-clear: #000000;
@@ -72,14 +76,18 @@ body.nohud #hud, body.nohud #reticle { display: none; }
 #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 
 /* ---------- HUD tags for bodies ---------- */
-.lbl { position: absolute; left: 0; top: 0; font: 11px/1.15 var(--hudf); color: var(--neon); text-transform: uppercase; letter-spacing: .06em; white-space: nowrap;
-  pointer-events: auto; cursor: pointer; padding: 1px 4px 1px 18px; text-shadow: 0 0 6px rgba(61,255,143,.7); }
-.lbl::before { content: ""; position: absolute; left: 2px; top: 7px; width: 12px; height: 1px; background: currentColor; box-shadow: 0 0 4px currentColor; }
-.lbl small { display: block; font-size: 9.5px; color: rgba(61,255,143,.62); text-shadow: none; letter-spacing: .04em; }
-.lbl.cassini { color: var(--neon-2); text-shadow: 0 0 6px rgba(79,230,255,.7); }
-.lbl.cassini small { color: rgba(79,230,255,.6); }
-.lbl.focus { color: #eafff2; }
-.lbl.probe { color: #ffd08c; text-shadow: 0 0 6px rgba(255,190,90,.7); }
+/* (plain names in the page's own type, 12-14: the glowing all-caps read-outs read as a stock "sci-fi HUD"; the
+   distance or speed line shows on hover and for the body in view only) */
+.lbl { position: absolute; left: 0; top: 0; font: 12px/1.2 var(--ui); color: rgba(242,238,228,.9); white-space: nowrap;
+  pointer-events: auto; cursor: pointer; padding: 1px 4px 1px 18px; text-shadow: 0 1px 3px #000, 0 0 2px #000; }
+.lbl::before { content: ""; position: absolute; left: 2px; top: 8px; width: 12px; height: 1px; background: currentColor; opacity: .45; }
+.lbl small { display: none; font-size: 10.5px; color: rgba(242,238,228,.55); }
+.lbl:hover small, .lbl.focus small { display: block; }
+/* (no label on Cassini itself, Sam 12-14: the spacecraft is the one thing always in view, and its speed is in the
+   menu bar; the dock's Cassini icon still brings the view back to it) */
+.lbl.cassini { display: none !important; }
+.lbl.focus { color: #fff; }
+.lbl.probe { color: #ffd08c; }
 #probe[hidden] { display: none; }
 .lbl:hover { color: #fff; }
 #reticle { position: absolute; left: 0; top: 0; pointer-events: none; }
@@ -120,7 +128,7 @@ body.nohud #hud, body.nohud #reticle { display: none; }
 #mclock { font-variant-numeric: tabular-nums; white-space: pre; }
 /* the simulation's play/pause, in the menu bar above every window (the dock's button can be covered or put away) */
 #gplay { all: unset; width: 22px; height: 18px; display: grid; place-items: center; border-radius: 4px; cursor: default; color: inherit; }
-#gplay:hover { background: rgba(255,255,255,.14); } #gplay:focus-visible { outline: 1px solid var(--q-accent, #8ab6ff); }
+#gplay:hover { background: rgba(255,255,255,.14); } #gplay:focus-visible { outline: 1px solid var(--q-accent, #e2b35e); }
 #gplay svg { width: 12px; height: 12px; } #gplay .pz { fill: none; stroke: currentColor; stroke-width: 2.2; } #gplay .pl { fill: currentColor; }
 #gplay .pl, #gplay.paused .pz { display: none; } #gplay.paused .pl { display: block; }
 body.phone #gplay { width: 30px; height: 30px; }
@@ -158,7 +166,7 @@ body.phone #gplay { width: 30px; height: 30px; }
 #imgcard.zoomed { width: 420px; }
 .camwin .body { padding: 10px 12px 11px; display: grid; gap: 9px; background: linear-gradient(#f4f4f4, #e6e6e6); }
 .well { height: 120px; border: 1px solid #8d8d8d; border-top-color: #6c6c6c; box-shadow: inset 0 1px 3px rgba(0,0,0,.35); border-radius: 2px; position: relative; overflow: hidden;
-  background: #050805; display: grid; place-items: center; color: rgba(61,255,143,.7); font: 10px/1.4 var(--hudf); text-align: center; text-transform: uppercase; letter-spacing: .06em; }
+  background: #050805; display: grid; place-items: center; color: rgba(232,236,242,.6); font: 10px/1.4 var(--hudf); text-align: center; text-transform: uppercase; letter-spacing: .06em; }
 .camwin.zoomed .well { height: 236px; }
 /* real frames: the well goes square and the frame fills it */
 .well.has-frame, .camwin.zoomed .well.has-frame { height: auto; aspect-ratio: 1; }
@@ -263,7 +271,7 @@ body.phone #gplay { width: 30px; height: 30px; }
 .statusbar b { margin-left: auto; font-weight: normal; flex: none; }
 
 #mtoggle { display: none; }
-#loading { position: absolute; inset: 0; display: grid; place-items: center; background: #000; color: var(--neon); font: 12px/1.6 var(--hudf); text-transform: uppercase; letter-spacing: .1em; text-align: center; padding: 0 24px; z-index: 2000; text-shadow: 0 0 6px rgba(61,255,143,.7); }
+#loading { position: absolute; inset: 0; display: grid; place-items: center; background: #000; color: rgba(232,236,242,.75); font: 12px/1.6 var(--hudf); text-transform: uppercase; letter-spacing: .1em; text-align: center; padding: 0 24px; z-index: 2000; text-shadow: 0 0 6px rgba(61,255,143,.7); }
 #loading .bar { width: 200px; height: 12px; margin: 12px auto 0; border: 1px solid #555; border-radius: 6px; overflow: hidden;
   background: repeating-linear-gradient(-45deg, var(--aqua-3) 0 8px, var(--aqua-2) 8px 16px); background-size: 22px 22px; animation: barber 1s linear infinite; }
 @keyframes barber { to { background-position: 22px 0; } }
@@ -329,13 +337,13 @@ body.glass .round { border-color: rgba(10,24,44,.8); box-shadow: 0 0 0 1px rgba(
   --q-line: rgba(255, 255, 255, .10);
   --q-text: rgba(232, 236, 242, .86);
   --q-dim: rgba(232, 236, 242, .48);
-  --q-accent: #8ab6ff;
+  --q-accent: #e2b35e;
   --ink: var(--q-text); --ink-2: var(--q-dim); --edge: var(--q-line);
-  --select: rgba(138, 182, 255, .22); --zebra: transparent;
+  --select: rgba(226, 179, 94, .22); --zebra: transparent;
   --lcd-1: transparent; --lcd-2: transparent; --lcd-ink: var(--q-text); --lcd-ink-2: var(--q-dim);
   --tl-grid: rgba(255,255,255,.06); --tl-text: rgba(255,255,255,.38); --tl-font: 400 9px "Lucida Grande", Verdana, sans-serif; --tl-efont: 400 9px "Lucida Grande", Verdana, sans-serif;
   --tl-n: rgba(255,255,255,.55); --tl-w: rgba(255,255,255,.3); --tl-axis: rgba(255,255,255,.18);
-  --tl-ms: rgba(255,255,255,.75); --tl-sat: rgba(255,255,255,.25); --tl-titan: rgba(255,190,110,.7); --tl-other: rgba(255,255,255,.45); --tl-now: #8ab6ff; --tl-now-glow: transparent;
+  --tl-ms: rgba(255,255,255,.75); --tl-sat: rgba(255,255,255,.25); --tl-titan: rgba(255,190,110,.7); --tl-other: rgba(255,255,255,.45); --tl-now: #e2b35e; --tl-now-glow: transparent;
 }
 body { color: var(--q-text); }
 #menubar, .win, #dock, #labels { transition: opacity .7s ease; }
@@ -346,12 +354,12 @@ body { color: var(--q-text); }
 .menu.app svg ellipse { fill: none; }
 .menu.open > button { background: rgba(255,255,255,.14); color: #fff; }
 .menu ul { background: rgba(22,23,27,.92); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border: 1px solid var(--q-line); color: var(--q-text); }
-.menu li button:hover, .menu li button:focus-visible { background: rgba(138,182,255,.35); color: #fff; }
+.menu li button:hover, .menu li button:focus-visible { background: rgba(226,179,94,.35); color: #fff; }
 .menu li.sep { background: var(--q-line); }
 .menu li .kbd { color: var(--q-dim); }
 .menu li.slider { display: flex; flex-direction: column; gap: 3px; padding: 3px 18px 5px 26px; white-space: nowrap; }
 .menu li.slider b { font-weight: 500; color: #fff; }
-.menu li.slider input { width: 100%; margin: 0; accent-color: #8ab6ff; }
+.menu li.slider input { width: 100%; margin: 0; accent-color: #e2b35e; }
 #tray button { background: rgba(255,255,255,.08); border: 1px solid var(--q-line); color: var(--q-text); }
 
 /* windows: smoked HUD panels */
@@ -402,13 +410,14 @@ body { color: var(--q-text); }
 .orbitcorner { all: unset; display: none; position: absolute; right: 8px; top: 24px; z-index: 3; width: clamp(130px, 16%, 220px); aspect-ratio: 1; box-sizing: border-box; padding: 4px;
   border-radius: 8px; background: rgba(8,9,12,.62); border: 1px solid var(--q-line); cursor: pointer; }
 .win.full .well .orbitcorner:not(:empty) { display: block; }
-.orbitcorner:hover { border-color: rgba(138,182,255,.6); }
+.orbitcorner:hover { border-color: rgba(226,179,94,.6); }
 .orbitcorner:focus-visible { outline: 1px solid var(--q-accent); }
 body.idle .win.full .orbitcorner { opacity: .55; }
 .orbitpop { position: absolute; inset: 0; z-index: 4; background: rgba(8,9,12,.92); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); cursor: pointer; }
 .orbitpop[hidden] { display: none; }
 .orbitpop .orbitbig { position: absolute; inset: 6% 6% 12% 6%; }
 .orbitpop .orbitnote { position: absolute; left: 10px; right: 10px; bottom: 8px; font: 10px/1.3 var(--ui); color: var(--q-dim); text-transform: none; letter-spacing: normal; text-align: left; }
+.camwin:not(.more) .capline .cap2 { display: none; }
 .camwin.more .capline .cap2 { white-space: normal; flex-wrap: wrap; row-gap: 0; }
 .camwin.more .capline .cap2 [data-f="colour"] { flex-basis: auto; overflow: visible; }
 .infobtn { all: unset; grid-column: 2; grid-row: 1 / span 2; align-self: start; width: 18px; height: 18px; display: grid; place-items: center; border-radius: 50%; color: var(--q-dim); cursor: pointer; }
@@ -427,22 +436,27 @@ body.idle .win.full .orbitcorner { opacity: .55; }
    The card stays in the hidden message after a picture goes up, so the strip shape holds only without one: with
    it, a frame that came in after a quiet spell sat squashed in a wide 58px strip that resizing could not undo */
 .well:not(.has-frame):has(.idlecard), .camwin.zoomed .well:not(.has-frame):has(.idlecard) { aspect-ratio: auto; height: 58px; }
+/* (Sam 12-14, question every element: with no picture up there is nothing to switch between Raw and Full) */
+.relv { display: none; }
+.camwin:has(.well:not(.has-frame) .idlecard) .levels,
+body:not(.phone) .camwin:has(.well:not(.has-frame) .idlecard) :is(.capline, dl.info) { display: none; }
 .well:not(.has-frame) .wellmsg:has(.idlecard) { position: absolute; inset: 0; }
 .idlecard { position: absolute; inset: 0; display: flex; align-items: center; gap: 10px; padding: 0 10px; text-transform: none; letter-spacing: normal; text-align: left; font: 11px/1.3 var(--ui); color: var(--q-dim); }
 .idletext { flex: 1; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: baseline; gap: 1px 7px; }
-.idlek { grid-column: 1 / -1; font-size: 9px; letter-spacing: .1em; text-transform: uppercase; color: var(--q-dim); }
+.idlek { grid-column: 1 / -1; font-size: 11px; color: var(--q-dim); }
 .idlewhat { font-size: 13px; color: var(--q-text); font-weight: 500; white-space: nowrap; }
 .idlewhen { color: var(--q-dim); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .idlego { all: unset; flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px 3px 7px; border-radius: 10px;
   border: 1px solid var(--q-line); color: var(--q-text); font-size: 10.5px; cursor: pointer; }
 .idlego[hidden] { display: none; }
 .idlego svg { width: 10px; height: 10px; } .idlego svg * { fill: currentColor; stroke: currentColor; stroke-width: 1.2; stroke-linejoin: round; }
-.idlego:hover { border-color: var(--q-accent); color: #fff; background: rgba(138,182,255,.12); }
+.idlego:hover { border-color: var(--q-accent); color: #fff; background: rgba(226,179,94,.12); }
 .idlego:focus-visible { outline: 1px solid var(--q-accent); }
 
 /* the frame ids along the picture's bottom edge say what the caption says, so they show only while the caption is
    away: resting, on a phone, or with Frame details off (a mosaic's, which name every tile, always show) */
 .camwin .well .shottag { transition: opacity .7s ease; }
+.camwin:not(.full) .well .shottag { display: none !important; }
 body:not(.idle):not(.s-noinfo):not(.phone) .camwin .well:not(.mosaic) .shottag { opacity: 0; }
 body:not(.idle):not(.s-noinfo):not(.phone) .camwin .well:not(.mosaic) .shottag a.pds { pointer-events: none; }
 
@@ -472,9 +486,10 @@ body:not(.idle):not(.s-noinfo):not(.phone) .camwin .well:not(.mosaic) .shottag a
    tile tall */
 /* the processing level under each camera window's picture (Raw, Processed, Color, Full): how much of the pipeline
    the picture shows; the shaded part of the bar is the steps the picture on screen has been through */
-.levels { position: relative; display: grid; grid-template-columns: repeat(var(--lvn, 4), minmax(0, 1fr)); height: 18px; border: 1px solid var(--q-line); border-radius: 9px; background: rgba(0,0,0,.35); overflow: hidden; font-size: 9.5px; letter-spacing: .05em; }
-.levels::before { content: ""; position: absolute; inset: 0 auto 0 0; width: calc((var(--lv, 3) + 1) / var(--lvn, 4) * 100%); background: rgba(138,182,255,.15); border-right: 1px solid rgba(138,182,255,.6); transition: width .18s ease; pointer-events: none; }
-.levels button { position: relative; appearance: none; -webkit-appearance: none; border: 0; margin: 0; background: none; color: var(--q-dim); font: inherit; text-transform: uppercase; cursor: pointer; padding: 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.levels { position: relative; display: grid; grid-template-columns: repeat(var(--lvn, 4), minmax(0, 1fr)); height: 20px; border: 1px solid rgba(226,179,94,.32); border-radius: 4px; background: rgba(0,0,0,.45); overflow: hidden; font-size: 11px; }
+.levels::before { content: ""; position: absolute; inset: 0 auto 0 0; width: calc((var(--lv, 3) + 1) / var(--lvn, 4) * 100%); background: linear-gradient(90deg, rgba(226,179,94,.08), rgba(226,179,94,.26)); border-right: 2px solid var(--gold); transition: width .18s ease; pointer-events: none; }
+.levels button { position: relative; appearance: none; -webkit-appearance: none; border: 0; margin: 0; background: none; color: var(--q-dim); font: inherit; cursor: pointer; padding: 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.levels button + button::after { content: "›"; position: absolute; left: 1px; top: 50%; transform: translateY(-52%); color: rgba(226,179,94,.5); pointer-events: none; }
 .levels button.under { color: rgba(232,236,242,.68); }
 .levels button[aria-checked="true"] { color: var(--q-text); font-weight: 600; }
 .levels button:hover { color: var(--q-text); }
@@ -497,7 +512,8 @@ body:not(.idle):not(.s-noinfo):not(.phone) .camwin .well:not(.mosaic) .shottag a
 .chans figcaption b { color: var(--q-text); font-weight: normal; }
 .chans .more { font-size: 9.5px; color: var(--q-dim); overflow: hidden; }
 .camwin .shottag { right: 5px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.kindtag { position: absolute; right: 5px; top: 4px; font: 9px/1 var(--hudf); color: var(--q-text); text-shadow: 0 0 3px #000, 0 0 6px #000; display: none; letter-spacing: .04em; }
+.kindtag { position: absolute; right: 6px; top: 5px; font: 500 10.5px/1 var(--ui); color: var(--q-text); text-shadow: 0 0 3px #000, 0 0 6px #000; display: none; text-transform: lowercase; }
+.kindtag::first-letter { text-transform: uppercase; }
 .well.has-frame.composite .kindtag, .well.has-frame.mosaic .kindtag { display: block; }
 body.idle .camwin .chans { opacity: .8; }
 /* a movie pass (Settings > Movie): every frame of the pass along a strip under the picture, the frames around the
@@ -509,6 +525,7 @@ body.idle .camwin .chans { opacity: .8; }
 .filmstrip .thumbs img { width: 100%; aspect-ratio: 1; object-fit: contain; display: block; border: 1px solid var(--q-line); border-radius: 2px; background: rgba(0,0,0,.55); opacity: .55; cursor: pointer; }
 .filmstrip .thumbs img.now { opacity: 1; border-color: rgba(255,255,255,.45); }
 .filmstrip canvas { width: 100%; height: 14px; display: block; cursor: ew-resize; touch-action: none; }
+.filmstrip .fsline { display: none; }
 .filmstrip .fsline { font-size: 9.5px; color: var(--q-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body.idle .camwin .filmstrip { opacity: .8; }
 .well.has-frame:is(.movie, .steadying) .kindtag { display: block; }
@@ -530,7 +547,7 @@ body.s-steady .info dd { white-space: nowrap; overflow: hidden; text-overflow: e
 #mlist .d, #mlist .s, #mlist .sc { color: var(--q-dim); }
 #mlist .t { color: var(--q-text); }
 #mlist li.past .t, #mlist li.past .d { color: rgba(232,236,242,.3); }
-#mlist li.next { background: rgba(138,182,255,.16) !important; }
+#mlist li.next { background: rgba(226,179,94,.16) !important; }
 #mlist li.next span { color: #fff !important; }
 #mlist li.yr { background: none !important; padding: 10px 10px 3px; font-weight: bold; font-size: 11px; letter-spacing: .12em; color: rgba(232,236,242,.55); }
 #mlist button:hover { background: rgba(255,255,255,.05); }
@@ -542,7 +559,7 @@ body.s-steady .info dd { white-space: nowrap; overflow: hidden; text-overflow: e
 .btn:hover { background: rgba(255,255,255,.07); }
 .seg .btn + .btn, #focusrow .btn + .btn { border-left: 1px solid var(--q-line); }
 .btn:active { background: rgba(255,255,255,.14); }
-.btn[aria-pressed="true"] { background: rgba(138,182,255,.24); color: #fff; text-shadow: none; }
+.btn[aria-pressed="true"] { background: rgba(226,179,94,.24); color: #fff; text-shadow: none; }
 .round { background: rgba(255,255,255,.06); border: 1px solid var(--q-line); box-shadow: none; color: var(--q-text); }
 #play { width: 40px; height: 40px; }
 .skip { width: 30px; height: 30px; }
@@ -582,7 +599,7 @@ body.s-steady .info dd { white-space: nowrap; overflow: hidden; text-overflow: e
 .lcdhead .transport { flex: none; justify-self: start; gap: 1px; padding: 2px; border: 1px solid var(--q-line); border-radius: 16px; }
 .lcdhead .transport .round { border: 0; background: none; }
 .lcdhead .transport .round:hover { background: rgba(255,255,255,.1); }
-.lcdhead .transport .round[aria-pressed="true"] { background: rgba(138,182,255,.24); color: #fff; }
+.lcdhead .transport .round[aria-pressed="true"] { background: rgba(226,179,94,.24); color: #fff; }
 .lcdhead #play { width: 30px; height: 30px; font-size: 11px; background: rgba(255,255,255,.08); }
 .lcdhead .skip { width: 26px; height: 26px; font-size: 8px; }
 .lcdhead .skip svg { width: 13px !important; height: 13px !important; }
@@ -614,7 +631,7 @@ body.s-steady .info dd { white-space: nowrap; overflow: hidden; text-overflow: e
 #speedeff { font-size: 9.5px; color: var(--q-dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .speedtool.nopics #speedv { color: var(--q-dim); }
 /* movie mode: the slider sets pictures a second (movie.fps); its read-out takes the Movie button's accent */
-.speedtool.movie #speedeff { color: var(--q-accent, #8ab6ff); }
+.speedtool.movie #speedeff { color: var(--q-accent, #e2b35e); }
 /* time warp: a fixed ladder of speeds as a row of arrows, filled up to the current step (, and . step down and up, a
    click jumps to a step). Settings > Playback > Speed control picks the arrows, the slider, or both. Steps past the
    speed where pictures stop loading are dimmer, as the slider's track is; in movie mode the filled arrows take the
@@ -631,7 +648,7 @@ body.warp-only .speedtool > svg { display: none; }
 .warp button.nopic.on svg path { fill: rgba(227,231,238,.5); stroke: rgba(227,231,238,.5); }
 .warp button:hover svg path { stroke: #fff; }
 .warp button:focus-visible { outline: 1px solid var(--q-accent); outline-offset: 1px; }
-.speedtool.movie .warp button.on svg path { fill: var(--q-accent, #8ab6ff); stroke: var(--q-accent, #8ab6ff); }
+.speedtool.movie .warp button.on svg path { fill: var(--q-accent, #e2b35e); stroke: var(--q-accent, #e2b35e); }
 .warp.bump button.cur svg path { animation: warpbump .35s ease-out; }
 @keyframes warpbump { 0% { filter: drop-shadow(0 0 4px rgba(255,255,255,.9)); } 100% { filter: none; } }
 /* too fast for pictures: a camera window keeps its last picture, dimmed, and says why */
@@ -646,7 +663,7 @@ body.warp-only .speedtool > svg { display: none; }
 #tlnow svg .dot { fill: currentColor; stroke: none; }
 /* following the clock it rests; scrolled away it lights up to bring you back */
 #tlnow[aria-pressed="true"] { background: none; color: var(--q-dim); }
-#tlnow[aria-pressed="false"] { background: rgba(138,182,255,.24); color: #fff; border-color: rgba(138,182,255,.5); }
+#tlnow[aria-pressed="false"] { background: rgba(226,179,94,.24); color: #fff; border-color: rgba(226,179,94,.5); }
 #tl { height: 76px; }
 #dock.zoomed #tl { height: 104px; }
 /* what is under the pointer on the timeline (tlTip): above the timeline, in the dock's own type */
@@ -743,7 +760,7 @@ body:not(.phone):not(.bodymode) #moments:not(.zoomed) { top: var(--momtop, calc(
 .wmopt i { font-style: normal; color: var(--q-accent); } .wmopt[aria-checked="true"] i::before { content: "✓"; }
 .wmopt[aria-checked="true"] { color: #fff; }
 .wmopt:disabled { opacity: .38; } .wmopt:disabled:hover { background: none; color: inherit; }
-.wmopt:hover, .wmset:hover, .wmopt:focus-visible, .wmset:focus-visible { background: rgba(138,182,255,.16); color: #fff; outline: none; }
+.wmopt:hover, .wmset:hover, .wmopt:focus-visible, .wmset:focus-visible { background: rgba(226,179,94,.16); color: #fff; outline: none; }
 .wmfoot { border-top: 1px solid var(--q-line); margin-top: 4px; padding-top: 4px; }
 .wmset { display: block; color: var(--q-dim); }
 body.idle .win:not(.menuup) .winopt { opacity: .35; }
@@ -785,11 +802,11 @@ body.idle .win.full .savewrap { opacity: .35; } body.idle .win.full .savewrap:ho
 .savewrap.open .savemenu { display: block; }
 .savemenu li.sep { height: 1px; margin: 4px 0; background: var(--q-line); }
 .savemenu a { display: flex; justify-content: space-between; gap: 18px; padding: 6px 12px; color: var(--q-text); text-decoration: none; white-space: nowrap; }
-.savemenu a:hover, .savemenu a:focus-visible { background: rgba(138,182,255,.16); color: #fff; outline: none; }
+.savemenu a:hover, .savemenu a:focus-visible { background: rgba(226,179,94,.16); color: #fff; outline: none; }
 .savemenu a span { color: var(--q-dim); font-size: 10px; }
 .savemenu li.now a { color: #fff; }
 .savemenu .orbitrow label { display: flex; align-items: center; gap: 7px; padding: 6px 12px; cursor: pointer; color: var(--q-text); white-space: nowrap; }
-.savemenu .orbitrow label:hover { background: rgba(138,182,255,.16); color: #fff; }
+.savemenu .orbitrow label:hover { background: rgba(226,179,94,.16); color: #fff; }
 .savemenu .orbitrow input { margin: 0; accent-color: var(--q-accent); }
 .savemenu .orbitrow span { margin-left: auto; padding-left: 14px; color: var(--q-dim); font-size: 10px; }
 /* on a phone the save menu is a sheet along the bottom of the screen */
@@ -823,7 +840,7 @@ body.phone .savemenu a { padding: 11px 14px; }
 .newesttile { position: absolute; pointer-events: none; overflow: visible; z-index: 2; opacity: 0; transition: opacity .9s ease-out; }
 .newesttile.on { opacity: 1; transition: opacity .15s ease-out; }
 .newesttile polygon { fill: none; stroke: rgba(226,236,255,.62); stroke-width: 1.2; stroke-linejoin: round;
-  filter: drop-shadow(0 0 2.5px rgba(138,182,255,.75)) drop-shadow(0 0 1px rgba(0,0,0,.6)); }
+  filter: drop-shadow(0 0 2.5px rgba(226,179,94,.75)) drop-shadow(0 0 1px rgba(0,0,0,.6)); }
 .tilemap.on ~ .newesttile, .well.tilehover .newesttile { opacity: 0; transition: none; }
 @media (prefers-reduced-motion: reduce) { .newesttile, .newesttile.on { transition: none; } }
 .tiletip { position: absolute; z-index: 3; pointer-events: none; padding: 5px 8px; border-radius: 5px; max-width: 220px; font: 10.5px/1.35 var(--ui); text-transform: none; letter-spacing: normal; text-align: left;
@@ -864,14 +881,14 @@ body.phone .flagbtn svg { width: 12px; height: 12px; }
 #flagpop .fptags button[aria-pressed="true"] { background: rgba(240,184,96,.2); border-color: rgba(240,184,96,.7); color: #f6d39c; }
 #flagpop textarea { width: 100%; box-sizing: border-box; min-height: 52px; resize: vertical; padding: 6px 8px; border-radius: 5px; border: 1px solid var(--q-line, #444);
   background: rgba(0,0,0,.35); color: inherit; font: inherit; }
-#flagpop textarea:focus { outline: 1px solid var(--q-accent, #8ab6ff); }
+#flagpop textarea:focus { outline: 1px solid var(--q-accent, #e2b35e); }
 #flagpop .fpbtns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 #flagpop .fpbtns button { font: inherit; padding: 4px 12px; border-radius: 5px; border: 1px solid var(--q-line, #444); background: transparent; color: inherit; cursor: default; }
 #flagpop .fpbtns .go { background: rgba(240,184,96,.22); border-color: rgba(240,184,96,.7); }
 #flagtoast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 3001; display: flex; gap: 12px; align-items: center; padding: 7px 12px; border-radius: 8px;
   background: rgba(20,22,27,.96); border: 1px solid var(--q-line, #444); color: var(--q-text, #ddd); font-size: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
 #flagtoast[hidden] { display: none; }
-#flagtoast button, #flagtoast a { font: inherit; background: none; border: 0; padding: 0; color: var(--q-accent, #8ab6ff); cursor: pointer; text-decoration: none; }
+#flagtoast button, #flagtoast a { font: inherit; background: none; border: 0; padding: 0; color: var(--q-accent, #e2b35e); cursor: pointer; text-decoration: none; }
 /* the panel and toast stay put while the rest of the interface rests */
 body.idle #flagpop, body.idle #flagtoast { opacity: 1; pointer-events: auto; }
 body.phone #flagpop { left: 8px !important; right: 8px; top: auto !important; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); width: auto; }
@@ -881,7 +898,7 @@ body.phone #flagtoast { bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
 
 #movie svg { width: 15px; height: 15px; display: block; }
 #movie svg * { fill: none; stroke: currentColor; stroke-width: 1.4; }
-#movie[aria-pressed="true"] { color: var(--q-accent, #8ab6ff); border-color: var(--q-accent, #8ab6ff); }
+#movie[aria-pressed="true"] { color: var(--q-accent, #e2b35e); border-color: var(--q-accent, #e2b35e); }
 
 /* HDR highlights' glow (Settings > Processing > Highlight glow): how far above white an HDR picture may go */
 #app img { dynamic-range-limit: var(--hdr-limit, no-limit); }
@@ -890,7 +907,7 @@ body.phone #flagtoast { bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); }
 #settings nav { padding: 8px 6px; border-right: 1px solid var(--q-line); display: flex; flex-direction: column; gap: 1px; overflow-y: auto; }
 #settings nav button { all: unset; box-sizing: border-box; padding: 5px 9px; border-radius: 5px; font-size: 12px; color: var(--q-dim); cursor: default; white-space: nowrap; }
 #settings nav button:hover { background: rgba(255,255,255,.05); color: var(--q-text); }
-#settings nav button[aria-selected="true"] { background: rgba(138,182,255,.18); color: #fff; }
+#settings nav button[aria-selected="true"] { background: rgba(226,179,94,.18); color: #fff; }
 #settings nav button:focus-visible { outline: 1px solid var(--q-accent); }
 #settings .pane { overflow-y: auto; padding: 6px 16px 14px; }
 #settings h3 { margin: 8px 0 4px; font-size: 11px; font-weight: normal; letter-spacing: .1em; text-transform: uppercase; color: var(--q-dim); }
@@ -997,7 +1014,7 @@ body.phone .camwin:not(.full) .well:not(.has-frame, .kept) .idlecard { padding: 
 body.phone .camwin:not(.full) .well:not(.has-frame, .kept) :is(.idlek, .idlewhen) { display: none; }
 body.phone .camwin:not(.full) .well:not(.has-frame, .kept) .idlewhat { font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
 body.phone .camwin:not(.full) .well:not(.has-frame, .kept) .idlego { padding: 7px 10px; gap: 0; font-size: 0; }   /* the arrow alone: the name of what comes next keeps the room */
-body.phone .camwin .well::after { position: absolute; left: 5px; top: 4px; font: 9px/1 var(--hudf); letter-spacing: .08em; color: rgba(232,236,242,.6); text-shadow: 0 0 3px #000; }
+body.phone .camwin .well::after { position: absolute; left: 6px; top: 5px; font: 500 10.5px/1 var(--ui); text-transform: none; letter-spacing: 0; color: rgba(232,236,242,.7); text-shadow: 0 0 3px #000; }
 body.phone #imgcard .well::after { content: "NAC"; }
 body.phone #wacard .well::after { content: "WAC"; }
 body.phone .camwin .kindtag { top: 4px; }
@@ -1016,8 +1033,8 @@ body.phone:not(.phone-land) .camwin.ph-solo:not(.full) { left: calc((100vw - var
 body.phone:not(.phone-land) .camwin.ph-big:not(.full) { left: var(--side) !important; width: var(--phb) !important; }
 body.phone:not(.phone-land) .camwin.ph-small:not(.full) { left: calc(var(--side) + var(--phb) + var(--gap)) !important; width: var(--phm) !important; }
 body.phone:not(.phone-land) .camwin.ph-fold:not(.full) { left: calc(var(--side) + var(--phb) + var(--gap)) !important; width: var(--phm) !important; opacity: 0 !important; visibility: hidden !important; pointer-events: none !important; transition: left .45s, width .45s, opacity .3s ease, visibility 0s .3s; }   /* !important: the idle screen (body.idle) keeps windows with a picture visible */
-body.phone:not(.phone-land) #imgcard .well::after { content: "Narrow camera"; text-transform: uppercase; }
-body.phone:not(.phone-land) #wacard .well::after { content: "Wide camera"; text-transform: uppercase; }
+body.phone:not(.phone-land) #imgcard .well::after { content: "Narrow camera"; }
+body.phone:not(.phone-land) #wacard .well::after { content: "Wide camera"; }
 body.phone:not(.phone-land) #imgcard.ph-small .well::after { content: "Narrow"; }
 body.phone:not(.phone-land) #wacard.ph-small .well::after { content: "Wide"; }
 body.phone:not(.phone-land) .camwin .kindtag { left: 96px; }
@@ -1034,7 +1051,7 @@ body.phone:not(.phone-land) :is(#phnote, #phpill, #phcap)[hidden] { opacity: 0; 
 #phnote > div { flex: 1; min-width: 0; }
 #phnote small { display: block; font-size: 11px; color: var(--q-dim, rgba(232,236,242,.62)); }
 #phnote b { display: block; font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#phnote button { flex: none; height: 36px; padding: 0 13px; border: 0; border-radius: 10px; background: var(--q-accent, #8ab6ff); color: #0b1220; font: 600 13.5px var(--ui, sans-serif); white-space: nowrap; }
+#phnote button { flex: none; height: 36px; padding: 0 13px; border: 0; border-radius: 10px; background: var(--q-accent, #e2b35e); color: #0b1220; font: 600 13.5px var(--ui, sans-serif); white-space: nowrap; }
 #phpill { left: calc((100vw - var(--ph1)) / 2); top: calc(var(--menu) + 2 * var(--gap) + var(--ph1)); max-width: calc(100vw - (100vw - var(--ph1)) / 2 - var(--sider)); padding: 5px 11px; border-radius: 999px; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #phcap { left: calc(var(--side) + var(--phb) + var(--gap)); width: var(--phm); top: calc(var(--menu) + 2 * var(--gap) + var(--phm)); height: calc(var(--phb) - var(--phm) - var(--gap)); border-radius: 12px; padding: 8px 9px; flex-direction: column; gap: 2px; font-size: 11.5px; color: var(--q-dim, rgba(232,236,242,.7)); overflow: hidden; }
 #phcap b { color: #fff; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
@@ -1097,7 +1114,7 @@ body.phone #dock > .titlebar { height: 16px; font-size: 0; color: transparent; }
 body.phone #dock > .titlebar .lights { display: none; }
 body.phone #phgrab { all: unset; display: block; position: absolute; left: 0; right: 0; top: 0; height: 22px; cursor: pointer; z-index: 2; }
 body.phone #phgrab::before { content: ""; position: absolute; left: 50%; top: 6px; width: 38px; height: 5px; margin-left: -19px; border-radius: 3px; background: rgba(255,255,255,.34); }
-body.phone #phgrab:focus-visible::before { background: var(--q-accent, #8ab6ff); }
+body.phone #phgrab:focus-visible::before { background: var(--q-accent, #e2b35e); }
 body.phone #dock:not(.phmore) .lcdhead { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "tr clock speed"; align-items: center; column-gap: 10px; }
 body.phone #dock:not(.phmore) .transport > :not(#play, #phmom) { display: none !important; }
 body.phone #dock:not(.phmore) .transport { gap: 6px; }
@@ -1130,7 +1147,7 @@ body.phone .lcdhead .speedtool, body.phone #dock:not(.phmore) .speedtool { heigh
 body.phone .speedtool::before { content: ""; flex: none; width: 15px; height: 15px; background: currentColor; opacity: .75;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M2.6 12a6 6 0 1 1 10.8 0'/%3E%3Cpath d='M8 10l3.2-3.6'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M2.6 12a6 6 0 1 1 10.8 0'/%3E%3Cpath d='M8 10l3.2-3.6'/%3E%3C/svg%3E") center / contain no-repeat; }
-body.phone .speedtool[aria-expanded="true"] { background: rgba(138,182,255,.2); border-color: rgba(138,182,255,.55); }
+body.phone .speedtool[aria-expanded="true"] { background: rgba(226,179,94,.2); border-color: rgba(226,179,94,.55); }
 body.phone #dock.phmore .lcdhead { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "clock speed" "tr tools"; align-items: center; }
 body.phone #dock.phmore .clockbox { text-align: left; }
 #phspeed { display: none; }
@@ -1154,7 +1171,7 @@ body.phone.phone-land #phspeed:not([hidden]) { left: calc(var(--side) + var(--co
 #phspeed .phsp-dots button.on::before { background: #e3e7ee; }
 #phspeed .phsp-dots button.nopic::before { background: rgba(255,255,255,.08); }
 #phspeed .phsp-dots button.nopic.on::before { background: rgba(227,231,238,.5); }
-#phspeed.movie .phsp-dots button.on::before { background: var(--q-accent, #8ab6ff); }
+#phspeed.movie .phsp-dots button.on::before { background: var(--q-accent, #e2b35e); }
 #phspeed .phsp-x { width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,.1); }
 #phspeed .phsp-x svg { width: 14px; height: 14px; }
 #phspeed .phsp-note { grid-column: 1 / -1; text-align: center; font-size: 10.5px; color: var(--q-dim, rgba(232,236,242,.62)); margin-top: -2px; }
@@ -1294,9 +1311,9 @@ body.idle #app .bodywin:has(.well.has-frame) { opacity: 1; pointer-events: auto;
 #rlmsg:empty { display: none; }
 .rlbar { display: flex; gap: 10px; align-items: center; font-size: 10.5px; color: var(--q-dim, #888); flex-wrap: wrap; }
 #rlplay { width: 28px; height: 28px; font-size: 11px; flex: none; }
-.rlbar input[type=range] { width: 96px; accent-color: var(--q-accent, #8ab6ff); }
+.rlbar input[type=range] { width: 96px; accent-color: var(--q-accent, #e2b35e); }
 #rlfpsv { min-width: 38px; color: var(--q-text, #ddd); font-variant-numeric: tabular-nums; }
-#rlpos { flex: 1 1 100%; width: 100%; accent-color: var(--q-accent, #8ab6ff); margin: 0; }
+#rlpos { flex: 1 1 100%; width: 100%; accent-color: var(--q-accent, #e2b35e); margin: 0; }
 #rlcount { margin-left: auto; font: 10.5px/1 var(--hudf, monospace); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .rlbar label.chk { display: flex; gap: 4px; align-items: center; cursor: pointer; }
 #reelcard, #reelcard .titlebar, .rlbar, .rlpick, .rlwell { transition: opacity .7s ease, background-color .7s ease, border-color .7s ease, box-shadow .7s ease; }
@@ -1309,20 +1326,20 @@ body.idle .rlwell { border-color: transparent; box-shadow: 0 6px 30px rgba(0,0,0
 #hlcard.zoomed { width: clamp(460px, 76vw, 1180px); max-height: calc(100% - 60px); }
 #hlcard[style*="left"] { transform: none; }
 #hlcard .hlhead { flex: none; display: flex; gap: 10px; align-items: center; padding: 4px 10px 8px; font-size: 11px; color: var(--q-dim, #888); }
-#hlplay { font: inherit; padding: 4px 12px; border-radius: 4px; border: 1px solid var(--q-line, #555); background: rgba(138,182,255,.18); color: var(--q-text, #ddd); cursor: pointer; white-space: nowrap; }
-#hlplay:hover { background: rgba(138,182,255,.3); }
-#hlnow { margin-left: auto; text-align: right; font: 10.5px/1.3 var(--hudf, monospace); font-variant-numeric: tabular-nums; }
+#hlplay { font: inherit; padding: 4px 12px; border-radius: 4px; border: 1px solid var(--q-line, #555); background: rgba(226,179,94,.18); color: var(--q-text, #ddd); cursor: pointer; white-space: nowrap; }
+#hlplay:hover { background: rgba(226,179,94,.3); }
+#hlnow { margin-left: auto; text-align: right; font: 10.5px/1.3 var(--ui); font-variant-numeric: tabular-nums; }
 #hllist { flex: 1 1 auto; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 0 8px 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
 #hllist li button { all: unset; box-sizing: border-box; width: 100%; height: 100%; display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 4px 9px; padding: 6px; border: 1px solid transparent; border-radius: 5px; cursor: pointer; }
 #hllist li button:hover, #hllist li button:focus-visible { background: rgba(255,255,255,.06); border-color: var(--q-line, #555); }
-#hllist li.on button { background: rgba(138,182,255,.14); border-color: rgba(138,182,255,.55); }
+#hllist li.on button { background: rgba(226,179,94,.14); border-color: rgba(226,179,94,.55); }
 .hlthumb { grid-row: 1 / span 3; width: 76px; height: 76px; border-radius: 3px; background: #000; overflow: hidden; position: relative; }
 .hlthumb img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .2s ease; }
 .hlthumb img.ok { opacity: 1; }
-.hlthumb b { position: absolute; left: 4px; top: 3px; font: 600 10px/1 var(--hudf, monospace); color: rgba(232,236,242,.85); text-shadow: 0 0 3px #000, 0 0 6px #000; }
-.hlthumb i { position: absolute; inset: auto 0 0 0; height: 2px; background: var(--q-accent, #8ab6ff); transform-origin: left; transform: scaleX(var(--p, 0)); }
+.hlthumb b { position: absolute; left: 4px; top: 3px; font: 600 10.5px/1 var(--ui); color: rgba(232,236,242,.85); text-shadow: 0 0 3px #000, 0 0 6px #000; }
+.hlthumb i { position: absolute; inset: auto 0 0 0; height: 2px; background: var(--q-accent, #e2b35e); transform-origin: left; transform: scaleX(var(--p, 0)); }
 .hlt { font-size: 12px; color: var(--q-text, #ddd); line-height: 1.25; }
-.hlm { font: 10px/1.3 var(--hudf, monospace); color: var(--q-dim, #888); }
+.hlm { font: 10.5px/1.3 var(--ui); color: var(--q-dim, #888); }
 .hlw { font-size: 10.5px; line-height: 1.3; color: var(--q-dim, #999); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 #hlmenu li button.on::before { content: "▶︎"; font-size: 8px; }
 /* what is playing, under the menu bar while a highlight plays and the window is put away (desktop; a phone has its own layout) */
@@ -1330,10 +1347,10 @@ body.idle .rlwell { border-color: transparent; box-shadow: 0 6px 30px rgba(0,0,0
   display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 12px; border-radius: 14px; border: 1px solid var(--q-line, #555);
   background: rgba(14,15,18,.72); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); font: 12px/1.4 var(--ui); color: var(--q-text, #ddd); white-space: nowrap; transition: opacity .7s ease; }
 #hlbar[hidden] { display: none; }
-#hlbar .hbk { font: 10px/1 var(--hudf, monospace); color: var(--q-dim, #888); letter-spacing: .06em; text-transform: uppercase; }
+#hlbar .hbk { font: 11px/1 var(--ui); color: var(--q-dim, #888); }
 #hlbar .hbt { font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
 #hlbar button { all: unset; padding: 2px 9px; border-radius: 10px; border: 1px solid var(--q-line, #555); color: var(--q-dim, #aaa); font-size: 11px; cursor: default; }
-#hlbar button:hover { color: #fff; border-color: var(--q-accent, #8ab6ff); background: rgba(138,182,255,.12); }
+#hlbar button:hover { color: #fff; border-color: var(--q-accent, #e2b35e); background: rgba(226,179,94,.12); }
 body.idle #hlbar { opacity: .75; } body.idle #hlbar button { opacity: 0; pointer-events: none; }
 body.phone #hlbar, body.hasfull #hlbar { display: none; }
 @media (max-width: 600px) {
@@ -1369,31 +1386,31 @@ body.phone #ssound { width: 30px; height: 30px; }
 .exrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .exrow > span:first-child { min-width: 64px; }
 .exrow input[type=text] { flex: 1; min-width: 0; font: 10.5px/1.2 var(--hudf, monospace); color: var(--q-text, #ddd); background: rgba(0,0,0,.35); border: 1px solid var(--q-line, #555); border-radius: 4px; padding: 3px 5px; }
-.exrow input[type=range] { flex: 1; min-width: 80px; accent-color: var(--q-accent, #8ab6ff); }
+.exrow input[type=range] { flex: 1; min-width: 80px; accent-color: var(--q-accent, #e2b35e); }
 .exrow .val { min-width: 54px; text-align: right; color: var(--q-text, #ddd); font-variant-numeric: tabular-nums; }
 .exrow label.chk { display: flex; gap: 5px; align-items: center; cursor: pointer; color: var(--q-text, #ddd); }
 .exbtn { font: inherit; padding: 3px 9px; border-radius: 4px; border: 1px solid var(--q-line, #555); background: rgba(255,255,255,.08); color: var(--q-text, #ddd); cursor: pointer; white-space: nowrap; text-decoration: none; }
 .exbtn:hover { background: rgba(255,255,255,.16); }
 .exbtn:disabled { opacity: .45; cursor: default; }
-.exbtn.go { background: var(--q-accent, #8ab6ff); border-color: transparent; color: #0b1019; font-weight: 600; }
+.exbtn.go { background: var(--q-accent, #e2b35e); border-color: transparent; color: #0b1019; font-weight: 600; }
 .exseg { display: flex; border: 1px solid var(--q-line, #555); border-radius: 5px; overflow: hidden; }
 .exseg button { all: unset; padding: 3px 9px; color: var(--q-text, #ddd); cursor: pointer; }
-.exseg button[aria-pressed="true"] { background: rgba(138,182,255,.25); color: #fff; }
+.exseg button[aria-pressed="true"] { background: rgba(226,179,94,.25); color: #fff; }
 #exsum { color: var(--q-text, #ddd); line-height: 1.45; min-height: 2.9em; }
 #exsum .warn { color: #e6bb68; }
-#exsum .tip { color: var(--q-accent, #8ab6ff); }
+#exsum .tip { color: var(--q-accent, #e2b35e); }
 /* Boomerang suggested: a film under a second, Boomerang off (the choice is the person's; it only stands out) */
-#exboomw.suggest { color: #fff; padding: 1px 6px; margin: -2px -6px; border-radius: 4px; background: rgba(138,182,255,.18); box-shadow: inset 0 0 0 1px rgba(138,182,255,.55); }
+#exboomw.suggest { color: #fff; padding: 1px 6px; margin: -2px -6px; border-radius: 4px; background: rgba(226,179,94,.18); box-shadow: inset 0 0 0 1px rgba(226,179,94,.55); }
 #exhint { line-height: 1.4; }
 #exbar { height: 4px; border-radius: 2px; background: rgba(255,255,255,.1); overflow: hidden; }
-#exbar i { display: block; height: 100%; width: 0; background: var(--q-accent, #8ab6ff); transition: width .3s ease; }
+#exbar i { display: block; height: 100%; width: 0; background: var(--q-accent, #e2b35e); transition: width .3s ease; }
 #exvid { width: 100%; border-radius: 4px; background: #000; display: block; }
 #exdone[hidden], #exvid[hidden] { display: none; }
 body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !important; right: auto !important; top: calc(env(safe-area-inset-top, 0px) + 30px) !important; }
 
 /* a row of the Cassini Replay window, right above the timeline: it comes and goes with the window, never behind it */
 #segbar { display: flex; gap: 8px; align-items: center; margin: 4px 0 2px; padding: 5px 6px 5px 10px; box-sizing: border-box; border-radius: 6px;
-  background: rgba(138,182,255,.07); border: 1px solid rgba(138,182,255,.28); color: var(--q-text, #ddd); font: 11px/1.25 var(--ui); }
+  background: rgba(226,179,94,.07); border: 1px solid rgba(226,179,94,.28); color: var(--q-text, #ddd); font: 11px/1.25 var(--ui); }
 #segbar[hidden], #seghint[hidden] { display: none !important; }
 #segwhen { color: var(--q-text, #ddd); font-variant-numeric: tabular-nums; white-space: nowrap; }
 #segwhat { color: var(--q-dim, #888); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1401,7 +1418,7 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
 #segbar button { font: inherit; padding: 3px 12px; border-radius: 4px; border: 1px solid var(--q-line, #555); background: rgba(255,255,255,.08); color: var(--q-text, #ddd); cursor: pointer; white-space: nowrap; }
 #segbar button:hover { background: rgba(255,255,255,.16); }
 #segbar button:disabled { opacity: .45; cursor: default; }
-#segbar #segedit { background: var(--q-accent, #8ab6ff); border-color: transparent; color: #0b1019; font-weight: 600; padding: 3px 16px; }
+#segbar #segedit { background: var(--q-accent, #e2b35e); border-color: transparent; color: #0b1019; font-weight: 600; padding: 3px 16px; }
 #segbar #segedit:hover { filter: brightness(1.1); }
 #segbar #segedit:disabled { filter: none; }
 #segbar #segx { border: 0; background: none; padding: 0 4px; color: var(--q-dim, #888); font-size: 14px; line-height: 1; }
@@ -1410,7 +1427,7 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
   padding: 7px 12px; border-radius: 8px; background: var(--q-panel, rgba(16,17,20,.72)); border: 1px solid var(--q-line, rgba(255,255,255,.1)); color: var(--q-text, #ddd);
   -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); font: 11.5px/1.35 var(--ui); box-shadow: 0 8px 30px rgba(0,0,0,.45); opacity: 0; transition: opacity .4s ease; }
 #seghint.on { opacity: 1; }
-#seghint button { font: inherit; background: none; border: 0; padding: 0; color: var(--q-accent, #8ab6ff); cursor: pointer; white-space: nowrap; }
+#seghint button { font: inherit; background: none; border: 0; padding: 0; color: var(--q-accent, #e2b35e); cursor: pointer; white-space: nowrap; }
 #seghint button.x { color: var(--q-dim, #888); font-size: 14px; line-height: 1; }
 body.phone #segbar button { padding: 6px 11px; }
 
@@ -1422,13 +1439,13 @@ body.phone #segbar button { padding: 6px 11px; }
 #galcard #galsum { flex: 1 1 0; min-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* gives way before the buttons wrap */
 .galseg { display: flex; border: 1px solid var(--q-line, #555); border-radius: 5px; overflow: hidden; }
 .galseg button { all: unset; padding: 3px 9px; color: var(--q-text, #ddd); cursor: pointer; font-size: 11px; }
-.galseg button[aria-pressed="true"] { background: rgba(138,182,255,.25); color: #fff; }
+.galseg button[aria-pressed="true"] { background: rgba(226,179,94,.25); color: #fff; }
 .galbtn { font: inherit; font-size: 11px; padding: 3px 9px; border-radius: 4px; border: 1px solid var(--q-line, #555); background: rgba(255,255,255,.08); color: var(--q-text, #ddd); cursor: pointer; white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
 .galchk { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; color: var(--q-text, #ddd); white-space: nowrap; }
-.galchk input { margin: 0; accent-color: var(--q-accent, #8ab6ff); }
+.galchk input { margin: 0; accent-color: var(--q-accent, #e2b35e); }
 .galbtn:hover { background: rgba(255,255,255,.16); color: #fff; }
 .galbtn:disabled { opacity: .45; cursor: default; }
-.galbtn.go { background: var(--q-accent, #8ab6ff); border-color: transparent; color: #0b1019; font-weight: 600; }
+.galbtn.go { background: var(--q-accent, #e2b35e); border-color: transparent; color: #0b1019; font-weight: 600; }
 .galbtn svg { width: 11px; height: 11px; } .galbtn svg * { fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 #galgrid { flex: 1 1 auto; min-height: 0; overflow-y: auto; list-style: none; margin: 0; padding: 0 8px 8px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; align-content: start; }
 #galgrid li button { all: unset; box-sizing: border-box; display: block; width: 100%; padding: 4px; border: 1px solid transparent; border-radius: 5px; cursor: pointer; }
@@ -1458,12 +1475,12 @@ body.phone #segbar button { padding: 6px 11px; }
 #galshare li.sep { height: 1px; margin: 4px 0; background: var(--q-line, #444); }
 #galshare li.note { padding: 5px 12px 6px; font-size: 10px; line-height: 1.4; color: var(--q-dim, #888); max-width: 240px; }
 #galshare :is(a, button) { all: unset; box-sizing: border-box; display: flex; width: 100%; gap: 9px; align-items: center; padding: 6px 12px; color: var(--q-text, #ddd); cursor: pointer; white-space: nowrap; }
-#galshare :is(a, button):hover, #galshare :is(a, button):focus-visible { background: rgba(138,182,255,.16); color: #fff; }
+#galshare :is(a, button):hover, #galshare :is(a, button):focus-visible { background: rgba(226,179,94,.16); color: #fff; }
 #galshare svg { width: 13px; height: 13px; flex: none; } #galshare svg * { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
 #galtoast { position: fixed; left: 50%; bottom: 74px; transform: translateX(-50%); z-index: 3003; display: flex; gap: 10px; align-items: center; padding: 7px 12px; border-radius: 8px;
   background: rgba(20,22,27,.96); border: 1px solid var(--q-line, #444); color: var(--q-text, #ddd); font-size: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
 #galtoast[hidden] { display: none; }
-#galtoast button { all: unset; color: var(--q-accent, #8ab6ff); cursor: pointer; }
+#galtoast button { all: unset; color: var(--q-accent, #e2b35e); cursor: pointer; }
 body.idle #galtoast { opacity: 1; }
 /* the ＋ in each picture window's title bar, beside the flag */
 .galadd { all: unset; position: absolute; right: 44px; top: 3px; width: 14px; height: 14px; display: grid; place-items: center; border-radius: 3px; color: var(--q-dim); cursor: default; }
@@ -1559,7 +1576,7 @@ body.idle .win.full .lensbtn { opacity: .35; } body.idle .win.full .lensbtn:hove
 #stuplay svg { width: 10px; height: 10px; fill: currentColor; }
 #stutrim { position: relative; flex: 1; height: 26px; cursor: pointer; touch-action: none; }
 #stutrim .track { position: absolute; left: 0; right: 0; top: 11px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.12); }
-#stutrim .kept { position: absolute; top: 9px; height: 8px; border-radius: 2px; background: rgba(138,182,255,.35); }
+#stutrim .kept { position: absolute; top: 9px; height: 8px; border-radius: 2px; background: rgba(226,179,94,.35); }
 #stutrim .head { position: absolute; top: 3px; width: 2px; height: 20px; margin-left: -1px; background: #fff; pointer-events: none; }
 #stutrim .h { position: absolute; top: 4px; width: 10px; height: 18px; margin-left: -5px; border-radius: 3px; background: var(--q-accent); cursor: ew-resize; }
 #stutime { min-width: 118px; text-align: right; font-variant-numeric: tabular-nums; }
@@ -1578,26 +1595,26 @@ body.idle .win.full .lensbtn { opacity: .35; } body.idle .win.full .lensbtn:hove
 .sturow input { grid-column: 1 / -1; width: 100%; margin: 3px 0 0; accent-color: var(--q-accent); }
 #stuhist { display: block; width: 100%; height: 64px; margin: 8px 0 2px; border-radius: 4px; background: rgba(0,0,0,.35); }
 .stuchips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
-.stuchips .galbtn[aria-pressed="true"] { background: rgba(138,182,255,.25); border-color: var(--q-accent); color: #fff; }
+.stuchips .galbtn[aria-pressed="true"] { background: rgba(226,179,94,.25); border-color: var(--q-accent); color: #fff; }
 .stuchips .galbtn svg { width: 13px; height: 13px; }
 #stufilters { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; margin-top: 8px; }
 #stufilters button { all: unset; display: grid; gap: 4px; justify-items: center; padding: 4px; border-radius: 5px; border: 1px solid transparent; cursor: pointer; font-size: 10.5px; color: var(--q-text); }
 #stufilters button:hover { background: rgba(255,255,255,.06); }
-#stufilters button[aria-pressed="true"] { border-color: var(--q-accent); background: rgba(138,182,255,.12); color: #fff; }
+#stufilters button[aria-pressed="true"] { border-color: var(--q-accent); background: rgba(226,179,94,.12); color: #fff; }
 #stufilters canvas { width: 62px; height: 62px; border-radius: 3px; background: #000; display: block; }
 #stumos { position: absolute; z-index: 2; overflow: visible; touch-action: none; }
 #stumos[hidden] { display: none; }
-#stumos polygon { fill: rgba(138,182,255,0); stroke: rgba(232,236,242,.55); stroke-width: 1; vector-effect: non-scaling-stroke; cursor: grab; }
-#stumos polygon:hover { fill: rgba(138,182,255,.10); stroke: #fff; }
+#stumos polygon { fill: rgba(226,179,94,0); stroke: rgba(232,236,242,.55); stroke-width: 1; vector-effect: non-scaling-stroke; cursor: grab; }
+#stumos polygon:hover { fill: rgba(226,179,94,.10); stroke: #fff; }
 #stumos polygon.moved { stroke: var(--q-accent); }
-#stumos polygon.sel { fill: rgba(138,182,255,.16); stroke: var(--q-accent); stroke-width: 2; }
+#stumos polygon.sel { fill: rgba(226,179,94,.16); stroke: var(--q-accent); stroke-width: 2; }
 #stumos polygon.off { stroke-dasharray: 4 3; stroke: rgba(255,140,120,.7); }
 #stumos text { font: 10px var(--hudf); fill: rgba(232,236,242,.8); paint-order: stroke; stroke: #000; stroke-width: 2px; pointer-events: none; }
 #stumossel { font-size: 11.5px; color: var(--q-text); margin-top: 8px; min-height: 16px; }
 .stunote { margin-top: 10px; font-size: 10.5px; line-height: 1.45; color: var(--q-dim); }
 .stufoot { flex: none; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 8px 10px; border-top: 1px solid var(--q-line); }
 .stufoot .sp { flex: 1; }
-#stucompare[aria-pressed="true"] { background: rgba(138,182,255,.25); color: #fff; }
+#stucompare[aria-pressed="true"] { background: rgba(226,179,94,.25); color: #fff; }
 @media (max-width: 760px) {
   #stucard, #stucard.zoomed { width: calc(100% - 12px); left: 6px !important; transform: none; height: calc(100dvh - 60px); }
   #stucard .stubody { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(160px, 1fr) minmax(0, 1fr); }
@@ -1662,7 +1679,7 @@ body.phone #stutabs button { padding: 7px 12px; font-size: 13px; }
 #mecard .mecropctl[hidden] { display: none; }
 #mecard .merow { display: flex; gap: 8px; align-items: center; margin-top: 7px; font-size: 11px; color: var(--q-text); }
 #mecard .merow > span:first-child { flex: none; width: 66px; color: var(--q-dim); }
-#mecard .merow input[type=range] { flex: 1; min-width: 60px; accent-color: var(--q-accent, #8ab6ff); }
+#mecard .merow input[type=range] { flex: 1; min-width: 60px; accent-color: var(--q-accent, #e2b35e); }
 #mecard .merow .val { flex: none; min-width: 52px; text-align: right; font: 10.5px var(--hudf); font-variant-numeric: tabular-nums; color: var(--q-text); }
 #mecard .merow input:disabled, #mecard .merow input:disabled ~ .val { opacity: .4; }
 #mecard .meside .galseg { margin-top: 2px; }
@@ -1679,10 +1696,10 @@ body.phone #stutabs button { padding: 7px 12px; font-size: 13px; }
 .meth.out img { opacity: .22; filter: grayscale(1); }
 .meth.out span { color: rgba(232,236,242,.45); }
 .meth.dropped::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top right, transparent calc(50% - 1px), rgba(255,120,100,.75) 50%, transparent calc(50% + 1px)); pointer-events: none; }
-.meth.own::before { content: ""; position: absolute; right: 4px; top: 4px; z-index: 1; width: 7px; height: 7px; border-radius: 50%; background: var(--q-accent, #8ab6ff); box-shadow: 0 0 0 1.5px rgba(0,0,0,.7); }
-.meth.picked { outline: 2px solid rgba(138,182,255,.55); }
+.meth.own::before { content: ""; position: absolute; right: 4px; top: 4px; z-index: 1; width: 7px; height: 7px; border-radius: 50%; background: var(--q-accent, #e2b35e); box-shadow: 0 0 0 1.5px rgba(0,0,0,.7); }
+.meth.picked { outline: 2px solid rgba(226,179,94,.55); }
 .meth.sel { outline: 2px solid var(--q-accent); }
-.meth.sel.unpicked { outline: 1px dashed rgba(138,182,255,.45); }
+.meth.sel.unpicked { outline: 1px dashed rgba(226,179,94,.45); }
 #mecard .meside { min-height: 0; overflow-y: auto; padding: 2px 12px 12px; border-left: 1px solid var(--q-line); }
 #mecard .meside h4 { margin: 12px 0 4px; font: 10px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--q-dim); font-weight: normal; display: flex; align-items: center; gap: 6px; }
 #mecard .meside h4 .sp { flex: 1; }
@@ -1692,7 +1709,7 @@ body.phone #stutabs button { padding: 7px 12px; font-size: 13px; }
 .mechips { display: flex; flex-wrap: wrap; gap: 4px; }
 .mechips .galbtn { padding: 2px 7px; font-size: 10.5px; }
 .mechips .galbtn i { font-style: normal; color: var(--q-dim); font-size: 9.5px; }
-.mechips .galbtn[aria-pressed="true"] { background: rgba(138,182,255,.22); border-color: rgba(138,182,255,.7); color: #fff; }
+.mechips .galbtn[aria-pressed="true"] { background: rgba(226,179,94,.22); border-color: rgba(226,179,94,.7); color: #fff; }
 #mecard .mechips:not(#mepics) .galbtn:not(#mecrop)[aria-pressed="false"] { opacity: .6; text-decoration: line-through; text-decoration-color: rgba(255,255,255,.35); }
 #mecard .menote { margin-top: 6px; font-size: 10.5px; line-height: 1.45; color: var(--q-dim); }
 #mecard .mecheck { display: flex; gap: 6px; align-items: center; margin-top: 10px; font-size: 11px; color: var(--q-text); cursor: pointer; }
@@ -1713,7 +1730,7 @@ body.phone #stutabs button { padding: 7px 12px; font-size: 13px; }
 #meload li.warn { color: #e6bb68; } #meload li.warn::before { content: "!"; color: #e6bb68; }
 @keyframes mlpulse { 50% { opacity: .35; } }
 #mlbar { margin-top: 10px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.1); overflow: hidden; }
-#mlbar i { display: block; height: 100%; width: 0; background: var(--q-accent, #8ab6ff); transition: width .4s ease; }
+#mlbar i { display: block; height: 100%; width: 0; background: var(--q-accent, #e2b35e); transition: width .4s ease; }
 #mlbar.wait i { width: 30% !important; animation: mlslide 1.4s ease-in-out infinite; }
 @keyframes mlslide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 #meload .mlbtns { display: flex; gap: 6px; justify-content: flex-end; margin-top: 12px; }
@@ -1727,11 +1744,11 @@ body.phone #stutabs button { padding: 7px 12px; font-size: 13px; }
 /* what a change in Look applies to, said on the picture too */
 #mescopetag { position: absolute; left: 8px; bottom: 8px; z-index: 2; font: 10px var(--hudf); letter-spacing: .06em; padding: 3px 7px; border-radius: 3px; pointer-events: none;
   background: rgba(10,12,16,.7); color: rgba(232,236,242,.8); border: 1px solid rgba(255,255,255,.14); }
-#mescopetag.frames { background: rgba(138,182,255,.2); border-color: rgba(138,182,255,.6); color: #fff; }
+#mescopetag.frames { background: rgba(226,179,94,.2); border-color: rgba(226,179,94,.6); color: #fff; }
 #mecard .mescope { display: flex; margin-top: 2px; }
 #mecard .mescope button { flex: 1; text-align: center; }
 #mecard .mescope button i { font-style: normal; opacity: .7; margin-left: 5px; }
-#mefps { width: 56px; accent-color: var(--q-accent, #8ab6ff); }
+#mefps { width: 56px; accent-color: var(--q-accent, #e2b35e); }
 #mefpsv { min-width: 36px; font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) {
   #mecard, #mecard.zoomed { width: calc(100% - 12px); left: 6px !important; transform: none; height: calc(100dvh - 60px); }
@@ -1772,8 +1789,8 @@ body.bodymode:not(.phone) #moments:not([style*="top"]) { top: calc(env(safe-area
 #bmall { font: 10px/1 var(--ui); padding: 4px 8px; border-radius: 4px; border: 1px solid var(--q-line); background: rgba(255,255,255,.05); color: var(--q-text); cursor: pointer; white-space: nowrap; }
 #bmall:hover { background: rgba(255,255,255,.1); }
 #bodymenu .bmnav { flex: none; display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; padding: 0 10px 6px; }
-#bodymenu .bmnav button { font: 11px/1 var(--ui); padding: 5px 9px; border-radius: 4px; border: 1px solid var(--q-line); background: rgba(138,182,255,.14); color: var(--q-text); cursor: pointer; white-space: nowrap; }
-#bodymenu .bmnav button:hover { background: rgba(138,182,255,.26); }
+#bodymenu .bmnav button { font: 11px/1 var(--ui); padding: 5px 9px; border-radius: 4px; border: 1px solid var(--q-line); background: rgba(226,179,94,.14); color: var(--q-text); cursor: pointer; white-space: nowrap; }
+#bodymenu .bmnav button:hover { background: rgba(226,179,94,.26); }
 #bmnow { font: 10px/1.3 var(--hudf); color: var(--q-dim); text-align: center; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #bodymenu .bmopts { flex: none; display: flex; gap: 10px; align-items: center; justify-content: space-between; padding: 0 10px 6px; font-size: 11px; color: var(--q-text); }
 #bodymenu .bmopts label { display: flex; gap: 6px; align-items: center; cursor: pointer; }
@@ -1792,7 +1809,7 @@ body.bodymode:not(.phone) #moments:not([style*="top"]) { top: calc(env(safe-area
 #bmlist .c { grid-column: 3; grid-row: 1 / span 2; align-self: center; font: 10px/1 var(--hudf); color: var(--q-dim); }
 #bmlist .c i { display: inline-block; width: 4px; height: 9px; margin-left: 1px; vertical-align: -1px; }
 #bmlist li.past .o, #bmlist li.past .d { color: rgba(232,236,242,.32); }
-#bmlist li.on { background: rgba(138,182,255,.16) !important; }
+#bmlist li.on { background: rgba(226,179,94,.16) !important; }
 #bmlist li.on span { color: #fff; }
 #bodymenu footer { flex: none; height: 20px; display: grid; place-items: center; font-size: 10px; color: var(--q-dim); border-top: 1px solid var(--q-line); }
 /* a jump to another session: the picture before dissolves into the new one */
@@ -1838,7 +1855,7 @@ body.phone.phone-land #bodymenu { left: auto !important; width: min(380px, 46vw)
 #msort { display: flex; gap: 2px; flex-wrap: wrap; }
 #msort button, #mtypes button { all: unset; height: 20px; padding: 0 7px; border-radius: 5px; color: var(--q-dim); cursor: default; white-space: nowrap; line-height: 20px; }
 #msort button:hover, #mtypes button:hover { color: var(--q-text); background: rgba(255,255,255,.06); }
-#msort button[aria-pressed="true"] { color: #fff; background: rgba(138,182,255,.18); }
+#msort button[aria-pressed="true"] { color: #fff; background: rgba(226,179,94,.18); }
 #msort button:focus-visible, #mtypes button:focus-visible { outline: 1px solid var(--q-accent); }
 #mtypes { display: flex; gap: 3px; flex-wrap: wrap; }
 #mtypes button { border: 1px solid var(--q-line); padding: 0 7px 0 6px; }
@@ -1875,7 +1892,7 @@ body.phone #mbar { padding: 2px 14px 10px; gap: 8px; font-size: 13px; }
 body.phone #mbar .mrow.msearch { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 body.phone #mq { height: 38px; padding: 0 12px; border-radius: 10px; font-size: 16px; }
 body.phone #mmore { display: block; height: 36px; padding: 0 14px; border-radius: 10px; font-size: 14px; color: var(--q-text); }
-body.phone #mmore[aria-expanded="true"] { background: rgba(138,182,255,.2); border-color: transparent; }
+body.phone #mmore[aria-expanded="true"] { background: rgba(226,179,94,.2); border-color: transparent; }
 body.phone #moments:not(.mopen) #mbar .mx { display: none; }
 body.phone :is(#msort, #mtypes) button { height: 30px; line-height: 30px; padding: 0 10px; font-size: 13px; }
 body.phone #mbar .mpot { font-size: 13px; }
@@ -1946,7 +1963,7 @@ body.phone #mbar .mrow.mlenrow { grid-template-columns: 54px minmax(0, 1fr) 48px
 #dkfolder .fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 4px; }
 #dkfolder button { all: unset; display: grid; justify-items: center; gap: 4px; padding: 6px 2px; border-radius: 8px; cursor: default; text-align: center; }
 #dkfolder button:hover, #dkfolder button:focus-visible { background: rgba(255,255,255,.08); }
-#dkfolder button.inview { background: rgba(138,182,255,.18); }
+#dkfolder button.inview { background: rgba(226,179,94,.18); }
 #dkfolder .fic { width: 44px; height: 44px; display: grid; place-items: center; --ds: 50px; }
 #dkfolder .fic .orb { width: 40px; height: 40px; }
 #dkfolder .pic { width: 44px; height: 44px; border-radius: 50%; background: #000 center / 150% no-repeat; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
@@ -2011,7 +2028,7 @@ body.phone #dkfolder h3 { font-size: 11px; margin-top: 12px; }
 #about nav { padding: 8px 6px; border-right: 1px solid var(--q-line); display: flex; flex-direction: column; gap: 1px; }
 #about nav button { all: unset; box-sizing: border-box; padding: 5px 9px; border-radius: 5px; font-size: 12px; color: var(--q-dim); cursor: default; white-space: nowrap; }
 #about nav button:hover { background: rgba(255,255,255,.05); color: var(--q-text); }
-#about nav button[aria-selected="true"] { background: rgba(138,182,255,.18); color: #fff; }
+#about nav button[aria-selected="true"] { background: rgba(226,179,94,.18); color: #fff; }
 #about nav button:focus-visible { outline: 1px solid var(--q-accent); }
 #about .pane { overflow-y: auto; padding: 6px 16px 16px; font-size: 12px; line-height: 1.5; }
 #about h2 { margin: 12px 0 2px; font-size: 15px; font-weight: normal; color: #fff; }
@@ -2022,7 +2039,7 @@ body.phone #dkfolder h3 { font-size: 11px; margin-top: 12px; }
 #about a:hover { text-decoration: underline; }
 #about .cr { padding: 8px 0; border-bottom: 1px solid var(--q-line); scroll-margin-top: 8px; transition: background-color 1.2s ease; border-radius: 4px; }
 #about .cr:last-child { border-bottom: 0; }
-#about .cr.lit { background: rgba(138,182,255,.12); transition: none; }
+#about .cr.lit { background: rgba(226,179,94,.12); transition: none; }
 #about .cr b { font-weight: normal; color: #fff; }
 #about .cr .by { color: var(--q-text); }
 #about .cr .what { margin-top: 2px; font-size: 10.5px; line-height: 1.45; color: var(--q-dim); }
@@ -2081,8 +2098,8 @@ body.phone #landcap { top: calc(env(safe-area-inset-top, 0px) + 40px); font-size
   border: 1px solid var(--q-line); background: rgba(255,255,255,.05); white-space: nowrap; text-align: center; }
 #welcome button:hover { color: #fff; background: rgba(255,255,255,.10); }
 #welcome button:focus-visible { outline: 1px solid var(--q-accent); outline-offset: 2px; }
-#welcome .wtour { color: #fff; background: rgba(138,182,255,.24); border-color: rgba(138,182,255,.45); }
-#welcome .wtour:hover { background: rgba(138,182,255,.36); }
+#welcome .wtour { color: #fff; background: rgba(226,179,94,.24); border-color: rgba(226,179,94,.45); }
+#welcome .wtour:hover { background: rgba(226,179,94,.36); }
 #welcome .wx { position: absolute; top: 10px; right: 12px; padding: 2px 8px; border: 0; background: none; font-size: 17px; line-height: 1.2; color: var(--q-dim); }
 @media (prefers-reduced-motion: reduce) { #welcome, #welcome .wcard { transition: opacity .2s ease; transform: none; } }
 body.phone #welcome { padding: calc(env(safe-area-inset-top, 0px) + 12px) 10px calc(env(safe-area-inset-bottom, 0px) + 12px); }
@@ -2113,8 +2130,8 @@ body.phone #welcome button:not(.wx) { padding: 11px 16px; font-size: 14.5px; }
 #tourhint button { all: unset; cursor: default; padding: 3px 9px; border-radius: 5px; font-size: 11.5px; color: var(--q-dim); }
 #tourhint button:hover { color: var(--q-text); background: rgba(255,255,255,.06); }
 #tourhint button:focus-visible { outline: 1px solid var(--q-accent); }
-#tourhint .th-next { color: #fff; background: rgba(138,182,255,.22); }
-#tourhint .th-next:hover { color: #fff; background: rgba(138,182,255,.32); }
+#tourhint .th-next { color: #fff; background: rgba(226,179,94,.22); }
+#tourhint .th-next:hover { color: #fff; background: rgba(226,179,94,.32); }
 #tourhint .th-x { position: absolute; top: 5px; right: 6px; padding: 1px 6px; font-size: 14px; line-height: 1.2; }
 /* the little arrow toward the control */
 #tourhint .th-arrow { position: absolute; width: 10px; height: 10px; background: inherit; border: 1px solid var(--q-line);
@@ -2126,11 +2143,11 @@ body.phone #welcome button:not(.wx) { padding: 11px 16px; font-size: 14.5px; }
 #tourhint[data-side="left"] .th-arrow { right: -6px; border-left: 0; border-bottom: 0; }
 /* a soft ring round the control the hint is about (nothing else is dimmed) */
 #tourring { position: fixed; z-index: 1499; left: 0; top: 0; pointer-events: none; border-radius: 8px;
-  border: 1px solid rgba(138,182,255,.85); box-shadow: 0 0 0 3px rgba(138,182,255,.16), 0 0 18px rgba(138,182,255,.25);
+  border: 1px solid rgba(226,179,94,.85); box-shadow: 0 0 0 3px rgba(226,179,94,.16), 0 0 18px rgba(226,179,94,.25);
   opacity: 0; transition: opacity .25s ease, left .3s ease, top .3s ease, width .3s ease, height .3s ease; animation: tourpulse 2.4s ease-in-out infinite; }
 #tourring.on { opacity: 1; }
 #tourring[hidden] { display: none; }
-@keyframes tourpulse { 50% { box-shadow: 0 0 0 5px rgba(138,182,255,.08), 0 0 24px rgba(138,182,255,.18); } }
+@keyframes tourpulse { 50% { box-shadow: 0 0 0 5px rgba(226,179,94,.08), 0 0 24px rgba(226,179,94,.18); } }
 @media (prefers-reduced-motion: reduce) { #tourhint, #tourring { transition: opacity .2s ease; animation: none; } }
 body.phone #tourhint { font-size: 12.5px; }
 body.phone #tourhint button { padding: 6px 11px; }
@@ -2150,7 +2167,7 @@ body.idle .lbl.site:not(.focus) { opacity: .3; }
 #loadscreen .ls-tip, #loadscreen .ls-status { max-width: 400px; }
 /* wide enough for the whole spacecraft as it turns, booms included */
 #loadscreen canvas { display: block; width: min(720px, calc(100vw - 32px)); aspect-ratio: 19 / 10; height: auto; filter: drop-shadow(0 0 3px rgba(61,255,143,.8)); }
-#loadscreen .ls-status { font: 11px/1 var(--hudf); letter-spacing: .18em; text-transform: uppercase; color: var(--neon); text-shadow: 0 0 6px rgba(61,255,143,.7); }
+#loadscreen .ls-status { font: 11px/1 var(--hudf); letter-spacing: .18em; text-transform: uppercase; color: rgba(232,236,242,.7); }
 #loadscreen .ls-status::after { content: ""; display: inline-block; width: 1.6em; text-align: left; animation: lsdots 1.2s steps(4) infinite; }
 @keyframes lsdots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
 #loadscreen .ls-tip { width: 100%; box-sizing: border-box; padding: 10px 14px 9px; background: var(--q-panel); border: 1px solid var(--q-line); border-radius: 9px;
@@ -2183,7 +2200,7 @@ body.idle .lbl.site:not(.focus) { opacity: .3; }
 .cs-root .cs-hint { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); font-size: 11px; color: rgba(232,236,242,.45); opacity: 0; transition: opacity 1.5s ease; }
 .cs-root .cs-hint.on { opacity: 1; }
 /* a quiet mono readout line low in the middle, and a small dim note bottom left; .on shows them */
-.cs-root .cs-read { position: absolute; left: 50%; bottom: 7vh; transform: translateX(-50%); white-space: nowrap; font: 11px/1 var(--hudf); letter-spacing: .08em;
+.cs-root .cs-read { position: absolute; left: 50%; bottom: 7vh; transform: translateX(-50%); white-space: nowrap; font: 11px/1 var(--readout, var(--hudf)); letter-spacing: .08em;
   color: var(--q-dim); opacity: 0; transition: opacity 1.2s ease; }
 .cs-root .cs-read.on { opacity: 1; }
 .cs-root .cs-read i { font-style: normal; color: var(--q-accent); }
@@ -2275,7 +2292,7 @@ body:not(.phone) #soi .cs-read { bottom: max(7vh, 52px); }
 #launch .lx-road span.on::before { background: var(--q-accent); }
 #launch .lx-road span:last-child::before { background: #e6bb68; }
 #launch .lx-road small { margin: 0; font-size: 10.5px; }
-#launch .lx-clock { position: absolute; left: 50%; bottom: 7vh; transform: translateX(-50%); white-space: nowrap; font: 11px/1 var(--hudf); letter-spacing: .08em;
+#launch .lx-clock { position: absolute; left: 50%; bottom: 7vh; transform: translateX(-50%); white-space: nowrap; font: 11px/1 var(--readout, var(--hudf)); letter-spacing: .08em;
   color: var(--q-dim); opacity: 0; transition: opacity 1.2s ease; }
 #launch .lx-clock.on { opacity: 1; }
 #launch .lx-clock i { font-style: normal; color: var(--q-accent); }
@@ -2285,7 +2302,7 @@ body.phone #launch .lx-clock { font-size: 9.5px; bottom: 9vh; }
 
 #hrel .hr-shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.72) 0, rgba(0,0,0,.45) 22%, rgba(0,0,0,0) 46%); }
 /* tags on Cassini, the probe and Titan once the view pulls back */
-#hrel .hr-tag { position: absolute; left: 0; top: 0; font: 10.5px/1 var(--hudf); letter-spacing: .1em; text-transform: uppercase; color: rgba(232,236,242,.7);
+#hrel .hr-tag { position: absolute; left: 0; top: 0; font: 10.5px/1 var(--readout, var(--hudf)); letter-spacing: .1em; text-transform: uppercase; color: rgba(232,236,242,.7);
   white-space: nowrap; opacity: 0; transition: opacity 1s ease; text-shadow: 0 1px 6px rgba(0,0,0,.9); }
 #hrel .hr-tag::before { content: ""; display: inline-block; width: 14px; height: 1px; margin: 0 6px 3px 0; background: currentColor; vertical-align: middle; }
 #hrel .hr-tag.on { opacity: 1; }
@@ -2304,7 +2321,7 @@ body.phone #hrel .cs-note { bottom: auto; top: 40px; max-width: calc(100vw - 32p
 
 #hland .hl-shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.72) 0, rgba(0,0,0,.45) 22%, rgba(0,0,0,0) 46%); transition: opacity 1.2s ease; }
 #hland.hl-over .hl-shade { opacity: 0; }
-#hland .hl-tag { position: absolute; left: 0; top: 0; font: 10.5px/1 var(--hudf); letter-spacing: .1em; text-transform: uppercase; color: rgba(232,236,242,.7);
+#hland .hl-tag { position: absolute; left: 0; top: 0; font: 10.5px/1 var(--readout, var(--hudf)); letter-spacing: .1em; text-transform: uppercase; color: rgba(232,236,242,.7);
   white-space: nowrap; opacity: 0; transition: opacity 1s ease; text-shadow: 0 1px 6px rgba(0,0,0,.9); }
 #hland .hl-tag::before { content: ""; display: inline-block; width: 14px; height: 1px; margin: 0 6px 3px 0; background: currentColor; vertical-align: middle; }
 #hland .hl-tag.on { opacity: 1; }
@@ -2339,7 +2356,7 @@ body.cutscene #mcov, body.ambient #mcov { display: none; }
 #placewin ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1 1 auto; }
 #placewin li button { display: grid; grid-template-columns: 52px 1fr auto; gap: 1px 10px; align-items: center; width: 100%; padding: 6px 12px; border: 0; border-bottom: 1px solid var(--q-line, #eee);
   background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-#placewin li button:hover, #placewin li button.on { background: rgba(138,182,255,.12); }
+#placewin li button:hover, #placewin li button.on { background: rgba(226,179,94,.12); }
 #placewin li img { grid-row: span 2; width: 52px; height: 52px; object-fit: cover; border-radius: 3px; background: #000; }
 #placewin li .d { font-size: 12px; color: var(--q-text, #111); }
 #placewin li .r { font: 11px var(--hudf, monospace); color: var(--q-text, #111); font-variant-numeric: tabular-nums; }
@@ -3311,12 +3328,14 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
   // pictures at a speed that plays them in about a minute. Start time can pin any one of them. No cutscene moments
   // (Huygens, Saturn arrival, the Grand Finale): those are for visitors who go to them (Sam, 2026-11-01).
   // (Sam, 2026-12-07: twelve moments, each busy and recognisable in its first minute on the finished cache; the choice page
-  // with every candidate's first minute is docs/landing-moments/shots-1206.) full: the moment's picture is a whole-planet
-  // mosaic that builds in the wide-angle window, so that window opens in full view until the mosaic is done (fullUntil,
-  // mission time). movie: the moment plays in movie mode. landing-caption.html names the moment on screen.
+  // with every candidate's first minute is docs/landing-moments/shots-1206.) Every
+  // moment opens in the normal layout: no window is put in full view for the visitor and none opens in movie mode (Sam,
+  // 2026-12-13 and 12-17: the mosaic moments opening the wide-angle window in full view, and the hexagon opening in movie
+  // mode, read as the page opening things by itself). A moment may still carry movie: true (the address gets movie=1),
+  // but none does. landing-caption.html names the moment on screen.
   const LANDINGS = window.cassiniLandings = [
-    { t: "2006-09-15T14:28:00", speed: 600, label: "In Saturn's Shadow", full: "W", fullUntil: "2006-09-15T17:07:00" },
-    { t: "2013-07-19T22:23:19", speed: 600, label: "The Day the Earth Smiled", full: "W", fullUntil: "2013-07-20T02:43:00" },
+    { t: "2006-09-15T14:28:00", speed: 600, label: "In Saturn's Shadow" },
+    { t: "2013-07-19T22:23:19", speed: 600, label: "The Day the Earth Smiled" },
     { t: "2012-11-27T03:47:13", speed: 600, label: "The Rose, Saturn's north pole" },
     { t: "2010-12-20T15:17:49", speed: 60, label: "The plumes of Enceladus" },
     { t: "2005-09-26T00:40:07", speed: 600, label: "Hyperion, the sponge moon" },
@@ -3325,7 +3344,7 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
     { t: "2015-04-11T16:08:17", speed: 120, label: "Tethys up close" },
     { t: "2007-09-10T22:40:48", speed: 120, label: "Iapetus, the two-faced moon" },
     { t: "2009-07-18T01:11:37", speed: 600, label: "Titan's shadow on Saturn" },
-    { t: "2013-06-13T13:04:11", speed: 60, label: "Saturn's hexagon", movie: true },
+    { t: "2013-06-13T13:04:11", speed: 60, label: "Saturn's hexagon" },
     { t: "2017-04-26T07:48:14", speed: 60, label: "The first dive inside the rings" }
   ];
   const OLD_STARTS = [["2005-01-14T09:30:00", "Huygens lands"], ["2004-07-01T00:00:00", "Saturn arrival"]];
@@ -3648,7 +3667,9 @@ window.addEventListener("keydown", e => { if (window.cassiniKeyGate) window.cass
       // both: the big picture's caption, under the small one (the window's own caption line is hidden on a phone)
       if (live.length === 2) {
         const f = k => { const e = card[big].querySelector(`.capline [data-f="${k}"]`); return e ? e.textContent.trim() : ""; };
-        const html = `<b>${esc(f("target"))}</b><span>${esc(f("range"))}</span><span>${esc(f("colour") || f("filter"))}</span>`;
+        // (Sam 12-14: the kind of color in words, not the filter codes or the channel count)
+        const kind = f("colour").split(/[:,]/)[0].trim();
+        const html = `<b>${esc(f("target"))}</b><span>${esc(f("range"))}</span>` + (kind ? `<span>${esc(kind)}</span>` : "");
         if (cap._h !== html) { cap._h = html; cap.innerHTML = html; }
       }
       // the 3D view centers on the room between the pictures and the controls, so Cassini is not under a picture
@@ -6871,9 +6892,30 @@ function targetLabel(k) {
   }
   async function restore(w) {
     const wasMin = !!w.dataset.min, from = wasMin && sink(w).getBoundingClientRect(); delete w.dataset.min;
-    w.hidden = false; front(w); syncMenu();
+    w.hidden = false; fitWin(w); front(w); syncMenu();
     if (wasMin) await animateTo(w, from, true);
     w.classList.remove("shaded", "closed");
+  }
+  // A window the viewer moved keeps its place in pixels. In a browser window made smaller since (or on a smaller
+  // screen: the place is remembered on this device), it could come back under the dock or off the screen, the main
+  // window with its timeline first (seen 2026-12-14 at 1726 x 836). fitWin pulls such a window back inside: above the
+  // dock, under the menu bar, inside the left and right edges. fitWins does it for every open window when the page
+  // opens in a smaller window than the layout was saved in (wasView) and when the window is made smaller, so a window
+  // parked half off the screen on purpose stays there until then; a window brought back from the dock is fitted too
+  let wasView = null;
+  function fitWin(w) {
+    const b = document.body;
+    if (b.classList.contains("phone") || w.hidden || !w.style.top || w.classList.contains("full") || w.classList.contains("zoomed")) return;
+    const r = w.getBoundingClientRect(); if (!r.width || !r.height) return;
+    const room = b.classList.contains("has-dock") && b.classList.contains("dock-bottom") ? (parseFloat(b.style.getPropertyValue("--appdockh")) || 0) + 14 : 8;
+    const top = Math.max(23, Math.min(r.top, innerHeight - room - r.height)), left = Math.max(0, Math.min(r.left, innerWidth - r.width));
+    if (Math.abs(top - r.top) >= 1) w.style.top = Math.round(top) + "px";
+    if (Math.abs(left - r.left) >= 1) w.style.left = Math.round(left) + "px";
+  }
+  function fitWins() {
+    const smaller = !wasView || innerWidth < wasView[0] || innerHeight < wasView[1];
+    wasView = [innerWidth, innerHeight];
+    if (smaller) document.querySelectorAll(".win").forEach(w => { if (!w.dataset.min) fitWin(w); });
   }
   // pin a window by its left and top where it is now, without moving it: whatever placed it before (right, bottom, a
   // centering translate like the main window's and Highlights') gives way, so the grabbed point stays under the pointer
@@ -7030,6 +7072,8 @@ function targetLabel(k) {
   function saveLayout() {
     const out = {};
     document.querySelectorAll(".win:not(.bodywin)").forEach(w => { out[w.id] = { left: w.style.left, top: w.style.top, width: w.style.width, height: w.style.height, min: !!w.dataset.min, zoomed: w.classList.contains("zoomed") }; });
+    // the browser window's size the places are for (fitWins)
+    out._view = [innerWidth, innerHeight];
     try { localStorage.setItem(LAYOUT, JSON.stringify(out)); } catch (e) {}
   }
   let saved = null;
@@ -7038,6 +7082,7 @@ function targetLabel(k) {
     try { saved = JSON.parse(localStorage.getItem(LAYOUT_V2)); } catch (e) {}
     if (saved) for (const id of ["moments", "imgcard", "wacard"]) if (saved[id]) saved[id].min = false;
   }
+  if (saved && Array.isArray(saved._view)) wasView = saved._view;
   // a first visit (nothing saved yet) opens with the view, both camera windows, Moments to the left of the wide-angle
   // window, and the timeline (Sam, 2026-12-13; a phone has its own layout)
   saved = saved || {};
@@ -7049,6 +7094,10 @@ function targetLabel(k) {
     if (s.min) { w.dataset.min = "1"; w.hidden = true; }
   }
   syncMenu();
+  // once the page is laid out (the dock has its height), and whenever the browser window changes size
+  const fitSoon = () => requestAnimationFrame(() => requestAnimationFrame(fitWins));
+  if (document.readyState === "complete") fitSoon(); else addEventListener("load", fitSoon);
+  addEventListener("resize", fitWins);
   new MutationObserver(saveLayout).observe($("app"), { subtree: true, attributes: true, attributeFilter: ["style", "class", "hidden"] });
 
   // resting: after a few seconds without the pointer or keyboard, the interface fades out of the way (Settings: Interface)
@@ -7451,8 +7500,11 @@ function targetLabel(k) {
     const b = document.querySelectorAll("#rel b");
     if (b.length === 2) {
       state.vrel = parseFloat(b[1].textContent);
-      const read = $("rel").innerHTML.replace(/^Cassini is /, "");
+      // (far from every body, "7,602,819 km above Hyperion" says nothing: only the speed stays; 12-14)
+      let read = $("rel").innerHTML.replace(/^Cassini is /, "");
+      if (parseFloat(b[0].textContent.replace(/,/g, "")) > 1e6 && !/ AU</.test(read)) read = "";
       if ($("mread").innerHTML !== read) $("mread").innerHTML = read;
+      $("mread").title = `Cassini's height above the nearest body; its speed relative to it is ${b[1].textContent}`;
     }
     $("sbar").textContent = $("imgm").textContent.split("·").pop().trim();
   };
@@ -8792,7 +8844,7 @@ function targetLabel(k) {
       const nt = nk !== undefined ? catalog.target[nk] : null;
       card0.querySelector(".idlewhat").textContent = nk !== undefined ? titleCase(nt || "Unknown") : "None in the months loaded";
       const d = nk !== undefined && new Date(etToMs(catalog.et[nk]));
-      card0.querySelector(".idlewhen").textContent = d ? `in ${fmtDur(catalog.et[nk] - state.et)} · ${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")} UTC` : "";
+      card0.querySelector(".idlewhen").textContent = d ? `in ${fmtDur(catalog.et[nk] - state.et)}` : "";
       card0.querySelector(".idlego").hidden = nk === undefined;
     }
     well.addEventListener("click", e => {
@@ -8891,7 +8943,7 @@ function targetLabel(k) {
         fetch(v.key).then(r => JSON.parse(r.headers.get("X-Movie") || "null"), () => null).then(rep => {
           if (!rep || shown !== v) return;
           if (rep.rolling && rep.newest) newest(shot.src, rep.newest);
-          if (rep.rolling && rep.lap) card.querySelector(".kindtag").textContent = `${rep.filters >= 2 ? ((rep.filter_names || []).includes("GRN") ? "COLOR " : "FALSE COLOR ") : ""}MOSAIC MOVIE · LAP ${rep.lap} OF ${Math.max(rep.lap, rep.laps || 0)} · ${rep.places} PLACES`;
+          if (rep.rolling && rep.lap) card.querySelector(".kindtag").textContent = `${rep.filters >= 2 ? ((rep.filter_names || []).includes("GRN") ? "COLOR " : "FALSE COLOR ") : ""}MOSAIC MOVIE · LAP ${rep.lap} OF ${Math.max(rep.lap, rep.laps || 0)}`;
           if (rep.color) field("colour").textContent = field("colour").title = `${rep.ids && rep.ids.includes(catalog.id[v.k]) ? "Color" : "Color held"}: ${rep.color.join(" · ")}`;
           else if (rep.filter_names && rep.filter_names.length >= 2) field("colour").textContent = field("colour").title = `Mosaic movie: ${rep.filter_names.join(" · ")}`;
         }).catch(() => {});
@@ -9403,8 +9455,8 @@ function targetLabel(k) {
           const col = rep.filters >= 3 ? ((rep.filter_names || []).includes("GRN") ? "COLOR " : "FALSE COLOR ") : "";
           // behind: the server answered with the tiles made so far (playing faster than frames are processed)
           card.querySelector(".kindtag").textContent = (rep.kind === "mosaic_movie"
-            ? `${col}MOSAIC MOVIE · LAP ${rep.lap} OF ${Math.max(rep.lap, rep.laps || 0)} · ${rep.places} PLACES`
-            : `${col}MOSAIC · ${rep.mosaic} OF ${rep.of} TILES${rep.filters > 1 ? ` · ${rep.filters} FILTERS` : ""}`)
+            ? `${col}MOSAIC MOVIE · LAP ${rep.lap} OF ${Math.max(rep.lap, rep.laps || 0)}`
+            : `${col}MOSAIC · ${rep.mosaic} OF ${rep.of} TILES`)
             + (rep.behind > 2 ? " · CATCHING UP" : "");
           return;
         }
@@ -9460,7 +9512,7 @@ function targetLabel(k) {
         chans.style.setProperty("--n", steady() ? 3 : s.use.length);
         chans.innerHTML = s.use.map((q, j) => `<figure data-ch="${slots[j]}" title="${fname(q)} · ${Math.round(nmOf(q))} nm · ${catalog.id[q]}"><div class="tile"></div>
           <figcaption><i style="background:${CH_COLOUR[slots[j]]}"></i><b>${fname(q)}</b><span class="nm"> ${Math.round(nmOf(q))} nm</span></figcaption></figure>`).join("")
-          + (s.frames.length > s.use.length ? `<div class="more">Also in this set: ${s.frames.filter(q => !s.use.includes(q)).map(fname).join(", ")}</div>` : steady() ? '<div class="more"></div>' : "");
+          + (steady() ? '<div class="more"></div>' : "");
         chans.classList.add("on");
         if (shown && shown.set >= 0 && catalog.sets[shown.set] === s) channelsFrom(shot, s);
       }
@@ -10106,7 +10158,8 @@ function targetLabel(k) {
       // still; after a jump to another frame, an old one is idle as at any time, never brought up)
       const keep = lastK >= 0 && k === lastK && well.classList.contains("has-frame") && window.cassiniPin && cassiniPin.pinned();
       if (k < 0 || (!holdUp && !keep && state.et - catalog.et[k] > stale * 3600)) {
-        field("status").textContent = k < 0 ? "Camera" : `Last frame ${fmtDur(state.et - catalog.et[k])} ago`;
+        // (an idle window already says what comes next; how long ago the last one was goes to the light's tooltip; 12-14)
+        field("status").textContent = ""; { const led = card.querySelector(".capstat"); if (led) led.title = k < 0 ? "" : `Last frame ${fmtDur(state.et - catalog.et[k])} ago`; }
         strip(null); filmstrip(-1);
         if (lastK !== -1) {
           lastK = -1; want = null; shownKey = null; shown = null; well.classList.remove("inpass");
@@ -10121,7 +10174,9 @@ function targetLabel(k) {
         return;
       }
       const ago = state.et - catalog.et[k];
-      field("status").textContent = coming ? `Next picture in ${fmtDur(-ago)}` : live ? "Imaging now" : `Last frame ${fmtDur(ago)} ago`;
+      { const st = coming ? `Next picture in ${fmtDur(-ago)}` : live ? "Imaging now" : `Last frame ${fmtDur(ago)} ago`;
+        // (the light says imaging now or not; only a picture still to come is worth words under the picture)
+        field("status").textContent = coming ? st : ""; const led = card.querySelector(".capstat"); if (led) led.title = st; }
       const si = catalog.setOf[k], s = si >= 0 ? catalog.sets[si] : null, ready = !!s && s.ready <= state.et;
       const held = !s && steady() ? nearSet(k) : null;
       strip(s || held, state.et, k);
@@ -10482,6 +10537,12 @@ function targetLabel(k) {
   };
   const fmtRate = s => s < 60 ? `${Math.round(s)} s/s` : s < 3600 ? `${+(s / 60).toFixed(1)} min/s` : `${+(s / 3600).toFixed(1)} h/s`;
 
+  // (12-14: "Mission day N" is gone, so the notes other parts add to the line under the clock (movie mode, the quiet
+  // stretch skip, the slow-downs) would start with " · ": strip it after every wrapper, the ones scripts add later too)
+  addEventListener("DOMContentLoaded", () => {
+    const all = window.studyHud;
+    window.studyHud = ms => { all(ms); const md = $("mday"); if (md && md.textContent.startsWith(" · ")) md.textContent = md.textContent.slice(3); };
+  });
   const frameHud = window.studyHud;
   window.studyHud = ms => {
     frameHud(ms);
@@ -11087,7 +11148,7 @@ function targetLabel(k) {
   const hud = window.studyHud;
   window.studyHud = ms => {
     hud(ms);
-    if (speeding && state.playing && state.et > speeding[0] && state.et < speeding[1]) $("mday").textContent += ` · speeding through ${fmtDur(speeding[1] - speeding[0])} without pictures`;
+    if (speeding && state.playing && state.et > speeding[0] && state.et < speeding[1]) $("mday").textContent += ` · skipping ${fmtDur(speeding[1] - speeding[0])} with no pictures`;
   };
   if (S) S.on("timeline.quiet", () => { C.a = NaN; if (typeof drawTimeline === "function" && typeof catalog !== "undefined" && catalog) { if (W.on()) W.recenter(); else recenterTimeline(); drawTimeline(); } });
 })();
@@ -11639,12 +11700,11 @@ function targetLabel(k) {
   // one: a single highlight was picked from the list, and the reel stops after it instead of moving on
   const H = { list: [], i: -1, auto: false, one: false, tucked: [], left: Infinity, jumping: false };
   // lengths past two days read as days ("34 days", not "826 h 9 min")
-  const fmtLen = sec => sec >= 48 * 3600 ? `${Math.round(sec / 86400)} days` : fmtSpan(sec);
   const fmtDate = s => { const d = new Date(s + "Z"); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
   function meta(e) {
-    if (e.kind === "milestone") return `Probe camera (ESA/NASA/JPL/UA) · ${fmtLen(e.end_et - e.et)}`;
-    const cams = Object.keys(e.cams).map(c => c === "N" ? "NAC" : "WAC").join(" + ");
-    return `${fmtInt(e.frames)} pictures · ${cams}${e.rgb_sets ? " · color" : ""} · ${fmtLen(e.end_et - e.et)}`;
+    if (e.kind === "milestone") return "Probe camera (ESA/NASA/JPL/UA)";
+    // (date and picture count only; the cameras, color and length were a dotted chain nobody reads, 12-14)
+    return `${fmtInt(e.frames)} pictures`;
   }
 
   // ---- thumbnails: one small picture each, made by the frame server through the pipeline (/frames/thumb.webp: the
@@ -11689,7 +11749,7 @@ function targetLabel(k) {
     // the line under the menu bar: while a highlight plays and its window is out of the way
     const bar = $("hlbar"), on = !!e && (H.auto || H.one);
     bar.hidden = !on || !card.hidden;
-    if (on) { bar.querySelector(".hbk").textContent = `Highlight ${H.i + 1} of ${H.list.length}`; bar.querySelector(".hbt").textContent = e.label; }
+    if (on) { bar.querySelector(".hbk").textContent = `${H.i + 1} of ${H.list.length}`; bar.querySelector(".hbt").textContent = e.label; }
   }
   function untuck() { H.tucked.forEach(w => { if (w.hidden) window.cassiniWM.restore(w); }); H.tucked = []; }
   // auto: Play all, moving on through the list; one: only this highlight (picked from the list or the menu)
@@ -12428,8 +12488,8 @@ function targetLabel(k) {
   window.studyTimeline = (g, w, h, xn) => {
     if (X.a != null || X.b != null) {
       const xa = X.a != null ? etToX(X.a, w) : null, xb = X.b != null ? etToX(X.b, w) : null;
-      if (xa != null && xb != null) { g.fillStyle = "rgba(138,182,255,0.16)"; g.fillRect(xa, 0, xb - xa, h); }
-      g.fillStyle = "rgba(138,182,255,0.95)";
+      if (xa != null && xb != null) { g.fillStyle = "rgba(226,179,94,0.16)"; g.fillRect(xa, 0, xb - xa, h); }
+      g.fillStyle = "rgba(226,179,94,0.95)";
       for (const [x, dir] of [[xa, 1], [xb, -1]]) {
         if (x == null || x < -8 || x > w + 8) continue;
         g.fillRect(Math.round(x) - 1, 0, 2, h);
@@ -12535,6 +12595,12 @@ function targetLabel(k) {
     $("exgo").disabled = true;
     if (X.a == null || X.b == null || X.b - X.a < 1) { $("exsum").textContent = X.a != null || X.b != null ? "Mark the other end too." : ""; return; }
     $("exsum").textContent = "Counting pictures…";
+    // the finished film under the plan is another stretch's (X.shown): put away, so its Download, Add to Gallery and
+    // Copy link are not taken for this stretch's (it stays while the marks are only cleared)
+    if (X.shown && X.a != null && X.b != null && (X.a !== X.shown.a || X.b !== X.shown.b) && !$("exdone").hidden) {
+      $("exdone").hidden = true; X.shown = null; setState("", 0);
+      try { $("exvid").pause(); } catch (e) {}
+    }
     // another stretch than the one the Cameras were picked for (and not set by hand since): pick them for it
     if (X.auto && X.cams === X.auto.cams && (X.a !== X.auto.a || X.b !== X.auto.b)) { X.cams = null; segs(); }
     // with one camera window closed its camera is off (cassiniFeeds.liveCams): the open one's frames alone are planned,
@@ -12559,6 +12625,10 @@ function targetLabel(k) {
           X.auto = { cams: X.cams, a: X.a, b: X.b };
           segs(); if (X.cams !== "NW") return estimate();
         }
+        // one camera picked by hand for another stretch, and it took no picture in this one: the cameras are picked
+        // for this stretch (once: X.hand is let go of), instead of "No pictures in this stretch." over a stretch that
+        // has the other camera's
+        if (!p.count && X.cams && X.cams !== "NW" && X.hand && (X.a !== X.hand.a || X.b !== X.hand.b)) { X.cams = null; X.hand = null; segs(); return estimate(); }
         X.plan = p; X.planKey = key;
         const n = { N: 0, W: 0 }; p.pictures.forEach(e => n[e.cam]++);
         // measured on the Mac Mini: about 0.065 MB a second of film at 1024 x 1072, 0.11 at 2048 x 1072, sound included
@@ -12615,6 +12685,7 @@ function targetLabel(k) {
       } catch (err) { return estimate(); }
     }
     $("exgo").disabled = true; setState("Starting…", 0); $("exdone").hidden = true;
+    X.asked = { a: X.a, b: X.b };   // the stretch this film is of (X.shown, once it is done)
     const plan = X.plan;
     if (await canMakeHere(plan)) return makeHere(plan, X.planKey);
     // the 3D view is drawn by this page, so a film with it is made here or not at all
@@ -12651,7 +12722,7 @@ function targetLabel(k) {
   function done(job) {
     const url = `${FRAMES}/export/${job.id}.mp4`;
     setState(`Done${job.took ? ` in ${fmtDur(job.took)}` : ""}${job.audio ? " · with sound" : ""}`, 1);
-    $("exdone").hidden = false;
+    $("exdone").hidden = false; X.shown = X.asked || { a: X.a, b: X.b };
     const v = $("exvid"); v.hidden = false; if (v.dataset.src !== url) { v.src = url; v.dataset.src = url; }
     $("exdl").href = `${url}?download=1`; $("exdl").setAttribute("download", job.name || "cassini.mp4");
     $("exsize2").textContent = job.bytes ? `${(job.bytes / 1048576).toFixed(1)} MB · ${job.name}` : job.name || "";
@@ -13062,7 +13133,7 @@ function targetLabel(k) {
   async function makeHere(plan, key) {
     // from: where the stretch started when the film was asked for (the marks may move while it is made: the film's
     // name and its Gallery entry are this stretch's, not the one marked when it is done)
-    const job = X.job = { id: "here:" + key, here: true }, from = X.a;
+    const job = X.job = { id: "here:" + key, here: true }, from = X.a, until = X.b;
     let out = null;
     try { out = await filmHere(plan, key, { alive: () => X.job === job, tell: setState, view: viewOn() }); }
     catch (err) {
@@ -13076,7 +13147,7 @@ function targetLabel(k) {
     if (X.job === job) $("exgo").disabled = !(X.plan && X.plan.count && X.planKey === params());
     if (!out) return;
     X.made = out.made;
-    doneHere(out.blob, plan, out.took, out.audio, key, from);
+    doneHere(out.blob, plan, out.took, out.audio, key, from, until);
   }
   // a film made here from its plan and key (export.py render and Film): ui.alive() says whether it is still wanted,
   // ui.tell(text, fraction) how far it is. Answers { blob, took, audio, made }, or null when it stopped or failed
@@ -13343,11 +13414,11 @@ function targetLabel(k) {
     return createImageBitmap(await r.blob());
   }
   let hereUrl = null;   // the last film made here, let go of when the next one is done
-  function doneHere(blob, plan, took, audio, key = X.planKey, start = X.a) {
+  function doneHere(blob, plan, took, audio, key = X.planKey, start = X.a, end = X.b) {
     if (hereUrl) URL.revokeObjectURL(hereUrl);
     const url = hereUrl = URL.createObjectURL(blob), name = nameOf(plan, iso(start)).replace(/\.mp4$/, X.made && X.made.view ? "-3d.mp4" : ".mp4");
     setState(`Done here in ${fmtDur(Math.max(1, Math.round(took)))}${audio ? " · with sound" : ""}`, 1);
-    $("exdone").hidden = false;
+    $("exdone").hidden = false; X.shown = { a: start, b: end };
     const v = $("exvid"); v.hidden = false; v.src = url; v.dataset.src = url;
     $("exdl").href = url; $("exdl").setAttribute("download", name);
     $("exsize2").textContent = `${(blob.size / 1048576).toFixed(1)} MB · ${name}`;
@@ -13397,7 +13468,9 @@ function targetLabel(k) {
   $("exin").addEventListener("click", () => mark(state.et, null));
   $("exout").addEventListener("click", () => mark(null, state.et));
   for (const [id, end] of [["exfrom", "a"], ["exuntil", "b"]]) $(id).addEventListener("change", e => { const t = parse(e.target.value); if (t != null) mark(end === "a" ? t : null, end === "b" ? t : null); else mark(); });
-  $("excams").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; X.cams = b.dataset.v; segs(); estimate(); });
+  // set by hand: no longer the pick made for a stretch (X.auto), which a later stretch would take back, and with it
+  // the Movie Editor's camera when it is the same one
+  $("excams").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; X.cams = b.dataset.v; X.hand = { a: X.a, b: X.b }; X.auto = null; segs(); estimate(); });
   $("exauto").addEventListener("change", e => { setOpt("export.adaptive", e.target.checked); controls(); estimate(); });
   $("exfps").addEventListener("input", e => { setOpt("export.fps", +e.target.value); controls(); estimate(); });
   $("exsize").addEventListener("input", e => {
@@ -13738,7 +13811,7 @@ function targetLabel(k) {
     const j = J && J.job;
     if (j && j.through && j.state !== "failed") {
       const xa = etToX(J.a, w), xt = etToX(Math.min(J.b, utcToEt(j.through)), w);
-      g.fillStyle = j.state === "done" ? "rgba(138,182,255,0.95)" : "rgba(138,182,255,0.7)";
+      g.fillStyle = j.state === "done" ? "rgba(226,179,94,0.95)" : "rgba(226,179,94,0.7)";
       if (xt > xa) g.fillRect(xa, h - 3, xt - xa, 3);
     }
   };
@@ -16673,7 +16746,7 @@ void main() {
       series(cam, (i, e) => lv[i] == null ? null : lv[i] + evOf(e) + ownEv(e), COL[cam][1], 1.25);
     }
     // the levels' line where nothing is measured yet (round the middle)
-    if (!any && ME.levels.size) { g.strokeStyle = "rgba(138,182,255,.5)"; g.lineWidth = 1; g.beginPath(); film.forEach((e, i) => (i ? g.lineTo : g.moveTo).call(g, x(i), y(mid + line.get(e.id)))); g.stroke(); }
+    if (!any && ME.levels.size) { g.strokeStyle = "rgba(226,179,94,.5)"; g.lineWidth = 1; g.beginPath(); film.forEach((e, i) => (i ? g.lineTo : g.moveTo).call(g, x(i), y(mid + line.get(e.id)))); g.stroke(); }
     // the level points
     const pts = [];
     film.forEach((e, i) => {
@@ -16692,7 +16765,7 @@ void main() {
   // over the lines: the frame in front's mark, then the level points
   function over(g, x, H) {
     const sel = ME.frames[ME.sel], si = sel ? evs().at.get(sel.id) : undefined;
-    if (si != null) { g.fillStyle = "rgba(138,182,255,.55)"; g.fillRect(Math.round(x(si)) - .5, 0, 1, H); }
+    if (si != null) { g.fillStyle = "rgba(226,179,94,.55)"; g.fillRect(Math.round(x(si)) - .5, 0, 1, H); }
     for (const p of G.pts) { g.beginPath(); g.arc(p.x, p.y, 4.5, 0, 7); g.fillStyle = "#0b0d11"; g.fill(); g.lineWidth = 1.5; g.strokeStyle = "rgba(138,182,255,1)"; g.stroke(); }
   }
   new ResizeObserver(() => graph()).observe(gbox);
@@ -17874,7 +17947,7 @@ void main() {
   const bar = document.createElement("div"); bar.id = "mbar";
   bar.innerHTML = `
     <div class="mrow msearch"><input id="mq" type="search" placeholder="Search moments" aria-label="Search moments" autocomplete="off" spellcheck="false"><button id="mmore" aria-expanded="false" title="Sort and show">Filters</button></div>
-    <div class="mrow"><span class="mlab">Sort</span><div id="msort" role="group" aria-label="Sort by"></div></div>
+    <div class="mrow mone"><div id="msort" role="group" aria-label="Sort by"></div></div>
     <div class="mrow mx"><span class="mlab">Show</span><div id="mtypes" role="group" aria-label="Types shown"></div></div>
     <div class="mrow mx mlenrow"><span class="mlab" title="Keep the entries that last at least this long">At least</span><input id="mlen" type="range" min="0" max="${LENS.length - 1}" step="1" aria-label="Longer than"><span id="mlenv"></span></div>
     <div class="mrow mx mone"><div class="mpot"><button class="sw" id="mpot" role="switch" aria-checked="false" aria-label="Potential moments"></button>
@@ -17981,11 +18054,11 @@ void main() {
     li.className = (x.type === "milestone" ? "ms" : x.type === "flyby" ? "" : "ob") + (x.potential ? " pot" : "");
     li.dataset.et = e.et; li.dataset.body = x.body; li.dataset.type = x.type;
     if (TYPE[x.type]) li.style.setProperty("--c", TYPE[x.type].c);
-    const d = new Date(etToMs(e.et)), cams = { N: "NAC", W: "WAC", NW: "NAC + WAC" };
+    const d = new Date(etToMs(e.et));
     let s = e.kind === "milestone" ? d.toISOString().slice(11, 16) + " UTC"
-      : e.kind === "flyby" ? `${fmtInt(e.altitude_km)} km · ${e.speed_km_s.toFixed(1)} km/s`
-      : e.kind === "observation" ? `${fmtInt(e.frames)} pictures${e.rgb_sets ? ` · ${e.rgb_sets} in color` : ""} · ${fmtSpan(e.end_et - e.et)}`
-      : [cams[e.cam], e.steps ? `${fmtInt(e.steps)} steps` : "", `${fmtInt(e.frames)} pictures`, e.color ? "color" : "", x.len ? fmtSpan(x.len) : ""].filter(Boolean).join(" · ");
+      : e.kind === "flyby" ? `${fmtInt(e.altitude_km)} km`
+      : e.kind === "observation" ? `${fmtInt(e.frames)} pictures · ${fmtSpan(e.end_et - e.et)}`
+      : [`${fmtInt(e.frames)} pictures`, x.len ? fmtSpan(x.len) : ""].filter(Boolean).join(" · ");
     // (moment_pictures.py: no picture was taken within half a day of it, so it plays in the 3D view alone; or its
     // pictures are hours from it, where a jump opens)
     // (short: the row is narrow; a flyby's speed gives way to it)
@@ -18047,11 +18120,9 @@ void main() {
     $("mpot").setAttribute("aria-checked", String(V.potential));
     $("mlenv").textContent = V.len ? fmtSpan(LENS[V.len]) : "any";
     const foot = $("mfoot"); delete foot.dataset.all;
-    const ms = picks.filter(x => x.type === "milestone").length;
     const pot = cands ? all().filter(x => x.potential).length : 0;
     foot.textContent = (name ? `${fmtInt(n)} moment${n === 1 ? "" : "s"} of ${titleCase(name)}`
-      : n === picks.length && !V.movies && !V.potential ? `${fmtInt(n)} moments, ${ms} milestone${ms === 1 ? "" : "s"}` : `${fmtInt(n)} shown`)
-      + (window.cassiniSlice && cassiniSlice.spans ? ` · ${cassiniSlice.label} only` : "")
+      : n === picks.length && !V.movies && !V.potential ? `${fmtInt(n)} moments` : `${fmtInt(n)} shown`)
       + (V.movies || V.potential ? ` · ${fmtInt(pot)} potential in all` : "");
     foot.title = "Potential moments: movies, finds and transits nobody has picked yet (Potential movies, and the switch above)";
   }
@@ -18571,7 +18642,7 @@ void main() {
   window.cassiniAbout = { open, addTab, esc, close: () => show(false), credits: CREDITS };
 
   // ---- which version this is: this page's build id (build.py writes it), and what the frame server says it serves ----
-  const BUILD = /*BUILD*/"8825eefbe9e2";
+  const BUILD = /*BUILD*/"c12f4bf6d0ab";
   const FRAMES = window.cassiniFrames;           // the frame server or the public frames host (settings.html)
   const ver = window.cassiniVersion = { page: BUILD || null, server: null };
   function showVersion() {
@@ -18623,20 +18694,10 @@ void main() {
   // caption waits for it rather than showing first), or a cutscene or ambient mode is
   const W = () => window.cassiniWelcome;
   const covered = () => (W() && (W().on || (W().due && !W().seen))) || [...document.querySelectorAll(".cutscene, #ambient")].some(e => !e.hidden && e.offsetParent);
-  const win = L.full === "W" ? document.getElementById("wacard") : L.full === "N" ? document.getElementById("imgcard") : null;
-  let until = null;                                        // utcToEt is defined in a later script: read it on the first ready tick
-  let fullState = win && L.fullUntil ? "wait" : "done";   // wait, on, done
   let seenAt = 0;                                          // wall clock of the last uncovered tick: ticks slow down on a busy page
 
   const tick = setInterval(() => {
     if (!ready()) return;
-    if (until === null && L.fullUntil) until = utcToEt(L.fullUntil);
-    // the mosaic's window in full view while its mosaic builds (under the welcome too: the clock waits with it)
-    if (fullState === "wait" && window.cassiniWM && !win.hidden) { cassiniWM.full(win, true); fullState = "on"; }
-    else if (fullState === "on") {
-      if (!win.classList.contains("full")) fullState = "done";                  // the visitor left full view
-      else if (state.et > until) { cassiniWM.full(win, false); fullState = "done"; }
-    }
     // the caption, for its time on an uncovered view
     if (!gone && !covered()) {
       const now = Date.now();
@@ -18645,7 +18706,7 @@ void main() {
       seenAt = now;
       if (shownFor >= SHOW_MS) hide();
     } else seenAt = 0;
-    if (gone && fullState === "done") clearInterval(tick);
+    if (gone) clearInterval(tick);
   }, 250);
 })();
 </script>
@@ -21059,6 +21120,7 @@ function updateLabels() {
     // a label that was hidden for an overlap needs a few pixels of clear space to come back, so two labels whose
     // boxes just touch settle on one state instead of blinking as the view drifts by a fraction of a pixel
     const m = el.hidden ? 4 : 0;
+    if (name === "CASSINI") hide = true;
     if (!hide && placed.some(b => box[0] - m < b[2] && box[2] + m > b[0] && box[1] - m < b[3] && box[3] + m > b[1])) hide = true;
     el.hidden = hide;
     if (hide) continue;
@@ -21090,7 +21152,7 @@ function updateHud() {
   const ms = etToMs(state.et);
   const iso = new Date(ms).toISOString();
   $("clock").innerHTML = `${iso.slice(0, 10)} ${iso.slice(11, 19)}<small>UTC</small>`;
-  $("mday").textContent = `Mission day ${fmtInt(Math.floor((ms - LAUNCH_MS) / 86400000))} · ${cassiniSpeed.label(state.speed)}${state.playing ? "" : " · paused"}`;
+  $("mday").textContent = "";   // (Sam 12-14: "Mission day N" cut; the line keeps only the slow-down notes)
   if (window.studyHud) window.studyHud(ms);
 
   // Cassini relative to the focus body, or to the nearest large body when the view is on Cassini
@@ -21105,8 +21167,8 @@ function updateHud() {
   const a1 = v3(), a2 = v3(), b1 = v3(), b2 = v3();
   positionAt(tc, state.et + 30, a1); positionAt(tc, state.et - 30, a2); positionAt(tr, state.et + 30, b1); positionAt(tr, state.et - 30, b2);
   const vrel = len([(a1[0] - b1[0]) - (a2[0] - b2[0]), (a1[1] - b1[1]) - (a2[1] - b2[1]), (a1[2] - b1[2]) - (a2[2] - b2[2])]) / 60;
-  $("rel").innerHTML = ref === "SUN" ? `Cassini is <b>${(d / AU).toFixed(3)} AU</b> from the Sun · <b>${vrel.toFixed(2)} km/s</b>`
-    : `Cassini is <b>${fmtInt(alt)} km</b> above ${titleCase(ref)} · <b>${vrel.toFixed(2)} km/s</b>`;
+  $("rel").innerHTML = ref === "SUN" ? `<b>${(d / AU).toFixed(3)} AU</b> from the Sun<span class="relv"> · <b>${vrel.toFixed(2)} km/s</b></span>`
+    : `<b>${fmtInt(alt)} km</b> above ${titleCase(ref)}<span class="relv"> · <b>${vrel.toFixed(2)} km/s</b></span>`;
 
   const pe = $("probe");
   pe.hidden = !probe || !shown("HUYGENS");
@@ -22956,7 +23018,7 @@ window.huygensModels = (() => {
     const TAU = 10, X = t => W * (1 - Math.log1p(Math.max(0, t1 - t) / 1000 / TAU) / Math.log1p((t1 - t0) / 1000 / TAU));
     g.clearRect(0, 0, W, H);
     const rowH = (H - 26) / S.length;
-    g.font = "20px " + cssVar("--hudf");
+    g.font = "20px " + (cssVar("--readout") || cssVar("--hudf"));
     S.forEach((s, j) => {
       const y0 = j * rowH + 24, h = rowH - 30, f = v => s.log ? Math.log10(Math.max(v, 1e-9)) : v;
       const vals = s.v.filter((v, i) => s.t[i] >= t0 && (!s.log || v > 0)).map(f), lo = Math.min(...vals), hi = Math.max(...vals);
@@ -25390,7 +25452,8 @@ window.huygensModels = (() => {
         : [`<b>Dish on ${B}</b> · radar or radio science`, `Cassini's dish points at ${B}: the radar and the radio science experiments use it as their antenna, so the cameras look elsewhere.`];
       case KINDS.LIMB: return [`<b>Radio through ${B}'s atmosphere</b> · dish follows the bent signal`, `Earth is behind ${B}. The dish holds on ${B}'s limb, where the atmosphere bends the radio signal around toward Earth; how the signal bends and fades measures the atmosphere (a radio occultation).`];
       case KINDS.ROLL: return [`<b>Rolling</b> · fields and particles`, "A long roll about one axis, with no pictures: the instruments that sense magnetic fields, dust and plasma sweep the whole sky."];
-      case KINDS.LOOK: return [`Pointed at <b>${B}</b>`, `The cameras and the spectrometers beside them point at ${B}.`];
+      // (Sam 12-14, question every element: the menu bar already names the body and the camera windows show it)
+      case KINDS.LOOK: return null;
     }
     return null;
   }
@@ -26126,7 +26189,8 @@ window.huygensModels = (() => {
     for (const id of ["imgcard", "wacard"]) {
       const c = $(id), tag = c.querySelector(".ambtag"), st = c.querySelector('[data-f="status"]'), f = c.querySelector('[data-f="filter"]');
       const bits = [id === "imgcard" ? "Narrow angle" : "Wide angle"];
-      if (st && /ago|now/i.test(st.textContent)) bits.push(st.textContent.replace(/^Last frame /, ""));
+      const led = c.querySelector(".capstat"), stx = (led && led.title) || (st && st.textContent) || "";
+      if (/ago|now/i.test(stx)) bits.push(stx.replace(/^Last frame /, ""));
       if (f && f.textContent && f.textContent !== "—") bits.push(f.textContent);
       if (tag && tag.textContent !== bits.join(" · ")) tag.textContent = bits.join(" · ");
     }

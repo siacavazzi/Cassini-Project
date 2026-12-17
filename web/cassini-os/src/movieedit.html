@@ -148,7 +148,7 @@
 #mecard .mecropctl[hidden] { display: none; }
 #mecard .merow { display: flex; gap: 8px; align-items: center; margin-top: 7px; font-size: 11px; color: var(--q-text); }
 #mecard .merow > span:first-child { flex: none; width: 66px; color: var(--q-dim); }
-#mecard .merow input[type=range] { flex: 1; min-width: 60px; accent-color: var(--q-accent, #8ab6ff); }
+#mecard .merow input[type=range] { flex: 1; min-width: 60px; accent-color: var(--q-accent, #e2b35e); }
 #mecard .merow .val { flex: none; min-width: 52px; text-align: right; font: 10.5px var(--hudf); font-variant-numeric: tabular-nums; color: var(--q-text); }
 #mecard .merow input:disabled, #mecard .merow input:disabled ~ .val { opacity: .4; }
 #mecard .meside .galseg { margin-top: 2px; }
@@ -165,10 +165,10 @@
 .meth.out img { opacity: .22; filter: grayscale(1); }
 .meth.out span { color: rgba(232,236,242,.45); }
 .meth.dropped::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top right, transparent calc(50% - 1px), rgba(255,120,100,.75) 50%, transparent calc(50% + 1px)); pointer-events: none; }
-.meth.own::before { content: ""; position: absolute; right: 4px; top: 4px; z-index: 1; width: 7px; height: 7px; border-radius: 50%; background: var(--q-accent, #8ab6ff); box-shadow: 0 0 0 1.5px rgba(0,0,0,.7); }
-.meth.picked { outline: 2px solid rgba(138,182,255,.55); }
+.meth.own::before { content: ""; position: absolute; right: 4px; top: 4px; z-index: 1; width: 7px; height: 7px; border-radius: 50%; background: var(--q-accent, #e2b35e); box-shadow: 0 0 0 1.5px rgba(0,0,0,.7); }
+.meth.picked { outline: 2px solid rgba(226,179,94,.55); }
 .meth.sel { outline: 2px solid var(--q-accent); }
-.meth.sel.unpicked { outline: 1px dashed rgba(138,182,255,.45); }
+.meth.sel.unpicked { outline: 1px dashed rgba(226,179,94,.45); }
 #mecard .meside { min-height: 0; overflow-y: auto; padding: 2px 12px 12px; border-left: 1px solid var(--q-line); }
 #mecard .meside h4 { margin: 12px 0 4px; font: 10px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--q-dim); font-weight: normal; display: flex; align-items: center; gap: 6px; }
 #mecard .meside h4 .sp { flex: 1; }
@@ -178,7 +178,7 @@
 .mechips { display: flex; flex-wrap: wrap; gap: 4px; }
 .mechips .galbtn { padding: 2px 7px; font-size: 10.5px; }
 .mechips .galbtn i { font-style: normal; color: var(--q-dim); font-size: 9.5px; }
-.mechips .galbtn[aria-pressed="true"] { background: rgba(138,182,255,.22); border-color: rgba(138,182,255,.7); color: #fff; }
+.mechips .galbtn[aria-pressed="true"] { background: rgba(226,179,94,.22); border-color: rgba(226,179,94,.7); color: #fff; }
 #mecard .mechips:not(#mepics) .galbtn:not(#mecrop)[aria-pressed="false"] { opacity: .6; text-decoration: line-through; text-decoration-color: rgba(255,255,255,.35); }
 #mecard .menote { margin-top: 6px; font-size: 10.5px; line-height: 1.45; color: var(--q-dim); }
 #mecard .mecheck { display: flex; gap: 6px; align-items: center; margin-top: 10px; font-size: 11px; color: var(--q-text); cursor: pointer; }
@@ -199,7 +199,7 @@
 #meload li.warn { color: #e6bb68; } #meload li.warn::before { content: "!"; color: #e6bb68; }
 @keyframes mlpulse { 50% { opacity: .35; } }
 #mlbar { margin-top: 10px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.1); overflow: hidden; }
-#mlbar i { display: block; height: 100%; width: 0; background: var(--q-accent, #8ab6ff); transition: width .4s ease; }
+#mlbar i { display: block; height: 100%; width: 0; background: var(--q-accent, #e2b35e); transition: width .4s ease; }
 #mlbar.wait i { width: 30% !important; animation: mlslide 1.4s ease-in-out infinite; }
 @keyframes mlslide { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 #meload .mlbtns { display: flex; gap: 6px; justify-content: flex-end; margin-top: 12px; }
@@ -213,11 +213,11 @@
 /* what a change in Look applies to, said on the picture too */
 #mescopetag { position: absolute; left: 8px; bottom: 8px; z-index: 2; font: 10px var(--hudf); letter-spacing: .06em; padding: 3px 7px; border-radius: 3px; pointer-events: none;
   background: rgba(10,12,16,.7); color: rgba(232,236,242,.8); border: 1px solid rgba(255,255,255,.14); }
-#mescopetag.frames { background: rgba(138,182,255,.2); border-color: rgba(138,182,255,.6); color: #fff; }
+#mescopetag.frames { background: rgba(226,179,94,.2); border-color: rgba(226,179,94,.6); color: #fff; }
 #mecard .mescope { display: flex; margin-top: 2px; }
 #mecard .mescope button { flex: 1; text-align: center; }
 #mecard .mescope button i { font-style: normal; opacity: .7; margin-left: 5px; }
-#mefps { width: 56px; accent-color: var(--q-accent, #8ab6ff); }
+#mefps { width: 56px; accent-color: var(--q-accent, #e2b35e); }
 #mefpsv { min-width: 36px; font-variant-numeric: tabular-nums; }
 @media (max-width: 760px) {
   #mecard, #mecard.zoomed { width: calc(100% - 12px); left: 6px !important; transform: none; height: calc(100dvh - 60px); }
@@ -1420,7 +1420,7 @@ body.phone #mestripin { grid-template-columns: repeat(auto-fill, 72px); grid-aut
       series(cam, (i, e) => lv[i] == null ? null : lv[i] + evOf(e) + ownEv(e), COL[cam][1], 1.25);
     }
     // the levels' line where nothing is measured yet (round the middle)
-    if (!any && ME.levels.size) { g.strokeStyle = "rgba(138,182,255,.5)"; g.lineWidth = 1; g.beginPath(); film.forEach((e, i) => (i ? g.lineTo : g.moveTo).call(g, x(i), y(mid + line.get(e.id)))); g.stroke(); }
+    if (!any && ME.levels.size) { g.strokeStyle = "rgba(226,179,94,.5)"; g.lineWidth = 1; g.beginPath(); film.forEach((e, i) => (i ? g.lineTo : g.moveTo).call(g, x(i), y(mid + line.get(e.id)))); g.stroke(); }
     // the level points
     const pts = [];
     film.forEach((e, i) => {
@@ -1439,7 +1439,7 @@ body.phone #mestripin { grid-template-columns: repeat(auto-fill, 72px); grid-aut
   // over the lines: the frame in front's mark, then the level points
   function over(g, x, H) {
     const sel = ME.frames[ME.sel], si = sel ? evs().at.get(sel.id) : undefined;
-    if (si != null) { g.fillStyle = "rgba(138,182,255,.55)"; g.fillRect(Math.round(x(si)) - .5, 0, 1, H); }
+    if (si != null) { g.fillStyle = "rgba(226,179,94,.55)"; g.fillRect(Math.round(x(si)) - .5, 0, 1, H); }
     for (const p of G.pts) { g.beginPath(); g.arc(p.x, p.y, 4.5, 0, 7); g.fillStyle = "#0b0d11"; g.fill(); g.lineWidth = 1.5; g.strokeStyle = "rgba(138,182,255,1)"; g.stroke(); }
   }
   new ResizeObserver(() => graph()).observe(gbox);

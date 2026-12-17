@@ -219,7 +219,8 @@ body.cutscene #mact, body.ambient #mact { display: none; }
         : [`<b>Dish on ${B}</b> · radar or radio science`, `Cassini's dish points at ${B}: the radar and the radio science experiments use it as their antenna, so the cameras look elsewhere.`];
       case KINDS.LIMB: return [`<b>Radio through ${B}'s atmosphere</b> · dish follows the bent signal`, `Earth is behind ${B}. The dish holds on ${B}'s limb, where the atmosphere bends the radio signal around toward Earth; how the signal bends and fades measures the atmosphere (a radio occultation).`];
       case KINDS.ROLL: return [`<b>Rolling</b> · fields and particles`, "A long roll about one axis, with no pictures: the instruments that sense magnetic fields, dust and plasma sweep the whole sky."];
-      case KINDS.LOOK: return [`Pointed at <b>${B}</b>`, `The cameras and the spectrometers beside them point at ${B}.`];
+      // (Sam 12-14, question every element: the menu bar already names the body and the camera windows show it)
+      case KINDS.LOOK: return null;
     }
     return null;
   }

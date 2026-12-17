@@ -16,7 +16,7 @@ const ok = (c, m) => { console.log((c ? "PASS " : "FAIL ") + m); if (!c) process
   p.on("pageerror", e => { console.log("PAGEERROR", e.message); errors.push(e.message); });
   if (three) await p.route("https://cdn.jsdelivr.net/npm/three@0.128.0/**", r => r.fulfill({ path: `${three}/${r.request().url().split("three@0.128.0/")[1]}`, headers: { "Content-Type": "application/javascript" } }));
   await p.route("https://fonts.googleapis.com/**", r => r.fulfill({ status: 200, body: "", headers: { "Content-Type": "text/css" } }));
-  await p.addInitScript(() => { try { localStorage.clear(); localStorage.setItem("cassini-os-settings-v1", JSON.stringify({ "interface.autohide": false, "interface.tips": false })); } catch (e) {} });
+  await p.addInitScript(() => { try { localStorage.clear(); localStorage.setItem("cassini-welcome", "1"); localStorage.setItem("cassini-os-settings-v1", JSON.stringify({ "interface.autohide": false, "interface.tips": false })); } catch (e) {} });
   await p.goto(`http://127.0.0.1:${port}/?t=2005-06-21T07:15:00&view=follow&speed=600&play=0`);
   await p.waitForFunction("document.getElementById('loading').hidden", null, { timeout: 240000 });
   await p.waitForTimeout(2500);

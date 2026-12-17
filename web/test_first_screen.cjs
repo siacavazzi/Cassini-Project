@@ -63,8 +63,8 @@ async function open(br, q, fresh) {
   ok(h.one && !h.auto, "a picked highlight plays on its own, not the whole reel");
   await page.click("#hlbarlist"); await page.waitForTimeout(600);
   ok(await page.evaluate("!document.getElementById('hlcard').hidden && document.getElementById('hlbar').hidden"), "All highlights brings the window back");
-  // lengths in days
-  ok(await page.evaluate("[...document.querySelectorAll('#hllist .hlm')].some(e => /\\d+ days$/.test(e.textContent)) && ![...document.querySelectorAll('#hllist .hlm')].some(e => /\\d{3} h/.test(e.textContent))"), "long highlights read in days");
+  // one short line: date and picture count, no camera codes or lengths (12-14, PR 740: less text)
+  ok(await page.evaluate("[...document.querySelectorAll('#hllist .hlm')].every(e => /^\\d{1,2} \\w{3} \\d{4} · (?:[\\d,]+ pictures|Probe camera \\(ESA\\/NASA\\/JPL\\/UA\\))$/.test(e.textContent))"), "highlight lines read date and pictures only");
 
   // a menu over a picture in full view
   await page.evaluate("cassiniHighlights.close(); cassiniWM.full(document.getElementById('imgcard'), true)"); await page.waitForTimeout(300);

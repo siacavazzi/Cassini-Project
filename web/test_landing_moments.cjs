@@ -27,7 +27,8 @@ async function open(br, path, seed, keepLast, slices, wait = 700) {
   else await page.waitForTimeout(wait);
   const r = await page.evaluate(() => ({
     caption: (() => { const c = document.getElementById("landcap"); return c && !c.hidden && c.classList.contains("on") ? c.textContent : ""; })(),
-    wacFull: document.getElementById("wacard").classList.contains("full"), movie: !!(window.cassiniMovie && cassiniMovie.on),
+    wacFull: document.getElementById("wacard").classList.contains("full"),
+    anyFull: !!document.querySelector(".win.full"), fullIds: [...document.querySelectorAll(".win.full")].map(e => e.id), movie: !!(window.cassiniMovie && cassiniMovie.on),
     welcome: !!(window.cassiniWelcome && cassiniWelcome.on),
     t: new Date(etToMs(state.et)).toISOString().slice(0, 19), speed: state.speed, follow: state.follow, focus: state.focus,
     landing: window.cassiniLanding || null, list: window.cassiniLandings, q: new URLSearchParams(location.search).toString()
@@ -108,17 +109,15 @@ async function open(br, path, seed, keepLast, slices, wait = 700) {
   check("  ... gone after about ten seconds", !rl.caption, rl.caption);
   const wc = await open(br, "", { "playback.start": rose.t, "~defaults": { "playback.start": "random" } }, null, null, 2500);
   check("caption waits while the welcome is up", !wc.welcome || !wc.caption, [wc.welcome, wc.caption]);
-  // In Saturn's Shadow and Earth Smiled: their whole-planet mosaic builds in the wide-angle window, opened in full view
+  // In Saturn's Shadow and Earth Smiled: no window opens in full view by itself, on desktop or phone (Sam, 2026-12-13)
   for (const m of [shadow, earth]) {
     const r = await open(br, "?welcome=0", { "playback.start": m.t, "~defaults": { "playback.start": "random" } }, null, null, 1500);
-    check(`${m.label}: the wide-angle window opens in full view`, r.wacFull);
+    check(`${m.label}: opens in the normal layout, no window in full view`, !r.wacFull && !r.anyFull, r.fullIds);
   }
-  // ...and leaves it once the mosaic is done (fullUntil)
-  const sl = await open(br, `?welcome=0`, { "playback.start": shadow.t, "~defaults": { "playback.start": "random" } }, null, null, shadow.fullUntil);
-  check(`${shadow.label}: back to its own size once the mosaic is done`, !sl.wacFull, sl.t);
-  // the hexagon plays in movie mode, and its address says so
+  // no landing opens in movie mode or puts a window in full view by itself (Sam, 2026-12-17)
+  check("no landing moment asks for movie mode", list.every(m => !m.movie), list.filter(m => m.movie).map(m => m.label));
   const hx = await open(br, "?welcome=0", { "playback.start": hex.t, "~defaults": { "playback.start": "random" } }, null, null, 1500);
-  check("Saturn's hexagon opens in movie mode", hx.movie && new URLSearchParams(hx.q).get("movie") === "1", hx.q);
+  check("Saturn's hexagon opens in the normal layout, not movie mode", !hx.movie && !hx.anyFull && !new URLSearchParams(hx.q).get("movie"), hx.q);
   await br.close();
   console.log(bad ? `${bad} FAILED` : "ok");
   process.exit(bad ? 1 : 0);

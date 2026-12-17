@@ -71,7 +71,7 @@
 #stuplay svg { width: 10px; height: 10px; fill: currentColor; }
 #stutrim { position: relative; flex: 1; height: 26px; cursor: pointer; touch-action: none; }
 #stutrim .track { position: absolute; left: 0; right: 0; top: 11px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.12); }
-#stutrim .kept { position: absolute; top: 9px; height: 8px; border-radius: 2px; background: rgba(138,182,255,.35); }
+#stutrim .kept { position: absolute; top: 9px; height: 8px; border-radius: 2px; background: rgba(226,179,94,.35); }
 #stutrim .head { position: absolute; top: 3px; width: 2px; height: 20px; margin-left: -1px; background: #fff; pointer-events: none; }
 #stutrim .h { position: absolute; top: 4px; width: 10px; height: 18px; margin-left: -5px; border-radius: 3px; background: var(--q-accent); cursor: ew-resize; }
 #stutime { min-width: 118px; text-align: right; font-variant-numeric: tabular-nums; }
@@ -90,26 +90,26 @@
 .sturow input { grid-column: 1 / -1; width: 100%; margin: 3px 0 0; accent-color: var(--q-accent); }
 #stuhist { display: block; width: 100%; height: 64px; margin: 8px 0 2px; border-radius: 4px; background: rgba(0,0,0,.35); }
 .stuchips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
-.stuchips .galbtn[aria-pressed="true"] { background: rgba(138,182,255,.25); border-color: var(--q-accent); color: #fff; }
+.stuchips .galbtn[aria-pressed="true"] { background: rgba(226,179,94,.25); border-color: var(--q-accent); color: #fff; }
 .stuchips .galbtn svg { width: 13px; height: 13px; }
 #stufilters { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 6px; margin-top: 8px; }
 #stufilters button { all: unset; display: grid; gap: 4px; justify-items: center; padding: 4px; border-radius: 5px; border: 1px solid transparent; cursor: pointer; font-size: 10.5px; color: var(--q-text); }
 #stufilters button:hover { background: rgba(255,255,255,.06); }
-#stufilters button[aria-pressed="true"] { border-color: var(--q-accent); background: rgba(138,182,255,.12); color: #fff; }
+#stufilters button[aria-pressed="true"] { border-color: var(--q-accent); background: rgba(226,179,94,.12); color: #fff; }
 #stufilters canvas { width: 62px; height: 62px; border-radius: 3px; background: #000; display: block; }
 #stumos { position: absolute; z-index: 2; overflow: visible; touch-action: none; }
 #stumos[hidden] { display: none; }
-#stumos polygon { fill: rgba(138,182,255,0); stroke: rgba(232,236,242,.55); stroke-width: 1; vector-effect: non-scaling-stroke; cursor: grab; }
-#stumos polygon:hover { fill: rgba(138,182,255,.10); stroke: #fff; }
+#stumos polygon { fill: rgba(226,179,94,0); stroke: rgba(232,236,242,.55); stroke-width: 1; vector-effect: non-scaling-stroke; cursor: grab; }
+#stumos polygon:hover { fill: rgba(226,179,94,.10); stroke: #fff; }
 #stumos polygon.moved { stroke: var(--q-accent); }
-#stumos polygon.sel { fill: rgba(138,182,255,.16); stroke: var(--q-accent); stroke-width: 2; }
+#stumos polygon.sel { fill: rgba(226,179,94,.16); stroke: var(--q-accent); stroke-width: 2; }
 #stumos polygon.off { stroke-dasharray: 4 3; stroke: rgba(255,140,120,.7); }
 #stumos text { font: 10px var(--hudf); fill: rgba(232,236,242,.8); paint-order: stroke; stroke: #000; stroke-width: 2px; pointer-events: none; }
 #stumossel { font-size: 11.5px; color: var(--q-text); margin-top: 8px; min-height: 16px; }
 .stunote { margin-top: 10px; font-size: 10.5px; line-height: 1.45; color: var(--q-dim); }
 .stufoot { flex: none; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; padding: 8px 10px; border-top: 1px solid var(--q-line); }
 .stufoot .sp { flex: 1; }
-#stucompare[aria-pressed="true"] { background: rgba(138,182,255,.25); color: #fff; }
+#stucompare[aria-pressed="true"] { background: rgba(226,179,94,.25); color: #fff; }
 @media (max-width: 760px) {
   #stucard, #stucard.zoomed { width: calc(100% - 12px); left: 6px !important; transform: none; height: calc(100dvh - 60px); }
   #stucard .stubody { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(160px, 1fr) minmax(0, 1fr); }

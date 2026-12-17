@@ -379,7 +379,8 @@ body.ambient.phone .ambtag { white-space: normal; overflow: visible; letter-spac
     for (const id of ["imgcard", "wacard"]) {
       const c = $(id), tag = c.querySelector(".ambtag"), st = c.querySelector('[data-f="status"]'), f = c.querySelector('[data-f="filter"]');
       const bits = [id === "imgcard" ? "Narrow angle" : "Wide angle"];
-      if (st && /ago|now/i.test(st.textContent)) bits.push(st.textContent.replace(/^Last frame /, ""));
+      const led = c.querySelector(".capstat"), stx = (led && led.title) || (st && st.textContent) || "";
+      if (/ago|now/i.test(stx)) bits.push(stx.replace(/^Last frame /, ""));
       if (f && f.textContent && f.textContent !== "—") bits.push(f.textContent);
       if (tag && tag.textContent !== bits.join(" · ")) tag.textContent = bits.join(" · ");
     }
