@@ -20,24 +20,24 @@
 .exrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .exrow > span:first-child { min-width: 64px; }
 .exrow input[type=text] { flex: 1; min-width: 0; font: 10.5px/1.2 var(--hudf, monospace); color: var(--q-text, #ddd); background: rgba(0,0,0,.35); border: 1px solid var(--q-line, #555); border-radius: 4px; padding: 3px 5px; }
-.exrow input[type=range] { flex: 1; min-width: 80px; accent-color: var(--q-accent, #8ab6ff); }
+.exrow input[type=range] { flex: 1; min-width: 80px; accent-color: var(--q-accent, #e2b35e); }
 .exrow .val { min-width: 54px; text-align: right; color: var(--q-text, #ddd); font-variant-numeric: tabular-nums; }
 .exrow label.chk { display: flex; gap: 5px; align-items: center; cursor: pointer; color: var(--q-text, #ddd); }
 .exbtn { font: inherit; padding: 3px 9px; border-radius: 4px; border: 1px solid var(--q-line, #555); background: rgba(255,255,255,.08); color: var(--q-text, #ddd); cursor: pointer; white-space: nowrap; text-decoration: none; }
 .exbtn:hover { background: rgba(255,255,255,.16); }
 .exbtn:disabled { opacity: .45; cursor: default; }
-.exbtn.go { background: var(--q-accent, #8ab6ff); border-color: transparent; color: #0b1019; font-weight: 600; }
+.exbtn.go { background: var(--q-accent, #e2b35e); border-color: transparent; color: #0b1019; font-weight: 600; }
 .exseg { display: flex; border: 1px solid var(--q-line, #555); border-radius: 5px; overflow: hidden; }
 .exseg button { all: unset; padding: 3px 9px; color: var(--q-text, #ddd); cursor: pointer; }
-.exseg button[aria-pressed="true"] { background: rgba(138,182,255,.25); color: #fff; }
+.exseg button[aria-pressed="true"] { background: rgba(226,179,94,.25); color: #fff; }
 #exsum { color: var(--q-text, #ddd); line-height: 1.45; min-height: 2.9em; }
 #exsum .warn { color: #e6bb68; }
-#exsum .tip { color: var(--q-accent, #8ab6ff); }
+#exsum .tip { color: var(--q-accent, #e2b35e); }
 /* Boomerang suggested: a film under a second, Boomerang off (the choice is the person's; it only stands out) */
-#exboomw.suggest { color: #fff; padding: 1px 6px; margin: -2px -6px; border-radius: 4px; background: rgba(138,182,255,.18); box-shadow: inset 0 0 0 1px rgba(138,182,255,.55); }
+#exboomw.suggest { color: #fff; padding: 1px 6px; margin: -2px -6px; border-radius: 4px; background: rgba(226,179,94,.18); box-shadow: inset 0 0 0 1px rgba(226,179,94,.55); }
 #exhint { line-height: 1.4; }
 #exbar { height: 4px; border-radius: 2px; background: rgba(255,255,255,.1); overflow: hidden; }
-#exbar i { display: block; height: 100%; width: 0; background: var(--q-accent, #8ab6ff); transition: width .3s ease; }
+#exbar i { display: block; height: 100%; width: 0; background: var(--q-accent, #e2b35e); transition: width .3s ease; }
 #exvid { width: 100%; border-radius: 4px; background: #000; display: block; }
 #exdone[hidden], #exvid[hidden] { display: none; }
 body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !important; right: auto !important; top: calc(env(safe-area-inset-top, 0px) + 30px) !important; }
@@ -229,8 +229,8 @@ body.phone #excard:not(.full) { width: calc(100% - 16px) !important; left: 8px !
   window.studyTimeline = (g, w, h, xn) => {
     if (X.a != null || X.b != null) {
       const xa = X.a != null ? etToX(X.a, w) : null, xb = X.b != null ? etToX(X.b, w) : null;
-      if (xa != null && xb != null) { g.fillStyle = "rgba(138,182,255,0.16)"; g.fillRect(xa, 0, xb - xa, h); }
-      g.fillStyle = "rgba(138,182,255,0.95)";
+      if (xa != null && xb != null) { g.fillStyle = "rgba(226,179,94,0.16)"; g.fillRect(xa, 0, xb - xa, h); }
+      g.fillStyle = "rgba(226,179,94,0.95)";
       for (const [x, dir] of [[xa, 1], [xb, -1]]) {
         if (x == null || x < -8 || x > w + 8) continue;
         g.fillRect(Math.round(x) - 1, 0, 2, h);

@@ -28,14 +28,14 @@ body.phone .flagbtn svg { width: 12px; height: 12px; }
 #flagpop .fptags button[aria-pressed="true"] { background: rgba(240,184,96,.2); border-color: rgba(240,184,96,.7); color: #f6d39c; }
 #flagpop textarea { width: 100%; box-sizing: border-box; min-height: 52px; resize: vertical; padding: 6px 8px; border-radius: 5px; border: 1px solid var(--q-line, #444);
   background: rgba(0,0,0,.35); color: inherit; font: inherit; }
-#flagpop textarea:focus { outline: 1px solid var(--q-accent, #8ab6ff); }
+#flagpop textarea:focus { outline: 1px solid var(--q-accent, #e2b35e); }
 #flagpop .fpbtns { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 #flagpop .fpbtns button { font: inherit; padding: 4px 12px; border-radius: 5px; border: 1px solid var(--q-line, #444); background: transparent; color: inherit; cursor: default; }
 #flagpop .fpbtns .go { background: rgba(240,184,96,.22); border-color: rgba(240,184,96,.7); }
 #flagtoast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 3001; display: flex; gap: 12px; align-items: center; padding: 7px 12px; border-radius: 8px;
   background: rgba(20,22,27,.96); border: 1px solid var(--q-line, #444); color: var(--q-text, #ddd); font-size: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.5); }
 #flagtoast[hidden] { display: none; }
-#flagtoast button, #flagtoast a { font: inherit; background: none; border: 0; padding: 0; color: var(--q-accent, #8ab6ff); cursor: pointer; text-decoration: none; }
+#flagtoast button, #flagtoast a { font: inherit; background: none; border: 0; padding: 0; color: var(--q-accent, #e2b35e); cursor: pointer; text-decoration: none; }
 /* the panel and toast stay put while the rest of the interface rests */
 body.idle #flagpop, body.idle #flagtoast { opacity: 1; pointer-events: auto; }
 body.phone #flagpop { left: 8px !important; right: 8px; top: auto !important; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); width: auto; }
