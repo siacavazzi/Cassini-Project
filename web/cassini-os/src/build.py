@@ -651,9 +651,20 @@ function loadTexture(url, onLoad, onError) {
 rep('    texLoader.load(dir + f + ".webp", t => {', '    loadTexture(dir + f + ".webp", t => {')
 rep('    }, undefined, () => console.warn("texture missing for " + name));', '    }, () => console.warn("texture missing for " + name));')
 
+# no label on Cassini (Sam 12-14): hidden before the overlap pass, so it keeps no room from the moons near it
+rep("    if (!hide && placed.some(b => box[0] - m < b[2]",
+    "    if (name === \"CASSINI\") hide = true;\n    if (!hide && placed.some(b => box[0] - m < b[2]")
+
+# (Sam 12-14, question every element: the readout says how far, not "Cassini is" and not the speed; the speed stays
+# in the markup, hidden, because state.vrel reads it)
+rep("""  $("rel").innerHTML = ref === "SUN" ? `Cassini is <b>${(d / AU).toFixed(3)} AU</b> from the Sun · <b>${vrel.toFixed(2)} km/s</b>`
+    : `Cassini is <b>${fmtInt(alt)} km</b> above ${titleCase(ref)} · <b>${vrel.toFixed(2)} km/s</b>`;""",
+    """  $("rel").innerHTML = ref === "SUN" ? `<b>${(d / AU).toFixed(3)} AU</b> from the Sun<span class="relv"> · <b>${vrel.toFixed(2)} km/s</b></span>`
+    : `<b>${fmtInt(alt)} km</b> above ${titleCase(ref)}<span class="relv"> · <b>${vrel.toFixed(2)} km/s</b></span>`;""")
+
 # HUD hook: studies can add their own read-outs (and the speed reads from the shared scale, any speed the slider sets)
 rep('''  $("mday").textContent = `Mission day ${fmtInt(Math.floor((ms - LAUNCH_MS) / 86400000))} · ${SPEEDS.find(s => s[0] === state.speed)[1]}${state.playing ? "" : " · paused"}`;''',
-    '''  $("mday").textContent = `Mission day ${fmtInt(Math.floor((ms - LAUNCH_MS) / 86400000))} · ${cassiniSpeed.label(state.speed)}${state.playing ? "" : " · paused"}`;
+    '''  $("mday").textContent = "";   // (Sam 12-14: "Mission day N" cut; the line keeps only the slow-down notes)
   if (window.studyHud) window.studyHud(ms);''')
 rep('''<span class="sc" title="Photo score">''', '''<span class="sc" title="Photo score" style="--s:${Math.round(e.photo_score)}">''')
 rep('''    list.appendChild(li);

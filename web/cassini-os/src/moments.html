@@ -29,7 +29,7 @@
 #msort { display: flex; gap: 2px; flex-wrap: wrap; }
 #msort button, #mtypes button { all: unset; height: 20px; padding: 0 7px; border-radius: 5px; color: var(--q-dim); cursor: default; white-space: nowrap; line-height: 20px; }
 #msort button:hover, #mtypes button:hover { color: var(--q-text); background: rgba(255,255,255,.06); }
-#msort button[aria-pressed="true"] { color: #fff; background: rgba(138,182,255,.18); }
+#msort button[aria-pressed="true"] { color: #fff; background: rgba(226,179,94,.18); }
 #msort button:focus-visible, #mtypes button:focus-visible { outline: 1px solid var(--q-accent); }
 #mtypes { display: flex; gap: 3px; flex-wrap: wrap; }
 #mtypes button { border: 1px solid var(--q-line); padding: 0 7px 0 6px; }
@@ -66,7 +66,7 @@ body.phone #mbar { padding: 2px 14px 10px; gap: 8px; font-size: 13px; }
 body.phone #mbar .mrow.msearch { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 body.phone #mq { height: 38px; padding: 0 12px; border-radius: 10px; font-size: 16px; }
 body.phone #mmore { display: block; height: 36px; padding: 0 14px; border-radius: 10px; font-size: 14px; color: var(--q-text); }
-body.phone #mmore[aria-expanded="true"] { background: rgba(138,182,255,.2); border-color: transparent; }
+body.phone #mmore[aria-expanded="true"] { background: rgba(226,179,94,.2); border-color: transparent; }
 body.phone #moments:not(.mopen) #mbar .mx { display: none; }
 body.phone :is(#msort, #mtypes) button { height: 30px; line-height: 30px; padding: 0 10px; font-size: 13px; }
 body.phone #mbar .mpot { font-size: 13px; }
@@ -109,7 +109,7 @@ body.phone #mbar .mrow.mlenrow { grid-template-columns: 54px minmax(0, 1fr) 48px
   const bar = document.createElement("div"); bar.id = "mbar";
   bar.innerHTML = `
     <div class="mrow msearch"><input id="mq" type="search" placeholder="Search moments" aria-label="Search moments" autocomplete="off" spellcheck="false"><button id="mmore" aria-expanded="false" title="Sort and show">Filters</button></div>
-    <div class="mrow"><span class="mlab">Sort</span><div id="msort" role="group" aria-label="Sort by"></div></div>
+    <div class="mrow mone"><div id="msort" role="group" aria-label="Sort by"></div></div>
     <div class="mrow mx"><span class="mlab">Show</span><div id="mtypes" role="group" aria-label="Types shown"></div></div>
     <div class="mrow mx mlenrow"><span class="mlab" title="Keep the entries that last at least this long">At least</span><input id="mlen" type="range" min="0" max="${LENS.length - 1}" step="1" aria-label="Longer than"><span id="mlenv"></span></div>
     <div class="mrow mx mone"><div class="mpot"><button class="sw" id="mpot" role="switch" aria-checked="false" aria-label="Potential moments"></button>
@@ -216,11 +216,11 @@ body.phone #mbar .mrow.mlenrow { grid-template-columns: 54px minmax(0, 1fr) 48px
     li.className = (x.type === "milestone" ? "ms" : x.type === "flyby" ? "" : "ob") + (x.potential ? " pot" : "");
     li.dataset.et = e.et; li.dataset.body = x.body; li.dataset.type = x.type;
     if (TYPE[x.type]) li.style.setProperty("--c", TYPE[x.type].c);
-    const d = new Date(etToMs(e.et)), cams = { N: "NAC", W: "WAC", NW: "NAC + WAC" };
+    const d = new Date(etToMs(e.et));
     let s = e.kind === "milestone" ? d.toISOString().slice(11, 16) + " UTC"
-      : e.kind === "flyby" ? `${fmtInt(e.altitude_km)} km · ${e.speed_km_s.toFixed(1)} km/s`
-      : e.kind === "observation" ? `${fmtInt(e.frames)} pictures${e.rgb_sets ? ` · ${e.rgb_sets} in color` : ""} · ${fmtSpan(e.end_et - e.et)}`
-      : [cams[e.cam], e.steps ? `${fmtInt(e.steps)} steps` : "", `${fmtInt(e.frames)} pictures`, e.color ? "color" : "", x.len ? fmtSpan(x.len) : ""].filter(Boolean).join(" · ");
+      : e.kind === "flyby" ? `${fmtInt(e.altitude_km)} km`
+      : e.kind === "observation" ? `${fmtInt(e.frames)} pictures · ${fmtSpan(e.end_et - e.et)}`
+      : [`${fmtInt(e.frames)} pictures`, x.len ? fmtSpan(x.len) : ""].filter(Boolean).join(" · ");
     // (moment_pictures.py: no picture was taken within half a day of it, so it plays in the 3D view alone; or its
     // pictures are hours from it, where a jump opens)
     // (short: the row is narrow; a flyby's speed gives way to it)
@@ -282,11 +282,9 @@ body.phone #mbar .mrow.mlenrow { grid-template-columns: 54px minmax(0, 1fr) 48px
     $("mpot").setAttribute("aria-checked", String(V.potential));
     $("mlenv").textContent = V.len ? fmtSpan(LENS[V.len]) : "any";
     const foot = $("mfoot"); delete foot.dataset.all;
-    const ms = picks.filter(x => x.type === "milestone").length;
     const pot = cands ? all().filter(x => x.potential).length : 0;
     foot.textContent = (name ? `${fmtInt(n)} moment${n === 1 ? "" : "s"} of ${titleCase(name)}`
-      : n === picks.length && !V.movies && !V.potential ? `${fmtInt(n)} moments, ${ms} milestone${ms === 1 ? "" : "s"}` : `${fmtInt(n)} shown`)
-      + (window.cassiniSlice && cassiniSlice.spans ? ` · ${cassiniSlice.label} only` : "")
+      : n === picks.length && !V.movies && !V.potential ? `${fmtInt(n)} moments` : `${fmtInt(n)} shown`)
       + (V.movies || V.potential ? ` · ${fmtInt(pot)} potential in all` : "");
     foot.title = "Potential moments: movies, finds and transits nobody has picked yet (Potential movies, and the switch above)";
   }

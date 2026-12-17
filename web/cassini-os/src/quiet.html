@@ -267,7 +267,7 @@ Setting timeline.quiet: "both" (default), "timeline", "off". The ?quiet= link pa
   const hud = window.studyHud;
   window.studyHud = ms => {
     hud(ms);
-    if (speeding && state.playing && state.et > speeding[0] && state.et < speeding[1]) $("mday").textContent += ` · speeding through ${fmtDur(speeding[1] - speeding[0])} without pictures`;
+    if (speeding && state.playing && state.et > speeding[0] && state.et < speeding[1]) $("mday").textContent += ` · skipping ${fmtDur(speeding[1] - speeding[0])} with no pictures`;
   };
   if (S) S.on("timeline.quiet", () => { C.a = NaN; if (typeof drawTimeline === "function" && typeof catalog !== "undefined" && catalog) { if (W.on()) W.recenter(); else recenterTimeline(); drawTimeline(); } });
 })();

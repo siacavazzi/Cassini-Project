@@ -362,7 +362,7 @@ body.phone #finale .cs-hint { left: 14px; top: 16px; transform: none; max-width:
     const TAU = 10, X = t => W * (1 - Math.log1p(Math.max(0, t1 - t) / 1000 / TAU) / Math.log1p((t1 - t0) / 1000 / TAU));
     g.clearRect(0, 0, W, H);
     const rowH = (H - 26) / S.length;
-    g.font = "20px " + cssVar("--hudf");
+    g.font = "20px " + (cssVar("--readout") || cssVar("--hudf"));
     S.forEach((s, j) => {
       const y0 = j * rowH + 24, h = rowH - 30, f = v => s.log ? Math.log10(Math.max(v, 1e-9)) : v;
       const vals = s.v.filter((v, i) => s.t[i] >= t0 && (!s.log || v > 0)).map(f), lo = Math.min(...vals), hi = Math.max(...vals);

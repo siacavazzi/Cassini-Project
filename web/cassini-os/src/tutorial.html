@@ -36,8 +36,8 @@
 #tourhint button { all: unset; cursor: default; padding: 3px 9px; border-radius: 5px; font-size: 11.5px; color: var(--q-dim); }
 #tourhint button:hover { color: var(--q-text); background: rgba(255,255,255,.06); }
 #tourhint button:focus-visible { outline: 1px solid var(--q-accent); }
-#tourhint .th-next { color: #fff; background: rgba(138,182,255,.22); }
-#tourhint .th-next:hover { color: #fff; background: rgba(138,182,255,.32); }
+#tourhint .th-next { color: #fff; background: rgba(226,179,94,.22); }
+#tourhint .th-next:hover { color: #fff; background: rgba(226,179,94,.32); }
 #tourhint .th-x { position: absolute; top: 5px; right: 6px; padding: 1px 6px; font-size: 14px; line-height: 1.2; }
 /* the little arrow toward the control */
 #tourhint .th-arrow { position: absolute; width: 10px; height: 10px; background: inherit; border: 1px solid var(--q-line);
@@ -49,11 +49,11 @@
 #tourhint[data-side="left"] .th-arrow { right: -6px; border-left: 0; border-bottom: 0; }
 /* a soft ring round the control the hint is about (nothing else is dimmed) */
 #tourring { position: fixed; z-index: 1499; left: 0; top: 0; pointer-events: none; border-radius: 8px;
-  border: 1px solid rgba(138,182,255,.85); box-shadow: 0 0 0 3px rgba(138,182,255,.16), 0 0 18px rgba(138,182,255,.25);
+  border: 1px solid rgba(226,179,94,.85); box-shadow: 0 0 0 3px rgba(226,179,94,.16), 0 0 18px rgba(226,179,94,.25);
   opacity: 0; transition: opacity .25s ease, left .3s ease, top .3s ease, width .3s ease, height .3s ease; animation: tourpulse 2.4s ease-in-out infinite; }
 #tourring.on { opacity: 1; }
 #tourring[hidden] { display: none; }
-@keyframes tourpulse { 50% { box-shadow: 0 0 0 5px rgba(138,182,255,.08), 0 0 24px rgba(138,182,255,.18); } }
+@keyframes tourpulse { 50% { box-shadow: 0 0 0 5px rgba(226,179,94,.08), 0 0 24px rgba(226,179,94,.18); } }
 @media (prefers-reduced-motion: reduce) { #tourhint, #tourring { transition: opacity .2s ease; animation: none; } }
 body.phone #tourhint { font-size: 12.5px; }
 body.phone #tourhint button { padding: 6px 11px; }
